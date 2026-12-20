@@ -1,0 +1,791 @@
+IPE.add({
+  id: 's2', no: 2, kind: 'written', title: '데이터베이스 구축',
+  desc: 'SQL 응용·활용, 논리·물리 데이터베이스 설계, 정규화, 데이터 전환',
+  majors: [
+  // ============================================================ 1. SQL 응용
+  { no: 1, title: 'SQL 응용', subs: [
+    { no: 1, title: '절차형 SQL 작성', topics: ['트리거', '이벤트', '사용자 정의 함수', 'SQL 문법'],
+      lead: '프로시저·트리거·사용자 정의 함수 같은 절차형 SQL과 그 문법을 정리합니다.',
+      html: R`
+<h2>트리거</h2>
+<p><mark>트리거</mark>(Trigger)는 데이터베이스에 <b>삽입·갱신·삭제 등의 이벤트가 발생할 때 자동으로 실행</b>되는 절차형 SQL입니다. 데이터 무결성 유지, 로그 기록, 연쇄 갱신 등에 사용합니다.</p>
+<ul>
+<li>구성: 선언부(DECLARE, 필수) / 이벤트부(EVENT, 필수: BEFORE·AFTER + INSERT·UPDATE·DELETE) / 시작·종료(BEGIN~END, 필수) / 제어부(CONTROL) / SQL / 예외부(EXCEPTION)</li>
+<li>행 트리거(FOR EACH ROW: 영향받는 행마다 실행) / 문장 트리거(SQL 문당 한 번)</li>
+<li><code>NEW</code>: 새로 추가·변경된 값 / <code>OLD</code>: 변경·삭제 전 값</li>
+<li>트리거 안에서는 <b>DCL(COMMIT, ROLLBACK 등)을 사용할 수 없음</b>. 반환값 없음</li>
+</ul>
+[[code]]
+CREATE TRIGGER trg_order_log
+AFTER INSERT ON 주문
+FOR EACH ROW
+BEGIN
+  INSERT INTO 주문로그(주문번호, 기록일시)
+  VALUES (NEW.주문번호, NOW());
+END;
+[[/code]]
+
+<h2>이벤트</h2>
+<p>이벤트(Event)는 <b>특정 시간·주기</b>에 맞춰 자동으로 실행되는 작업(스케줄러)입니다. 트리거가 데이터 변경에 반응한다면, 이벤트는 시간에 반응합니다. (MySQL EVENT, Oracle DBMS_SCHEDULER/JOB)</p>
+[[code]]
+CREATE EVENT ev_clean_log
+ON SCHEDULE EVERY 1 DAY
+DO
+  DELETE FROM 접속로그 WHERE 접속일 < NOW() - INTERVAL 30 DAY;
+[[/code]]
+<p>트리거·프로시저·함수·이벤트처럼 DBMS 안에 저장되어 실행되는 프로그램을 통틀어 <b>저장 프로그램</b>이라고 합니다.</p>
+
+<h2>사용자 정의 함수</h2>
+<p>사용자 정의 함수(User Defined Function)는 프로시저와 비슷하게 일련의 SQL을 처리하지만, <b>종료 시 처리 결과를 단일 값으로 반환</b>하는 절차형 SQL입니다.</p>
+<ul>
+<li>반드시 <code>RETURN</code>으로 값 하나를 반환</li>
+<li>SELECT 문, WHERE 절 등 <b>SQL 문 안에서 호출</b> 가능 (내장 함수처럼 사용)</li>
+<li>예약어 <b>IN</b>만 사용 가능(OUT·INOUT 불가), 일반적으로 DML로 데이터를 변경하지 않음</li>
+</ul>
+[[code]]
+CREATE FUNCTION get_grade(score INT)
+RETURNS VARCHAR(2)
+BEGIN
+  IF score >= 90 THEN RETURN 'A';
+  ELSEIF score >= 80 THEN RETURN 'B';
+  ELSE RETURN 'C';
+  END IF;
+END;
+
+SELECT 이름, get_grade(점수) FROM 학생;
+[[/code]]
+<h3>프로시저 vs 함수 vs 트리거</h3>
+<table>
+<tr><th>구분</th><th>프로시저</th><th>사용자 정의 함수</th><th>트리거</th></tr>
+<tr><td>실행</td><td><code>EXECUTE/CALL</code>로 호출</td><td>SQL 문 안에서 호출</td><td>이벤트 발생 시 자동</td></tr>
+<tr><td>반환값</td><td>없거나 여러 개(OUT 파라미터)</td><td><b>단일 값 반드시 반환</b></td><td>없음</td></tr>
+<tr><td>파라미터</td><td>IN, OUT, INOUT</td><td>IN</td><td>없음</td></tr>
+<tr><td>트랜잭션 제어</td><td>COMMIT/ROLLBACK 가능</td><td>불가</td><td>불가</td></tr>
+</table>
+
+<h2>SQL 문법</h2>
+<h3>절차형 SQL</h3>
+<p>일반 프로그래밍 언어처럼 조건·반복·변수를 사용하는 SQL. 연속적인 실행이나 분기, 반복 등의 제어가 가능하며 DBMS 엔진에서 직접 실행되어 입출력 패킷이 적습니다. (Oracle PL/SQL, SQL Server T-SQL, MySQL Stored Program)</p>
+<h3>프로시저 기본 구조</h3>
+<ul>
+<li><b>DECLARE</b>(선언부): 이름, 변수, 인수, 데이터 타입 정의 — 필수</li>
+<li><b>BEGIN / END</b>: 시작과 종료 — 필수</li>
+<li><b>CONTROL</b>(제어부): 조건문·반복문으로 순차 처리</li>
+<li><b>SQL</b>: DML, DCL 수행</li>
+<li><b>EXCEPTION</b>(예외부): 예외 처리</li>
+<li><b>TRANSACTION</b>: 수행된 데이터 작업의 DB 적용 여부 결정</li>
+</ul>
+[[code]]
+CREATE [OR REPLACE] PROCEDURE 급여인상(p_부서 IN VARCHAR2, p_비율 IN NUMBER)
+IS
+BEGIN
+  UPDATE 사원 SET 급여 = 급여 * (1 + p_비율)
+  WHERE 부서 = p_부서;
+  COMMIT;
+EXCEPTION
+  WHEN OTHERS THEN ROLLBACK;
+END;
+
+EXECUTE 급여인상('개발', 0.1);   -- 또는 EXEC, CALL
+DROP PROCEDURE 급여인상;
+[[/code]]
+<h3>제어문</h3>
+<ul>
+<li>조건: <code>IF ~ THEN ~ ELSIF ~ ELSE ~ END IF</code>, <code>CASE WHEN ~ THEN ~ END</code></li>
+<li>반복: <code>LOOP ~ EXIT WHEN ~ END LOOP</code>, <code>WHILE ~ LOOP</code>, <code>FOR i IN 1..10 LOOP</code></li>
+<li><b>커서</b>(Cursor): 쿼리 결과를 한 행씩 처리하기 위한 포인터. 암시적 커서(DML 실행 시 자동) / 명시적 커서(DECLARE → OPEN → FETCH → CLOSE)</li>
+</ul>
+`,
+      quiz: [
+        { q: '데이터베이스에 삽입·갱신·삭제 등의 이벤트가 발생할 때마다 관련 작업이 자동으로 수행되는 절차형 SQL은?', o: ['프로시저', '트리거', '사용자 정의 함수', '뷰'], a: 1, e: '트리거.' },
+        { q: '트리거에 대한 설명으로 틀린 것은?', o: ['이벤트 발생 시 자동 실행된다.', '데이터 무결성 유지에 활용된다.', '트리거 내부에서 COMMIT, ROLLBACK을 자유롭게 사용한다.', 'BEFORE 또는 AFTER로 실행 시점을 지정한다.'], a: 2, e: '트리거에서는 DCL(COMMIT, ROLLBACK)을 사용할 수 없습니다.' },
+        { q: '일련의 SQL 처리 후 결과를 단일 값으로 반환하며 SELECT 문 안에서 호출할 수 있는 절차형 SQL은?', o: ['트리거', '프로시저', '사용자 정의 함수', '이벤트'], a: 2, e: '사용자 정의 함수는 RETURN으로 단일 값을 반환합니다.' },
+        { q: '프로시저 구성 요소 중 필수인 것으로 묶인 것은?', o: ['DECLARE, BEGIN/END', 'CONTROL, SQL', 'EXCEPTION, TRANSACTION', 'SQL, EXCEPTION'], a: 0, e: 'DECLARE와 BEGIN/END는 필수입니다.' },
+        { q: '쿼리 결과를 한 행씩 순차적으로 처리하기 위한 포인터로, OPEN → FETCH → CLOSE 순서로 사용하는 것은?', o: ['커서', '인덱스', '뷰', '시퀀스'], a: 0, e: '명시적 커서는 DECLARE → OPEN → FETCH → CLOSE.' },
+        { type: 'short', q: '트리거에서 UPDATE 또는 DELETE 되기 <b>전</b>의 값을 참조할 때 사용하는 키워드는?', ans: ['OLD', ':OLD'], e: 'NEW는 새 값, OLD는 변경 전 값입니다.' }
+      ] },
+    { no: 2, title: '응용 SQL 작성', topics: ['DML', 'DCL', '윈도우 함수', '그룹 함수', '오류 처리'],
+      lead: 'SELECT·INSERT·UPDATE·DELETE, GRANT·REVOKE·COMMIT·ROLLBACK, 그리고 윈도우·그룹 함수를 예제와 함께 정리합니다. 실기 SQL 문제의 기반입니다.',
+      html: R`
+<h2>DML</h2>
+<p><mark>DML</mark>(Data Manipulation Language)은 데이터를 조회·삽입·수정·삭제하는 언어입니다: <b>SELECT, INSERT, UPDATE, DELETE</b>.</p>
+<h3>SELECT</h3>
+[[code]]
+SELECT [DISTINCT] 컬럼, 집계함수(컬럼) [AS 별칭]
+FROM 테이블
+[WHERE 조건]
+[GROUP BY 컬럼]
+[HAVING 그룹조건]
+[ORDER BY 컬럼 [ASC | DESC]];
+[[/code]]
+<p><b>논리적 처리 순서</b>: <mark>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</mark></p>
+<ul>
+<li><code>DISTINCT</code>: 중복 제거 / <code>ALL</code>: 기본값(중복 포함)</li>
+<li>비교·범위: <code>=, &lt;&gt;, &gt;, BETWEEN a AND b</code>(a 이상 b 이하), <code>IN (값들)</code></li>
+<li><code>LIKE</code>: <code>%</code>는 0개 이상 임의 문자, <code>_</code>는 정확히 1개 문자 (<code>'김%'</code>, <code>'_수'</code>)</li>
+<li><code>IS NULL</code> / <code>IS NOT NULL</code> (<code>= NULL</code>은 안 됨)</li>
+<li>정렬: <code>ORDER BY 점수 DESC, 이름 ASC</code> (기본 ASC)</li>
+</ul>
+[[code]]
+SELECT 학과, COUNT(*) AS 인원, AVG(점수) AS 평균
+FROM 학생
+WHERE 학년 >= 2
+GROUP BY 학과
+HAVING AVG(점수) >= 80
+ORDER BY 평균 DESC;
+[[/code]]
+<h3>INSERT / UPDATE / DELETE</h3>
+[[code]]
+INSERT INTO 학생(학번, 이름, 학과) VALUES (2027001, '김정보', '컴퓨터');
+INSERT INTO 우수학생 SELECT * FROM 학생 WHERE 점수 >= 90;   -- 서브쿼리 삽입
+
+UPDATE 학생 SET 점수 = 점수 + 5 WHERE 학과 = '컴퓨터';
+
+DELETE FROM 학생 WHERE 학번 = 2027001;
+[[/code]]
+<div class="trap"><strong>함정</strong>UPDATE·DELETE에서 WHERE를 빼면 <b>모든 행</b>이 대상이 됩니다. DELETE는 행만 지우고 테이블 구조는 남습니다(DROP과 다름).</div>
+
+<h2>DCL</h2>
+<p><mark>DCL</mark>(Data Control Language)은 데이터 보안, 무결성, 회복, 병행 제어를 위한 언어입니다. DBA가 주로 사용합니다.</p>
+<table>
+<tr><th>명령</th><th>설명</th></tr>
+<tr><td><code>GRANT</code></td><td>사용자에게 권한 부여</td></tr>
+<tr><td><code>REVOKE</code></td><td>권한 회수(취소)</td></tr>
+<tr><td><code>COMMIT</code></td><td>트랜잭션 결과를 DB에 영구 반영</td></tr>
+<tr><td><code>ROLLBACK</code></td><td>트랜잭션 작업을 취소하고 이전 상태로 되돌림</td></tr>
+<tr><td><code>SAVEPOINT</code></td><td>ROLLBACK할 위치(저장점) 지정</td></tr>
+</table>
+<p>※ COMMIT, ROLLBACK, SAVEPOINT를 따로 <b>TCL</b>(Transaction Control Language)로 분류하기도 합니다.</p>
+[[code]]
+GRANT SELECT, UPDATE ON 학생 TO 홍길동 WITH GRANT OPTION;
+REVOKE UPDATE ON 학생 FROM 홍길동 CASCADE;
+
+GRANT RESOURCE TO 홍길동;        -- 데이터베이스/테이블 생성 권한
+GRANT CONNECT TO 홍길동;         -- 접속 권한
+[[/code]]
+<ul>
+<li><code>WITH GRANT OPTION</code>: 받은 권한을 <b>다른 사용자에게 다시 부여</b>할 수 있음</li>
+<li><code>GRANT OPTION FOR</code>: (REVOKE 시) 다른 사용자에게 권한을 부여할 수 있는 권한만 취소</li>
+<li><code>CASCADE</code>: 권한을 회수할 때 그 사용자가 다른 사용자에게 부여한 권한까지 <b>연쇄 회수</b> / <code>RESTRICT</code>: 다른 사용자에게 부여한 권한이 있으면 회수 취소</li>
+<li>사용자 등급: DBA, RESOURCE(DB·테이블 생성 가능), CONNECT(정보 검색만 가능)</li>
+</ul>
+[[code]]
+UPDATE 계좌 SET 잔액 = 잔액 - 100 WHERE 번호 = 1;
+SAVEPOINT s1;
+UPDATE 계좌 SET 잔액 = 잔액 + 100 WHERE 번호 = 2;
+ROLLBACK TO s1;     -- 두 번째 UPDATE만 취소
+COMMIT;
+[[/code]]
+
+<h2>윈도우 함수</h2>
+<p><mark>윈도우 함수</mark>(OLAP 함수)는 GROUP BY처럼 행을 줄이지 않고, <b>각 행마다</b> 집계·순위 결과를 붙여 줍니다.</p>
+[[code]]
+함수명(인수) OVER ([PARTITION BY 컬럼] [ORDER BY 컬럼] [ROWS|RANGE ...])
+[[/code]]
+<table>
+<tr><th>분류</th><th>함수</th><th>설명</th></tr>
+<tr><td rowspan="3">순위 함수</td><td><code>RANK</code></td><td>공동 순위 다음 순위를 <b>건너뜀</b> (1, 1, 3)</td></tr>
+<tr><td><code>DENSE_RANK</code></td><td>공동 순위가 있어도 다음 순위를 <b>건너뛰지 않음</b> (1, 1, 2)</td></tr>
+<tr><td><code>ROW_NUMBER</code></td><td>공동 순위 없이 <b>고유 순번</b> (1, 2, 3)</td></tr>
+<tr><td>집계 함수</td><td><code>SUM, AVG, COUNT, MAX, MIN</code></td><td>파티션별 집계, ORDER BY와 함께 쓰면 누적</td></tr>
+<tr><td>행 순서 함수</td><td><code>FIRST_VALUE, LAST_VALUE, LAG, LEAD</code></td><td>첫 값, 마지막 값, 이전 행 값, 다음 행 값</td></tr>
+<tr><td>비율 함수</td><td><code>PERCENT_RANK, CUME_DIST, NTILE, RATIO_TO_REPORT</code></td><td>백분율 순위, 누적 분포, n등분</td></tr>
+</table>
+[[code]]
+SELECT 이름, 부서, 급여,
+       RANK()       OVER (PARTITION BY 부서 ORDER BY 급여 DESC) AS 부서내순위,
+       SUM(급여)    OVER (PARTITION BY 부서)                   AS 부서합계
+FROM 사원;
+[[/code]]
+<div class="memo"><strong>점수 100, 100, 90일 때</strong>RANK → 1, 1, 3 / DENSE_RANK → 1, 1, 2 / ROW_NUMBER → 1, 2, 3</div>
+
+<h2>그룹 함수</h2>
+<h3>집계 함수</h3>
+<p><code>COUNT</code>(행 수), <code>SUM</code>, <code>AVG</code>, <code>MAX</code>, <code>MIN</code>, <code>STDDEV</code>(표준편차), <code>VARIANCE</code>(분산). <b>NULL은 집계에서 제외</b>됩니다(단, <code>COUNT(*)</code>는 NULL 포함 모든 행 개수).</p>
+<h3>그룹 함수(소계·총계)</h3>
+<table>
+<tr><th>함수</th><th>설명</th></tr>
+<tr><td><code>ROLLUP(A, B)</code></td><td>인수 순서대로 <b>계층적</b> 소계: (A,B), (A), 총계 → <b>n+1</b>개 그룹</td></tr>
+<tr><td><code>CUBE(A, B)</code></td><td>가능한 <b>모든 조합</b>의 소계: (A,B), (A), (B), 총계 → <b>2ⁿ</b>개 그룹</td></tr>
+<tr><td><code>GROUPING SETS(A, B)</code></td><td>지정한 그룹별 집계만 (A), (B) — 순서 무관, 총계 없음</td></tr>
+<tr><td><code>GROUPING(컬럼)</code></td><td>해당 행이 소계로 만들어진 것이면 1, 아니면 0</td></tr>
+</table>
+[[code]]
+SELECT 부서, 직급, SUM(급여)
+FROM 사원
+GROUP BY ROLLUP(부서, 직급);
+-- 결과: 부서+직급별 합계, 부서별 소계, 전체 총계
+[[/code]]
+<div class="trap"><strong>함정</strong>WHERE 절에는 집계 함수를 쓸 수 없습니다. 그룹 조건은 HAVING에 씁니다.</div>
+
+<h2>오류 처리</h2>
+<p>절차형 SQL에서 실행 중 발생하는 오류(예외)를 처리합니다.</p>
+<ul>
+<li><b>Oracle PL/SQL</b>: <code>EXCEPTION WHEN 예외명 THEN ...</code>. 미리 정의된 예외 — <code>NO_DATA_FOUND</code>(SELECT INTO 결과 없음), <code>TOO_MANY_ROWS</code>(SELECT INTO 결과 2행 이상), <code>ZERO_DIVIDE</code>, <code>DUP_VAL_ON_INDEX</code>(유일 인덱스 중복), <code>OTHERS</code>(그 외 전부). 사용자 정의 예외는 <code>RAISE</code>로 발생, <code>RAISE_APPLICATION_ERROR</code>로 사용자 오류 번호·메시지 반환</li>
+<li><b>MySQL</b>: <code>DECLARE CONTINUE | EXIT HANDLER FOR SQLEXCEPTION ...</code>(CONTINUE: 오류 후 계속, EXIT: 블록 종료), <code>SIGNAL SQLSTATE</code>로 오류 발생</li>
+<li><b>SQL Server</b>: <code>BEGIN TRY ... END TRY BEGIN CATCH ... END CATCH</code></li>
+<li>오류 처리 후에는 일반적으로 <code>ROLLBACK</code>으로 작업을 취소하고 로그를 남깁니다.</li>
+</ul>
+[[code]]
+BEGIN
+  SELECT 급여 INTO v_급여 FROM 사원 WHERE 사번 = 999;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('사원이 없습니다');
+  WHEN OTHERS THEN
+    ROLLBACK;
+END;
+[[/code]]
+`,
+      quiz: [
+        { q: 'SELECT 문의 논리적 처리 순서로 옳은 것은?', o: ['SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY', 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY', 'FROM → SELECT → WHERE → GROUP BY → ORDER BY → HAVING', 'WHERE → FROM → GROUP BY → SELECT → HAVING → ORDER BY'], a: 1, e: 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.' },
+        { q: '다음 중 DCL에 해당하지 않는 것은?', o: ['GRANT', 'REVOKE', 'ROLLBACK', 'ALTER'], a: 3, e: 'ALTER는 DDL입니다.' },
+        { q: '권한을 부여받은 사용자가 그 권한을 다른 사용자에게 다시 부여할 수 있도록 하는 옵션은?', o: ['WITH GRANT OPTION', 'CASCADE', 'RESTRICT', 'GRANT OPTION FOR'], a: 0, e: 'WITH GRANT OPTION.' },
+        { q: '점수가 100, 100, 90인 세 학생에 대해 DENSE_RANK()로 순위를 매긴 결과는?', o: ['1, 2, 3', '1, 1, 3', '1, 1, 2', '1, 2, 2'], a: 2, e: 'DENSE_RANK는 공동 순위 다음을 건너뛰지 않습니다.' },
+        { q: 'GROUP BY CUBE(부서, 직급)을 사용했을 때 만들어지는 그룹(집계 수준)의 개수는?', o: ['2', '3', '4', '6'], a: 2, e: 'CUBE는 2ⁿ = 4개: (부서,직급), (부서), (직급), 총계.' },
+        { q: 'LIKE 연산자에서 정확히 한 글자를 대신하는 와일드카드는?', o: ['%', '_', '*', '?'], a: 1, e: '_는 한 글자, %는 0개 이상의 문자.' },
+        { q: '집계 함수에 대한 설명으로 옳은 것은?', o: ['WHERE 절에 집계 함수를 사용할 수 있다.', 'COUNT(컬럼)은 NULL을 포함해 센다.', 'COUNT(*)는 NULL 값을 가진 행도 포함해 센다.', 'AVG는 NULL을 0으로 계산한다.'], a: 2, e: 'COUNT(*)는 모든 행, COUNT(컬럼)·AVG 등은 NULL을 제외합니다.' },
+        { type: 'short', q: '트랜잭션 중간에 ROLLBACK할 위치를 지정하는 명령어는?', ans: ['SAVEPOINT'], e: 'SAVEPOINT 이름; 후 ROLLBACK TO 이름;' },
+        { type: 'short', q: '학생 테이블에서 학과별 평균 점수가 80 이상인 학과만 출력하려 한다. 빈칸에 들어갈 절은?<br><code>SELECT 학과, AVG(점수) FROM 학생 GROUP BY 학과 (    ) AVG(점수) &gt;= 80;</code>', ans: ['HAVING'], e: '그룹에 대한 조건은 HAVING 절에 씁니다.' }
+      ] }
+  ] },
+  // ============================================================ 2. SQL 활용
+  { no: 2, title: 'SQL 활용', subs: [
+    { no: 1, title: '기본 SQL 작성', topics: ['DDL', '관계형 데이터 모델', '트랜잭션', '테이블', '데이터 사전'],
+      lead: 'CREATE·ALTER·DROP, 트랜잭션의 ACID와 상태, 데이터 사전(시스템 카탈로그)을 정리합니다.',
+      html: R`
+<h2>DDL</h2>
+<p><mark>DDL</mark>(Data Definition Language)은 스키마, 도메인, 테이블, 뷰, 인덱스를 정의·변경·삭제합니다: <b>CREATE, ALTER, DROP, TRUNCATE, RENAME</b>. DDL은 자동 커밋(Auto Commit)되어 ROLLBACK이 불가능한 경우가 많습니다.</p>
+[[code]]
+CREATE SCHEMA 대학관리 AUTHORIZATION 홍길동;
+CREATE DOMAIN 성별 CHAR(1) DEFAULT 'M' CONSTRAINT VALID_성별 CHECK (VALUE IN ('M', 'F'));
+
+CREATE TABLE 학생 (
+  학번    CHAR(8)      NOT NULL,
+  이름    VARCHAR(20)  NOT NULL,
+  학과코드 CHAR(3),
+  나이    INT          CHECK (나이 >= 0),
+  이메일  VARCHAR(50)  UNIQUE,
+  PRIMARY KEY (학번),
+  FOREIGN KEY (학과코드) REFERENCES 학과(학과코드)
+      ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+ALTER TABLE 학생 ADD 학년 INT;                 -- 열 추가
+ALTER TABLE 학생 ALTER 학년 SET DEFAULT 1;     -- 기본값 변경
+ALTER TABLE 학생 MODIFY 이름 VARCHAR(30);      -- 열 수정 (Oracle/MySQL)
+ALTER TABLE 학생 DROP COLUMN 학년 CASCADE;     -- 열 삭제
+
+DROP TABLE 학생 CASCADE;     -- 참조하는 개체까지 함께 삭제
+DROP TABLE 학생 RESTRICT;    -- 참조 중이면 삭제 취소
+TRUNCATE TABLE 학생;         -- 구조는 남기고 모든 데이터 삭제
+[[/code]]
+<h3>제약 조건</h3>
+<table>
+<tr><th>제약</th><th>설명</th></tr>
+<tr><td><code>PRIMARY KEY</code></td><td>기본키. 유일 + NOT NULL</td></tr>
+<tr><td><code>FOREIGN KEY ... REFERENCES</code></td><td>외래키. 참조 무결성</td></tr>
+<tr><td><code>UNIQUE</code></td><td>중복 불가(NULL은 허용)</td></tr>
+<tr><td><code>NOT NULL</code></td><td>NULL 불가</td></tr>
+<tr><td><code>CHECK</code></td><td>값의 범위·조건 제한</td></tr>
+<tr><td><code>DEFAULT</code></td><td>기본값</td></tr>
+</table>
+<h3>참조 옵션 (ON DELETE / ON UPDATE)</h3>
+<ul>
+<li><code>NO ACTION</code>: 참조 테이블에 변화가 있어도 아무것도 하지 않음</li>
+<li><code>CASCADE</code>: 참조 테이블 튜플이 삭제(변경)되면 참조하는 튜플도 연쇄 삭제(변경)</li>
+<li><code>SET NULL</code>: 참조하는 속성 값을 NULL로</li>
+<li><code>SET DEFAULT</code>: 기본값으로</li>
+<li><code>RESTRICT</code>: 참조하는 튜플이 있으면 삭제(변경) 거부</li>
+</ul>
+<div class="trap"><strong>DROP vs TRUNCATE vs DELETE</strong>DROP: 테이블 구조까지 삭제(DDL) / TRUNCATE: 구조는 남기고 전체 데이터 삭제, 롤백 불가(DDL) / DELETE: 조건에 맞는 행 삭제, 롤백 가능(DML)</div>
+
+<h2>관계형 데이터 모델</h2>
+<p>데이터를 2차원 <b>테이블(릴레이션)</b> 형태로 표현하는 모델입니다. (상세는 3.1 관계데이터베이스 모델 참고)</p>
+<ul>
+<li>릴레이션 = 릴레이션 스키마(구조, 내포) + 릴레이션 인스턴스(실제 값, 외연)</li>
+<li>튜플(행), 속성(열), 도메인(속성이 가질 수 있는 값의 범위)</li>
+<li><b>차수(Degree)</b> = 속성(열)의 수 / <b>카디널리티(Cardinality)</b> = 튜플(행)의 수</li>
+</ul>
+<div class="memo"><strong>헷갈림 방지</strong>Degree = 세로 줄(속성) 수, Cardinality = 가로 줄(튜플) 수</div>
+
+<h2>트랜잭션</h2>
+<p><mark>트랜잭션</mark>은 데이터베이스의 상태를 변환시키는 하나의 <b>논리적 작업 단위</b>(한꺼번에 수행되어야 할 일련의 연산)입니다.</p>
+<h3>트랜잭션의 특성 (ACID)</h3>
+<table>
+<tr><th>특성</th><th>설명</th><th>관련</th></tr>
+<tr><td><mark>원자성</mark>(Atomicity)</td><td>모두 반영되거나 전혀 반영되지 않아야 함(All or Nothing)</td><td>COMMIT, ROLLBACK, 회복 기법</td></tr>
+<tr><td><mark>일관성</mark>(Consistency)</td><td>실행 성공 후 항상 일관된 DB 상태 유지</td><td>무결성 제약 조건</td></tr>
+<tr><td><mark>독립성·격리성</mark>(Isolation)</td><td>둘 이상의 트랜잭션이 동시 실행될 때 서로의 연산에 끼어들 수 없음</td><td>병행 제어(로킹)</td></tr>
+<tr><td><mark>영속성·지속성</mark>(Durability)</td><td>성공적으로 완료된 결과는 영구 반영</td><td>회복 기법(로그)</td></tr>
+</table>
+<h3>트랜잭션의 상태</h3>
+<table>
+<tr><th>상태</th><th>설명</th></tr>
+<tr><td>활동(Active)</td><td>트랜잭션이 실행 중</td></tr>
+<tr><td>부분 완료(Partially Committed)</td><td>마지막 연산까지 실행했지만 COMMIT 직전</td></tr>
+<tr><td>완료(Committed)</td><td>성공적으로 종료, COMMIT 수행</td></tr>
+<tr><td>실패(Failed)</td><td>실행 중 오류로 중단</td></tr>
+<tr><td>철회(Aborted)</td><td>비정상 종료로 ROLLBACK 수행</td></tr>
+</table>
+<p>흐름: 활동 → 부분 완료 → 완료 / 활동 → 실패 → 철회 / 부분 완료 → 실패 → 철회</p>
+<h3>회복 기법</h3>
+<ul>
+<li><b>로그 기반 회복</b>: <b>지연 갱신</b>(Deferred Update: 트랜잭션 완료 전까지 DB에 기록하지 않음 → 장애 시 REDO만, UNDO 불필요) / <b>즉시 갱신</b>(Immediate Update: 즉시 DB에 반영 → 장애 시 REDO와 UNDO 모두 필요)</li>
+<li><b>검사점(Checkpoint) 회복</b>: 검사점 이후 로그만 처리</li>
+<li><b>그림자 페이징</b>(Shadow Paging): 로그 없이 그림자 페이지 테이블로 복구</li>
+<li><b>REDO</b>: 로그를 보고 완료된 작업을 재실행 / <b>UNDO</b>: 로그를 보고 미완료 작업을 취소</li>
+</ul>
+<h3>병행 제어 (Concurrency Control)</h3>
+<p>동시에 여러 트랜잭션을 수행할 때 일관성을 유지하는 기법. 목적: DB 공유 최대화, 시스템 활용도 최대화, 응답 시간 최소화, 일관성 유지.</p>
+<ul>
+<li><b>병행 수행 문제</b>: 갱신 분실(Lost Update), 비완료 의존성(Uncommitted Dependency, Dirty Read), 모순성(Inconsistency), 연쇄 복귀(Cascading Rollback)</li>
+<li><mark>로킹</mark>(Locking): 하나의 트랜잭션이 데이터에 접근하는 동안 다른 트랜잭션이 접근하지 못하게 잠금. 공유 잠금(S-Lock, 읽기)/배타 잠금(X-Lock, 쓰기). <b>로킹 단위가 크면 로크 수가 적어 관리가 쉽지만 병행성이 낮아지고, 작으면 병행성은 높지만 관리가 복잡(오버헤드 증가)</b></li>
+<li><b>2단계 로킹(2PL)</b>: 확장 단계(Lock만 가능) → 축소 단계(Unlock만 가능). 직렬성 보장, 교착상태 발생 가능</li>
+<li><b>타임스탬프 순서</b>: 트랜잭션 시작 시간 순으로 처리. 교착상태 없음</li>
+<li><b>낙관적 병행 제어(검증 기법)</b>: 실행 중에는 검사하지 않고 종료 시 검증</li>
+<li><b>다중 버전 병행 제어(MVCC)</b>: 여러 버전의 데이터를 유지</li>
+</ul>
+<h3>격리 수준 (Isolation Level)</h3>
+<table>
+<tr><th>수준</th><th>Dirty Read</th><th>Non-Repeatable Read</th><th>Phantom Read</th></tr>
+<tr><td>Read Uncommitted</td><td>발생</td><td>발생</td><td>발생</td></tr>
+<tr><td>Read Committed</td><td>-</td><td>발생</td><td>발생</td></tr>
+<tr><td>Repeatable Read</td><td>-</td><td>-</td><td>발생</td></tr>
+<tr><td>Serializable</td><td>-</td><td>-</td><td>-</td></tr>
+</table>
+
+<h2>테이블</h2>
+<p>테이블은 데이터를 행과 열로 저장하는 기본 객체입니다.</p>
+<h3>테이블 설계 시 고려사항</h3>
+<ul>
+<li>테이블명·컬럼명은 표준 명명 규칙(용어 사전) 준수</li>
+<li>컬럼의 데이터 타입·길이는 도메인 정의에 따라 결정</li>
+<li>기본키 설정, 필요한 제약 조건(NOT NULL, CHECK, UNIQUE, FK) 정의</li>
+<li>테이블 저장 공간(테이블스페이스), 파티션 여부</li>
+</ul>
+<h3>주요 데이터 타입</h3>
+<table>
+<tr><th>분류</th><th>타입</th></tr>
+<tr><td>문자</td><td><code>CHAR(n)</code> 고정 길이(남는 자리 공백), <code>VARCHAR(n)/VARCHAR2</code> 가변 길이, <code>CLOB</code> 대용량 텍스트</td></tr>
+<tr><td>숫자</td><td><code>INT</code>, <code>NUMBER(p,s)/DECIMAL(p,s)</code> 전체 자릿수 p, 소수 자릿수 s, <code>FLOAT</code></td></tr>
+<tr><td>날짜</td><td><code>DATE</code>, <code>TIME</code>, <code>TIMESTAMP</code></td></tr>
+<tr><td>이진</td><td><code>BLOB</code> 이미지·파일</td></tr>
+</table>
+<h3>테이블 유형</h3>
+<ul>
+<li><b>일반(Heap) 테이블</b>: 저장 위치가 정해지지 않고 빈 공간에 저장</li>
+<li><b>IOT</b>(Index-Organized Table): 기본키 순서대로 인덱스 구조에 저장, 기본키 검색 빠름</li>
+<li><b>클러스터 테이블</b>: 클러스터 키 값이 같은 데이터를 같은 블록에 저장</li>
+<li><b>파티션 테이블</b>: 대용량 테이블을 여러 파티션으로 분할</li>
+<li><b>외부 테이블</b>: DB 외부 파일을 테이블처럼 조회</li>
+<li><b>임시 테이블</b>: 트랜잭션·세션 동안만 데이터 유지</li>
+</ul>
+
+<h2>데이터 사전</h2>
+<p><mark>데이터 사전</mark>(Data Dictionary)은 데이터베이스에 저장된 데이터에 관한 정보, 즉 <b>메타데이터</b>를 저장하는 시스템 테이블입니다. <b>시스템 카탈로그</b>(System Catalog)라고도 합니다.</p>
+<ul>
+<li>DBMS가 스스로 생성·유지하며, 사용자는 SQL로 <b>조회(SELECT)만 가능</b>하고 INSERT/UPDATE/DELETE로 직접 갱신할 수 없음</li>
+<li>DDL을 실행하면 시스템이 자동으로 갱신</li>
+<li>저장 정보: 테이블·뷰·인덱스 정의, 사용자·권한, 제약 조건, 통계 정보</li>
+<li><b>데이터 디렉터리</b>: 데이터 사전에 수록된 데이터에 실제로 접근하는 데 필요한 정보를 관리·유지. 시스템만 접근 가능</li>
+<li>DBMS별 사전: Oracle — <code>DBA_</code>, <code>ALL_</code>, <code>USER_</code> 뷰 / MySQL — <code>INFORMATION_SCHEMA</code> / SQL Server — <code>sys.</code> 카탈로그 뷰</li>
+</ul>
+`,
+      quiz: [
+        { q: '다음 중 DDL에 해당하는 것은?', o: ['SELECT', 'UPDATE', 'ALTER', 'GRANT'], a: 2, e: 'DDL: CREATE, ALTER, DROP, TRUNCATE.' },
+        { q: '트랜잭션의 특성 중 "모두 반영되거나 전혀 반영되지 않아야 한다"는 것은?', o: ['원자성', '일관성', '독립성', '영속성'], a: 0, e: 'Atomicity(All or Nothing).' },
+        { q: '트랜잭션이 마지막 연산까지 실행했지만 COMMIT 연산이 실행되기 직전의 상태는?', o: ['활동', '부분 완료', '완료', '철회'], a: 1, e: '부분 완료(Partially Committed).' },
+        { q: '릴레이션에서 튜플의 수를 의미하는 것은?', o: ['차수(Degree)', '카디널리티(Cardinality)', '도메인', '스키마'], a: 1, e: '카디널리티 = 튜플 수, 차수 = 속성 수.' },
+        { q: '로킹 단위에 대한 설명으로 옳은 것은?', o: ['로킹 단위가 크면 병행성 수준이 높아진다.', '로킹 단위가 작으면 로크의 수가 적어진다.', '로킹 단위가 크면 로크 수가 적어 관리가 쉽지만 병행성이 낮아진다.', '로킹 단위와 병행성은 관계가 없다.'], a: 2, e: '단위↑ → 로크 수↓, 관리 쉬움, 병행성↓.' },
+        { q: '지연 갱신(Deferred Update) 회복 기법에서 장애 발생 시 필요한 연산은?', o: ['UNDO만', 'REDO만', 'UNDO와 REDO', '필요 없음'], a: 1, e: '완료 전에는 DB에 반영하지 않으므로 UNDO가 필요 없고 REDO만 수행합니다.' },
+        { q: '시스템 카탈로그(데이터 사전)에 대한 설명으로 틀린 것은?', o: ['데이터베이스 객체에 대한 메타데이터를 저장한다.', 'DBMS가 스스로 생성·유지한다.', '사용자가 UPDATE 문으로 직접 갱신할 수 있다.', '사용자는 SQL로 내용을 조회할 수 있다.'], a: 2, e: '사용자는 조회만 가능하고 직접 갱신할 수 없습니다.' },
+        { q: '참조되는 테이블의 튜플이 삭제되면 이를 참조하는 튜플도 함께 삭제되도록 하는 옵션은?', o: ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'], a: 1, e: 'ON DELETE CASCADE.' },
+        { type: 'short', q: '테이블 구조는 남기고 모든 데이터를 한 번에 삭제하는 DDL 명령어는?', ans: ['TRUNCATE', 'TRUNCATE TABLE'], e: 'TRUNCATE는 롤백이 불가능합니다.' }
+      ] },
+    { no: 2, title: '고급 SQL 작성', topics: ['뷰', '인덱스', '집합 연산자', '조인', '서브쿼리'],
+      lead: '뷰·인덱스의 특징, UNION/INTERSECT/MINUS, 각종 조인, 서브쿼리를 정리합니다.',
+      html: R`
+<h2>뷰</h2>
+<p><mark>뷰</mark>(View)는 하나 이상의 기본 테이블에서 유도된, 이름을 가진 <b>가상 테이블</b>입니다. 저장 장치에 물리적으로 존재하지 않고 정의만 시스템 카탈로그에 저장됩니다.</p>
+[[code]]
+CREATE VIEW 우수학생 (학번, 이름)
+AS SELECT 학번, 이름 FROM 학생 WHERE 점수 >= 90
+WITH CHECK OPTION;
+
+DROP VIEW 우수학생 CASCADE;
+[[/code]]
+<h3>뷰의 특징</h3>
+<ul>
+<li>기본 테이블과 같은 형태 구조, 조작도 거의 같음</li>
+<li>가상 테이블이라 물리적으로 구현되지 않음</li>
+<li>논리적 데이터 독립성 제공, 필요한 데이터만 보여줘 관리 용이, 명령문 간단</li>
+<li>뷰가 정의된 기본 테이블·뷰를 삭제하면 그 뷰도 자동 삭제</li>
+<li><b>뷰는 ALTER로 변경할 수 없음</b> → DROP 후 CREATE (<code>CREATE OR REPLACE VIEW</code>)</li>
+<li><code>WITH CHECK OPTION</code>: 뷰를 통해 갱신·삽입할 때 뷰의 정의 조건을 만족하는 경우에만 허용</li>
+</ul>
+<table>
+<tr><th>장점</th><th>단점</th></tr>
+<tr><td>논리적 데이터 독립성, 동일 데이터에 대해 여러 사용자의 다른 요구 지원, 사용자 데이터 관리 간단, <b>접근 제어로 보안</b></td><td><b>독립적인 인덱스를 가질 수 없음</b>, 뷰의 정의를 변경할 수 없음, 삽입·삭제·갱신 연산에 제약(집계 함수, GROUP BY, DISTINCT, 조인 뷰 등은 갱신 불가)</td></tr>
+</table>
+
+<h2>인덱스</h2>
+<p><mark>인덱스</mark>(Index)는 데이터 레코드를 빠르게 접근하기 위해 &lt;키 값, 포인터&gt; 쌍으로 구성되는 데이터 구조입니다.</p>
+[[code]]
+CREATE [UNIQUE] INDEX idx_학생_이름 ON 학생(이름 ASC);
+CREATE INDEX idx_복합 ON 주문(고객번호, 주문일자 DESC);
+DROP INDEX idx_학생_이름;
+ALTER INDEX idx_학생_이름 REBUILD;
+[[/code]]
+<ul>
+<li>기본키 컬럼은 자동으로 인덱스 생성(대부분의 DBMS)</li>
+<li>조회 속도는 빨라지지만, <b>INSERT·UPDATE·DELETE 시 인덱스도 갱신</b>해야 해서 변경 작업은 느려지고 저장 공간이 추가로 필요</li>
+<li>인덱스 적용 기준: 대용량 테이블, 조회가 많고 변경이 적은 컬럼, WHERE·JOIN·ORDER BY에 자주 쓰이는 컬럼, 분포도가 좋은(선택도가 낮은, 10~15% 이내) 컬럼</li>
+<li>인덱스를 타지 못하는 경우: 인덱스 컬럼 변형(<code>WHERE SUBSTR(이름,1,1)='김'</code>), 부정형(<code>&lt;&gt;</code>), <code>LIKE '%값'</code>, NULL 비교, 묵시적 형변환</li>
+</ul>
+<h3>인덱스 종류</h3>
+<table>
+<tr><th>종류</th><th>설명</th></tr>
+<tr><td><mark>B-트리 인덱스</mark></td><td>가장 일반적. 루트·브랜치·리프 블록으로 구성, 균형 트리. 범위 검색에 강함</td></tr>
+<tr><td><mark>비트맵 인덱스</mark></td><td>키 값마다 비트맵 사용. <b>분포도가 나쁜(값의 종류가 적은)</b> 컬럼(성별 등)에 적합, 변경이 적은 DW 환경</td></tr>
+<tr><td><mark>함수 기반 인덱스</mark></td><td>컬럼에 함수·수식을 적용한 값으로 인덱스 (<code>UPPER(이름)</code>)</td></tr>
+<tr><td><mark>비트맵 조인 인덱스</mark></td><td>다수의 조인된 객체로 구성된 인덱스</td></tr>
+<tr><td><mark>도메인 인덱스</mark></td><td>개발자가 필요한 인덱스를 직접 만들어 사용(확장형 인덱스)</td></tr>
+<tr><td>클러스터드 인덱스</td><td>인덱스 키 순서대로 데이터가 물리적으로 정렬. 테이블당 1개</td></tr>
+<tr><td>넌클러스터드 인덱스</td><td>인덱스와 데이터가 별도, 인덱스는 데이터 위치(포인터)를 가짐. 여러 개 가능</td></tr>
+<tr><td>해시 인덱스</td><td>해시 함수로 위치 계산. 동등 비교(=)에 빠름, 범위 검색 불가</td></tr>
+</table>
+<h3>인덱스 스캔 방식</h3>
+<p>인덱스 범위 스캔(Range Scan), 인덱스 전체 스캔(Full Scan), 인덱스 단일 스캔(Unique Scan), 인덱스 스킵 스캔(Skip Scan: 선두 컬럼이 조건에 없을 때).</p>
+
+<h2>집합 연산자</h2>
+<p>두 SELECT 결과를 하나로 결합합니다. 두 쿼리의 <b>컬럼 수와 데이터 타입이 같아야</b> 합니다.</p>
+<table>
+<tr><th>연산자</th><th>설명</th><th>관계대수</th></tr>
+<tr><td><code>UNION</code></td><td>합집합, <b>중복 제거</b>(정렬 수행)</td><td>∪</td></tr>
+<tr><td><code>UNION ALL</code></td><td>합집합, <b>중복 포함</b></td><td>-</td></tr>
+<tr><td><code>INTERSECT</code></td><td>교집합</td><td>∩</td></tr>
+<tr><td><code>MINUS</code> / <code>EXCEPT</code></td><td>차집합 (첫 번째 결과에서 두 번째 결과 제외)</td><td>−</td></tr>
+</table>
+[[code]]
+SELECT 학번 FROM 수강 WHERE 과목 = 'DB'
+INTERSECT
+SELECT 학번 FROM 수강 WHERE 과목 = 'OS';
+-- DB와 OS를 모두 수강한 학번
+[[/code]]
+
+<h2>조인</h2>
+<p><mark>조인</mark>(Join)은 2개 이상의 테이블을 연결해 하나의 결과를 만드는 연산입니다.</p>
+<table>
+<tr><th>조인</th><th>설명</th></tr>
+<tr><td><mark>내부 조인</mark>(INNER JOIN)</td><td>조인 조건을 만족하는 행만. <b>동등 조인</b>(Equi Join, = 조건), <b>비동등 조인</b>(Non-Equi Join, =이 아닌 조건), <b>자연 조인</b>(Natural Join, 같은 이름의 컬럼으로 자동 조인하고 중복 컬럼 제거)</td></tr>
+<tr><td><mark>외부 조인</mark>(OUTER JOIN)</td><td>조건에 맞지 않는 행도 포함. <b>LEFT</b>(왼쪽 테이블 모두), <b>RIGHT</b>(오른쪽 테이블 모두), <b>FULL</b>(양쪽 모두). 맞지 않는 쪽은 NULL</td></tr>
+<tr><td><mark>교차 조인</mark>(CROSS JOIN)</td><td>조건 없이 모든 조합(카티션 곱). 행 수 = m × n</td></tr>
+<tr><td><mark>셀프 조인</mark>(SELF JOIN)</td><td>같은 테이블을 별칭으로 두 번 사용 (사원-관리자)</td></tr>
+<tr><td>세미 조인 / 안티 조인</td><td>EXISTS / NOT EXISTS 서브쿼리로 존재 여부만 확인</td></tr>
+</table>
+[[code]]
+-- 동등 조인 (두 가지 표기)
+SELECT s.이름, d.학과명 FROM 학생 s, 학과 d WHERE s.학과코드 = d.학과코드;
+SELECT s.이름, d.학과명 FROM 학생 s INNER JOIN 학과 d ON s.학과코드 = d.학과코드;
+SELECT 이름, 학과명 FROM 학생 NATURAL JOIN 학과;
+SELECT 이름, 학과명 FROM 학생 JOIN 학과 USING (학과코드);
+
+-- 외부 조인: 학과가 없는 학생도 출력
+SELECT s.이름, d.학과명 FROM 학생 s LEFT OUTER JOIN 학과 d ON s.학과코드 = d.학과코드;
+SELECT s.이름, d.학과명 FROM 학생 s, 학과 d WHERE s.학과코드 = d.학과코드(+);  -- Oracle 표기
+
+-- 셀프 조인
+SELECT e.이름 AS 사원, m.이름 AS 관리자 FROM 사원 e JOIN 사원 m ON e.관리자번호 = m.사번;
+[[/code]]
+<h3>조인 수행 방식 (물리적)</h3>
+<ul>
+<li><b>Nested Loop Join</b>: 선행 테이블의 각 행마다 후행 테이블을 반복 검색. 소량 데이터, 인덱스 있을 때 유리</li>
+<li><b>Sort Merge Join</b>: 양쪽을 조인 키로 정렬 후 병합. 비동등 조인 가능</li>
+<li><b>Hash Join</b>: 작은 테이블로 해시 테이블을 만들고 큰 테이블을 탐색. 대용량, 동등 조인에만</li>
+</ul>
+
+<h2>서브쿼리</h2>
+<p><mark>서브쿼리</mark>는 SQL 문 안에 포함된 또 다른 SELECT 문입니다. 괄호로 감싸며, 메인 쿼리보다 먼저 실행되는 것이 일반적입니다.</p>
+<table>
+<tr><th>분류</th><th>설명</th></tr>
+<tr><td>단일 행 서브쿼리</td><td>결과가 1행. <code>=, &lt;, &gt;</code> 등 단일 행 비교 연산자 사용</td></tr>
+<tr><td>다중 행 서브쿼리</td><td>결과가 여러 행. <code>IN</code>(하나라도 같으면), <code>ANY/SOME</code>(하나라도 만족), <code>ALL</code>(모두 만족), <code>EXISTS</code>(결과가 존재하면 참)</td></tr>
+<tr><td>다중 컬럼 서브쿼리</td><td>여러 컬럼 반환. <code>(a, b) IN (SELECT x, y ...)</code></td></tr>
+<tr><td><mark>상관 서브쿼리</mark></td><td>메인 쿼리의 컬럼을 서브쿼리에서 참조. 메인 쿼리 행마다 서브쿼리 실행</td></tr>
+</table>
+<p>위치에 따른 이름: SELECT 절 = <b>스칼라 서브쿼리</b>(단일 값 반환), FROM 절 = <b>인라인 뷰</b>, WHERE 절 = <b>중첩 서브쿼리</b>.</p>
+[[code]]
+-- 평균보다 점수가 높은 학생
+SELECT 이름 FROM 학생 WHERE 점수 > (SELECT AVG(점수) FROM 학생);
+
+-- 컴퓨터학과 누구보다도 점수가 높은 학생 (= 컴퓨터학과 최고점보다 높은)
+SELECT 이름 FROM 학생 WHERE 점수 > ALL (SELECT 점수 FROM 학생 WHERE 학과 = '컴퓨터');
+
+-- 수강 기록이 있는 학생 (상관 서브쿼리 + EXISTS)
+SELECT 이름 FROM 학생 s WHERE EXISTS (SELECT 1 FROM 수강 c WHERE c.학번 = s.학번);
+
+-- 자기 학과 평균보다 높은 학생 (상관 서브쿼리)
+SELECT 이름 FROM 학생 a WHERE 점수 > (SELECT AVG(점수) FROM 학생 b WHERE b.학과 = a.학과);
+[[/code]]
+<div class="memo"><strong>ANY / ALL 정리</strong><code>&gt; ANY</code> = 최솟값보다 크면 / <code>&gt; ALL</code> = 최댓값보다 크면 / <code>&lt; ANY</code> = 최댓값보다 작으면 / <code>&lt; ALL</code> = 최솟값보다 작으면 / <code>= ANY</code> = IN과 같음</div>
+`,
+      quiz: [
+        { q: '뷰(View)에 대한 설명으로 틀린 것은?', o: ['가상 테이블로 물리적으로 존재하지 않는다.', '논리적 데이터 독립성을 제공한다.', 'ALTER 문으로 뷰의 정의를 변경할 수 있다.', '기본 테이블이 삭제되면 뷰도 삭제된다.'], a: 2, e: '뷰는 ALTER로 변경할 수 없고 DROP 후 다시 CREATE 합니다.' },
+        { q: '뷰의 단점으로 옳은 것은?', o: ['보안 기능이 없다.', '독립적인 인덱스를 가질 수 없다.', '논리적 독립성을 제공하지 않는다.', '여러 사용자의 요구를 지원하지 못한다.'], a: 1, e: '뷰는 독립적인 인덱스를 가질 수 없습니다.' },
+        { q: '성별처럼 값의 종류가 적은(분포도가 나쁜) 컬럼에 적합한 인덱스는?', o: ['B-트리 인덱스', '비트맵 인덱스', '함수 기반 인덱스', '해시 인덱스'], a: 1, e: '비트맵 인덱스.' },
+        { q: '두 SELECT 결과의 합집합을 구하되 중복 행을 포함하는 연산자는?', o: ['UNION', 'UNION ALL', 'INTERSECT', 'MINUS'], a: 1, e: 'UNION은 중복 제거, UNION ALL은 중복 포함.' },
+        { q: '조인 조건에 맞지 않는 왼쪽 테이블의 행까지 모두 출력하는 조인은?', o: ['INNER JOIN', 'LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'CROSS JOIN'], a: 1, e: 'LEFT OUTER JOIN.' },
+        { q: '테이블 A가 5행, 테이블 B가 4행일 때 CROSS JOIN 결과 행 수는?', o: ['9', '20', '5', '4'], a: 1, e: '카티션 곱: 5 × 4 = 20.' },
+        { q: '같은 이름을 가진 컬럼으로 자동 조인하고 중복 컬럼을 제거하는 조인은?', o: ['동등 조인', '자연 조인(NATURAL JOIN)', '셀프 조인', '세미 조인'], a: 1, e: 'NATURAL JOIN.' },
+        { q: 'WHERE 점수 > ALL (SELECT 점수 FROM ...)의 의미로 옳은 것은?', o: ['서브쿼리 결과의 최솟값보다 크다', '서브쿼리 결과의 최댓값보다 크다', '서브쿼리 결과 중 하나와 같다', '서브쿼리 결과가 존재한다'], a: 1, e: '> ALL은 모든 값보다 커야 하므로 최댓값보다 큽니다.' },
+        { q: 'FROM 절에 사용하는 서브쿼리를 부르는 말은?', o: ['스칼라 서브쿼리', '인라인 뷰', '중첩 서브쿼리', '상관 서브쿼리'], a: 1, e: 'SELECT 절=스칼라, FROM 절=인라인 뷰, WHERE 절=중첩 서브쿼리.' },
+        { type: 'short', q: '뷰를 통해 데이터를 삽입·수정할 때 뷰 정의 조건을 만족하는 경우에만 허용하도록 하는 옵션은? (영문)', ans: ['WITH CHECK OPTION'], e: 'CREATE VIEW ... AS SELECT ... WITH CHECK OPTION;' }
+      ] }
+  ] },
+  // ============================================================ 3. 논리 데이터베이스 설계
+  { no: 3, title: '논리 데이터베이스 설계', subs: [
+    { no: 1, title: '관계데이터베이스 모델', topics: ['관계 데이터 모델', '관계데이터언어(관계대수, 관계해석)', '시스템카탈로그와 뷰'],
+      lead: '릴레이션의 구조와 특징, 키, 관계대수 연산 기호, 관계해석을 정리합니다.',
+      html: R`
+<h2>관계 데이터 모델</h2>
+<h3>릴레이션 구조</h3>
+<table>
+<tr><th>용어</th><th>설명</th></tr>
+<tr><td>릴레이션(Relation)</td><td>데이터를 표(테이블) 형태로 표현. 릴레이션 스키마 + 릴레이션 인스턴스</td></tr>
+<tr><td>튜플(Tuple)</td><td>릴레이션의 각 행. 튜플의 수 = <b>카디널리티</b>(기수)</td></tr>
+<tr><td>속성(Attribute)</td><td>데이터베이스를 구성하는 가장 작은 논리적 단위, 열. 속성의 수 = <b>디그리</b>(차수)</td></tr>
+<tr><td>도메인(Domain)</td><td>하나의 속성이 취할 수 있는 같은 타입의 <b>원자값들의 집합</b></td></tr>
+<tr><td>릴레이션 스키마</td><td>릴레이션의 구조(이름 + 속성 이름). 정적, <b>내포</b>(Intension)</td></tr>
+<tr><td>릴레이션 인스턴스</td><td>어느 시점의 실제 튜플 집합. 동적, <b>외연</b>(Extension)</td></tr>
+</table>
+<h3>릴레이션의 특징</h3>
+<ul>
+<li>한 릴레이션에 포함된 튜플은 모두 상이(<b>중복 튜플 없음</b>)</li>
+<li>튜플 사이에는 <b>순서가 없음</b></li>
+<li>튜플들의 삽입·삭제 등으로 시간에 따라 변함</li>
+<li>속성 간에는 <b>순서가 중요하지 않음</b></li>
+<li>속성의 명칭은 유일해야 하지만 속성 값은 동일할 수 있음</li>
+<li>속성 값은 논리적으로 더 이상 쪼갤 수 없는 <b>원자값</b></li>
+<li>튜플을 유일하게 식별하기 위해 속성들의 부분집합을 키로 설정</li>
+</ul>
+<h3>키(Key)의 종류</h3>
+<table>
+<tr><th>키</th><th>설명</th></tr>
+<tr><td><mark>후보키</mark>(Candidate Key)</td><td>튜플을 유일하게 식별하는 속성(집합). <b>유일성과 최소성</b>을 모두 만족</td></tr>
+<tr><td><mark>기본키</mark>(Primary Key)</td><td>후보키 중 선택한 주키. NULL 불가, 중복 불가</td></tr>
+<tr><td><mark>대체키</mark>(Alternate Key)</td><td>후보키 중 기본키를 제외한 나머지(보조키)</td></tr>
+<tr><td><mark>슈퍼키</mark>(Super Key)</td><td>한 릴레이션 내 속성들의 집합으로 구성된 키. <b>유일성은 만족하지만 최소성은 만족하지 않음</b></td></tr>
+<tr><td><mark>외래키</mark>(Foreign Key)</td><td>다른 릴레이션의 기본키를 참조하는 속성. 참조 무결성</td></tr>
+</table>
+<div class="memo"><strong>유일성 vs 최소성</strong>유일성: 하나의 키값으로 튜플 하나만 식별 / 최소성: 키를 구성하는 속성 중 하나라도 빼면 유일성이 깨짐. 후보키 = 유일성+최소성, 슈퍼키 = 유일성만</div>
+<h3>무결성 제약 조건</h3>
+<ul>
+<li><mark>개체 무결성</mark>: 기본키를 구성하는 속성은 <b>NULL 값이나 중복 값</b>을 가질 수 없음</li>
+<li><mark>참조 무결성</mark>: 외래키 값은 NULL이거나 참조 릴레이션의 기본키 값과 동일해야 함</li>
+<li><mark>도메인 무결성</mark>: 속성 값은 정의된 도메인에 속한 값이어야 함</li>
+<li>사용자 정의 무결성, NULL 무결성, 고유(Unique) 무결성, 키 무결성(한 릴레이션에 최소 하나의 키)</li>
+</ul>
+
+<h2>관계데이터언어(관계대수, 관계해석)</h2>
+<h3>관계대수 — 절차적 언어</h3>
+<p>원하는 정보와 그 정보를 <b>어떻게 유도하는지</b>를 기술하는 절차적 언어입니다. 피연산자와 결과가 모두 릴레이션입니다.</p>
+<table>
+<tr><th>구분</th><th>연산</th><th>기호</th><th>설명</th></tr>
+<tr><td rowspan="4">순수 관계 연산자</td><td><mark>Select</mark></td><td>σ (시그마)</td><td>조건을 만족하는 <b>튜플(행)</b> 선택 — 수평 연산</td></tr>
+<tr><td><mark>Project</mark></td><td>π (파이)</td><td>지정한 <b>속성(열)</b>만 추출, 중복 제거 — 수직 연산</td></tr>
+<tr><td><mark>Join</mark></td><td>⋈</td><td>공통 속성으로 두 릴레이션 결합</td></tr>
+<tr><td><mark>Division</mark></td><td>÷</td><td>R÷S: S의 모든 튜플과 관련 있는 R의 튜플 반환</td></tr>
+<tr><td rowspan="4">일반 집합 연산자</td><td>합집합</td><td>∪</td><td>카디널리티 ≤ |R| + |S|</td></tr>
+<tr><td>교집합</td><td>∩</td><td>카디널리티 ≤ min(|R|, |S|)</td></tr>
+<tr><td>차집합</td><td>−</td><td>카디널리티 ≤ |R|</td></tr>
+<tr><td>교차곱(카티션 프로덕트)</td><td>×</td><td>차수 = R차수 + S차수, 카디널리티 = R카디널리티 × S카디널리티</td></tr>
+</table>
+<p>예: <code>σ<sub>학년=3</sub>(학생)</code> → 3학년 학생 튜플 / <code>π<sub>이름</sub>(학생)</code> → 이름 열만</p>
+<p>합집합·교집합·차집합은 두 릴레이션이 <b>합병 가능</b>(Union-Compatible: 속성 수와 도메인이 같음)해야 합니다.</p>
+<p>확장 연산: 세미 조인(⋉), 외부 조인(⟗), 자연 조인(속성 중복 제거), 세타 조인(θ: =, ≠, &lt;, &gt; 등).</p>
+<h3>관계해석 — 비절차적 언어</h3>
+<p>원하는 정보가 <b>무엇인지만</b> 정의하는 비절차적 언어입니다. 코드(E. F. Codd)가 수학의 <b>프레디킷 해석(Predicate Calculus)</b>에 기반해 제안했습니다. 튜플 관계해석과 도메인 관계해석이 있으며, 관계대수와 관계해석은 표현 능력이 동등합니다.</p>
+<table>
+<tr><th>구분</th><th>기호</th><th>의미</th></tr>
+<tr><td rowspan="5">연산자</td><td>∨</td><td>OR</td></tr>
+<tr><td>∧</td><td>AND</td></tr>
+<tr><td>¬</td><td>NOT</td></tr>
+<tr><td>→</td><td>조건(implies)</td></tr>
+<tr><td>∈</td><td>원소</td></tr>
+<tr><td rowspan="2">정량자</td><td>∀</td><td>전칭 정량자: 모든 것에 대해 (for all)</td></tr>
+<tr><td>∃</td><td>존재 정량자: 어느 것 하나라도 존재 (there exists)</td></tr>
+</table>
+<div class="trap"><strong>함정</strong>관계대수 = 절차적(어떻게), 관계해석 = 비절차적(무엇을). σ는 행(튜플), π는 열(속성).</div>
+
+<h2>시스템카탈로그와 뷰</h2>
+<p><mark>시스템 카탈로그</mark>는 시스템 그 자체에 관련된 다양한 객체(테이블, 뷰, 인덱스, 사용자, 권한, 제약 조건 등)에 관한 정보를 포함하는 시스템 데이터베이스입니다. 카탈로그에 저장된 정보를 <b>메타데이터</b>라고 합니다. (2.1 데이터 사전 참고)</p>
+<ul>
+<li>카탈로그 자체도 시스템 테이블로 구성되어 일반 이용자도 SQL로 <b>검색</b>할 수 있음</li>
+<li>INSERT, DELETE, UPDATE로 직접 갱신 불가. DBMS가 스스로 생성·유지</li>
+<li>분산 시스템에서는 위치 투명성·중복 투명성을 위해 추가 정보 포함</li>
+<li>카탈로그 관련 요소: 시스템 카탈로그, 데이터 디렉터리, 질의 최적화기(Query Optimizer: 카탈로그 통계를 이용해 효율적 실행 계획 수립), 트랜잭션 처리기</li>
+</ul>
+<h3>뷰와 카탈로그</h3>
+<p>뷰는 정의(SELECT 문)만 시스템 카탈로그에 저장되고, 사용될 때 기본 테이블로부터 유도됩니다. 뷰에 대한 질의는 카탈로그의 뷰 정의를 이용해 기본 테이블에 대한 질의로 변환되어 실행됩니다. (뷰의 특징·장단점은 2.2 고급 SQL 작성 참고)</p>
+`,
+      quiz: [
+        { q: '릴레이션의 특징으로 옳지 않은 것은?', o: ['튜플 사이에는 순서가 없다.', '모든 튜플은 서로 다르다.', '속성 값은 원자값이다.', '속성 간에는 반드시 순서가 있다.'], a: 3, e: '속성 간의 순서는 중요하지 않습니다.' },
+        { q: '유일성은 만족하지만 최소성은 만족하지 않는 키는?', o: ['후보키', '기본키', '슈퍼키', '대체키'], a: 2, e: '슈퍼키.' },
+        { q: '기본키를 구성하는 속성은 NULL 값이나 중복 값을 가질 수 없다는 제약 조건은?', o: ['개체 무결성', '참조 무결성', '도메인 무결성', '키 무결성'], a: 0, e: '개체 무결성.' },
+        { q: '관계대수 연산에서 릴레이션의 속성(열)을 추출하는 연산의 기호는?', o: ['σ', 'π', '⋈', '÷'], a: 1, e: 'π(Project)는 열, σ(Select)는 행.' },
+        { q: '관계해석에 대한 설명으로 옳은 것은?', o: ['절차적 언어이다.', '수학의 프레디킷 해석에 기반한 비절차적 언어이다.', '관계대수보다 표현 능력이 떨어진다.', 'σ, π 같은 연산자를 사용한다.'], a: 1, e: '관계해석은 비절차적이며 관계대수와 표현 능력이 동등합니다.' },
+        { q: '관계해석에서 "모든 것에 대하여"를 의미하는 전칭 정량자 기호는?', o: ['∃', '∀', '∈', '¬'], a: 1, e: '∀(for all), ∃(there exists).' },
+        { q: '차수가 3이고 카디널리티가 4인 릴레이션 R과, 차수가 2이고 카디널리티가 5인 릴레이션 S의 카티션 프로덕트 결과의 차수와 카디널리티는?', o: ['차수 5, 카디널리티 20', '차수 6, 카디널리티 9', '차수 5, 카디널리티 9', '차수 6, 카디널리티 20'], a: 0, e: '차수는 더하고(3+2), 카디널리티는 곱합니다(4×5).' },
+        { type: 'short', q: '관계대수 연산 중 R÷S로 표기하며, S의 모든 튜플과 관련 있는 R의 튜플을 반환하는 연산은? (영문)', ans: ['Division', 'DIVISION', '디비전'], e: 'Division(÷).' }
+      ] },
+    { no: 2, title: '데이터모델링 및 설계', topics: ['데이터모델 개념', '개체-관계(E-R)모델', '논리적 데이터모델링', '데이터베이스 정규화', '논리 데이터모델 품질검증'],
+      lead: '데이터베이스 설계 단계, E-R 모델, 정규화(1NF~5NF)와 이상 현상, 함수적 종속을 정리합니다. 필기·실기 모두 단골입니다.',
+      html: R`
+<h2>데이터모델 개념</h2>
+<p>데이터 모델은 현실 세계의 정보를 컴퓨터에 표현하기 위해 단순화·추상화한 개념적 모형입니다.</p>
+<h3>데이터 모델의 구성 요소</h3>
+<ul>
+<li><mark>구조</mark>(Structure): 개체 타입들 간의 관계, 데이터 구조 및 정적 성질</li>
+<li><mark>연산</mark>(Operation): 데이터베이스에 저장된 실제 데이터를 처리하는 작업에 대한 명세, 조작 도구</li>
+<li><mark>제약 조건</mark>(Constraint): 저장될 수 있는 실제 데이터의 논리적 제약</li>
+</ul>
+<h3>데이터 모델의 종류</h3>
+<ul>
+<li><b>개념적 데이터 모델</b>: 현실 세계를 사람이 이해할 수 있는 정보 구조로 표현(E-R 모델)</li>
+<li><b>논리적 데이터 모델</b>: 개념 구조를 특정 DBMS가 처리할 수 있는 구조로 표현. <b>관계형</b>(테이블), <b>계층형</b>(트리, 1:N), <b>네트워크형</b>(그래프, CODASYL, N:M 표현 가능), 객체지향형</li>
+<li><b>물리적 데이터 모델</b>: 실제 저장 구조(테이블스페이스, 인덱스, 파티션)</li>
+</ul>
+<h3>데이터베이스 설계 단계</h3>
+<p><mark>요구 조건 분석 → 개념적 설계 → 논리적 설계 → 물리적 설계 → 구현</mark></p>
+<table>
+<tr><th>단계</th><th>내용</th></tr>
+<tr><td>요구 조건 분석</td><td>사용자 요구 수집, 요구 조건 명세서 작성</td></tr>
+<tr><td>개념적 설계</td><td>정보 모델링·개념화. <b>E-R 다이어그램</b> 작성, 트랜잭션 모델링, DBMS에 독립적인 개념 스키마</td></tr>
+<tr><td>논리적 설계</td><td>데이터 모델링. 특정 DBMS의 논리적 자료 구조로 변환(테이블 설계), <b>정규화</b>, 트랜잭션 인터페이스 설계, 논리 스키마</td></tr>
+<tr><td>물리적 설계</td><td>데이터 구조화. 저장 레코드 양식, 접근 경로(인덱스), 저장 구조, 레코드 집중(클러스터링) 설계. 성능 고려(응답 시간, 저장 공간 효율, 트랜잭션 처리량)</td></tr>
+<tr><td>구현</td><td>DDL로 스키마 작성, 데이터베이스 생성</td></tr>
+</table>
+<h3>스키마 3단계 (ANSI/SPARC)</h3>
+<ul>
+<li><b>외부 스키마</b>: 사용자·응용 프로그래머 관점의 논리적 구조(서브 스키마, 여러 개)</li>
+<li><b>개념 스키마</b>: 조직 전체 관점의 통합된 논리 구조(하나), DBA가 작성. 개체 간 관계, 제약 조건, 접근 권한, 보안 정책</li>
+<li><b>내부 스키마</b>: 물리적 저장 장치 관점(레코드 형식, 인덱스, 저장 순서)</li>
+<li>논리적 독립성(개념 스키마가 바뀌어도 외부 스키마 영향 없음), 물리적 독립성(내부 스키마가 바뀌어도 개념 스키마 영향 없음)</li>
+</ul>
+
+<h2>개체-관계(E-R)모델</h2>
+<p>1976년 <b>피터 첸</b>(Peter Chen)이 제안한 개념적 데이터 모델. 개체 타입과 이들 간의 관계 타입으로 현실 세계를 개념적으로 표현합니다.</p>
+<h3>E-R 다이어그램 기호 (피터 첸 표기법)</h3>
+<table>
+<tr><th>기호</th><th>의미</th></tr>
+<tr><td>사각형</td><td><mark>개체</mark>(Entity) 타입</td></tr>
+<tr><td>마름모</td><td><mark>관계</mark>(Relationship) 타입</td></tr>
+<tr><td>타원</td><td><mark>속성</mark>(Attribute)</td></tr>
+<tr><td>밑줄 타원</td><td>기본키 속성</td></tr>
+<tr><td>이중 타원</td><td>다중값 속성(복합 속성)</td></tr>
+<tr><td>점선 타원</td><td>유도 속성</td></tr>
+<tr><td>이중 사각형</td><td>약한 개체 타입</td></tr>
+<tr><td>이중 마름모</td><td>식별 관계 타입</td></tr>
+<tr><td>선, 링크</td><td>개체 타입과 속성 연결</td></tr>
+</table>
+<h3>관계 유형(카디널리티)</h3>
+<p>1:1(일대일), 1:N(일대다), N:M(다대다). 관계형 모델로 변환 시 <b>N:M 관계는 별도의 관계 테이블</b>(교차 엔터티)로 만듭니다.</p>
+<h3>정보공학 표기법(IE, 까마귀발)</h3>
+<p>관계선 끝에 | (하나), ○ (선택, 0), 까마귀발 (다수) 기호로 관계 차수와 선택성을 표현합니다.</p>
+<h3>속성의 종류</h3>
+<ul>
+<li>단일 값 속성 / 다중 값 속성(전화번호 여러 개)</li>
+<li>단순 속성 / 복합 속성(주소 → 시, 구, 동)</li>
+<li>유도 속성(생년월일로 계산되는 나이) / 저장 속성</li>
+<li>특성에 따른 분류: 기본 속성, 설계 속성, 파생 속성</li>
+</ul>
+
+<h2>논리적 데이터모델링</h2>
+<p>개념적 모델(E-R)을 특정 DBMS가 처리할 수 있는 논리적 구조(관계형이면 테이블)로 변환하는 단계입니다.</p>
+<h3>E-R 모델 → 관계 모델 변환 규칙</h3>
+<ul>
+<li>개체 → 테이블, 속성 → 컬럼, 식별자 → 기본키</li>
+<li>1:1 관계 → 한쪽의 기본키를 다른 쪽에 외래키로</li>
+<li>1:N 관계 → 1쪽의 기본키를 N쪽의 외래키로</li>
+<li>N:M 관계 → 새 테이블을 만들고 양쪽 기본키를 외래키(합쳐서 기본키)로</li>
+<li>다중값 속성 → 별도 테이블</li>
+</ul>
+<h3>논리적 모델링 활동</h3>
+<p>엔터티·속성·관계 정의, 식별자 확정, 정규화, M:N 관계 해소, 참조 무결성 규칙 정의, 이력 관리 정의.</p>
+<h3>식별 관계 vs 비식별 관계</h3>
+<ul>
+<li><b>식별 관계</b>: 부모의 기본키가 자식의 기본키 일부가 됨(실선)</li>
+<li><b>비식별 관계</b>: 부모의 기본키가 자식의 일반 속성(외래키)이 됨(점선)</li>
+</ul>
+
+<h2>데이터베이스 정규화</h2>
+<p><mark>정규화</mark>는 테이블의 속성들이 상호 종속적인 관계를 갖는 특성을 이용해, 테이블을 무손실 분해하는 과정입니다. 목적: <b>데이터 중복 최소화, 이상(Anomaly) 현상 방지</b>, 데이터 구조 안정성, 효과적인 검색 알고리즘.</p>
+<h3>이상(Anomaly) 현상</h3>
+<ul>
+<li><mark>삽입 이상</mark>: 데이터를 삽입할 때 원하지 않는 값들도 함께 삽입해야 하는 현상</li>
+<li><mark>삭제 이상</mark>: 한 튜플을 삭제할 때 유지되어야 할 정보까지 연쇄적으로 삭제되는 현상</li>
+<li><mark>갱신 이상</mark>: 튜플의 일부 속성만 갱신해 데이터 불일치(모순)가 생기는 현상</li>
+</ul>
+<h3>함수적 종속</h3>
+<p>X → Y: X의 값이 Y의 값을 유일하게 결정(X는 결정자, Y는 종속자).</p>
+<ul>
+<li><b>완전 함수적 종속</b>: Y가 X 전체에 종속, X의 부분집합에는 종속하지 않음</li>
+<li><b>부분 함수적 종속</b>: Y가 X(복합키)의 일부에만 종속</li>
+<li><b>이행적 함수적 종속</b>: X → Y, Y → Z 이면 X → Z</li>
+</ul>
+<h3>정규화 단계</h3>
+<table>
+<tr><th>정규형</th><th>조건</th></tr>
+<tr><td><mark>1NF</mark></td><td>모든 도메인이 <b>원자값</b>만으로 구성 (반복 그룹 제거)</td></tr>
+<tr><td><mark>2NF</mark></td><td>1NF + <b>부분 함수적 종속 제거</b> (기본키가 아닌 모든 속성이 기본키에 완전 함수적 종속)</td></tr>
+<tr><td><mark>3NF</mark></td><td>2NF + <b>이행적 함수적 종속 제거</b></td></tr>
+<tr><td><mark>BCNF</mark></td><td>3NF + <b>결정자이면서 후보키가 아닌 것 제거</b> (모든 결정자가 후보키)</td></tr>
+<tr><td><mark>4NF</mark></td><td>BCNF + <b>다치(다중값) 종속 제거</b> (A →→ B)</td></tr>
+<tr><td><mark>5NF</mark></td><td>4NF + <b>조인 종속 제거</b> (후보키를 통하지 않는 조인 종속 제거, PJ/NF)</td></tr>
+</table>
+<div class="memo"><strong>정규화 단계 암기</strong><span class="mnemo">도부이결다조</span> — 도메인 원자값 → 부분 종속 제거 → 이행 종속 제거 → 결정자=후보키 → 다치 종속 제거 → 조인 종속 제거</div>
+<h4>예: 2NF 위반</h4>
+<p>수강(<u>학번</u>, <u>과목코드</u>, 성적, 학생이름) — 학생이름은 학번에만 종속(부분 종속) → 수강(<u>학번</u>, <u>과목코드</u>, 성적) + 학생(<u>학번</u>, 학생이름)으로 분해.</p>
+<h4>예: 3NF 위반</h4>
+<p>학생(<u>학번</u>, 학과코드, 학과명) — 학번 → 학과코드 → 학과명 (이행 종속) → 학생(<u>학번</u>, 학과코드) + 학과(<u>학과코드</u>, 학과명)로 분해.</p>
+<h3>정규화 원칙</h3>
+<p>정보의 무손실(분해 후 조인하면 원래대로), 분리의 원칙(독립적 관계는 별개 릴레이션으로), 데이터 중복성 감소.</p>
+
+<h2>논리 데이터모델 품질검증</h2>
+<p>작성된 논리 데이터 모델이 요구사항을 정확히 반영하고 표준을 지켰는지 검증합니다.</p>
+<h3>논리 데이터 모델 품질 기준</h3>
+<table>
+<tr><th>기준</th><th>설명</th></tr>
+<tr><td>정확성</td><td>요구사항이나 업무 규칙, 표기법에 따라 데이터 모델을 정확하게 표현</td></tr>
+<tr><td>완전성</td><td>데이터 모델의 구성 요소를 누락 없이 정의하고 요구사항이나 업무 영역을 누락 없이 반영</td></tr>
+<tr><td>준거성</td><td>데이터 표준, 표준화 규칙, 법적 요건 등을 준수</td></tr>
+<tr><td>최신성</td><td>최근 이슈나 현행 시스템을 반영</td></tr>
+<tr><td>일관성</td><td>여러 영역에서 공통으로 사용하는 데이터는 한 번만 정의되고 이를 참조·활용하면서 모델 표현의 일관성 유지</td></tr>
+<tr><td>활용성</td><td>작성된 모델과 설명 내용이 이해관계자에게 의미를 충분히 전달하고, 업무 변화 시 설계 변경이 최소화되도록 유연하게 설계</td></tr>
+</table>
+<h3>검증 항목 예</h3>
+<ul>
+<li>엔터티: 명명 규칙 준수, 중복 엔터티, 엔터티 정의 명확성, 엔터티 간 관계 누락</li>
+<li>속성: 원자값 여부, 도메인 정의, 중복 속성, 파생 속성 처리</li>
+<li>식별자: 기본키 적절성, 대체 식별자, 인조 식별자 사용 근거</li>
+<li>관계: 관계명, 관계 차수·선택성, 순환 관계, 불필요한 관계</li>
+<li>정규화: 3NF까지 정규화 여부, 반정규화 사유</li>
+</ul>
+`,
+      quiz: [
+        { q: '데이터베이스 설계 순서로 옳은 것은?', o: ['요구 분석 → 논리적 설계 → 개념적 설계 → 물리적 설계 → 구현', '요구 분석 → 개념적 설계 → 논리적 설계 → 물리적 설계 → 구현', '개념적 설계 → 요구 분석 → 논리적 설계 → 구현 → 물리적 설계', '요구 분석 → 물리적 설계 → 논리적 설계 → 개념적 설계 → 구현'], a: 1, e: '요구 → 개념 → 논리 → 물리 → 구현.' },
+        { q: '개념적 설계 단계에서 수행하는 작업은?', o: ['E-R 다이어그램 작성', '저장 레코드 양식 설계', '인덱스 설계', '특정 DBMS의 스키마 작성'], a: 0, e: '개념적 설계: E-R 다이어그램, DBMS 독립적.' },
+        { q: '데이터 모델의 구성 요소가 아닌 것은?', o: ['구조', '연산', '제약 조건', '도메인'], a: 3, e: '구조, 연산, 제약 조건.' },
+        { q: 'E-R 다이어그램에서 관계(Relationship) 타입을 나타내는 기호는?', o: ['사각형', '마름모', '타원', '이중 타원'], a: 1, e: '사각형=개체, 마름모=관계, 타원=속성.' },
+        { q: '2NF에서 3NF가 되기 위한 조건은?', o: ['원자값이 아닌 도메인 분해', '부분 함수적 종속 제거', '이행적 함수적 종속 제거', '다치 종속 제거'], a: 2, e: '3NF: 이행적 함수 종속 제거.' },
+        { q: '결정자이면서 후보키가 아닌 것을 제거한 정규형은?', o: ['2NF', '3NF', 'BCNF', '4NF'], a: 2, e: 'BCNF.' },
+        { q: '한 튜플을 삭제할 때 유지되어야 할 정보까지 함께 삭제되는 현상은?', o: ['삽입 이상', '삭제 이상', '갱신 이상', '종속 이상'], a: 1, e: '삭제 이상.' },
+        { q: 'X → Y이고 Y → Z일 때 X → Z가 성립하는 종속은?', o: ['완전 함수적 종속', '부분 함수적 종속', '이행적 함수적 종속', '다치 종속'], a: 2, e: '이행적 함수적 종속.' },
+        { q: 'E-R 모델의 N:M 관계를 관계형 모델로 변환하는 방법으로 옳은 것은?', o: ['한쪽 테이블에 다른 쪽 기본키를 외래키로 추가한다.', '두 테이블을 하나로 합친다.', '별도의 관계 테이블을 만들고 양쪽 기본키를 외래키로 포함한다.', '변환할 수 없다.'], a: 2, e: 'N:M은 교차(관계) 테이블로 해소합니다.' },
+        { q: 'ANSI/SPARC 3단계 스키마 중 조직 전체 관점에서 통합된 데이터베이스 구조를 기술한 것은?', o: ['외부 스키마', '개념 스키마', '내부 스키마', '서브 스키마'], a: 1, e: '개념 스키마는 하나만 존재하며 DBA가 관리합니다.' },
+        { type: 'short', q: '정규화 단계 중 다치(다중값) 종속을 제거한 정규형은? (예: 1NF 형식으로)', ans: ['4NF', '제4정규형', '4정규형'], e: '4NF: BCNF + 다치 종속 제거. 5NF는 조인 종속 제거.' }
+      ] }
+  ] }
+  ]
+});

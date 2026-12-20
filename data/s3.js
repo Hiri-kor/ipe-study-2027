@@ -1,0 +1,667 @@
+IPE.add({
+  id: 's3', no: 3, kind: 'written', title: '프로그래밍 언어 활용',
+  desc: '서버 프로그램·배치, C/Java/Python 문법, 자료구조, 운영체제, 네트워크, 개발환경',
+  majors: [
+  // ============================================================ 1. 서버프로그램 구현
+  { no: 1, title: '서버프로그램 구현', subs: [
+    { no: 1, title: '개발환경 구축', topics: ['개발환경 구축', '서버 개발 프레임워크'],
+      lead: '개발에 필요한 하드웨어·소프트웨어 환경과 서버 개발 프레임워크(Spring, Django 등)를 정리합니다.',
+      html: R`
+<h2>개발환경 구축</h2>
+<p>개발환경 구축은 응용 소프트웨어 개발을 위해 개발 프로젝트를 이해하고 소프트웨어 및 하드웨어 장비를 구축하는 것입니다.</p>
+<h3>하드웨어 환경</h3>
+<table>
+<tr><th>구분</th><th>설명</th></tr>
+<tr><td>클라이언트</td><td>서버와 통신하는 PC, 스마트폰 등. 웹 브라우저 또는 클라이언트 프로그램</td></tr>
+<tr><td><mark>웹 서버</mark>(Web Server)</td><td>클라이언트로부터 직접 요청을 받아 처리. 저용량의 <b>정적 파일</b>(HTML, CSS, 이미지) 제공 — Apache HTTP Server, Nginx, IIS, GWS</td></tr>
+<tr><td><mark>웹 애플리케이션 서버</mark>(WAS)</td><td>사용자에게 <b>동적 서비스</b> 제공, 웹 서버와 DB 서버 또는 웹 서버와 파일 서버 사이에서 인터페이스 역할 — Tomcat, Undertow, JEUS, WebLogic, WebSphere</td></tr>
+<tr><td><mark>데이터베이스 서버</mark>(DB Server)</td><td>DB와 이를 관리하는 DBMS 운영 — MySQL, Oracle, MS-SQL, PostgreSQL</td></tr>
+<tr><td>파일 서버</td><td>DB에 저장하기에는 비효율적이거나 서비스 제공을 목적으로 유지하는 파일들을 저장 — AWS S3</td></tr>
+</table>
+<h3>소프트웨어 환경</h3>
+<ul>
+<li><b>시스템 소프트웨어</b>: 운영체제(Windows, Linux, UNIX), 웹 서버·WAS 운영 소프트웨어, DBMS</li>
+<li><b>개발 소프트웨어</b>:
+  <ul>
+  <li>요구사항 관리 도구: JFeature, JRequire, Trac, Redmine, OSRMT</li>
+  <li>설계/모델링 도구: ArgoUML, DB Designer, StarUML</li>
+  <li>구현 도구: Eclipse, IntelliJ IDEA, Visual Studio, NetBeans, Node.js</li>
+  <li>테스트 도구: JUnit, CppUnit, JMeter, SpringTest</li>
+  <li>형상 관리 도구: Git, CVS, Subversion, Mercurial</li>
+  <li>빌드 도구: Ant, Maven, Gradle, Jenkins</li>
+  </ul></li>
+</ul>
+<h3>웹 서버 기능</h3>
+<p>HTTP/HTTPS 지원, 통신 기록(Communication Log), 정적 파일 관리, 대역폭 제한(Bandwidth Throttling), 가상 호스팅(Virtual Hosting: 하나의 서버로 여러 도메인 이름 연결), 인증(Authentication).</p>
+
+<h2>서버 개발 프레임워크</h2>
+<p>서버 개발 프레임워크는 서버 프로그램 개발 시 다양한 네트워크 설정, 요청 및 응답 처리, 아키텍처 모델 구현 등을 손쉽게 처리할 수 있도록 클래스나 인터페이스를 제공하는 소프트웨어입니다. 대부분 <b>MVC 패턴</b>을 기반으로 합니다.</p>
+<table>
+<tr><th>프레임워크</th><th>언어</th><th>설명</th></tr>
+<tr><td><mark>Spring</mark></td><td>Java</td><td>JAVA 기반. 동적인 웹 사이트 개발. 전자정부 표준 프레임워크의 기반 기술. DI(의존성 주입), AOP(관점 지향 프로그래밍)</td></tr>
+<tr><td><mark>Node.js</mark></td><td>JavaScript</td><td>JavaScript 기반. 실시간으로 입출력이 빈번한 애플리케이션에 적합. 비동기·이벤트 기반, 단일 스레드 (Express.js)</td></tr>
+<tr><td><mark>Django</mark></td><td>Python</td><td>Python 기반. 컴포넌트의 재사용과 플러그인화를 강조해 신속한 개발 지원 (MTV 패턴)</td></tr>
+<tr><td><mark>Codeigniter</mark></td><td>PHP</td><td>PHP 기반. 인터페이스가 간편하며 서버 자원을 적게 사용</td></tr>
+<tr><td><mark>Ruby on Rails</mark></td><td>Ruby</td><td>Ruby 기반. 테스트를 위한 웹 서버 지원, 데이터베이스 작업 단순화, 자동화로 개발 시간 단축</td></tr>
+<tr><td>Flask, FastAPI</td><td>Python</td><td>경량 마이크로 프레임워크 / 비동기 API</td></tr>
+</table>
+<h3>프레임워크 특성 (재확인)</h3>
+<p>모듈화, 재사용성, 확장성, 제어의 역흐름(IoC). (1과목 1.5.2 소프트웨어 개발 프레임워크 참고)</p>
+<h3>Spring 핵심 개념</h3>
+<ul>
+<li><b>DI</b>(Dependency Injection, 의존성 주입): 객체가 필요로 하는 의존 객체를 외부(컨테이너)에서 주입</li>
+<li><b>AOP</b>(Aspect Oriented Programming): 로깅·트랜잭션·보안처럼 여러 곳에 흩어진 공통 관심사를 분리</li>
+<li><b>POJO</b>: 특정 프레임워크에 종속되지 않은 평범한 자바 객체</li>
+</ul>
+`,
+      quiz: [
+        { q: '사용자에게 동적 서비스를 제공하기 위해 웹 서버와 DB 서버 사이에서 인터페이스 역할을 하는 서버는?', o: ['웹 서버', 'WAS', '파일 서버', 'DNS 서버'], a: 1, e: 'WAS(Tomcat, JEUS 등).' },
+        { q: '다음 중 웹 서버가 아닌 것은?', o: ['Apache HTTP Server', 'Nginx', 'IIS', 'JEUS'], a: 3, e: 'JEUS는 WAS입니다.' },
+        { q: 'Python 기반으로 컴포넌트의 재사용과 플러그인화를 강조해 신속한 개발이 가능하도록 지원하는 프레임워크는?', o: ['Spring', 'Django', 'Codeigniter', 'Node.js'], a: 1, e: 'Django.' },
+        { q: '서버 개발 프레임워크에 대한 설명으로 틀린 것은?', o: ['대부분 MVC 패턴을 기반으로 한다.', '서버 프로그램 개발 시 요청·응답 처리를 쉽게 해 준다.', 'Spring은 PHP 기반 프레임워크이다.', 'Node.js는 JavaScript 기반이다.'], a: 2, e: 'Spring은 Java 기반, Codeigniter가 PHP 기반입니다.' },
+        { q: '웹 서버의 기능 중 하나의 서버로 여러 개의 도메인 이름을 연결하는 기능은?', o: ['대역폭 제한', '가상 호스팅', '통신 기록', '인증'], a: 1, e: '가상 호스팅(Virtual Hosting).' }
+      ] },
+    { no: 2, title: '서버 프로그램 구현', topics: ['보안 취약성 식별', 'API'],
+      lead: '서버 프로그램의 공통 모듈과 업무 로직, 보안 취약점(시큐어 코딩), API(REST 등)를 정리합니다.',
+      html: R`
+<h2>보안 취약성 식별</h2>
+<p>보안 취약성은 정보 시스템에 불법적인 사용이 가능한 위협이 될 수 있는 프로그램상의 결함입니다. 서버 프로그램 구현 시 보안 취약성을 식별하고 <b>시큐어 코딩</b>으로 제거합니다. (상세한 시큐어 코딩 가이드는 4과목 4.2 소프트웨어 개발 보안 구축 참고)</p>
+<h3>주요 보안 취약점</h3>
+<table>
+<tr><th>취약점</th><th>설명</th></tr>
+<tr><td>메모리 버퍼 오버플로</td><td>연속된 메모리 공간을 사용하는 프로그램에서 할당된 메모리의 범위를 넘어선 위치에서 자료를 읽거나 쓰려고 할 때 발생. 프로그램 오동작, 악의적 코드 실행</td></tr>
+<tr><td>허용되지 않는 서비스 접근</td><td>네트워크 장비가 기본 설정 상태로 서비스 포트가 열려 있어 인증 없이 접근</td></tr>
+<tr><td>검증되지 않은 입력 값</td><td>입력값 검증 없이 처리하면 SQL 삽입, XSS 등 공격에 노출</td></tr>
+<tr><td>보안 기능 결함</td><td>인증·접근 제어·암호화 미흡</td></tr>
+<tr><td>스레드 결함</td><td>동시 접근 시 경쟁 조건(Race Condition)</td></tr>
+</table>
+<h3>서버 프로그램 구현 요소</h3>
+<ul>
+<li><b>공통 모듈</b>: 여러 프로그램에서 공통으로 사용(날짜 처리, 로그인, 메시지 처리). 재사용성 향상</li>
+<li><b>업무 프로그램</b>: 구현할 업무에 맞게 DTO(VO), DAO, Service, Controller로 계층화
+  <ul>
+  <li><mark>DTO</mark>(Data Transfer Object): 프로세스 간 데이터 전달용 객체(로직 없이 getter/setter)</li>
+  <li><mark>VO</mark>(Value Object): 값 자체를 표현하는 <b>읽기 전용</b> 객체</li>
+  <li><mark>DAO</mark>(Data Access Object): 데이터베이스에 접근해 데이터를 조회·조작하는 객체</li>
+  <li><b>Service</b>: 비즈니스 로직 처리</li>
+  <li><b>Controller</b>: 사용자 요청을 받아 Service 호출 후 결과를 View로 전달</li>
+  </ul></li>
+</ul>
+
+<h2>API</h2>
+<p><mark>API</mark>(Application Programming Interface)는 응용 프로그램 개발 시 운영체제나 프로그래밍 언어 등에 있는 라이브러리를 이용할 수 있도록 규칙 등을 정의해 놓은 인터페이스입니다. 공개된 API를 <b>Open API</b>라고 합니다.</p>
+<ul>
+<li>종류: Windows API, 단일 유닉스 규격(SUS), Java API, 웹 API(REST, SOAP, GraphQL)</li>
+<li><b>REST API</b>: 자원(URI) + 행위(HTTP 메소드) + 표현(JSON/XML)
+  <ul>
+  <li>GET(조회), POST(생성), PUT(전체 수정), PATCH(부분 수정), DELETE(삭제)</li>
+  <li>특징: 무상태성(Stateless), 캐시 가능, 계층화, 클라이언트-서버 구조, 균일한 인터페이스</li>
+  </ul></li>
+<li><b>HTTP 상태 코드</b>: 2xx 성공(200 OK, 201 Created), 3xx 리다이렉션(301, 302, 304), 4xx 클라이언트 오류(400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found), 5xx 서버 오류(500 Internal Server Error, 503 Service Unavailable)</li>
+<li>API 보안: API 키, OAuth 2.0(권한 위임), JWT(토큰 기반 인증), HTTPS, 호출 제한(Rate Limiting)</li>
+</ul>
+`,
+      quiz: [
+        { q: '데이터베이스에 접근해 데이터를 조회·조작하는 기능을 전담하는 객체는?', o: ['DTO', 'VO', 'DAO', 'Controller'], a: 2, e: 'DAO(Data Access Object).' },
+        { q: '프로세스 사이에서 데이터를 전송하기 위한 객체로, 로직 없이 데이터만 담는 것은?', o: ['DAO', 'DTO', 'Service', 'Proxy'], a: 1, e: 'DTO(Data Transfer Object). VO는 읽기 전용 값 객체.' },
+        { q: 'REST API에서 자원을 생성할 때 주로 사용하는 HTTP 메소드는?', o: ['GET', 'POST', 'DELETE', 'HEAD'], a: 1, e: 'POST: 생성, GET: 조회, PUT/PATCH: 수정, DELETE: 삭제.' },
+        { q: 'HTTP 상태 코드 404의 의미는?', o: ['서버 내부 오류', '요청한 자원을 찾을 수 없음', '인증 필요', '요청 성공'], a: 1, e: '404 Not Found.' },
+        { q: '할당된 메모리 범위를 넘어선 위치에 자료를 쓰려고 할 때 발생하는 보안 취약점은?', o: ['메모리 버퍼 오버플로', 'XSS', 'CSRF', '세션 하이재킹'], a: 0, e: '버퍼 오버플로.' }
+      ] },
+    { no: 3, title: '배치 프로그램 구현', topics: ['배치 프로그램'],
+      lead: '사용자 개입 없이 일괄 처리하는 배치 프로그램의 요건, 유형, 스케줄러, cron 표현식을 정리합니다.',
+      html: R`
+<h2>배치 프로그램</h2>
+<p><mark>배치 프로그램</mark>은 사용자와의 상호작용 없이 여러 작업들을 미리 정해진 일련의 순서에 따라 <b>일괄적으로 처리</b>하는 것입니다.</p>
+<h3>배치 프로그램의 필수 요소</h3>
+<table>
+<tr><th>요소</th><th>설명</th></tr>
+<tr><td><mark>대용량 데이터</mark></td><td>대량의 데이터를 가져오거나, 전달하거나, 계산하는 등의 처리 가능</td></tr>
+<tr><td><mark>자동화</mark></td><td>심각한 오류가 발생하는 상황을 제외하고는 사용자의 개입 없이 동작</td></tr>
+<tr><td><mark>견고성</mark></td><td>잘못된 데이터나 데이터 중복 등의 상황으로 중단되는 일 없이 수행</td></tr>
+<tr><td><mark>안정성·신뢰성</mark></td><td>오류가 발생하면 오류의 발생 위치, 시간 등을 추적할 수 있어야 함</td></tr>
+<tr><td><mark>성능</mark></td><td>다른 응용 프로그램의 수행을 방해하지 않고, 지정된 시간 내에 처리 완료</td></tr>
+</table>
+<div class="memo"><strong>배치 필수 요소</strong><span class="mnemo">대자견안성</span> — 대용량·자동화·견고성·안정성(신뢰성)·성능</div>
+<h3>배치 프로그램 유형</h3>
+<ul>
+<li><mark>이벤트 배치</mark>: 사전에 정의해 둔 조건 충족 시 자동으로 실행</li>
+<li><mark>온디맨드 배치</mark>: 사용자의 명시적 요구가 있을 때마다 실행</li>
+<li><mark>정기 배치</mark>: 정해진 시점(주로 야간)에 정기적으로 실행</li>
+</ul>
+<h3>배치 스케줄러</h3>
+<p>일괄 처리 작업이 설정된 주기에 맞춰 자동으로 수행되도록 지원하는 도구.</p>
+<table>
+<tr><th>도구</th><th>설명</th></tr>
+<tr><td><mark>스프링 배치</mark>(Spring Batch)</td><td>Spring Source 사와 Accenture 사가 공동 개발. 로그 관리, 추적, 트랜잭션 관리, 작업 처리 통계, 작업 재시작 등 다양한 기능 제공. 구성: Job, Job Launcher, Step, Job Repository</td></tr>
+<tr><td><mark>Quartz</mark></td><td>스프링 프레임워크에 플러그인되어 수행하는 작업과 실행 스케줄을 정의하는 트리거를 분리해 유연성 제공하는 오픈소스 라이브러리</td></tr>
+<tr><td><mark>cron</mark></td><td>리눅스의 기본 스케줄러 도구. crontab 명령어로 작업 예약 파일 생성·수정·삭제</td></tr>
+</table>
+<h3>cron 표현식</h3>
+<p>리눅스 crontab: <code>분 시 일 월 요일 명령</code> (5개 필드). Quartz는 <code>초 분 시 일 월 요일 [연도]</code> (6~7개).</p>
+[[code]]
+# 분  시  일  월  요일   명령
+  0   2   *   *   *     /home/batch/backup.sh     # 매일 02:00
+  */10 *  *   *   *     /home/batch/check.sh      # 10분마다
+  30  18  *   *   1-5   /home/batch/report.sh     # 평일 18:30
+  0   0   1   *   *     /home/batch/monthly.sh    # 매월 1일 0시
+[[/code]]
+<p>특수 문자: <code>*</code>(모든 값), <code>?</code>(조건 없음, 일·요일에서 사용 — Quartz), <code>-</code>(범위), <code>,</code>(여러 값), <code>/</code>(시작/증가), <code>L</code>(마지막), <code>W</code>(가장 가까운 평일), <code>#</code>(몇째 주 무슨 요일).</p>
+<p>요일: 0과 7 = 일요일, 1 = 월요일 ... 6 = 토요일 (리눅스 cron).</p>
+`,
+      quiz: [
+        { q: '배치 프로그램의 필수 요소가 아닌 것은?', o: ['대용량 데이터', '자동화', '견고성', '대화형 처리'], a: 3, e: '배치는 사용자 상호작용 없이 동작합니다.' },
+        { q: '사전에 정의해 둔 조건이 충족되면 자동으로 실행되는 배치 유형은?', o: ['이벤트 배치', '온디맨드 배치', '정기 배치', '실시간 배치'], a: 0, e: '이벤트 배치.' },
+        { q: '리눅스 crontab에서 "0 2 * * *"의 의미는?', o: ['매시 2분', '매일 02시 00분', '매월 2일 0시', '매주 화요일 0시'], a: 1, e: '분 시 일 월 요일 → 0분 2시 매일.' },
+        { q: '스프링 프레임워크에 플러그인되어 작업과 실행 스케줄을 정의하는 트리거를 분리한 오픈소스 스케줄러는?', o: ['Quartz', 'cron', 'Jenkins', 'Ant'], a: 0, e: 'Quartz.' },
+        { type: 'short', q: '로그 관리, 추적, 트랜잭션 관리, 작업 재시작 등을 지원하며 Spring Source 사와 Accenture 사가 공동 개발한 배치 프레임워크는?', ans: ['스프링 배치', 'Spring Batch', '스프링배치'], e: 'Spring Batch.' }
+      ] }
+  ] },
+  // ============================================================ 2. 프로그래밍 언어 활용
+  { no: 2, title: '프로그래밍 언어 활용', subs: [
+    { no: 1, title: '기본문법 활용', topics: ['데이터 타입', '자료구조', '변수', '연산자'],
+      lead: 'C·Java·Python의 데이터 타입, 변수, 연산자와 2027 기준에서 이 항목으로 옮겨온 자료구조(스택·큐·트리·그래프)를 정리합니다.',
+      html: R`
+<h2>데이터 타입</h2>
+<p>데이터 타입은 변수에 저장될 데이터의 형식입니다.</p>
+<h3>C / Java 기본 타입</h3>
+<table>
+<tr><th>분류</th><th>C</th><th>Java</th><th>크기</th></tr>
+<tr><td>문자</td><td><code>char</code></td><td><code>char</code>(유니코드)</td><td>C 1바이트 / Java 2바이트</td></tr>
+<tr><td>정수</td><td><code>short</code>, <code>int</code>, <code>long</code>, <code>long long</code></td><td><code>byte</code>(1), <code>short</code>(2), <code>int</code>(4), <code>long</code>(8)</td><td>int 4바이트</td></tr>
+<tr><td>실수</td><td><code>float</code>(4), <code>double</code>(8)</td><td><code>float</code>(4), <code>double</code>(8)</td><td></td></tr>
+<tr><td>논리</td><td>없음(0=거짓, 나머지 참) / <code>_Bool</code></td><td><code>boolean</code>(true/false)</td><td>1바이트</td></tr>
+</table>
+<p>Java 문자열은 <code>String</code> 클래스(참조형), C 문자열은 <code>char</code> 배열 + 널 문자(<code>'\0'</code>).</p>
+<h3>Python 데이터 타입</h3>
+<table>
+<tr><th>타입</th><th>예</th><th>특징</th></tr>
+<tr><td><code>int, float, complex</code></td><td><code>10, 3.14, 1+2j</code></td><td>정수 크기 제한 없음</td></tr>
+<tr><td><code>str</code></td><td><code>'abc'</code></td><td>변경 불가(immutable)</td></tr>
+<tr><td><code>bool</code></td><td><code>True, False</code></td><td></td></tr>
+<tr><td><mark>list</mark></td><td><code>[1, 2, 3]</code></td><td>순서 있음, <b>변경 가능</b>, 중복 허용</td></tr>
+<tr><td><mark>tuple</mark></td><td><code>(1, 2, 3)</code></td><td>순서 있음, <b>변경 불가</b></td></tr>
+<tr><td><mark>set</mark></td><td><code>{1, 2, 3}</code></td><td>순서 없음, <b>중복 불가</b></td></tr>
+<tr><td><mark>dict</mark></td><td><code>{'a': 1}</code></td><td>키-값 쌍, 키 중복 불가</td></tr>
+</table>
+<h3>형변환</h3>
+<ul>
+<li>자동(묵시적) 형변환: 작은 타입 → 큰 타입 (int → double)</li>
+<li>강제(명시적) 형변환: <code>(int) 3.7</code> → 3 (소수점 버림) / Python <code>int('10')</code>, <code>str(10)</code></li>
+<li>C/Java 정수 나눗셈: <code>7 / 2</code> = 3 (정수끼리는 몫만) / <code>7.0 / 2</code> = 3.5 / Python <code>7 / 2</code> = 3.5, <code>7 // 2</code> = 3</li>
+</ul>
+
+<h2>자료구조</h2>
+<p>2027 출제기준에서 자료구조는 이 세세항목으로 옮겨졌습니다. 데이터를 효율적으로 저장·처리하기 위한 구조입니다.</p>
+<table>
+<tr><th>분류</th><th>자료구조</th></tr>
+<tr><td><mark>선형 구조</mark></td><td>배열, 선형 리스트(연속 리스트, 연결 리스트), 스택, 큐, 데크</td></tr>
+<tr><td><mark>비선형 구조</mark></td><td>트리, 그래프</td></tr>
+</table>
+<h3>배열과 연결 리스트</h3>
+<ul>
+<li><b>배열</b>(연속 리스트): 같은 타입 데이터를 연속된 메모리에 저장. 인덱스로 빠른 접근(O(1)), 삽입·삭제 시 자료 이동 필요</li>
+<li><b>연결 리스트</b>: 노드(데이터 + 포인터)로 연결. 삽입·삭제 쉬움, 포인터를 위한 추가 공간 필요, 접근 속도 느림(O(n)). 단순·이중·원형 연결 리스트</li>
+</ul>
+<h3>스택 (Stack)</h3>
+<p><mark>LIFO</mark>(Last In First Out): 가장 나중에 삽입된 자료가 가장 먼저 삭제. 한쪽 끝(Top)에서만 삽입(PUSH)·삭제(POP).</p>
+<ul>
+<li>활용: 함수 호출(서브루틴 복귀 주소), 인터럽트 처리, 재귀 호출, 후위 표기법 연산, 깊이 우선 탐색(DFS), 웹 브라우저 뒤로가기, 실행 취소(Undo)</li>
+<li>Overflow: 꽉 찬 스택에 PUSH / Underflow: 빈 스택에서 POP</li>
+</ul>
+<div class="memo"><strong>스택 연산 예</strong>PUSH A, PUSH B, POP, PUSH C, PUSH D, POP, POP → 출력 순서 <b>B, D, C</b>, 스택에 A 남음</div>
+<h3>큐 (Queue)</h3>
+<p><mark>FIFO</mark>(First In First Out): 먼저 삽입된 자료가 먼저 삭제. 한쪽(Rear)에서 삽입, 다른 쪽(Front)에서 삭제.</p>
+<ul>
+<li>활용: 운영체제의 작업 스케줄링, 프린터 스풀, 너비 우선 탐색(BFS), 버퍼</li>
+<li><b>원형 큐</b>: 선형 큐의 공간 낭비 해결</li>
+<li><mark>데크</mark>(Deque): 양쪽 끝에서 삽입·삭제 모두 가능. 입력 제한 데크(Scroll), 출력 제한 데크(Shelf)</li>
+<li>우선순위 큐: 우선순위가 높은 원소부터 삭제(힙으로 구현)</li>
+</ul>
+<h3>트리 (Tree)</h3>
+<p>정점(노드)과 선분(간선)으로 이루어진, <b>사이클이 없는</b> 계층 구조 그래프.</p>
+<table>
+<tr><th>용어</th><th>설명</th></tr>
+<tr><td>근 노드(Root)</td><td>트리의 맨 위 노드</td></tr>
+<tr><td>디그리(Degree, 차수)</td><td>각 노드에서 뻗어 나온 가지의 수</td></tr>
+<tr><td>단말 노드(Leaf)</td><td>자식이 없는 노드(디그리 0)</td></tr>
+<tr><td>트리의 디그리</td><td>노드들의 디그리 중 가장 큰 값</td></tr>
+<tr><td>레벨 / 깊이(Depth)</td><td>근 노드 레벨 1 기준 각 노드의 층 / 트리의 최대 레벨</td></tr>
+<tr><td>형제 노드(Sibling)</td><td>같은 부모를 가진 노드</td></tr>
+</table>
+<h4>이진 트리</h4>
+<ul>
+<li>차수가 2 이하인 트리. 레벨 i의 최대 노드 수 2^(i−1), 깊이 k의 최대 노드 수 2^k − 1</li>
+<li><b>포화 이진 트리</b>: 모든 레벨이 꽉 참 / <b>완전 이진 트리</b>: 마지막 레벨을 제외하고 꽉 차고, 마지막 레벨은 왼쪽부터 채움 / <b>사향 트리</b>: 한쪽으로 치우침</li>
+<li>단말 노드 수 n₀ = 차수 2인 노드 수 n₂ + 1</li>
+</ul>
+<h4>트리 순회</h4>
+<table>
+<tr><th>순회</th><th>순서</th><th>기억법</th></tr>
+<tr><td><mark>전위</mark>(Preorder)</td><td>Root → Left → Right</td><td>루트가 앞</td></tr>
+<tr><td><mark>중위</mark>(Inorder)</td><td>Left → Root → Right</td><td>루트가 가운데</td></tr>
+<tr><td><mark>후위</mark>(Postorder)</td><td>Left → Right → Root</td><td>루트가 뒤</td></tr>
+</table>
+[[code]]
+        A
+       / \
+      B   C
+     / \   \
+    D   E   F
+
+전위: A B D E C F
+중위: D B E A C F
+후위: D E B F C A
+[[/code]]
+<h4>수식 표기법</h4>
+<ul>
+<li>전위(Prefix): <code>+AB</code> / 중위(Infix): <code>A+B</code> / 후위(Postfix): <code>AB+</code></li>
+<li>중위 → 후위 변환: 연산 우선순위대로 괄호를 묶고, 연산자를 해당 괄호의 뒤로 옮긴 뒤 괄호 제거. <code>A*B+C</code> → <code>((A*B)+C)</code> → <code>AB*C+</code></li>
+<li>중위 → 전위: 연산자를 괄호의 앞으로. <code>A*B+C</code> → <code>+*ABC</code></li>
+</ul>
+<h4>이진 탐색 트리 / 힙</h4>
+<ul>
+<li><b>이진 탐색 트리</b>: 왼쪽 서브트리 &lt; 루트 &lt; 오른쪽 서브트리. 중위 순회 시 오름차순</li>
+<li><b>힙</b>: 완전 이진 트리, 최대 힙(부모 ≥ 자식), 최소 힙(부모 ≤ 자식)</li>
+<li><b>AVL 트리</b>: 균형 이진 탐색 트리(좌우 높이 차 1 이하), <b>B-트리</b>: 다진 균형 트리(인덱스)</li>
+</ul>
+<h3>그래프 (Graph)</h3>
+<p>정점(Vertex)과 간선(Edge)의 집합. G = (V, E).</p>
+<ul>
+<li><b>방향 그래프</b>: 간선에 방향 있음. n개 정점의 최대 간선 수 <b>n(n−1)</b></li>
+<li><b>무방향 그래프</b>: 방향 없음. n개 정점의 최대 간선 수 <b>n(n−1)/2</b></li>
+<li>완전 그래프: 최대 간선 수를 가진 그래프 / 가중치 그래프 / 사이클</li>
+<li>표현: <b>인접 행렬</b>(2차원 배열), <b>인접 리스트</b></li>
+<li>탐색: <mark>DFS</mark>(깊이 우선, <b>스택</b>/재귀), <mark>BFS</mark>(너비 우선, <b>큐</b>)</li>
+<li><b>신장 트리</b>(Spanning Tree): 모든 정점을 포함하고 사이클이 없는 부분 그래프(간선 수 n−1). <b>최소 비용 신장 트리</b>: 크루스칼(Kruskal: 가중치가 작은 간선부터, 사이클이 생기지 않게), 프림(Prim: 한 정점에서 시작해 확장)</li>
+<li>최단 경로: 다익스트라(Dijkstra), 벨만-포드, 플로이드-워셜</li>
+</ul>
+<div class="memo"><strong>정점 5개</strong>무방향 완전 그래프 간선 = 5×4/2 = <b>10</b> / 방향 완전 그래프 간선 = 5×4 = <b>20</b></div>
+
+<h2>변수</h2>
+<p>변수는 컴퓨터가 명령을 처리하는 도중 발생하는 값을 저장하기 위한 공간으로, 변할 수 있는 값을 의미합니다.</p>
+<h3>변수명 작성 규칙</h3>
+<ul>
+<li>영문 대문자/소문자, 숫자, 밑줄(_) 사용 가능 (Java는 <code>$</code>도 가능)</li>
+<li><b>첫 글자는 숫자로 시작할 수 없음</b></li>
+<li>글자 수 제한 없음, <b>공백 포함 불가</b></li>
+<li><b>예약어</b>(int, if, for, class 등) 사용 불가</li>
+<li>대소문자 구분 (<code>Score</code> ≠ <code>score</code>)</li>
+</ul>
+<p>표기법: 카멜 표기법(<code>userName</code>), 파스칼 표기법(<code>UserName</code>), 스네이크 표기법(<code>user_name</code>), 헝가리안 표기법(<code>strName</code>, 접두어에 타입).</p>
+<h3>기억 클래스 (C)</h3>
+<table>
+<tr><th>기억 클래스</th><th>기억 영역</th><th>특징</th></tr>
+<tr><td><code>auto</code></td><td>스택</td><td>함수 내 지역 변수(기본), 함수 종료 시 소멸</td></tr>
+<tr><td><code>register</code></td><td>CPU 레지스터</td><td>빠른 접근, 주소 연산자 사용 불가</td></tr>
+<tr><td><code>static</code></td><td>데이터 영역</td><td>프로그램 종료까지 값 유지, <b>초기화는 한 번만</b></td></tr>
+<tr><td><code>extern</code></td><td>데이터 영역</td><td>다른 파일에 선언된 전역 변수 참조</td></tr>
+</table>
+<p>Java: 지역 변수, 인스턴스 변수(객체마다), <b>클래스(static) 변수</b>(모든 객체가 공유). 상수는 <code>final</code>(Java), <code>const</code>(C).</p>
+<h3>포인터 (C)</h3>
+<ul>
+<li><code>int *p = &amp;a;</code> — p는 a의 주소를 저장, <code>*p</code>는 a의 값</li>
+<li><code>&amp;</code>: 주소 연산자 / <code>*</code>: 간접(역참조) 연산자</li>
+<li>배열 이름은 배열의 시작 주소: <code>arr[i] == *(arr + i)</code>, <code>&amp;arr[i] == arr + i</code></li>
+<li>포인터 연산: <code>p + 1</code>은 자료형 크기만큼 이동 (int면 4바이트)</li>
+</ul>
+
+<h2>연산자</h2>
+<h3>연산자 종류</h3>
+<table>
+<tr><th>분류</th><th>연산자</th></tr>
+<tr><td>산술</td><td><code>+ - * / %</code>(나머지), <code>++ --</code>(증감), Python <code>//</code>(몫), <code>**</code>(거듭제곱)</td></tr>
+<tr><td>관계</td><td><code>== != &gt; &gt;= &lt; &lt;=</code> (결과 참/거짓)</td></tr>
+<tr><td>논리</td><td><code>! &amp;&amp; ||</code> (Python <code>not and or</code>)</td></tr>
+<tr><td>비트</td><td><code>&amp;</code>(AND) <code>|</code>(OR) <code>^</code>(XOR) <code>~</code>(NOT) <code>&lt;&lt;</code>(왼쪽 시프트, ×2ⁿ) <code>&gt;&gt;</code>(오른쪽 시프트, ÷2ⁿ)</td></tr>
+<tr><td>대입</td><td><code>= += -= *= /= %= &lt;&lt;= &gt;&gt;=</code></td></tr>
+<tr><td>조건(삼항)</td><td><code>조건 ? 참값 : 거짓값</code> (Python <code>참값 if 조건 else 거짓값</code>)</td></tr>
+</table>
+<h3>연산자 우선순위 (C/Java, 높음 → 낮음)</h3>
+<p><mark>단항(! ~ ++ -- 형변환 sizeof) → 산술(* / % → + -) → 시프트(&lt;&lt; &gt;&gt;) → 관계(&lt; &lt;= &gt; &gt;= → == !=) → 비트(&amp; → ^ → |) → 논리(&amp;&amp; → ||) → 조건(?:) → 대입(= += ...) → 순서(,)</mark></p>
+<div class="memo"><strong>우선순위 암기</strong><span class="mnemo">단산시관비논조대순</span> — 단항·산술·시프트·관계·비트·논리·조건·대입·순서. 단항·조건·대입은 오른쪽→왼쪽 결합</div>
+<h3>증감 연산자</h3>
+<ul>
+<li><code>++a</code>(전위): 먼저 증가하고 값을 사용 / <code>a++</code>(후위): 값을 먼저 사용하고 증가</li>
+<li><code>a = 5; b = a++ + ++a;</code> → a++는 5 사용 후 a=6, ++a는 a=7로 만든 후 7 사용 → b = 12, a = 7</li>
+</ul>
+<h3>비트 연산 예</h3>
+<p><code>5 &amp; 3</code> = 0101 &amp; 0011 = 0001 = <b>1</b> / <code>5 | 3</code> = 0111 = <b>7</b> / <code>5 ^ 3</code> = 0110 = <b>6</b> / <code>~5</code> = <b>−6</b>(2의 보수) / <code>5 &lt;&lt; 2</code> = <b>20</b> / <code>20 &gt;&gt; 2</code> = <b>5</b></p>
+<h3>단락 평가 (Short-circuit)</h3>
+<p><code>A &amp;&amp; B</code>에서 A가 거짓이면 B를 평가하지 않음 / <code>A || B</code>에서 A가 참이면 B를 평가하지 않음. 오른쪽 식에 증감 연산이 있으면 결과가 달라지니 주의.</p>
+`,
+      quiz: [
+        { q: '스택에 A, B, C를 순서대로 PUSH한 뒤 POP을 2번 했을 때 출력되는 순서는?', o: ['A, B', 'C, B', 'B, C', 'A, C'], a: 1, e: 'LIFO: C가 먼저, 다음 B.' },
+        { q: '다음 중 스택을 이용하는 연산이 아닌 것은?', o: ['재귀 호출', '후위 표기법 계산', '깊이 우선 탐색', '선택 정렬'], a: 3, e: '선택 정렬은 스택을 사용하지 않습니다. BFS·작업 스케줄링은 큐.' },
+        { q: '양쪽 끝에서 삽입과 삭제가 모두 가능한 자료구조는?', o: ['스택', '큐', '데크(Deque)', '트리'], a: 2, e: '데크(Double Ended Queue).' },
+        { q: '트리 A(B(D, E), C(-, F))의 중위 순회 결과는? (A 루트, B·C는 A의 자식, D·E는 B의 자식, F는 C의 오른쪽 자식)', o: ['A B D E C F', 'D B E A C F', 'D E B F C A', 'D B E C F A'], a: 1, e: '중위: Left → Root → Right.' },
+        { q: '중위 표기식 A*B+C를 후위 표기식으로 바꾼 것은?', o: ['AB*C+', '+*ABC', 'ABC*+', 'AB+C*'], a: 0, e: '((A*B)+C) → AB*C+.' },
+        { q: '정점이 6개인 무방향 완전 그래프의 간선 수는?', o: ['12', '15', '30', '36'], a: 1, e: 'n(n−1)/2 = 6×5/2 = 15.' },
+        { q: '너비 우선 탐색(BFS)에 사용하는 자료구조는?', o: ['스택', '큐', '힙', '해시 테이블'], a: 1, e: 'BFS = 큐, DFS = 스택.' },
+        { q: '변수명으로 사용할 수 없는 것은? (C 언어)', o: ['_count', 'score2', '2score', 'totalSum'], a: 2, e: '숫자로 시작할 수 없습니다.' },
+        { q: 'C/Java에서 연산자 우선순위가 가장 높은 것은?', o: ['&&', '==', '+', '!'], a: 3, e: '단항(!) > 산술(+) > 관계(==) > 논리(&&).' },
+        { q: 'C에서 정수형 변수 a = 5일 때, 5 ^ 3의 결과는?', o: ['1', '6', '7', '125'], a: 1, e: '^는 XOR: 0101 ^ 0011 = 0110 = 6.' },
+        { q: 'Python에서 변경할 수 없고(immutable) 순서가 있는 자료형은?', o: ['list', 'tuple', 'set', 'dict'], a: 1, e: 'tuple.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a = 5, b;
+    b = a++ + ++a;
+    printf("%d %d", a, b);
+    return 0;
+}`, ans: ['7 12'], e: 'a++는 5를 쓰고 a=6, ++a는 a=7로 만든 뒤 7을 사용 → b=12, a=7.' },
+        { type: 'short', q: '이진 트리에서 차수가 2인 노드가 5개일 때 단말 노드의 수는?', ans: ['6', '6개'], e: 'n₀ = n₂ + 1 = 6.' }
+      ] },
+    { no: 2, title: '언어특성 활용', topics: ['절차적 프로그래밍 언어', '객체지향 프로그래밍 언어', '스크립트 언어', '선언형 언어'],
+      lead: '프로그래밍 패러다임별 특징과 대표 언어, Java 객체지향 문법(클래스, 상속, 오버라이딩, 추상 클래스, 인터페이스)을 정리합니다.',
+      html: R`
+<h2>절차적 프로그래밍 언어</h2>
+<p>일련의 처리 절차를 정해진 문법에 따라 <b>순서대로</b> 기술하는 언어. 프로그램이 처리되는 절차를 명시하며, 함수(프로시저) 단위로 구성합니다.</p>
+<ul>
+<li>특징: 컴퓨터의 처리 구조와 유사해 실행 속도 빠름, 같은 코드를 복사하지 않고 다른 위치에서 호출해 사용 가능, 모듈 구성 용이, 구조적 프로그래밍 가능</li>
+<li>단점: 프로그램 분석 어려움, 유지보수·코드 수정 어려움</li>
+<li>대표 언어:
+  <ul>
+  <li><b>C</b>: 1972년 데니스 리치. UNIX 운영체제 구성 목적, 고급·저급 언어 특징 모두, 이식성 좋음, 포인터</li>
+  <li><b>ALGOL</b>: 수치 계산·논리 연산 위한 과학 기술 계산용 언어, PASCAL과 C의 모체</li>
+  <li><b>COBOL</b>: 사무 처리용 언어, 영어 문장 형식</li>
+  <li><b>FORTRAN</b>: 과학 기술 계산용, 수학·공학 공식 표현</li>
+  <li>BASIC, PASCAL</li>
+  </ul></li>
+</ul>
+<h3>C 언어 핵심 문법</h3>
+[[code]]
+#include <stdio.h>
+
+int sum(int arr[], int n) {          /* 배열은 주소로 전달 */
+    int s = 0;
+    for (int i = 0; i < n; i++) s += arr[i];
+    return s;
+}
+
+int main(void) {
+    int a[5] = {1, 2, 3, 4, 5};
+    int *p = a;                       /* p는 a[0]의 주소 */
+    printf("%d\n", *(p + 2));         /* 3 */
+    printf("%d\n", sum(a, 5));        /* 15 */
+
+    char s[] = "KOREA";
+    printf("%c %s\n", s[1], s + 2);   /* O REA */
+    return 0;
+}
+[[/code]]
+<p>printf 서식: <code>%d</code> 10진 정수, <code>%o</code> 8진, <code>%x</code> 16진, <code>%c</code> 문자, <code>%s</code> 문자열, <code>%f</code> 실수, <code>%5d</code> 5칸 오른쪽 정렬, <code>%-5d</code> 왼쪽 정렬, <code>%.2f</code> 소수 둘째 자리. 이스케이프: <code>\n</code> 줄바꿈, <code>\t</code> 탭, <code>\0</code> 널 문자.</p>
+<p>구조체: <code>struct</code>로 여러 타입을 묶음. 멤버 접근 <code>변수.멤버</code>, 포인터로는 <code>포인터-&gt;멤버</code> (= <code>(*포인터).멤버</code>).</p>
+
+<h2>객체지향 프로그래밍 언어</h2>
+<p>현실 세계의 개체를 <b>객체</b>로 표현하고, 객체 간 메시지 교환으로 프로그램을 구성하는 언어. 캡슐화, 상속, 다형성, 추상화, 정보 은닉 (1과목 1.3.2 참고).</p>
+<ul>
+<li>장점: 상속으로 재사용·확장 용이, 사용자와 개발자 사이의 이해 쉬움, 대형 프로젝트 적합</li>
+<li>단점: 구현 시 처리 시간 지연</li>
+<li>대표 언어: <b>Java</b>(썬 마이크로시스템즈, JVM으로 플랫폼 독립적, 바이트 코드), <b>C++</b>(C에 객체지향 추가), <b>C#</b>(MS), <b>Smalltalk</b>(최초의 순수 객체지향, GUI 제공), Python, Kotlin, Swift</li>
+</ul>
+<h3>Java 객체지향 문법</h3>
+[[code]]
+abstract class Animal {                 // 추상 클래스: 객체 생성 불가
+    protected String name;
+    Animal(String name) { this.name = name; }
+    abstract String sound();            // 추상 메소드: 하위에서 반드시 구현
+    void print() { System.out.println(name + ": " + sound()); }
+}
+
+class Dog extends Animal {              // 상속
+    Dog(String name) { super(name); }   // 부모 생성자 호출
+    @Override
+    String sound() { return "멍멍"; }   // 오버라이딩
+}
+
+interface Runner { void run(); }        // 인터페이스: 추상 메소드 집합
+
+class Cheetah extends Animal implements Runner {
+    Cheetah() { super("치타"); }
+    String sound() { return "..."; }
+    public void run() { System.out.println("빠르게"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Dog("바둑이");    // 업캐스팅: 부모 타입으로 자식 객체 참조
+        a.print();                       // 바둑이: 멍멍 (동적 바인딩 → 자식 메소드)
+    }
+}
+[[/code]]
+<table>
+<tr><th>개념</th><th>설명</th></tr>
+<tr><td><mark>오버로딩</mark></td><td>같은 클래스에서 <b>이름은 같고 매개변수의 개수나 타입이 다른</b> 메소드 여러 개 정의 (반환형만 다른 것은 불가)</td></tr>
+<tr><td><mark>오버라이딩</mark></td><td>상위 클래스의 메소드를 하위 클래스에서 <b>같은 시그니처로 재정의</b>. 부모 타입 변수로 호출해도 실제 객체(자식)의 메소드 실행</td></tr>
+<tr><td><code>this</code> / <code>super</code></td><td>현재 객체 / 부모 객체 참조. <code>super()</code>는 부모 생성자 호출(생성자 첫 줄)</td></tr>
+<tr><td><code>static</code></td><td>클래스 소속. 객체 생성 없이 <code>클래스명.멤버</code>로 사용, 모든 객체가 공유. static 메소드는 오버라이딩되지 않음(숨김)</td></tr>
+<tr><td><code>final</code></td><td>변수: 상수 / 메소드: 오버라이딩 금지 / 클래스: 상속 금지</td></tr>
+<tr><td><code>abstract</code></td><td>추상 클래스·메소드. 추상 클래스는 <code>new</code> 불가</td></tr>
+<tr><td><code>interface</code></td><td>추상 메소드와 상수의 집합. <code>implements</code>로 구현, 다중 구현 가능</td></tr>
+<tr><td>접근 제어자</td><td><code>public</code>(모두) &gt; <code>protected</code>(같은 패키지 + 상속) &gt; <code>default</code>(같은 패키지) &gt; <code>private</code>(같은 클래스)</td></tr>
+</table>
+<div class="trap"><strong>생성자 실행 순서</strong>자식 객체를 생성하면 <b>부모 생성자가 먼저</b> 실행된 뒤 자식 생성자가 실행됩니다. 실기 코드 추적의 단골 포인트입니다.</div>
+
+<h2>스크립트 언어</h2>
+<p>HTML 문서 안에 직접 프로그래밍 언어를 삽입해 사용하거나, 별도의 컴파일 없이 <b>인터프리터</b>로 바로 실행하는 언어.</p>
+<table>
+<tr><th>구분</th><th>설명</th><th>언어</th></tr>
+<tr><td><mark>클라이언트용</mark></td><td>사용자의 웹 브라우저에서 해석·실행</td><td><b>JavaScript</b>(웹 페이지 동작 제어, 프로토타입 기반 객체지향), VBScript</td></tr>
+<tr><td><mark>서버용</mark></td><td>서버에서 해석·실행 후 결과만 클라이언트로 전송</td><td><b>PHP</b>(Linux, Unix, Windows), <b>ASP</b>(Windows), <b>JSP</b>(Java 기반), Python</td></tr>
+</table>
+<ul>
+<li><b>Python</b>: 귀도 반 로섬. 객체지향·인터프리터, 들여쓰기로 블록 구분, 문법 간결</li>
+<li><b>쉘 스크립트</b>: 유닉스/리눅스 쉘 명령어를 나열(bash, sh, csh, ksh). 제어문: if, case, for, while, until, select</li>
+<li><b>Basic</b>: 절차적·객체지향 지원, 교육용</li>
+<li>특징: 개발 빠름, 컴파일 없이 실행, 실행 속도는 컴파일 언어보다 느림, 동적 타이핑</li>
+</ul>
+<h3>Python 핵심 문법</h3>
+[[code]]
+a = [1, 2, 3, 4, 5]
+print(a[1:4])      # [2, 3, 4]     슬라이싱 [시작:끝(미포함)]
+print(a[::-1])     # [5, 4, 3, 2, 1]
+print(a[-1])       # 5
+
+a.append(6)        # 끝에 추가
+a.insert(0, 0)     # 0번 위치에 0 삽입
+a.remove(3)        # 값 3 삭제
+print(a.pop())     # 마지막 원소 꺼냄: 6
+
+d = {'kim': 90, 'lee': 85}
+for k, v in d.items():
+    print(k, v)
+
+s = {1, 2, 3}
+s.add(4); s.update([5, 6]); s.remove(1)
+
+print(" ".join(["a", "b"]))       # a b
+print("a,b,c".split(","))         # ['a', 'b', 'c']
+print([x * 2 for x in range(5)])  # [0, 2, 4, 6, 8]
+print(list(range(1, 10, 3)))      # [1, 4, 7]
+[[/code]]
+
+<h2>선언형 언어</h2>
+<p>프로그램이 수행해야 할 <b>문제(무엇)</b>를 기술하는 언어. "어떻게"(How)가 아니라 "무엇"(What)을 기술하며, 특정 알고리즘을 명시하지 않고 목표만 명시합니다.</p>
+<table>
+<tr><th>분류</th><th>설명</th><th>언어</th></tr>
+<tr><td><mark>함수형 언어</mark></td><td>수학적 함수를 조합해 문제를 해결. 순수 함수, 불변성, 재귀, 고차 함수</td><td><b>LISP</b>(인공지능, 리스트 처리), Haskell, Erlang, Scala, Clojure</td></tr>
+<tr><td><mark>논리형 언어</mark></td><td>규칙(사실과 규칙)에 대한 논리적 추론으로 문제 해결</td><td><b>PROLOG</b>(인공지능, 전문가 시스템)</td></tr>
+<tr><td>마크업·질의 언어</td><td>문서 구조·데이터 질의를 선언</td><td><b>HTML</b>, <b>XML</b>, <b>SQL</b>, Haskell</td></tr>
+</table>
+<div class="memo"><strong>명령형 vs 선언형</strong>명령형(절차적·객체지향) = 어떻게(How) / 선언형(함수형·논리형·SQL·HTML) = 무엇을(What)</div>
+`,
+      quiz: [
+        { q: '프로그램이 수행해야 할 문제(무엇)를 기술하는 선언형 언어가 아닌 것은?', o: ['LISP', 'PROLOG', 'SQL', 'C'], a: 3, e: 'C는 절차적(명령형) 언어입니다.' },
+        { q: '서버에서 해석되어 실행된 후 결과만 클라이언트로 보내는 서버용 스크립트 언어가 아닌 것은?', o: ['PHP', 'ASP', 'JSP', 'JavaScript'], a: 3, e: 'JavaScript는 클라이언트용 스크립트 언어입니다(Node.js 제외).' },
+        { q: '1972년 데니스 리치가 UNIX 운영체제 구성을 목적으로 개발한 절차적 언어는?', o: ['C', 'ALGOL', 'COBOL', 'FORTRAN'], a: 0, e: 'C.' },
+        { q: 'Java에서 상위 클래스의 메소드를 하위 클래스에서 같은 시그니처로 재정의하는 것은?', o: ['오버로딩', '오버라이딩', '캡슐화', '인스턴스화'], a: 1, e: '오버라이딩.' },
+        { q: 'Java에서 클래스 선언 시 상속을 금지하는 키워드는?', o: ['static', 'final', 'abstract', 'private'], a: 1, e: 'final 클래스는 상속 불가, final 메소드는 오버라이딩 불가.' },
+        { q: 'Java 접근 제어자 중 같은 패키지 내부와 상속 관계의 하위 클래스에서 접근 가능한 것은?', o: ['public', 'protected', 'default', 'private'], a: 1, e: 'protected.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = [1, 2, 3, 4, 5, 6]
+print(a[1:5:2])`, ans: ['[2, 4]', '[2,4]'], e: '인덱스 1부터 5 미만까지 2칸씩: a[1]=2, a[3]=4.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class A {
+    A() { System.out.print("A"); }
+}
+class B extends A {
+    B() { System.out.print("B"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new B();
+    }
+}`, ans: ['AB'], e: '자식 객체 생성 시 부모 생성자가 먼저 실행됩니다.' }
+      ] },
+    { no: 3, title: '라이브러리 활용', topics: ['라이브러리', '데이터 입출력', '예외 처리', '프로토타입'],
+      lead: '언어별 표준 라이브러리, 입출력 함수, 예외 처리(try-catch-finally), 함수 프로토타입을 정리합니다.',
+      html: R`
+<h2>라이브러리</h2>
+<p><mark>라이브러리</mark>는 프로그램을 효율적으로 개발할 수 있도록 자주 사용하는 함수나 데이터들을 미리 만들어 모아 놓은 집합체입니다.</p>
+<ul>
+<li><b>표준 라이브러리</b>: 프로그래밍 언어에 기본적으로 포함</li>
+<li><b>외부 라이브러리</b>: 별도의 파일을 설치해야 하는 라이브러리(개발자들이 필요한 기능을 만들어 공유)</li>
+</ul>
+<h3>C 표준 라이브러리 (헤더 파일)</h3>
+<table>
+<tr><th>헤더</th><th>기능</th><th>주요 함수</th></tr>
+<tr><td><code>stdio.h</code></td><td>데이터 입출력</td><td>printf, scanf, fprintf, fscanf, fopen, fclose, getchar, putchar, gets, puts</td></tr>
+<tr><td><code>math.h</code></td><td>수학 함수</td><td>sqrt, pow, abs(정수는 stdlib), fabs, sin, cos, exp, log, ceil, floor</td></tr>
+<tr><td><code>string.h</code></td><td>문자열 처리</td><td><b>strlen</b>(길이), <b>strcpy</b>(복사), <b>strcat</b>(연결), <b>strcmp</b>(비교: 같으면 0), strncpy, strchr, strstr</td></tr>
+<tr><td><code>stdlib.h</code></td><td>자료형 변환, 난수, 메모리 할당</td><td><b>atoi</b>(문자열→정수), atof, itoa, <b>rand</b>, srand, <b>malloc</b>, calloc, realloc, <b>free</b>, exit, qsort</td></tr>
+<tr><td><code>time.h</code></td><td>시간 처리</td><td>time, clock, difftime</td></tr>
+<tr><td><code>ctype.h</code></td><td>문자 분류·변환</td><td>isdigit, isalpha, isupper, toupper, tolower</td></tr>
+</table>
+<h3>Java 표준 라이브러리 (패키지)</h3>
+<table>
+<tr><th>패키지</th><th>내용</th></tr>
+<tr><td><code>java.lang</code></td><td>기본 클래스. <b>import 없이 사용</b>. String, System, Math, Integer, Thread, Object</td></tr>
+<tr><td><code>java.util</code></td><td>날짜, 컬렉션(ArrayList, HashMap, HashSet, LinkedList, Stack, Queue), Scanner, Random</td></tr>
+<tr><td><code>java.io</code></td><td>파일 입출력, 스트림 (InputStream, BufferedReader, File)</td></tr>
+<tr><td><code>java.net</code></td><td>네트워크 (Socket, URL)</td></tr>
+<tr><td><code>java.awt</code> / <code>javax.swing</code></td><td>GUI</td></tr>
+<tr><td><code>java.sql</code></td><td>JDBC 데이터베이스 연결</td></tr>
+</table>
+<h3>Python 표준 라이브러리 (모듈)</h3>
+<p><code>math</code>(수학), <code>random</code>(난수), <code>datetime</code>/<code>time</code>(날짜·시간), <code>os</code>(운영체제), <code>sys</code>(인터프리터), <code>re</code>(정규표현식), <code>json</code>, <code>collections</code>, <code>itertools</code>. 사용: <code>import math</code>, <code>from math import sqrt</code>. 외부 라이브러리는 <code>pip install</code>.</p>
+
+<h2>데이터 입출력</h2>
+<h3>C 입출력</h3>
+[[code]]
+int n; char name[20];
+scanf("%d", &n);          /* 변수 주소(&)를 전달 */
+scanf("%s", name);        /* 배열 이름은 이미 주소 → & 불필요 */
+printf("%d %s\n", n, name);
+
+FILE *fp = fopen("data.txt", "r");   /* "r" 읽기, "w" 쓰기, "a" 추가 */
+fscanf(fp, "%d", &n);
+fclose(fp);
+[[/code]]
+<h3>Java 입출력</h3>
+[[code]]
+Scanner sc = new Scanner(System.in);
+int n = sc.nextInt();
+String s = sc.next();      // 공백 전까지 / nextLine(): 줄 전체
+System.out.print("줄바꿈 없음");
+System.out.println("줄바꿈");
+System.out.printf("%d %s%n", n, s);
+[[/code]]
+<h3>Python 입출력</h3>
+[[code]]
+n = int(input())                     # 입력은 항상 문자열 → 형변환
+a, b = map(int, input().split())     # 한 줄에 여러 값
+print(a, b, sep=",", end="!\n")      # 구분자, 끝 문자 지정
+print(f"합계: {a + b}")               # f-string
+print("%d %.2f" % (10, 3.14159))     # 10 3.14
+[[/code]]
+
+<h2>예외 처리</h2>
+<p><mark>예외</mark>(Exception)는 프로그램 실행 중 발생하는 오류입니다. 예외 처리는 오류가 발생했을 때 프로그램이 비정상 종료되지 않고 정해진 처리를 하도록 하는 것입니다.</p>
+<p>예외 원인: 컴퓨터 하드웨어 문제, 운영체제 설정 실수, 라이브러리 손상, 사용자 입력 실수, 존재하지 않는 파일 열기, 0으로 나누기, 배열 범위 초과, 널 참조.</p>
+<h3>Java 예외 처리</h3>
+[[code]]
+try {
+    int[] a = new int[3];
+    a[5] = 10;                               // 예외 발생
+    System.out.println("실행 안 됨");
+} catch (ArrayIndexOutOfBoundsException e) {
+    System.out.println("배열 범위 초과");
+} catch (Exception e) {
+    System.out.println("기타 예외");
+} finally {
+    System.out.println("항상 실행");         // 예외 여부와 무관
+}
+[[/code]]
+<ul>
+<li><code>try</code>: 예외 발생 가능 코드 / <code>catch</code>: 예외 처리(위에서부터 일치하는 첫 블록만 실행) / <code>finally</code>: 항상 실행</li>
+<li><code>throw</code>: 예외를 직접 발생 / <code>throws</code>: 메소드에서 예외를 호출한 쪽으로 넘김</li>
+<li>Java 주요 예외: <code>ArithmeticException</code>(0으로 나누기), <code>ArrayIndexOutOfBoundsException</code>, <code>NullPointerException</code>, <code>NumberFormatException</code>, <code>ClassCastException</code>, <code>ClassNotFoundException</code>, <code>FileNotFoundException</code>, <code>IOException</code>, <code>InterruptedException</code></li>
+<li>Checked Exception(컴파일 시 처리 강제, IOException) / Unchecked Exception(RuntimeException 하위, 처리 선택)</li>
+</ul>
+<h3>Python 예외 처리</h3>
+[[code]]
+try:
+    x = 10 / 0
+except ZeroDivisionError as e:
+    print("0으로 나눌 수 없음")
+except (ValueError, TypeError):
+    print("값 또는 타입 오류")
+else:
+    print("예외가 없을 때만 실행")
+finally:
+    print("항상 실행")
+
+raise ValueError("직접 발생")
+[[/code]]
+<p>Python 주요 예외: <code>ZeroDivisionError</code>, <code>IndexError</code>, <code>KeyError</code>, <code>ValueError</code>, <code>TypeError</code>, <code>NameError</code>, <code>FileNotFoundError</code>, <code>AttributeError</code>.</p>
+<p>C 언어는 예외 처리 구문이 없어 반환값(-1, NULL)이나 <code>errno</code>로 오류를 확인합니다.</p>
+
+<h2>프로토타입</h2>
+<p><mark>함수 프로토타입</mark>(Prototype, 원형)은 함수를 사용하기 전에 함수의 이름, 반환형, 매개변수 타입을 컴파일러에 미리 알려 주는 <b>선언</b>입니다. C 언어에서 함수 정의가 호출보다 뒤에 있을 때 필요합니다.</p>
+[[code]]
+#include <stdio.h>
+
+int add(int a, int b);        /* 프로토타입 선언 (매개변수 이름 생략 가능: int add(int, int);) */
+
+int main(void) {
+    printf("%d\n", add(3, 4)); /* 7 */
+    return 0;
+}
+
+int add(int a, int b) {        /* 함수 정의 */
+    return a + b;
+}
+[[/code]]
+<ul>
+<li>프로토타입은 보통 헤더 파일(<code>.h</code>)에 모아 둠</li>
+<li>컴파일러가 인자 개수·타입을 검사해 오류를 미리 발견</li>
+<li>참고: <b>JavaScript의 프로토타입</b>은 다른 개념으로, 객체가 다른 객체(프로토타입)로부터 속성과 메소드를 상속받는 메커니즘입니다 (<code>prototype</code> 체인).</li>
+<li>참고: 개발 방법론의 <b>프로토타이핑</b>(견본품 제작)과도 구분하세요.</li>
+</ul>
+`,
+      quiz: [
+        { q: 'C 언어에서 문자열을 정수형으로 변환하는 atoi 함수가 정의된 헤더 파일은?', o: ['stdio.h', 'string.h', 'stdlib.h', 'math.h'], a: 2, e: 'stdlib.h: atoi, malloc, free, rand.' },
+        { q: 'C 언어 string.h에 정의된 함수 중 두 문자열을 비교해 같으면 0을 반환하는 함수는?', o: ['strlen', 'strcpy', 'strcat', 'strcmp'], a: 3, e: 'strcmp.' },
+        { q: 'Java에서 import 없이 기본적으로 사용할 수 있는 패키지는?', o: ['java.util', 'java.io', 'java.lang', 'java.net'], a: 2, e: 'java.lang.' },
+        { q: 'Java 예외 처리에서 예외 발생 여부와 관계없이 항상 실행되는 블록은?', o: ['try', 'catch', 'finally', 'throw'], a: 2, e: 'finally.' },
+        { q: 'Java에서 배열의 범위를 벗어난 인덱스에 접근할 때 발생하는 예외는?', o: ['NullPointerException', 'ArrayIndexOutOfBoundsException', 'ArithmeticException', 'ClassCastException'], a: 1, e: 'ArrayIndexOutOfBoundsException.' },
+        { q: 'C에서 함수 정의가 호출 위치보다 뒤에 있을 때, 컴파일러에 함수의 반환형과 매개변수 타입을 미리 알려 주는 것은?', o: ['함수 프로토타입', '매크로', '포인터', '구조체'], a: 0, e: '함수 프로토타입(원형 선언).' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        try {
+            int x = 10 / 0;
+            System.out.print("A");
+        } catch (ArithmeticException e) {
+            System.out.print("B");
+        } finally {
+            System.out.print("C");
+        }
+        System.out.print("D");
+    }
+}`, ans: ['BCD'], e: '0으로 나누는 순간 예외 → A는 실행되지 않고 catch(B) → finally(C) → 이후 D.' }
+      ] }
+  ] }
+  ]
+});

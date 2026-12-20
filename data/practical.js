@@ -1,0 +1,725 @@
+IPE.add({
+  id: 'p', no: 0, kind: 'practical', title: '정보처리 실무 (실기)',
+  desc: '필답형 2시간 30분. 필기에서 빠진 실기 범위, C·Java·Python 코드 추적, SQL 작성, 단답·약술 키워드',
+  majors: [
+  // ============================================================ 1. 실기 안내
+  { no: 1, title: '실기 시험 안내', subs: [
+    { no: 1, title: '시험 구성과 12개 출제 영역', topics: ['시험 형식', '12개 출제 영역과 학습 페이지', '실기 공부 순서'],
+      lead: '실기는 필기 범위 대부분에 더해 필기에서 빠진 항목까지 묻습니다. 영역별로 어느 페이지를 보면 되는지 정리했습니다.',
+      html: R`
+<h2>시험 형식</h2>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>과목</td><td>정보처리 실무</td></tr>
+<tr><td>방식</td><td><b>필답형</b> (단답형, 약술형, 코드 결과 작성, SQL 작성, 계산)</td></tr>
+<tr><td>시간</td><td>2시간 30분</td></tr>
+<tr><td>합격 기준</td><td>100점 만점에 <b>60점 이상</b></td></tr>
+<tr><td>문항</td><td>보통 20문항 내외, 문항별 배점 상이(부분 점수가 없는 경우가 많음)</td></tr>
+<tr><td>출제기준</td><td>2027년 기준은 2026년과 동일(필기만 4과목으로 개편)</td></tr>
+</table>
+<div class="trap"><strong>실기 채점 주의</strong>영문 약어는 철자까지 정확히, 순서를 묻는 문제는 순서대로, "기호로 쓰시오"는 기호로만 답해야 합니다. 코드 결과는 공백·줄바꿈까지 정확히 씁니다.</div>
+
+<h2>12개 출제 영역과 학습 페이지</h2>
+<p>한국산업인력공단이 밝힌 실기 출제 영역(출제기준 주요항목)과, 이 사이트에서 해당 내용을 다루는 페이지입니다.</p>
+<table>
+<tr><th>실기 영역</th><th>주요 내용</th><th>볼 페이지</th></tr>
+<tr><td>1. 요구사항 확인</td><td>현행 시스템 분석, 요구사항 분석 기법, UML, 애자일</td><td><a href="#/p/p-2-1">실기 2.1</a>, <a href="#/p/s1-1-1">1.1.1</a>, <a href="#/p/s1-1-2">1.1.2</a></td></tr>
+<tr><td>2. 데이터 입출력 구현</td><td>논리·물리 데이터 저장소, 자료구조, 데이터 조작 프로시저</td><td><a href="#/p/p-2-2">실기 2.2</a>, <a href="#/p/s3-2-1">3.2.1</a>, 2과목 전체</td></tr>
+<tr><td>3. 통합 구현</td><td>연계 모듈, 연계 방식(EAI, ESB), 형상 관리</td><td><a href="#/p/s1-4-3">1.4.3</a>, <a href="#/p/s1-6-1">1.6.1</a>, <a href="#/p/s1-6-2">1.6.2</a></td></tr>
+<tr><td>4. 서버프로그램 구현</td><td>개발환경, 공통 모듈(결합도·응집도), 배치</td><td><a href="#/p/s3-1-1">3.1.1</a>~<a href="#/p/s3-1-3">3.1.3</a>, <a href="#/p/s1-3-1">1.3.1</a></td></tr>
+<tr><td>5. 인터페이스 구현</td><td>인터페이스 설계·기능 구현·검증 도구, 보안</td><td><a href="#/p/s1-9-1">1.9.1</a>~<a href="#/p/s1-9-3">1.9.3</a></td></tr>
+<tr><td>6. 화면 설계</td><td>UI 요구사항, UI 설계 원칙, 프로토타입</td><td><a href="#/p/s1-2-1">1.2.1</a>, <a href="#/p/s1-2-2">1.2.2</a></td></tr>
+<tr><td>7. 애플리케이션 테스트 관리</td><td>테스트 케이스, 블랙·화이트박스, 통합 테스트, 성능 개선</td><td><a href="#/p/s1-8-1">1.8.1</a>~<a href="#/p/s1-8-3">1.8.3</a></td></tr>
+<tr><td>8. SQL 응용</td><td>DDL·DML·DCL 작성, 절차형 SQL, 결과 계산</td><td><a href="#/p/p-4-1">실기 4.1</a>, <a href="#/p/s2-1-1">2.1.1</a>~<a href="#/p/s2-2-2">2.2.2</a></td></tr>
+<tr><td>9. 소프트웨어 개발 보안 구축</td><td>시큐어 코딩, 암호화, 공격 기법</td><td><a href="#/p/s4-2-1">4.2.1</a>, <a href="#/p/s4-2-2">4.2.2</a>, <a href="#/p/s4-3-1">4.3.1</a></td></tr>
+<tr><td>10. 프로그래밍 언어 활용</td><td>C·Java·Python 코드 결과</td><td><a href="#/p/p-3-1">실기 3.1</a>~<a href="#/p/p-3-3">3.3</a>, <a href="#/p/s3-2-1">3.2.1</a>~<a href="#/p/s3-2-3">3.2.3</a></td></tr>
+<tr><td>11. 응용 SW 기초 기술 활용</td><td>운영체제, 네트워크, DB 활용, 개발환경</td><td><a href="#/p/s3-3-1">3.3.1</a>~<a href="#/p/s3-3-3">3.3.3</a></td></tr>
+<tr><td>12. 제품소프트웨어 패키징</td><td>패키징, DRM, 매뉴얼, 버전 관리, 빌드 도구</td><td><a href="#/p/s1-7-1">1.7.1</a>~<a href="#/p/s1-7-3">1.7.3</a></td></tr>
+</table>
+<p>신기술 용어와 보안 솔루션(<a href="#/p/s4-1-1">4.1.1</a>~<a href="#/p/s4-3-2">4.3.2</a>), 디자인 패턴(<a href="#/p/s1-3-2">1.3.2</a>)도 실기 단답형 단골입니다.</p>
+
+<h2>실기 공부 순서</h2>
+<ol>
+<li><b>코드 문제부터</b>: 배점이 크고 매회 C·Java·Python이 여러 문제 나옵니다. 실기 3장의 문제를 손으로 추적하면서 풉니다.</li>
+<li><b>SQL</b>: 직접 작성하는 문제와 결과 행 수를 묻는 문제가 나옵니다. 실기 4장.</li>
+<li><b>단답·약술 키워드</b>: 디자인 패턴, 테스트 기법, 공격 기법, 신기술 용어를 영문 약어까지 외웁니다. 실기 5장과 필기 페이지의 표.</li>
+<li>틀린 문제는 <a href="#/wrong">오답노트</a>에서 반복하고, <a href="#/drill">실기 랜덤 20문제</a>로 마무리합니다.</li>
+</ol>
+`,
+      quiz: [
+        { q: '정보처리기사 실기 시험의 방식과 합격 기준으로 옳은 것은?', o: ['객관식, 과목당 40점 이상', '필답형, 100점 만점 60점 이상', '작업형, 70점 이상', '필답형, 과목당 60점 이상'], a: 1, e: '필답형 2시간 30분, 60점 이상.' }
+      ] }
+  ] },
+  // ============================================================ 2. 필기에서 빠진 실기 범위
+  { no: 2, title: '필기에서 빠진 실기 범위', subs: [
+    { no: 1, title: '현행 시스템 분석', topics: ['현행 시스템 파악 절차', '개발 기술 환경 분석', '오픈소스 라이선스'],
+      lead: '2027 필기에서는 빠졌지만 실기 출제기준(요구사항 확인)에는 남아 있는 항목입니다.',
+      html: R`
+<h2>현행 시스템 파악 절차</h2>
+<p>현행 시스템 분석은 새로 개발할 시스템의 개발 범위를 명확히 설정하기 위해 현행 시스템이 어떤 하위 시스템으로 구성되어 있고, 어떤 기술 요소를 사용하고 있는지 파악하는 활동입니다.</p>
+<table>
+<tr><th>단계</th><th>파악 내용</th></tr>
+<tr><td>1단계</td><td><b>시스템 구성 현황</b>(업무 기준 기간·지원 업무 시스템 구분), <b>시스템 기능 현황</b>(단위 업무 시스템별 주요 기능), <b>시스템 인터페이스 현황</b>(주고받는 데이터 종류, 형식, 프로토콜, 연계 유형, 주기)</td></tr>
+<tr><td>2단계</td><td><b>아키텍처 구성 현황</b>(계층별 기술 요소), <b>소프트웨어 구성 현황</b>(소프트웨어 제품명, 용도, 라이선스 적용 방식, 라이선스 수)</td></tr>
+<tr><td>3단계</td><td><b>하드웨어 구성 현황</b>(서버 주요 사양, 수량, 이중화 여부), <b>네트워크 구성 현황</b>(네트워크 장비 위치, 연결 구조, 보안 취약성)</td></tr>
+</table>
+<div class="memo"><strong>파악 순서</strong>구성·기능·인터페이스 → 아키텍처·소프트웨어 → 하드웨어·네트워크</div>
+<h3>플랫폼 기능 분석</h3>
+<p>플랫폼은 애플리케이션을 구동시키는 데 필요한 소프트웨어 환경(운영체제, 하드웨어, 프레임워크). 기능 분석 방법: 사용자 인터뷰, 성능 테스트, 산업 동향 조사. 성능 분석 항목: <b>가용성, 응답 시간, 정보 처리 속도, 사용률</b>.</p>
+
+<h2>개발 기술 환경 분석</h2>
+<table>
+<tr><th>대상</th><th>고려사항</th></tr>
+<tr><td>운영체제</td><td><b>가용성</b>(장기간 시스템 운영 시 장애 발생 가능성, 패치 설치를 위한 재부팅), <b>성능</b>(대규모 동시 사용자 요청 처리, 대규모·대용량 파일 작업 처리, 지원 가능한 메모리 크기), <b>기술 지원</b>(제작업체의 안정적인 기술 지원, 여러 사용자들 간의 정보 공유, 오픈소스 여부), <b>주변 기기</b>(설치 가능한 하드웨어, 여러 주변 기기 지원), <b>구축 비용</b>(지원 가능한 하드웨어 비용, 설치할 응용 프로그램의 라이선스 정책 및 비용, 유지 및 관리 비용, <b>총 소유 비용 TCO</b>)</td></tr>
+<tr><td>네트워크</td><td>네트워크 구성도, 서버 간 연결, 보안 취약성, 장애 대응(이중화)</td></tr>
+<tr><td>DBMS</td><td><b>가용성</b>(장기간 운영 시 장애 가능성, 백업·복구 편의성, DBMS 이중화·복제 지원), <b>성능</b>(대규모 데이터 처리 성능, 대량 거래 처리 성능, 다양한 튜닝 옵션 지원, 비용 기반 질의 최적화 지원), <b>기술 지원</b>, <b>상호 호환성</b>(설치 가능한 운영체제 종류, JDBC·ODBC와의 호환 여부), <b>구축 비용</b>(라이선스 정책 및 비용, 유지·관리 비용, TCO)</td></tr>
+<tr><td>미들웨어(WAS)</td><td><b>가용성</b>, <b>성능</b>(다양한 설정 옵션, 가비지 컬렉션 다양한 옵션), <b>기술 지원</b>, <b>구축 비용</b></td></tr>
+</table>
+<h3>요구사항 정의 관련(실기 보충)</h3>
+<ul>
+<li>요구사항 분석 시 <b>요구사항 분류, 개념 모델링, 요구사항 할당, 요구사항 협상, 정형 분석</b></li>
+<li>요구사항 명세 기법: 정형 명세(Z, VDM, Petri-net), 비정형 명세(자연어, FSM, Decision Table, ER, State Chart)</li>
+<li>요구사항 확인: 동료 검토, 워크스루, 인스펙션 (1.4.1 참고)</li>
+</ul>
+
+<h2>오픈소스 라이선스</h2>
+<p>오픈소스(Open Source)는 누구나 별다른 제한 없이 사용할 수 있도록 소스 코드를 공개한 소프트웨어입니다. 오픈소스 사용 시 라이선스 종류, 사용자 수, 기술의 지속 가능성을 고려합니다.</p>
+<table>
+<tr><th>라이선스</th><th>특징</th></tr>
+<tr><td><mark>GPL</mark></td><td>소스 코드를 수정·배포할 때 <b>파생 저작물도 GPL로 공개</b>해야 함(카피레프트)</td></tr>
+<tr><td><mark>LGPL</mark></td><td>라이브러리로 링크만 하는 경우 공개 의무 없음, 라이브러리 수정 시 공개</td></tr>
+<tr><td><mark>MPL</mark></td><td>수정한 소스 파일만 공개</td></tr>
+<tr><td><mark>BSD / MIT</mark></td><td>저작권 표시만 하면 수정·배포·상업적 이용 자유, 소스 공개 의무 없음</td></tr>
+<tr><td><mark>Apache</mark></td><td>BSD와 유사, 특허권 관련 조항 포함</td></tr>
+</table>
+`,
+      quiz: [
+        { type: 'short', q: '현행 시스템 파악 절차 중 1단계에서 파악하는 3가지 현황은? (구성·기능·○○○○○ 현황)', ans: ['인터페이스', '시스템 인터페이스', '인터페이스 현황'], e: '1단계: 시스템 구성 현황, 기능 현황, 인터페이스 현황.' },
+        { type: 'short', q: '운영체제·DBMS 선정 시 구축 비용 측면에서 고려하는, 하드웨어·소프트웨어 도입부터 유지보수까지 드는 전체 비용을 뜻하는 영문 약어는?', ans: ['TCO'], e: 'TCO(Total Cost of Ownership, 총 소유 비용).' },
+        { q: '오픈소스 라이선스 중 수정·배포 시 파생 저작물의 소스 코드도 같은 라이선스로 공개해야 하는 것은?', o: ['MIT', 'BSD', 'GPL', 'Apache'], a: 2, e: 'GPL(카피레프트).' },
+        { q: '현행 시스템 파악 3단계에서 파악하는 것은?', o: ['시스템 기능 현황', '소프트웨어 구성 현황', '하드웨어·네트워크 구성 현황', '아키텍처 구성 현황'], a: 2, e: '3단계: 하드웨어 구성, 네트워크 구성.' }
+      ] },
+    { no: 2, title: '데이터 입출력 구현', topics: ['논리·물리 데이터 저장소', '데이터 조작 프로시저 작성', '데이터 조작 프로시저 최적화'],
+      lead: '필기에서는 빠지고 실기에만 남은 "데이터 입출력 구현"입니다. 자료구조는 3과목 3.2.1에서 다룹니다.',
+      html: R`
+<h2>논리·물리 데이터 저장소</h2>
+<p>데이터 저장소는 소프트웨어 개발 과정에서 다루는 데이터들을 논리적인 구조로 조직하거나 물리적인 공간에 구축한 것입니다.</p>
+<ul>
+<li><b>논리 데이터 저장소</b>: 데이터 및 데이터 간의 연관성, 제약 조건을 식별해 논리적인 구조로 조직화(논리 데이터 모델: 개체, 속성, 관계, 정규화 — 2과목 3장)</li>
+<li><b>물리 데이터 저장소</b>: 논리 데이터 저장소에 저장된 데이터와 구조들을 소프트웨어가 운용될 환경의 물리적 특성을 고려해 하드웨어적인 저장 장치에 저장(테이블, 인덱스, 뷰, 파티션 — 2과목 4장)</li>
+</ul>
+<h3>논리 데이터 모델 → 물리 데이터 모델 변환</h3>
+<p>엔터티 → 테이블, 속성 → 컬럼, 주식별자 → 기본키, 외래 식별자 → 외래키, 관계 → 관계. 슈퍼타입·서브타입 변환(슈퍼타입 기준 / 서브타입 기준 / 개별타입 기준).</p>
+<h3>참조 무결성 제약 조건 (실기 단골)</h3>
+<table>
+<tr><th>제약</th><th>설명</th></tr>
+<tr><td>제한(Restricted)</td><td>다른 테이블이 참조하고 있을 경우 연산 거부</td></tr>
+<tr><td>연쇄(Cascade)</td><td>참조되는 테이블에서 튜플을 삭제하면 참조하는 테이블에서도 해당 튜플 삭제</td></tr>
+<tr><td>널 값(Nullify)</td><td>참조되는 튜플이 삭제되면 참조하는 테이블의 외래키 값을 NULL로</td></tr>
+</table>
+
+<h2>데이터 조작 프로시저 작성</h2>
+<p>데이터 조작 프로시저는 응용 프로그램이 데이터베이스의 데이터를 조회·삽입·수정·삭제하도록 작성한 SQL과 프로그램입니다. 절차형 SQL(프로시저, 트리거, 사용자 정의 함수 — 2과목 1.1)과 응용 프로그램의 DB 접근 기술을 포함합니다.</p>
+<h3>DBMS 접속 기술</h3>
+<table>
+<tr><th>기술</th><th>설명</th></tr>
+<tr><td><mark>JDBC</mark></td><td>Java 언어로 다양한 종류의 데이터베이스에 접속하고 SQL 문을 수행할 때 사용되는 표준 API. 1997년 Sun Microsystems</td></tr>
+<tr><td><mark>ODBC</mark></td><td>데이터베이스에 접근하기 위한 표준 개방형 API. 개발 언어에 관계없이 사용 가능. 1992년 MS</td></tr>
+<tr><td><mark>MyBatis</mark></td><td>JDBC로 데이터베이스에 접속하는 작업을 쉽게 할 수 있도록 지원하는 <b>SQL Mapping 기반</b> 오픈소스 접속 프레임워크. SQL을 XML 파일로 분리해 관리</td></tr>
+</table>
+<h3>ORM (Object-Relational Mapping)</h3>
+<p><mark>ORM</mark>은 객체지향 프로그래밍의 <b>객체</b>(Object)와 관계형 데이터베이스의 <b>데이터</b>(Relation)를 연결(Mapping)하는 기술입니다. SQL을 직접 작성하지 않고 객체로 DB를 다룹니다.</p>
+<ul>
+<li>프레임워크: <b>JPA</b>, <b>Hibernate</b>(Java), Django ORM, SQLAlchemy(Python), Entity Framework(.NET), Sequelize(Node.js)</li>
+<li>장점: 직관적·가독성 좋은 코드, 재사용·유지보수 용이, DBMS 종속성 감소 / 단점: 복잡한 쿼리는 성능 저하·작성 어려움, 학습 비용</li>
+<li><b>ORM 매핑 불일치</b>(Paradigm Mismatch): 세분성, 상속성, 일치(식별성), 연관성, 탐색</li>
+</ul>
+<h3>동적 SQL vs 정적 SQL</h3>
+<ul>
+<li><b>정적 SQL</b>: SQL 문이 고정되어 컴파일 시점에 결정. 빠르고 안정적</li>
+<li><b>동적 SQL</b>: 실행 시점에 조건에 따라 SQL을 조합. 유연하지만 SQL 삽입 위험 → 바인딩 변수 사용</li>
+</ul>
+[[code]]
+// JDBC 기본 흐름
+Connection conn = DriverManager.getConnection(url, user, pw);
+PreparedStatement ps = conn.prepareStatement("SELECT 이름 FROM 학생 WHERE 학번 = ?");
+ps.setInt(1, 2027001);
+ResultSet rs = ps.executeQuery();
+while (rs.next()) System.out.println(rs.getString("이름"));
+rs.close(); ps.close(); conn.close();
+[[/code]]
+
+<h2>데이터 조작 프로시저 최적화</h2>
+<p>데이터 조작 프로시저의 성능을 향상시키기 위해 쿼리 성능을 개선하는 것입니다. 실행 계획 분석, 인덱스 활용, SQL 재작성, 힌트 사용 등(2과목 4.5 SQL 성능 튜닝 참고).</p>
+<h3>쿼리 성능 측정·개선 도구</h3>
+<ul>
+<li><b>APM</b>(Application Performance Management): 애플리케이션 성능 관리 — 리소스 방식(Nagios, Zabbix, Cacti), 엔드투엔드 방식(VisualVM, 제니퍼, 스카우터)</li>
+<li><b>TKPROF</b>: 실행되는 SQL 문은 모두 SQL 트레이스 파일에 저장되는데, 이 파일을 사람이 읽기 쉬운 형태로 변환해 분석</li>
+<li><b>EXPLAIN PLAN</b>: SQL 문의 실행 계획(분석, 해석) 정보 확인</li>
+</ul>
+<h3>최적화 방법</h3>
+<ul>
+<li><b>옵티마이저</b> 이해: 규칙 기반(RBO) / 비용 기반(CBO)</li>
+<li><b>힌트</b>로 실행 계획 제어: <code>/*+ INDEX */</code>, <code>/*+ FULL */</code>, <code>/*+ USE_NL */</code></li>
+<li>부분 범위 처리, 인덱스 스캔 활용, 불필요한 정렬 제거, 조인 순서·방식 조정</li>
+<li>프로시저 내부: 커서 대신 집합 연산, 대량 처리(BULK COLLECT, FORALL), 반복문 안의 SQL 최소화, 바인드 변수</li>
+</ul>
+<p>자료구조(스택, 큐, 트리, 그래프, 순회)는 2027 기준에서 3과목으로 옮겨졌으니 <a href="#/p/s3-2-1">3.2.1 기본문법 활용</a>에서 공부하세요.</p>
+`,
+      quiz: [
+        { type: 'short', q: '객체지향 프로그래밍의 객체와 관계형 데이터베이스의 데이터를 연결(Mapping)하는 기술은? (영문 약어)', ans: ['ORM'], e: 'ORM(Object-Relational Mapping): JPA, Hibernate 등.' },
+        { type: 'short', q: 'JDBC로 DB에 접속하는 작업을 쉽게 지원하며 SQL을 XML로 분리하는 SQL Mapping 기반 오픈소스 접속 프레임워크는?', ans: ['MyBatis', '마이바티스', 'mybatis'], e: 'MyBatis.' },
+        { type: 'short', q: 'SQL 트레이스 파일을 사람이 읽기 쉬운 형태로 변환해 주는 Oracle 성능 분석 도구는?', ans: ['TKPROF', 'tkprof'], e: 'TKPROF.' },
+        { q: 'Java 언어로 다양한 데이터베이스에 접속하고 SQL을 수행하는 표준 API는?', o: ['ODBC', 'JDBC', 'ORM', 'JPA'], a: 1, e: 'JDBC.' }
+      ] }
+  ] },
+  // ============================================================ 3. 코드 추적
+  { no: 3, title: '프로그래밍 언어 — 코드 추적', subs: [
+    { no: 1, title: 'C 언어', topics: ['C 코드 추적 요령', '자주 나오는 패턴'],
+      lead: '포인터, 배열, 구조체, 재귀, static, switch 같은 실기 단골 패턴입니다. 종이에 변수 표를 그리며 직접 풀어 보세요.',
+      html: R`
+<h2>C 코드 추적 요령</h2>
+<ul>
+<li>변수 값이 바뀔 때마다 <b>표</b>를 그려 기록합니다(반복문은 회차별로).</li>
+<li><code>printf</code>의 서식(<code>%d</code>, <code>%c</code>, <code>%s</code>)과 공백·줄바꿈(<code>\n</code>)을 정확히 옮깁니다.</li>
+<li>정수 나눗셈은 몫만 남습니다(<code>7/2 = 3</code>), <code>%</code>는 나머지.</li>
+<li>배열 인덱스는 0부터, 문자열 끝에는 <code>'\0'</code>이 있습니다.</li>
+</ul>
+
+<h2>자주 나오는 패턴</h2>
+<table>
+<tr><th>패턴</th><th>포인트</th></tr>
+<tr><td>포인터와 배열</td><td><code>*(p + i) == p[i] == a[i]</code>, <code>p++</code>는 다음 원소로 이동, <code>*p + 1</code>은 값에 1을 더함(우선순위)</td></tr>
+<tr><td>값 전달 vs 주소 전달</td><td>값으로 넘기면 원본 변화 없음, 주소(<code>&amp;a</code>)로 넘겨 <code>*x</code>를 바꾸면 원본 변화</td></tr>
+<tr><td>static 지역 변수</td><td>처음 한 번만 초기화되고 함수 호출이 끝나도 값 유지</td></tr>
+<tr><td>재귀</td><td>호출 트리를 그리고, 가장 깊은 호출부터 값을 돌려받으며 계산</td></tr>
+<tr><td>switch</td><td><code>break</code>가 없으면 아래 case로 계속 실행(fall-through)</td></tr>
+<tr><td>구조체</td><td><code>s.멤버</code>, 포인터는 <code>p-&gt;멤버</code></td></tr>
+<tr><td>2차원 배열</td><td><code>a[행][열]</code>, 대각선은 <code>a[i][i]</code>, 역대각선은 <code>a[i][n-1-i]</code></td></tr>
+<tr><td>문자열</td><td><code>strlen</code>은 <code>'\0'</code> 제외 길이, <code>s + 2</code>는 3번째 글자부터의 문자열</td></tr>
+</table>
+[[code]]
+/* 2진수 변환 (자주 나오는 형태) */
+int n = 13, bin[8], i = 0;
+while (n > 0) { bin[i++] = n % 2; n /= 2; }
+for (int j = i - 1; j >= 0; j--) printf("%d", bin[j]);   /* 1101 */
+[[/code]]
+`,
+      quiz: [
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[] = {10, 20, 30, 40, 50};
+    int *p = a + 1;
+    printf("%d ", *p + 1);
+    printf("%d ", *(p + 2));
+    p += 2;
+    printf("%d", p[1]);
+    return 0;
+}`, ans: ['21 40 50'], e: 'p는 a[1](20). *p+1 = 21, *(p+2) = a[3] = 40, p += 2 → a[3], p[1] = a[4] = 50.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int f(int n) {
+    if (n <= 2) return 1;
+    return f(n - 1) + f(n - 2);
+}
+int main() {
+    printf("%d", f(7));
+    return 0;
+}`, ans: ['13'], e: '피보나치: 1, 1, 2, 3, 5, 8, 13 → f(7) = 13.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int counter() {
+    static int c = 0;
+    c += 2;
+    return c;
+}
+int main() {
+    int s = 0;
+    for (int i = 0; i < 3; i++) s += counter();
+    printf("%d", s);
+    return 0;
+}`, ans: ['12'], e: 'static 변수는 값을 유지: 2, 4, 6 → 합 12.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+struct st { char name[10]; int score; };
+int main() {
+    struct st s[3] = {{"kim", 80}, {"lee", 95}, {"park", 70}};
+    struct st *p = s;
+    int max = 0;
+    for (int i = 0; i < 3; i++)
+        if ((p + i)->score > s[max].score) max = i;
+    printf("%s %d", s[max].name, (p + 2)->score);
+    return 0;
+}`, ans: ['lee 70'], e: '최고점은 lee(95), (p+2)->score는 park의 70.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#include <string.h>
+int main() {
+    char str[] = "PROGRAM";
+    int cnt = 0;
+    for (int i = 0; str[i] != '\0'; i++)
+        if (str[i] == 'R') cnt++;
+    printf("%d %d", cnt, (int)strlen(str));
+    return 0;
+}`, ans: ['2 7'], e: 'R은 2개, 길이는 7.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int n = 3, r = 0;
+    switch (n) {
+        case 1: r += 1;
+        case 3: r += 3;
+        case 5: r += 5; break;
+        default: r += 100;
+    }
+    printf("%d", r);
+    return 0;
+}`, ans: ['8'], e: 'case 3부터 break까지 실행: 3 + 5 = 8.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+    int sum = 0;
+    for (int i = 0; i < 3; i++) sum += a[i][2 - i];
+    printf("%d", sum);
+    return 0;
+}`, ans: ['15'], e: 'a[0][2] + a[1][1] + a[2][0] = 3 + 5 + 7 = 15.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int i = 0, sum = 0;
+    while (i < 10) {
+        i++;
+        if (i % 2 == 0) continue;
+        sum += i;
+    }
+    printf("%d", sum);
+    return 0;
+}`, ans: ['25'], e: '홀수 1+3+5+7+9 = 25.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+void swap1(int x, int y) { int t = x; x = y; y = t; }
+void swap2(int *x, int *y) { int t = *x; *x = *y; *y = t; }
+int main() {
+    int a = 3, b = 7;
+    swap1(a, b);
+    printf("%d %d ", a, b);
+    swap2(&a, &b);
+    printf("%d %d", a, b);
+    return 0;
+}`, ans: ['3 7 7 3'], e: '값 전달(swap1)은 원본이 그대로, 주소 전달(swap2)은 원본이 바뀝니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int n = 13, bin[8], i = 0;
+    while (n > 0) { bin[i++] = n % 2; n /= 2; }
+    for (int j = i - 1; j >= 0; j--) printf("%d", bin[j]);
+    return 0;
+}`, ans: ['1101'], e: '13을 2진수로: 1101.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    char s[] = "KOREA";
+    char *p = s;
+    printf("%c", *(p + 3));
+    printf("%s", p + 2);
+    return 0;
+}`, ans: ['EREA'], e: '*(p+3) = E, p+2부터 문자열 REA → EREA.' }
+      ] },
+    { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
+      lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
+      html: R`
+<h2>Java 코드 추적 요령</h2>
+<ul>
+<li><b>메소드는 실제 객체(new 뒤의 클래스)</b>의 것이 실행되고(동적 바인딩), <b>필드는 변수의 선언 타입</b> 기준으로 접근합니다(필드는 오버라이딩되지 않음).</li>
+<li>자식 객체 생성 시 <b>부모 생성자 → 자식 생성자</b> 순서. <code>super(...)</code>, <code>this(...)</code>는 생성자 첫 줄에서 다른 생성자를 호출합니다.</li>
+<li>static 변수는 모든 객체가 공유합니다.</li>
+<li><code>System.out.print</code>는 줄바꿈 없음, <code>println</code>은 줄바꿈.</li>
+<li>문자열 + 숫자는 문자열 연결, 왼쪽부터 계산: <code>1 + 2 + "a"</code> = <code>"3a"</code>, <code>"a" + 1 + 2</code> = <code>"a12"</code>.</li>
+</ul>
+
+<h2>자주 나오는 패턴</h2>
+<table>
+<tr><th>패턴</th><th>포인트</th></tr>
+<tr><td>문자열 비교</td><td><code>==</code>는 참조(주소) 비교, <code>equals()</code>는 내용 비교. 리터럴은 상수 풀을 공유해 <code>==</code>도 true, <code>new String</code>은 새 객체</td></tr>
+<tr><td>오버로딩</td><td>인자 타입·개수에 맞는 메소드 선택</td></tr>
+<tr><td>정수 연산</td><td><code>int</code>끼리 나누면 몫만, 결과를 double에 넣어도 이미 버려진 값</td></tr>
+<tr><td>배열</td><td><code>length</code>(필드), 향상된 for <code>for (int v : arr)</code></td></tr>
+<tr><td>예외</td><td>예외가 난 줄 이후는 실행 안 됨, 일치하는 첫 catch만 실행, finally는 항상</td></tr>
+<tr><td>추상 클래스·인터페이스</td><td>부모 타입 배열에 자식 객체를 담아 다형성</td></tr>
+</table>
+`,
+      quiz: [
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class Parent {
+    int x = 10;
+    void show() { System.out.print("P" + x); }
+}
+class Child extends Parent {
+    int x = 20;
+    void show() { System.out.print("C" + x); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Parent p = new Child();
+        p.show();
+        System.out.print(p.x);
+    }
+}`, ans: ['C2010'], e: '메소드는 실제 객체(Child)의 show → C20, 필드는 선언 타입(Parent)의 x → 10.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class Counter {
+    static int count = 0;
+    int id;
+    Counter() { count++; id = count; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Counter a = new Counter();
+        Counter b = new Counter();
+        Counter c = new Counter();
+        System.out.print(a.id + b.id + c.id + Counter.count);
+    }
+}`, ans: ['9'], e: 'id는 1, 2, 3, count는 3. 모두 int라 덧셈: 1+2+3+3 = 9.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        String a = "java";
+        String b = "java";
+        String c = new String("java");
+        System.out.print((a == b) + " " + (a == c) + " " + a.equals(c));
+    }
+}`, ans: ['true false true'], e: '리터럴은 같은 객체(true), new String은 다른 객체(false), equals는 내용 비교(true).' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class A {
+    A() { System.out.print("1"); }
+    A(int n) { this(); System.out.print("2"); }
+}
+class B extends A {
+    B() { super(5); System.out.print("3"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new B();
+    }
+}`, ans: ['123'], e: 'B() → super(5) → A(int) → this() → A() 출력 1 → 2 → 3.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    static int calc(int a, int b) { return a + b; }
+    static double calc(double a, double b) { return a * b; }
+    static String calc(String a, int b) { return a + b; }
+    public static void main(String[] args) {
+        System.out.println(calc(2, 3) + " " + calc(2.0, 3.0) + " " + calc("2", 3));
+    }
+}`, ans: ['5 6.0 23'], e: '오버로딩: 5, 6.0(double), "23"(문자열 연결).' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+abstract class Shape { abstract double area(); }
+class Rect extends Shape {
+    int w, h;
+    Rect(int w, int h) { this.w = w; this.h = h; }
+    double area() { return w * h; }
+}
+class Tri extends Shape {
+    int b, h;
+    Tri(int b, int h) { this.b = b; this.h = h; }
+    double area() { return b * h / 2; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Shape[] s = { new Rect(3, 4), new Tri(5, 3) };
+        double sum = 0;
+        for (Shape x : s) sum += x.area();
+        System.out.print(sum);
+    }
+}`, ans: ['19.0'], e: 'Rect 12.0, Tri는 int 연산 15/2 = 7 → 7.0. 합 19.0.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[] a = new int[3];
+        try {
+            a[3] = 10;
+            System.out.print("A");
+        } catch (ArithmeticException e) {
+            System.out.print("B");
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.print("C");
+        } finally {
+            System.out.print("D");
+        }
+    }
+}`, ans: ['CD'], e: '인덱스 3은 범위 초과 → C, finally → D.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    static int f(int n) {
+        if (n == 0) return 0;
+        return n % 10 + f(n / 10);
+    }
+    public static void main(String[] args) {
+        System.out.print(f(1234));
+    }
+}`, ans: ['10'], e: '각 자릿수의 합: 4 + 3 + 2 + 1 = 10.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[] arr = {3, 1, 4, 1, 5, 9, 2, 6};
+        int max = arr[0], min = arr[0];
+        for (int v : arr) {
+            if (v > max) max = v;
+            if (v < min) min = v;
+        }
+        System.out.print(max - min);
+    }
+}`, ans: ['8'], e: '최댓값 9 − 최솟값 1 = 8.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        System.out.print(1 + 2 + "A" + 1 + 2);
+    }
+}`, ans: ['3A12'], e: '왼쪽부터: 1+2 = 3 → "3A" → "3A1" → "3A12".' }
+      ] },
+    { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
+      lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',
+      html: R`
+<h2>Python 코드 추적 요령</h2>
+<ul>
+<li><code>b = a</code>는 같은 리스트를 가리킴(별칭), <code>a[:]</code>나 <code>a.copy()</code>는 복사본.</li>
+<li>슬라이싱 <code>s[시작:끝:간격]</code>에서 끝은 포함하지 않음, 음수 인덱스는 뒤에서부터.</li>
+<li><code>/</code>는 실수 나눗셈(<code>7/2 = 3.5</code>), <code>//</code>는 몫, <code>**</code>는 거듭제곱.</li>
+<li><code>print(a, b)</code>는 공백으로 구분, <code>sep</code>, <code>end</code>로 바꿀 수 있음.</li>
+<li><code>range(a, b, c)</code>는 a부터 b 미만까지 c씩.</li>
+</ul>
+
+<h2>자주 나오는 패턴</h2>
+<table>
+<tr><th>패턴</th><th>포인트</th></tr>
+<tr><td>리스트 메소드</td><td><code>append</code>(끝에 추가), <code>insert(i, x)</code>, <code>remove(x)</code>(값 삭제), <code>pop()</code>(마지막 꺼냄), <code>extend</code>, <code>sort</code>, <code>reverse</code>, <code>index</code>, <code>count</code></td></tr>
+<tr><td>집합 연산</td><td><code>|</code> 합집합, <code>&amp;</code> 교집합, <code>-</code> 차집합, <code>^</code> 대칭차</td></tr>
+<tr><td>딕셔너리</td><td><code>d[k] = v</code>, <code>d.get(k, 기본값)</code>, <code>keys()</code>, <code>values()</code>, <code>items()</code></td></tr>
+<tr><td>문자열</td><td><code>split</code>, <code>join</code>, <code>upper</code>, <code>lower</code>, <code>replace</code>, <code>strip</code>, <code>find</code>, f-string</td></tr>
+<tr><td>클래스</td><td><code>__init__</code>(생성자), <code>self</code>, 클래스 변수와 인스턴스 변수, 상속 <code>class B(A):</code>, <code>super().__init__()</code></td></tr>
+<tr><td>람다·map·filter</td><td><code>lambda x: x * 2</code>, <code>list(map(f, a))</code>, <code>list(filter(f, a))</code></td></tr>
+</table>
+`,
+      quiz: [
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = [1, 2, 3]
+b = a
+b.append(4)
+c = a[:]
+c.append(5)
+print(len(a), len(c))`, ans: ['4 5'], e: 'b는 a와 같은 리스트라 a도 [1,2,3,4], c는 복사본에 5를 추가해 길이 5.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+s = "INFORMATION"
+print(s[2:5] + s[-3:])`, ans: ['FORION'], e: 's[2:5] = FOR, s[-3:] = ION.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+d = {'a': 1, 'b': 2}
+d['c'] = d['a'] + d['b']
+d['a'] = 10
+total = 0
+for k in d:
+    total += d[k]
+print(total)`, ans: ['15'], e: 'c는 3으로 고정, a는 10, b는 2 → 15.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = {1, 2, 3, 4}
+b = {3, 4, 5}
+print(len(a | b), len(a & b), sorted(a - b))`, ans: ['5 2 [1, 2]', '5 2 [1,2]'], e: '합집합 {1,2,3,4,5}, 교집합 {3,4}, 차집합 [1, 2].' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+r = [i * i for i in range(1, 8) if i % 3 == 1]
+print(r)`, ans: ['[1, 16, 49]', '[1,16,49]'], e: 'i = 1, 4, 7 → 제곱 1, 16, 49.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+class Account:
+    rate = 0.1
+    def __init__(self, money):
+        self.money = money
+    def add(self):
+        self.money += self.money * Account.rate
+        return self
+
+acc = Account(1000)
+acc.add().add()
+print(int(acc.money))`, ans: ['1210'], e: '1000 → 1100 → 1210.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+nums = [5, 3, 8, 1]
+print(sorted(nums, reverse=True)[1], list(map(lambda x: x * 2, nums))[2])`, ans: ['5 16'], e: '내림차순 [8,5,3,1]의 [1] = 5, 두 배 [10,6,16,2]의 [2] = 16.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+s = "a,b,,c"
+parts = s.split(",")
+print(len(parts), "-".join(parts).upper())`, ans: ['4 A-B--C'], e: "split 결과 ['a','b','','c'] 4개, join → a-b--c → 대문자." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+n = 1234
+r = 0
+while n > 0:
+    n, d = divmod(n, 10)
+    r = r * 10 + d
+print(r)`, ans: ['4321'], e: '숫자 뒤집기: 4321.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = [10, 20, 30, 40, 50]
+a.insert(1, 15)
+a.remove(30)
+print(a.pop(), a[2], len(a))`, ans: ['50 20 4'], e: 'insert → [10,15,20,30,40,50], remove(30) → [10,15,20,40,50], pop() → 50, 이후 [10,15,20,40]: a[2] = 20, 길이 4.' }
+      ] }
+  ] },
+  // ============================================================ 4. SQL 작성
+  { no: 4, title: 'SQL 작성', subs: [
+    { no: 1, title: 'SQL 작성과 결과 계산', topics: ['예제 테이블', 'SQL 작성 체크리스트'],
+      lead: '실기는 SQL을 직접 쓰거나 빈칸을 채우거나 결과(행 수, 값)를 계산하는 문제가 나옵니다. 아래 예제 테이블로 문제를 풉니다.',
+      html: R`
+<h2>예제 테이블</h2>
+<p>아래 문제들은 이 <b>학생</b> 테이블과 <b>학과</b> 테이블을 사용합니다.</p>
+<table>
+<tr><th>학번</th><th>이름</th><th>학과</th><th>학년</th><th>점수</th></tr>
+<tr><td>1</td><td>김가</td><td>컴퓨터</td><td>2</td><td>85</td></tr>
+<tr><td>2</td><td>이나</td><td>전자</td><td>3</td><td>90</td></tr>
+<tr><td>3</td><td>박다</td><td>컴퓨터</td><td>3</td><td>70</td></tr>
+<tr><td>4</td><td>최라</td><td>전자</td><td>1</td><td>NULL</td></tr>
+<tr><td>5</td><td>정마</td><td>컴퓨터</td><td>2</td><td>95</td></tr>
+</table>
+<table>
+<tr><th>학과</th><th>건물</th></tr>
+<tr><td>컴퓨터</td><td>공학관</td></tr>
+<tr><td>전자</td><td>IT관</td></tr>
+<tr><td>기계</td><td>공학관</td></tr>
+</table>
+
+<h2>SQL 작성 체크리스트</h2>
+<ul>
+<li>문자열은 작은따옴표 <code>'컴퓨터'</code>, 숫자는 따옴표 없이</li>
+<li>NULL 비교는 <code>IS NULL</code>, 집계 함수는 NULL을 제외(<code>COUNT(*)</code>만 포함)</li>
+<li>그룹 조건은 <code>HAVING</code>, 개별 행 조건은 <code>WHERE</code></li>
+<li>정렬 기본은 <code>ASC</code>, 내림차순은 <code>DESC</code></li>
+<li>UPDATE는 <code>UPDATE 테이블 SET 컬럼 = 값 WHERE 조건</code>, DELETE는 <code>DELETE FROM 테이블 WHERE 조건</code></li>
+<li>INSERT는 <code>INSERT INTO 테이블(컬럼들) VALUES (값들)</code></li>
+<li>ALTER는 <code>ALTER TABLE 테이블 ADD 컬럼 타입</code>, 권한은 <code>GRANT 권한 ON 테이블 TO 사용자</code></li>
+<li>세미콜론(<code>;</code>)으로 끝내고, 키워드 철자를 정확히</li>
+</ul>
+[[code]]
+-- 학과별 평균 점수를 높은 순으로
+SELECT 학과, AVG(점수) AS 평균
+FROM 학생
+GROUP BY 학과
+ORDER BY 평균 DESC;
+
+-- 공학관에 있는 학과의 학생 이름
+SELECT s.이름
+FROM 학생 s JOIN 학과 d ON s.학과 = d.학과
+WHERE d.건물 = '공학관';
+
+-- 점수가 없는 학생 삭제
+DELETE FROM 학생 WHERE 점수 IS NULL;
+[[/code]]
+`,
+      quiz: [
+        { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 학과 = \'컴퓨터\' AND 점수 &gt;= 80;</code>', ans: ['2'], e: '김가(85), 정마(95) → 2.' },
+        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(점수) FROM 학생;</code>의 결과 값은?', ans: ['4'], e: 'COUNT(컬럼)은 NULL을 제외 → 4.' },
+        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT AVG(점수) FROM 학생 WHERE 학과 = \'전자\';</code>의 결과 값은?', ans: ['90'], e: '최라의 NULL은 제외되어 이나(90)만 평균 → 90.' },
+        { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과를 "학과 개수" 형식으로 쓰시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 HAVING COUNT(*) &gt;= 3;</code>', ans: ['컴퓨터 3'], e: '컴퓨터 3명, 전자 2명 → 컴퓨터 3만 출력.' },
+        { type: 'short', q: '예제 학생(5행)과 학과(3행) 테이블을 조건 없이 CROSS JOIN 하면 결과 행 수는?', ans: ['15'], e: '5 × 3 = 15.' },
+        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT DISTINCT 학과 FROM 학생;</code>의 결과 행 수는?', ans: ['2'], e: '컴퓨터, 전자 → 2행.' },
+        { type: 'short', q: '3학년 학생의 점수를 5점씩 올리는 SQL의 빈칸을 채우시오.<br><code>UPDATE 학생 (  ①  ) 점수 = 점수 + 5 WHERE 학년 = 3;</code>', ans: ['SET'], e: 'UPDATE 테이블 SET 컬럼 = 값 WHERE 조건;' },
+        { type: 'short', q: '이름이 "김"으로 시작하는 학생을 조회하는 조건의 빈칸을 채우시오.<br><code>SELECT * FROM 학생 WHERE 이름 (  ①  );</code>', ans: ["LIKE '김%'", 'LIKE "김%"', 'LIKE 김%'], e: "LIKE '김%'." },
+        { type: 'short', q: '학생 테이블에 VARCHAR(20) 타입의 "주소" 컬럼을 추가하는 SQL을 쓰시오.', ans: ['ALTER TABLE 학생 ADD 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD 주소 VARCHAR(20)', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20)'], e: 'ALTER TABLE 학생 ADD 주소 VARCHAR(20);' },
+        { type: 'short', q: '사용자 hong에게 학생 테이블의 SELECT 권한을 부여하는 SQL을 쓰시오.', ans: ['GRANT SELECT ON 학생 TO hong;', 'GRANT SELECT ON 학생 TO hong'], e: 'GRANT 권한 ON 테이블 TO 사용자;' },
+        { type: 'short', q: '학생 테이블에서 점수가 높은 순으로, 점수가 같으면 이름 오름차순으로 정렬하는 ORDER BY 절을 쓰시오.', ans: ['ORDER BY 점수 DESC, 이름 ASC', 'ORDER BY 점수 DESC, 이름', 'ORDER BY 점수 DESC, 이름 ASC;', 'ORDER BY 점수 DESC, 이름;'], e: 'ORDER BY 점수 DESC, 이름 ASC' },
+        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(*) FROM 학생 WHERE 점수 &gt; (SELECT AVG(점수) FROM 학생);</code>의 결과 값은?', ans: ['2'], e: '평균 = (85+90+70+95)/4 = 85. 85보다 큰 점수는 90, 95 → 2.' }
+      ] },
+    { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술'],
+      lead: '관계대수 기호, 정규화 단계, 이상 현상을 실기 단답형으로 연습합니다.',
+      html: R`
+<h2>관계대수 기호 쓰기</h2>
+<table>
+<tr><th>연산</th><th>기호</th><th>영문</th></tr>
+<tr><td>셀렉트</td><td>σ</td><td>Select</td></tr>
+<tr><td>프로젝트</td><td>π</td><td>Project</td></tr>
+<tr><td>조인</td><td>⋈</td><td>Join</td></tr>
+<tr><td>디비전</td><td>÷</td><td>Division</td></tr>
+<tr><td>합집합 / 교집합 / 차집합 / 카티션 프로덕트</td><td>∪ / ∩ / − / ×</td><td>Union / Intersection / Difference / Cartesian Product</td></tr>
+</table>
+<p>예: 학생 테이블에서 학년이 3인 튜플의 이름만 → <code>π<sub>이름</sub>(σ<sub>학년=3</sub>(학생))</code></p>
+
+<h2>정규화 서술</h2>
+<ul>
+<li>1NF: 도메인이 원자값</li>
+<li>2NF: <b>부분 함수적 종속</b> 제거</li>
+<li>3NF: <b>이행적 함수적 종속</b> 제거</li>
+<li>BCNF: 결정자이면서 후보키가 아닌 것 제거</li>
+<li>4NF: 다치 종속 제거 / 5NF: 조인 종속 제거</li>
+<li>이상 현상: 삽입 이상, 삭제 이상, 갱신 이상</li>
+</ul>
+<p>자세한 설명은 <a href="#/p/s2-3-1">2.3.1</a>, <a href="#/p/s2-3-2">2.3.2</a>.</p>
+`,
+      quiz: [
+        { type: 'short', q: '관계대수에서 릴레이션의 조건을 만족하는 튜플(행)을 선택하는 연산의 기호는?', ans: ['σ', '시그마'], e: 'σ(Select).' },
+        { type: 'short', q: '관계대수에서 릴레이션의 특정 속성(열)만 추출하는 연산의 영문 이름은?', ans: ['Project', 'PROJECT', '프로젝트'], e: 'Project(π).' },
+        { type: 'short', q: '1NF를 만족하면서 기본키가 아닌 모든 속성이 기본키에 완전 함수적 종속을 만족하도록 부분 함수적 종속을 제거한 정규형은?', ans: ['2NF', '제2정규형', '2정규형'], e: '2NF.' },
+        { type: 'short', q: '튜플의 일부 속성만 갱신되어 데이터 불일치가 발생하는 이상 현상은?', ans: ['갱신 이상', '갱신이상', '수정 이상'], e: '갱신 이상(Update Anomaly).' },
+        { type: 'short', q: 'A → B, B → C일 때 A → C가 성립하는 종속을 제거하는 정규형은?', ans: ['3NF', '제3정규형', '3정규형'], e: '이행적 함수 종속 제거 = 3NF.' }
+      ] }
+  ] },
+  // ============================================================ 5. 단답·약술 종합
+  { no: 5, title: '단답·약술 키워드', subs: [
+    { no: 1, title: '소프트웨어 공학·테스트', topics: ['핵심 키워드 정리'],
+      lead: '디자인 패턴, 결합도·응집도, 테스트 기법, 형상 관리 등 공학 영역 단답형 문제를 모았습니다.',
+      html: R`
+<h2>핵심 키워드 정리</h2>
+<p>실기 단답형은 정의를 보고 용어를 맞히는 문제가 대부분입니다. 아래 문제로 연습하고, 모르는 것은 링크된 필기 페이지에서 다시 보세요.</p>
+<ul>
+<li>디자인 패턴 23가지와 분류: <a href="#/p/s1-3-2">1.3.2</a></li>
+<li>결합도·응집도 순서: <a href="#/p/s1-3-1">1.3.1</a></li>
+<li>테스트 기법·오라클·원리·레벨: <a href="#/p/s1-8-1">1.8.1</a>, <a href="#/p/s1-8-2">1.8.2</a></li>
+<li>UML 다이어그램과 관계: <a href="#/p/s1-1-1">1.1.1</a></li>
+<li>형상 관리, 빌드 도구: <a href="#/p/s1-6-2">1.6.2</a>, <a href="#/p/s1-7-3">1.7.3</a></li>
+<li>UI 설계 원칙, 미들웨어, EAI: <a href="#/p/s1-2-1">1.2.1</a>, <a href="#/p/s1-4-3">1.4.3</a></li>
+</ul>
+`,
+      quiz: [
+        { type: 'short', q: '하나의 객체 상태가 바뀌면 그 객체에 의존하는 다른 객체들에게 연락이 가고 자동으로 내용이 갱신되는 일대다 의존성을 갖는 디자인 패턴은?', ans: ['Observer', '옵저버', 'observer', 'Observer 패턴'], e: 'Observer 패턴(행위).' },
+        { type: 'short', q: '클래스의 인스턴스가 오직 하나만 생성되도록 보장하는 생성 패턴은?', ans: ['Singleton', '싱글톤', 'singleton', 'Singleton 패턴'], e: 'Singleton.' },
+        { type: 'short', q: '기존 클래스를 감싸 호환되지 않는 인터페이스를 원하는 인터페이스로 변환하는 구조 패턴은?', ans: ['Adapter', '어댑터', 'adapter', 'Adapter 패턴'], e: 'Adapter.' },
+        { type: 'short', q: '모듈 간 인터페이스로 배열이나 레코드 등의 자료 구조가 전달되는 결합도는?', ans: ['스탬프 결합도', 'Stamp Coupling', '스탬프결합도', '스탬프'], e: '스탬프 결합도.' },
+        { type: 'short', q: '모듈 내부의 모든 기능 요소들이 단일 문제와 연관되어 수행되는, 가장 바람직한 응집도는?', ans: ['기능적 응집도', '기능 응집도', 'Functional Cohesion', '기능적'], e: '기능적 응집도.' },
+        { type: 'short', q: '입력 조건의 중간값보다 경계값에서 오류가 발생할 확률이 높다는 점을 이용한 블랙박스 테스트 기법은?', ans: ['경계값 분석', '경계값분석', 'Boundary Value Analysis', '경계값 분석 테스트'], e: '경계값 분석.' },
+        { type: 'short', q: '테스트 결과가 참인지 거짓인지 판단하기 위해 사전에 정의된 참값을 입력해 비교하는 기법은?', ans: ['테스트 오라클', '테스트오라클', 'Test Oracle', '오라클'], e: '테스트 오라클.' },
+        { type: 'short', q: '통합 테스트에서 상위 모듈 없이 하위 모듈을 테스트하기 위해 임시로 작성하는 상위 모듈은?', ans: ['테스트 드라이버', '드라이버', 'Test Driver', 'Driver'], e: '테스트 드라이버(상향식).' },
+        { type: 'short', q: '개발자의 장소에서 사용자가 개발자 앞에서 수행하는 인수 테스트는?', ans: ['알파 테스트', '알파테스트', 'Alpha Test', '알파'], e: '알파 테스트.' },
+        { type: 'short', q: '소프트웨어 형상 관리 절차 4단계를 순서대로 쓰시오. (식별 → ○○ → ○○ → 기록)', ans: ['식별 통제 감사 기록', '식별-통제-감사-기록', '식별, 통제, 감사, 기록', '통제 감사', '통제, 감사'], e: '형상 식별 → 형상 통제 → 형상 감사 → 형상 기록.' },
+        { type: 'short', q: 'UI 설계 원칙 4가지 중 "누구나 쉽게 이해하고 사용할 수 있어야 한다"는 원칙은?', ans: ['직관성'], e: '직관성. 나머지: 유효성, 학습성, 유연성.' },
+        { type: 'short', q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어는? (영문 약어)', ans: ['MOM'], e: 'MOM(Message Oriented Middleware).' },
+        { type: 'short', q: 'EAI 구축 유형 중 애플리케이션 사이에 미들웨어(버스)를 두어 처리하는 방식은?', ans: ['Message Bus', '메시지 버스', 'ESB', 'Message Bus 방식'], e: 'Message Bus(ESB 방식).' },
+        { type: 'short', q: '제어 흐름 그래프에서 노드 8개, 간선 11개일 때 맥케이브 순환 복잡도는?', ans: ['5'], e: 'V(G) = E − N + 2 = 11 − 8 + 2 = 5.' },
+        { type: 'short', q: '유스케이스 다이어그램에서 기본 유스케이스 수행 시 특정 조건을 만족할 때만 실행되는 관계는? (영문)', ans: ['extend', '확장', 'Extend', '<<extend>>'], e: '확장(extend). 포함(include)은 반드시 실행.' }
+      ] },
+    { no: 2, title: '보안·네트워크·신기술', topics: ['핵심 키워드 정리'],
+      lead: '공격 기법, 보안 솔루션, 암호 알고리즘, 네트워크 프로토콜, 신기술 약어를 단답형으로 연습합니다.',
+      html: R`
+<h2>핵심 키워드 정리</h2>
+<ul>
+<li>공격 기법(DoS, 스푸핑, APT 등)·인증·접근 통제: <a href="#/p/s4-3-1">4.3.1</a></li>
+<li>보안 솔루션·로그: <a href="#/p/s4-3-2">4.3.2</a></li>
+<li>암호 알고리즘·시큐어 코딩: <a href="#/p/s4-2-1">4.2.1</a>, <a href="#/p/s4-2-2">4.2.2</a></li>
+<li>OSI 7계층, IP, TCP/UDP, 라우팅: <a href="#/p/s3-3-2">3.3.2</a></li>
+<li>네트워크·SW·HW·DB 신기술: <a href="#/p/s4-1-1">4.1.1</a>~<a href="#/p/s4-1-4">4.1.4</a></li>
+</ul>
+`,
+      quiz: [
+        { type: 'short', q: '공격자가 송신 IP와 수신 IP를 모두 공격 대상 IP로 설정해 보내는 서비스 거부 공격은?', ans: ['LAND Attack', 'LAND', '랜드 어택', 'Land Attack'], e: 'LAND Attack.' },
+        { type: 'short', q: '특정 호스트의 MAC 주소를 자신의 MAC 주소로 위조한 응답을 보내 상대의 캐시 테이블을 변경하는 공격은?', ans: ['ARP 스푸핑', 'ARP Spoofing', 'ARP스푸핑'], e: 'ARP 스푸핑.' },
+        { type: 'short', q: '네트워크 중간에서 남의 패킷 정보를 도청하는 수동적 공격은?', ans: ['스니핑', 'Sniffing', 'sniffing'], e: '스니핑.' },
+        { type: 'short', q: '침입을 실시간으로 탐지할 뿐 아니라 차단까지 수행하는 보안 시스템은? (영문 약어)', ans: ['IPS'], e: 'IPS.' },
+        { type: 'short', q: '미국 NIST가 DES를 대체하기 위해 선정한, 블록 크기 128비트의 대칭키 암호 알고리즘은?', ans: ['AES'], e: 'AES.' },
+        { type: 'short', q: '1978년 MIT의 라이베스트, 샤미르, 애들먼이 만든 소인수분해 기반 공개키 알고리즘은?', ans: ['RSA'], e: 'RSA.' },
+        { type: 'short', q: '웹 페이지에 악의적인 스크립트를 삽입해 방문자의 쿠키나 세션을 탈취하는 공격은? (영문 약어)', ans: ['XSS'], e: 'XSS(Cross Site Scripting).' },
+        { type: 'short', q: 'TCP/IP 기반 IoT용 발행-구독 방식의 경량 메시지 프로토콜은?', ans: ['MQTT'], e: 'MQTT.' },
+        { type: 'short', q: '네트워크를 소프트웨어로 제어·관리하며 제어부와 전달부를 분리하는 기술의 영문 약어는?', ans: ['SDN'], e: 'SDN.' },
+        { type: 'short', q: 'IP 주소를 MAC 주소로 변환하는 프로토콜은?', ans: ['ARP'], e: 'ARP. 반대는 RARP.' },
+        { type: 'short', q: '거리 벡터 알고리즘을 사용하며 최대 홉 수가 15로 제한되는 내부 라우팅 프로토콜은?', ans: ['RIP'], e: 'RIP.' },
+        { type: 'short', q: 'OSI 7계층 중 경로 설정(라우팅)을 담당하는 계층은?', ans: ['네트워크 계층', '네트워크', 'Network Layer', '3계층'], e: '네트워크 계층(3계층).' },
+        { type: 'short', q: '소프트웨어 개발에 필요한 플랫폼을 서비스로 제공하는 클라우드 서비스 유형은? (영문 약어)', ans: ['PaaS'], e: 'PaaS.' },
+        { type: 'short', q: '사용자의 역할에 따라 접근 권한을 부여하는 접근 통제 정책은? (영문 약어)', ans: ['RBAC'], e: 'RBAC(Role Based Access Control).' },
+        { type: 'short', q: '리눅스에서 성공한 로그인·로그아웃 기록을 저장하며 last 명령으로 확인하는 로그 파일은?', ans: ['wtmp'], e: 'wtmp.' },
+        { type: 'short', q: '마이크로소프트가 기존 SDLC를 개선한 보안 개발 방법론의 영문 약어는?', ans: ['SDL'], e: 'SDL(Security Development Lifecycle).' },
+        { type: 'short', q: '내부 정보가 외부로 유출되는 것을 방지하는 보안 솔루션의 영문 약어는?', ans: ['DLP'], e: 'DLP(Data Loss Prevention).' },
+        { type: 'short', q: '목표 조직이 자주 방문하는 웹 사이트를 감염시켜 방문자를 공격하는 기법은?', ans: ['워터링 홀', '워터링홀', 'Watering Hole'], e: '워터링 홀.' }
+      ] }
+  ] }
+  ]
+});
