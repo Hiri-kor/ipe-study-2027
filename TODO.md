@@ -71,3 +71,7 @@
 - 저장 키: localStorage `ipe2027-study-v1`(진도·오답·통계·모의고사 기록), `ipe2027-mock-draft`(풀던 모의고사), `ipe2027-theme`(화면 테마)
 - 문제 id는 `페이지id#순번` — 새 문제는 quiz 배열 끝에만 추가 (자세한 규칙은 `tests/README.md`)
 - 테스트: `npm install` 후 `npm test`
+
+## 2026-12-21 내 문제 올리기
+- [x] 다른 CBT(이기적 CBT 등)에서 틀린 문제를 올려 오답노트로 — `#/mine`: 붙여넣기(글 자동 인식)·JSON(파일·붙여넣기, 양식·AI 요청 문구)·직접 입력, 고치기·회차 삭제·JSON 내보내기, 로그인 동기화 포함
+- [ ] 이기적 CBT 실제 결과 화면을 붙여 넣어 인식 확인(형식이 다르면 assets/import.js 보완)

@@ -1,0 +1,188 @@
+// 내 문제 올리기(#/mine) 화면 테스트: 붙여넣기·JSON 파일·직접 입력 → 오답노트 → 다시 풀기·고치기·내보내기·삭제
+// 사용: node tests/mine-e2e.js
+const fs = require('fs'), os = require('os'), path = require('path');
+const { launch, fileUrl, reporter, sleep } = require('./lib');
+const T = reporter('mine-e2e'), ok = T.ok;
+const KEY = 'ipe2027-study-v1';
+
+const TEXT = `2024년 2회 필기
+1과목 : 소프트웨어 설계
+1. UML 다이어그램 중 정적 다이어그램이 아닌 것은?
+① 클래스 다이어그램
+② 컴포넌트 다이어그램
+③ 배치 다이어그램
+④ 시퀀스 다이어그램
+정답 : ④
+내 답 : ②
+해설 : 시퀀스는 동적 <img src=x onerror="window.__xss=1"> 다이어그램
+2과목 : 데이터베이스 구축
+2. 정규화에서 이행적 함수 종속을 제거하는 단계는?
+① 1NF ② 2NF ③ 3NF ④ BCNF
+정답: ③
+3. 정답이 없는 문제
+① a
+② b`;
+
+(async () => {
+  const dl = fs.mkdtempSync(path.join(os.tmpdir(), 'ipe-mine-'));
+  const browser = await launch();
+  const page = await browser.newPage();
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('dialog', d => d.accept());
+  const cdp = await page.createCDPSession();
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.goto(fileUrl() + '#/mine', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'load' }); await sleep(200);
+  const st = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), KEY);
+  const text = sel => page.$eval(sel, e => e.textContent).catch(() => '');
+  const go = async h => { await page.evaluate(x => { location.hash = x; }, h); await sleep(200); };
+
+  ok(/내 문제 올리기/.test(await text('#main h1')) && (await page.$$('.mine-tab')).length === 3, '내 문제 화면과 붙여넣기·JSON·직접 입력 탭');
+  ok(!!(await page.$('#sidebar a[href="#/mine"]')), '사이드바에 내 문제 올리기 링크');
+
+  // 1) 붙여넣기
+  await page.type('#mSet', '2024년 2회 필기');
+  await page.$eval('#mText', (e, v) => { e.value = v; }, TEXT);
+  await page.click('#mParseText'); await sleep(150);
+  const pv = await text('#mPreview');
+  ok(/2문제/.test(pv) && /못 읽은 문제 1개/.test(pv) && /3번: 정답 번호를 찾지 못함/.test(pv), '미리 보기: 읽은 문제 수와 못 읽은 문제 이유');
+  ok(/1과목/.test(pv) && /2과목/.test(pv) && /정답 ④ 시퀀스/.test(pv), '미리 보기: 과목·정답');
+  await page.click('#mAdd'); await sleep(250);
+  let S = await st();
+  const ids = Object.keys(S.custom);
+  ok(ids.length === 2 && ids.every(id => S.wrong['c:' + id] && S.stats['c:' + id].w === 1), '추가하면 오답노트에 들어감');
+  ok((await text('#wrongCount')) === '2' && /2문제를 추가했습니다/.test(await text('#toast')), '오답 수 배지와 안내');
+  ok((await page.$eval('#mSet', e => e.value)) === '2024년 2회 필기', '추가 후에도 회차 이름 유지');
+
+  // 같은 글을 다시 올리면 건너뜀
+  await page.$eval('#mText', (e, v) => { e.value = v; }, TEXT);
+  await page.click('#mParseText'); await sleep(100); await page.click('#mAdd'); await sleep(250);
+  ok(Object.keys((await st()).custom).length === 2 && /이미 있는 2문제는 건너뛰었습니다/.test(await text('#toast')), '같은 문제를 다시 올리면 건너뜀');
+
+  // 2) 오답노트에서 풀기 — 글은 이스케이프되어야 함
+  await go('#/wrong');
+  ok(/내가 올린 문제\s*2/.test(await text('#main .drill-areas')) && /1과목\s*1/.test(await text('#main .drill-areas')), '오답노트에 "내가 올린 문제"와 과목별로 표시');
+  const q1 = await page.$$eval('#main .q', qs => qs.map(q => q.querySelector('.q-head').textContent));
+  ok(q1.some(t => /정적 다이어그램/.test(t)), '오답노트에 올린 문제 표시');
+  // 정답 고르기
+  const pick = async (qid, right) => page.evaluate((qid, right) => {
+    const q = document.querySelector('.q[data-qid="' + qid + '"]');
+    const ans = window.IPEStore.get().custom[qid.slice(2)].a - 1;
+    const b = [...q.querySelectorAll('.opts button')].find(x => right ? +x.dataset.i === ans : +x.dataset.i !== ans);
+    b.click();
+    return q.querySelector('.explain').innerHTML;
+  }, qid, right);
+  const umlId = ids.find(id => S.custom[id].q.includes('UML'));
+  let ex = await pick('c:' + umlId, true);
+  ok(/CBT에서 고른 답: 컴포넌트 다이어그램/.test(ex) && /연속 정답 1\/2/.test(ex), '풀면 해설에 CBT에서 고른 답과 연속 정답 표시');
+  ok(!(await page.evaluate(() => window.__xss)) && /&lt;img/.test(ex) && !(await page.$('#main .explain img')), '올린 글의 HTML은 실행되지 않음(이스케이프)');
+  ok(!!(await page.$('#main a[href^="#/mine/edit/"]')), '오답노트에 "문제 고치기" 링크');
+
+  // 3) 회차 풀기에서 다시 맞히면 오답노트에서 빠짐
+  await go('#/mine/solve/' + encodeURIComponent('2024년 2회 필기'));
+  ok((await page.$$('#main .q')).length === 2 && /2024년 2회 필기/.test(await text('#main h1')), '회차 풀기 화면');
+  ex = await pick('c:' + umlId, true);
+  ok(/오답노트에서 뺐습니다/.test(ex) && !(await st()).wrong['c:' + umlId] && (await text('#wrongCount')) === '1', '연속 2번 맞히면 오답노트에서 빠짐');
+  ok(!!(await st()).custom[umlId], '오답노트에서 빠져도 문제는 남음');
+
+  // 4) 직접 입력: 객관식·단답형
+  await go('#/mine');
+  await page.click('[data-tab=form]');
+  await page.$eval('#mSet', e => { e.value = '직접 입력 회차'; e.dispatchEvent(new Event('input')); });
+  await page.click('#mForm button[type=submit]'); await sleep(100);
+  ok(/문제가 비어 있음/.test(await text('#mForm .mf-err')), '직접 입력: 빈 문제는 오류 표시');
+  await page.select('#mfSub', 's3');
+  await page.type('#mForm textarea[name=q]', '다음 코드의 출력은?');
+  await page.evaluate(() => { document.querySelector('#mForm details').open = true; });
+  await page.type('#mForm textarea[name=code]', 'int a = 1;\nprintf("%d", a << 2);');
+  for (let i = 1; i <= 4; i++) await page.type(`#mForm input[name=o${i}]`, String(i * 2));
+  await page.click('#mForm input[name=a][value="2"]');
+  await page.select('#mForm select[name=my]', '1');
+  await page.type('#mForm textarea[name=e]', '시프트 연산');
+  await page.click('#mForm button[type=submit]'); await sleep(250);
+  S = await st();
+  let mc = Object.values(S.custom).find(c => c.set === '직접 입력 회차');
+  ok(mc && mc.sub === 's3' && mc.a === 2 && mc.my === 1 && mc.code.includes('printf') && mc.o.length === 4 && mc.e === '시프트 연산', '직접 입력: 객관식 저장(과목·코드·정답·내 답·해설)');
+  ok((await page.$eval('#mSet', e => e.value)) === '직접 입력 회차' && (await page.$eval('#mfSub', e => e.value)) === 's3', '직접 입력 후 회차·과목 유지(이어서 입력)');
+  await page.click('#mForm input[name=type][value=short]');
+  ok(await page.$eval('#mForm .mf-mc', e => e.hidden) && !(await page.$eval('#mForm .mf-short', e => e.hidden)), '단답형으로 바꾸면 정답 칸 표시');
+  await page.type('#mForm textarea[name=q]', '트랜잭션의 특성 중 모두 반영되거나 전혀 반영되지 않는 것은?');
+  await page.type('#mForm input[name=ans]', '원자성 | Atomicity');
+  await page.click('#mForm button[type=submit]'); await sleep(250);
+  S = await st();
+  const sh = Object.values(S.custom).find(c => c.type === 'short');
+  ok(sh && JSON.stringify(sh.ans) === '["원자성","Atomicity"]' && sh.set === '직접 입력 회차', '직접 입력: 단답형(인정 답 여러 개)');
+
+  // 단답형 채점
+  await go('#/wrong/mine');
+  const shId = Object.keys(S.custom).find(id => S.custom[id].type === 'short');
+  await page.$eval('.q[data-qid="c:' + shId + '"] input', e => { e.value = 'atomicity'; });
+  await page.$eval('.q[data-qid="c:' + shId + '"] form', f => f.requestSubmit());
+  await sleep(100);
+  ok(/정답/.test(await text('.q[data-qid="c:' + shId + '"] .verdict')), '올린 단답형 채점(인정 답, 대소문자 무시)');
+
+  // 5) 고치기
+  await go('#/mine/edit/' + umlId);
+  ok(/내 문제 고치기/.test(await text('#main h1')) && (await page.$eval('#mForm textarea[name=q]', e => e.value)).includes('UML'), '고치기 화면에 기존 내용');
+  await page.$eval('#mForm textarea[name=q]', e => { e.value = 'UML 정적 다이어그램이 아닌 것은? (고침)'; });
+  await page.click('#mForm button[type=submit]'); await sleep(250);
+  S = await st();
+  ok(S.custom[umlId].q.includes('(고침)') && (await page.evaluate(() => location.hash)) === '#/mine', '고친 내용 저장 후 목록으로');
+
+  // 6) 내보내기 → 다시 올리기
+  for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
+  await page.click('#mExportAll'); await sleep(800);
+  const files = fs.readdirSync(dl).filter(f => f.endsWith('.json'));
+  const exported = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
+  ok(exported && exported.items.length === 4 && exported.items.every(x => x.set) && exported.items.some(x => x.type === 'short') && exported.items.some(x => x.code), '전체 JSON 내보내기(' + (exported ? exported.items.length : 0) + '문제)');
+  // 내보낸 파일을 지운 뒤 파일로 다시 올리기
+  await page.evaluate(() => { const s = window.IPEStore.get(); Object.keys(s.custom).forEach(id => { delete s.custom[id]; delete s.wrong['c:' + id]; }); window.IPEStore.replace(s, s.owner); });
+  await go('#/mine');
+  await page.click('[data-tab=json]');
+  const input = await page.$('#mFile');
+  await input.uploadFile(path.join(dl, files[0])); await sleep(400);
+  ok(/4문제/.test(await text('#mPreview')), 'JSON 파일 올리기 → 미리 보기');
+  await page.click('#mAdd'); await sleep(250);
+  S = await st();
+  ok(Object.keys(S.custom).length === 4 && new Set(Object.values(S.custom).map(c => c.set)).size === 2, '내보낸 파일로 되살리기(회차 유지)');
+
+  // 양식 받기
+  for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
+  await page.click('[data-tab=json]'); await page.click('#mTemplate'); await sleep(800);
+  const tpl = fs.readdirSync(dl).find(f => f.endsWith('.json'));
+  ok(tpl && JSON.parse(fs.readFileSync(path.join(dl, tpl), 'utf8')).items.length === 3, '양식 받기');
+
+  // 7) 회차 삭제
+  const before = +(await text('#wrongCount'));
+  const setCount = (await page.$$('.mine-set')).length;
+  await page.click('[data-delset="0"]'); await sleep(250);
+  ok((await page.$$('.mine-set')).length === setCount - 1 && +(await text('#wrongCount')) < before, '회차 삭제 → 오답노트에서도 빠짐');
+  S = await st();
+  ok(Object.keys(S.del).some(k => k.startsWith('custom:')), '삭제는 지운 기록으로 남김(동기화 시 되살아나지 않음)');
+
+  // 8) 좁은 화면
+  for (const w of [390, 320]) {
+    await page.setViewport({ width: w, height: 800 });
+    for (const t of ['text', 'json', 'form']) {
+      await page.click('[data-tab=' + t + ']'); await sleep(80);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(over <= 0, `${w}px ${t} 탭 가로 넘침 없음 (${over})`);
+    }
+  }
+  await page.setViewport({ width: 390, height: 800 });
+  await page.click('[data-tab=form]');
+  await page.screenshot({ path: path.join(os.tmpdir(), 'ipe-mine-390.png'), fullPage: true });
+
+  // 9) 전체 지우기에 포함
+  await go('#/');
+  await page.click('#resetBtn'); await sleep(250);
+  S = await st();
+  ok(!Object.keys(S.custom).length && (await text('#wrongCount')) === '0', '전체 지우기에 올린 문제도 포함');
+
+  ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
+  await browser.close();
+  fs.rmSync(dl, { recursive: true, force: true });
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -244,6 +244,53 @@ a.btn { display: inline-block; text-decoration: none; }
 .search-hit p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 .empty { color: var(--muted); padding: 24px; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; }
 
+/* 내 문제 올리기 (#/mine) */
+.mine-add { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 28px; }
+.mine-common { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; font-size: 14px; }
+.mine-common label { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0; }
+.mine-common input, .mine-common select { flex: 1; min-width: 0; }
+.mine input[type=text], .mine input:not([type]), .mine select, .mine textarea { font: inherit; font-size: 14.5px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); box-sizing: border-box; }
+.mine textarea { width: 100%; resize: vertical; }
+.mine textarea.mono, .mine .mono { font-family: var(--mono); font-size: 13.5px; }
+.mine-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 12px; }
+.mine-tab { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.mine-tab.on { color: var(--ink); border-bottom-color: var(--blue); }
+.mine-pane p.muted { font-size: 13.5px; margin: 0 0 8px; }
+.file-btn { position: relative; overflow: hidden; display: inline-block; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mine-form { display: grid; gap: 10px; font-size: 14px; }
+.mine-form > label, .mine-form fieldset label { display: grid; gap: 4px; }
+.mine-form .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.mine-form .row > label { display: flex; align-items: center; gap: 6px; }
+.mine-form .radio-row { display: flex; gap: 12px; }
+.mine-form .radio-row label, .check { display: inline-flex !important; align-items: center; gap: 6px; font-size: 14px; }
+.mine-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.mine-form fieldset[hidden] { display: none; }
+.mine-form legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+.mf-opt { display: flex; gap: 8px; align-items: center; }
+.mf-opt input:not([type]) { flex: 1; min-width: 0; }
+.mf-a { display: inline-flex !important; align-items: center; gap: 2px; cursor: pointer; }
+.mf-a span { font-size: 17px; }
+.mf-err { color: var(--bad); font-size: 14px; min-height: 0; }
+.mf-err:empty { display: none; }
+.mine-form .actions, .mine-preview .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.mine-preview { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; font-size: 14.5px; }
+.bad-text { color: var(--bad); font-weight: 600; }
+.mine-items { margin: 8px 0; padding-left: 22px; font-size: 14px; }
+.mine-items li { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.mine-items li::marker { color: var(--muted); }
+.mine-items .qt { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.mine-items .tag, .mine-items .muted { font-size: 12px; }
+.mine-items .tag { border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; color: var(--muted); }
+.mine-items .tag.bad { color: var(--bad); border-color: var(--bad); }
+.mine-items .btn { padding: 3px 10px; font-size: 13px; }
+.mine-item-btns { display: inline-flex; gap: 4px; }
+.mine-set { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+.mine-set-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mine-set-head b { overflow-wrap: anywhere; }
+.mine-set-btns { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.mine-set details summary { cursor: pointer; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+
 /* 로그인(기기 간 동기화) — assets/sync.js */
 .account-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; max-width: 200px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .account-btn:hover { border-color: var(--ink); }

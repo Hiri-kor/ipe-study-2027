@@ -1,0 +1,214 @@
+// 내 문제 올리기(다른 CBT에서 틀린 문제를 오답노트로) — 형식 해석기
+// - parseJSON: 정해진 JSON 형식(아래 TEMPLATE)
+// - parseText: CBT 결과 화면을 복사해 붙여 넣은 글(이기적 CBT 등). 번호·보기·정답·내 답·해설을 찾아낸다.
+// - check: 직접 입력·JSON·글 모두 같은 규칙으로 검사해 저장용 문제로 만든다.
+// 화면은 assets/app.js의 #/mine, 시험은 tests/import.js.
+(function (root) {
+  'use strict';
+  var CIRC = '①②③④⑤';
+  var LIMIT = { q: 4000, o: 600, e: 6000, code: 4000, set: 60, items: 300 };
+
+  // 과목: 2027 기준 s1~s4(필기), p(실기), ''(기타)
+  // 이름으로 찾고, 숫자만 있으면 2027 기준 1~4과목으로 본다(예전 5과목 시험은 이름으로 구분).
+  var SUBJ_WORDS = [
+    ['s1', /설계|소프트웨어\s*개발|요구\s*사항|UML/],
+    ['s2', /데이터\s*베이스|DB\s*구축/i],
+    ['s3', /프로그래밍|언어\s*활용/],
+    ['s4', /정보\s*시스템|시스템\s*구축|보안/],
+    ['p', /실기|실무/]
+  ];
+  var SUBJ_NAMES = { s1: '1과목 소프트웨어 개발', s2: '2과목 데이터베이스 구축', s3: '3과목 프로그래밍 언어 활용', s4: '4과목 정보시스템 구축관리', p: '실기', '': '과목 없음' };
+  function subjectOf(v) {
+    if (v == null || v === '') return '';
+    if (typeof v === 'number') return v >= 1 && v <= 4 ? 's' + v : '';
+    v = String(v).trim();
+    if (/^(s[1-4]|p)$/.test(v)) return v;
+    for (var i = 0; i < SUBJ_WORDS.length; i++) if (SUBJ_WORDS[i][1].test(v)) return SUBJ_WORDS[i][0];
+    var m = v.match(/^([1-4])\s*(과목)?$/);
+    return m ? 's' + m[1] : '';
+  }
+  // '③', '3', 3, '3번' → 3
+  function numOf(v) {
+    if (typeof v === 'number') return v;
+    v = String(v == null ? '' : v).trim();
+    var c = CIRC.indexOf(v.charAt(0));
+    if (c >= 0) return c + 1;
+    var m = v.match(/^(\d)\s*번?$/);
+    return m ? +m[1] : NaN;
+  }
+  function str(v) { return v == null ? '' : String(v).replace(/\r\n?/g, '\n').trim(); }
+
+  // 문제 하나 검사 → { item, errors[] }
+  //   저장용 item: { type:'mc'|'short', set, sub, q, o[], a(1부터), my(1부터, 없으면 0), ans[], e, code }
+  function check(raw, defaults) {
+    defaults = defaults || {};
+    var errs = [], it = {};
+    raw = raw || {};
+    it.set = str(raw.set || defaults.set).slice(0, LIMIT.set);
+    it.sub = subjectOf(raw.subject != null && raw.subject !== '' ? raw.subject : (raw.sub != null ? raw.sub : defaults.subject));
+    it.q = str(raw.q || raw.question);
+    it.e = str(raw.e || raw.explain || raw.memo);
+    it.code = str(raw.code);
+    if (!it.q) errs.push('문제가 비어 있음');
+    if (it.q.length > LIMIT.q) errs.push('문제가 너무 김(' + LIMIT.q + '자까지)');
+    if (it.e.length > LIMIT.e) errs.push('해설이 너무 김(' + LIMIT.e + '자까지)');
+    if (it.code.length > LIMIT.code) errs.push('코드가 너무 김(' + LIMIT.code + '자까지)');
+    var opts = raw.o || raw.options;
+    var isShort = raw.type === 'short' || (!opts && (raw.ans != null || raw.answer != null && isNaN(numOf(raw.answer))));
+    if (isShort) {
+      it.type = 'short';
+      var ans = raw.ans != null ? raw.ans : raw.answer;
+      if (!Array.isArray(ans)) ans = str(ans) ? str(ans).split(/\s*\|\s*/) : [];
+      it.ans = ans.map(str).filter(Boolean);
+      if (!it.ans.length) errs.push('정답이 비어 있음');
+      var myS = str(raw.my);
+      if (myS) it.myText = myS.slice(0, LIMIT.o);
+    } else {
+      it.type = 'mc';
+      it.o = Array.isArray(opts) ? opts.map(str) : [];
+      if (it.o.length < 2 || it.o.length > 5) errs.push('보기는 2~5개여야 함(지금 ' + it.o.length + '개)');
+      else if (it.o.some(function (x) { return !x; })) errs.push('빈 보기가 있음');
+      if (it.o.some(function (x) { return x.length > LIMIT.o; })) errs.push('보기가 너무 김');
+      it.a = numOf(raw.a != null ? raw.a : raw.answer);
+      if (!(it.a >= 1 && it.a <= it.o.length)) { errs.push('정답 번호를 찾지 못함'); it.a = 0; }
+      var my = numOf(raw.my);
+      it.my = my >= 1 && my <= it.o.length ? my : 0;
+    }
+    return { item: it, errors: errs };
+  }
+
+  function finish(list, defaults) {
+    var items = [], errors = [];
+    if (list.length > LIMIT.items) { errors.push({ n: 0, msg: '한 번에 ' + LIMIT.items + '문제까지 올릴 수 있습니다(' + list.length + '문제).' }); list = list.slice(0, LIMIT.items); }
+    list.forEach(function (raw, i) {
+      var r = check(raw, defaults);
+      var n = raw && raw.n ? raw.n : i + 1;
+      if (r.errors.length) errors.push({ n: n, msg: r.errors.join(', '), q: r.item.q.slice(0, 40) });
+      else items.push(r.item);
+    });
+    return { set: str(defaults.set), items: items, errors: errors };
+  }
+
+  function parseJSON(text) {
+    var data;
+    try { data = JSON.parse(String(text).replace(/^\uFEFF/, '')); }
+    catch (e) { return { set: '', items: [], errors: [{ n: 0, msg: 'JSON 형식이 아닙니다: ' + e.message }] }; }
+    var list = Array.isArray(data) ? data : (data && (data.items || data.questions));
+    if (!Array.isArray(list)) return { set: '', items: [], errors: [{ n: 0, msg: 'items 배열을 찾지 못했습니다.' }] };
+    return finish(list, { set: data.title || data.set || '', subject: data.subject });
+  }
+
+  // ---------- 붙여 넣은 글 해석 ----------
+  var RE = {
+    subject: /^\s*(?:제\s*)?([1-5])\s*과목\s*[:：.\-]?\s*(.*)$/,
+    q: /^\s*(?:문제\s*)?(\d{1,3})\s*(?:\.|번\.?|번\s*문제\.?)\s*(.*)$/,
+    optCirc: /^\s*([①②③④⑤])\s*(.*)$/,
+    optParen: /^\s*\(?([1-5])\)\s*(.*)$/,
+    optNum: /^\s*([1-5])\s*\.\s*(.*)$/,
+    optKor: /^\s*([가나다라마])\s*[.)]\s*(.*)$/,
+    // '정답 ③', '정답: ③', '[정답] ③', '답 : ③' (그냥 '답'으로 시작하는 문장은 제외하려고 '답'에는 구분 기호를 요구)
+    ans: /^\s*(?:[\[【(]\s*(?:정\s*답|답)(?:\s*번호)?\s*[\]】)]\s*[:：=]?|(?:정\s*답|답)(?:\s*번호)?\s*[:：=]|정\s*답\s+(?=[①②③④⑤1-5]))\s*(.+?)\s*$/,
+    my: /^\s*[\[【(]?\s*(?:내\s*답|나의\s*답|내가\s*(?:고른|선택한)\s*답|선택(?:한)?\s*답|제출(?:한)?\s*답|응답|마킹)\s*[\]】)]?\s*[:：=]\s*(.+?)\s*$/,
+    explain: /^\s*[\[【(]?\s*(?:해\s*설|풀\s*이|설\s*명|메\s*모)\s*[\]】)]?\s*(?:[:：]\s*(.*))?$/,
+    mark: /\s*(?:\((?:정답|정답\s*표시)\)|\[정답\]|[✔✓☑])\s*$/,
+    markHead: /^\s*[✔✓☑●]\s*/
+  };
+  var KOR = '가나다라마';
+  function parseText(text, defaults) {
+    defaults = defaults || {};
+    var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n');
+    // 예전 5과목 시험이면 번호만 있는 과목 머리글을 예전 체계로 바꾼다
+    var old5 = /(^|\n)\s*(?:제\s*)?5\s*과목/.test(lines.join('\n'));
+    var OLD = { 1: 's1', 2: 's1', 3: 's2', 4: 's3', 5: 's4' };
+    var list = [], cur = null, subj = defaults.subject || '', mode = 'q', lastNo = 0;
+
+    function push() {
+      if (!cur) return;
+      var raw = { n: cur.no, subject: cur.subject, q: cur.q.join('\n'), e: cur.e.join('\n') };
+      if (cur.o.length) { raw.o = cur.o; raw.a = cur.a; raw.my = cur.my; }
+      else if (cur.ansText) { raw.type = 'short'; raw.ans = cur.ansText.split(/\s*(?:\||,|\/|또는)\s*/); raw.my = cur.myText; }
+      else if (cur.a) { raw.type = 'short'; raw.ans = [String(cur.a)]; raw.my = cur.my ? String(cur.my) : cur.myText; }   // 보기 없이 숫자 정답(실기 출력값 등)
+      else { raw.o = []; raw.a = cur.a; }
+      list.push(raw);
+      cur = null;
+    }
+    function choice(v) {   // 정답·내 답 값: 번호면 숫자, 아니면 글
+      var s = String(v).replace(/[\])】]/g, '').trim();
+      var c = CIRC.indexOf(s.charAt(0));
+      if (c >= 0) return c + 1;
+      var m = s.match(/^([1-5])\s*번?(?:\s|$|[.)])/);
+      if (m) return +m[1];
+      var k = KOR.indexOf(s.charAt(0));
+      if (k >= 0 && (s.length === 1 || /^.[.)\s]/.test(s))) return k + 1;
+      return s;
+    }
+    function addOpt(t) {
+      if (RE.mark.test(t) || RE.markHead.test(t)) { t = t.replace(RE.mark, '').replace(RE.markHead, ''); cur.a = cur.o.length + 1; }
+      cur.o.push(t.trim());
+      mode = 'o';
+    }
+
+    lines.forEach(function (line) {
+      var t = line.trim(), m;
+      if (!t) return;
+      // 과목 머리글
+      if ((m = t.match(RE.subject)) && t.length < 50) {
+        push();
+        var byName = subjectOf(m[2]);
+        subj = byName || (old5 ? OLD[m[1]] : (+m[1] <= 4 ? 's' + m[1] : ''));
+        mode = 'q';
+        return;
+      }
+      if (cur) {
+        if ((m = t.match(RE.my))) { var v = choice(m[1]); if (typeof v === 'number') cur.my = v; else cur.myText = v; mode = 'x'; return; }
+        if ((m = t.match(RE.ans)) && mode !== 'e') { var a = choice(m[1]); if (typeof a === 'number') cur.a = a; else cur.ansText = a; mode = 'x'; return; }
+        if ((m = t.match(RE.explain))) { if (m[1]) cur.e.push(m[1]); mode = 'e'; return; }
+        if (mode === 'e') {
+          // 해설 중에도 다음 문제 번호가 나오면 새 문제
+          if ((m = t.match(RE.q)) && +m[1] === lastNo + 1) { /* 아래에서 처리 */ }
+          else { cur.e.push(t); return; }
+        }
+        // 한 줄에 보기가 여러 개(① a ② b ③ c ④ d)
+        if (mode !== 'x' && (t.match(/[①②③④⑤]/g) || []).length >= 2 && RE.optCirc.test(t)) {
+          t.split(/(?=[①②③④⑤])/).forEach(function (part) { var mm = part.match(RE.optCirc); if (mm) addOpt(mm[2]); });
+          return;
+        }
+        if (mode !== 'x' && (m = t.match(RE.optCirc))) { addOpt(m[2]); return; }
+        var n = cur.o.length + 1;
+        if (mode !== 'x' && (m = t.match(RE.optParen)) && +m[1] === n) { addOpt(m[2]); return; }
+        if (mode !== 'x' && (m = t.match(RE.optKor)) && KOR.indexOf(m[1]) === n - 1) { addOpt(m[2]); return; }
+        if (mode !== 'x' && (m = t.match(RE.optNum)) && +m[1] === n && !(cur.o.length >= 4 && +m[1] === lastNo + 1) && cur.q.length) { addOpt(m[2]); return; }
+      }
+      if ((m = t.match(RE.q))) {
+        push();
+        lastNo = +m[1];
+        cur = { no: lastNo, subject: subj, q: m[2] ? [m[2]] : [], o: [], a: 0, my: 0, e: [] };
+        mode = 'q';
+        return;
+      }
+      if (!cur) return;   // 첫 문제 전의 머리말은 버림
+      if (mode === 'q') cur.q.push(line.replace(/\s+$/, ''));
+      else if (mode === 'o' && cur.o.length) cur.o[cur.o.length - 1] += ' ' + t;   // 보기가 두 줄로 나뉜 경우
+    });
+    push();
+    if (!list.length) return { set: str(defaults.set), items: [], errors: [{ n: 0, msg: '문제를 찾지 못했습니다. "1. 문제", "① 보기", "정답: ③" 같은 줄이 있는지 확인하세요.' }] };
+    return finish(list, defaults);
+  }
+
+  var TEMPLATE = JSON.stringify({
+    title: '2024년 2회 필기 CBT',
+    items: [
+      { subject: 1, q: 'UML 다이어그램 중 정적 다이어그램이 아닌 것은?', o: ['클래스 다이어그램', '컴포넌트 다이어그램', '배치 다이어그램', '시퀀스 다이어그램'], a: 4, my: 2, e: '시퀀스 다이어그램은 동적(행위) 다이어그램' },
+      { subject: 3, q: '다음 C 코드의 출력은?', code: 'int a = 5;\nprintf("%d", a++ + ++a);', o: ['10', '11', '12', '13'], a: 3, e: '메모: 증감 연산자 순서 다시 보기' },
+      { subject: '실기', type: 'short', q: 'OSI 7계층 중 종단 간 신뢰성 있는 전송을 담당하는 계층은?', ans: ['전송 계층', 'Transport'], e: '' }
+    ]
+  }, null, 2);
+  var PROMPT = '아래 정보처리기사 CBT 문제들을 이 JSON 형식으로 바꿔 줘. 설명 없이 JSON만 출력해.\n' +
+    '- title: 시험 이름(예: 2024년 2회 필기)\n- subject: 2027 기준 과목 번호 1~4 또는 "실기" (1 소프트웨어 개발, 2 데이터베이스 구축, 3 프로그래밍 언어 활용, 4 정보시스템 구축관리)\n' +
+    '- q: 문제, o: 보기 배열, a: 정답 번호(1부터), my: 내가 고른 번호(모르면 생략), e: 해설, code: 코드가 있으면 코드만 따로\n' +
+    '- 실기 단답형은 type: "short", ans: 인정 답 배열\n\n형식:\n' + TEMPLATE + '\n\n문제:\n';
+
+  var api = { parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, SUBJ_NAMES: SUBJ_NAMES, TEMPLATE: TEMPLATE, PROMPT: PROMPT, LIMIT: LIMIT };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.IPEImport = api;
+})(typeof window !== 'undefined' ? window : null);

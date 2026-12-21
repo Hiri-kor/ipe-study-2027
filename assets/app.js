@@ -7,6 +7,8 @@
   // state.stats  : { 문제id: { c: 맞힌 횟수, w: 틀린 횟수, s: 연속 정답, t: 마지막 풀이 시각 } }
   // state.mocks  : [ { t, avg, pass, s: [과목별 점수], used: 걸린 초 } ]  — 모의고사 기록(최근 50회)
   // state.del    : { '종류:키': 지운 시각 } — 지운 기록(기기 간 동기화 때 다른 기기에서 되살아나지 않게). 'mocks'는 그 시각 이전 모의고사 기록 전체 삭제
+  // state.custom : { 내문제id: { t, set, sub, type:'mc'|'short', q, o[], a, my, ans[], myText, e, code } } — 다른 CBT에서 틀려 직접 올린 문제(#/mine).
+  //                 오답노트·통계에서는 문제id 'c:내문제id'로 쓴다.
   // state.owner  : 이 기기의 기록이 누구의 것인지(로그인한 계정 uid, 로그인 전 기록이면 없음) — assets/sync.js가 관리
   var KEY = 'ipe2027-study-v1', DRAFT_KEY = 'ipe2027-mock-draft', THEME_KEY = 'ipe2027-theme';
   var STREAK_OUT = 2;   // 오답노트 문제를 연속 몇 번 맞히면 자동으로 뺄지
@@ -17,10 +19,10 @@
       return normalize(s);
     } catch (e) { return emptyState(); }
   }
-  function emptyState() { return { done: {}, wrong: {}, stats: {}, mocks: [], del: {} }; }
+  function emptyState() { return { done: {}, wrong: {}, stats: {}, mocks: [], del: {}, custom: {} }; }
   function normalize(s) {
     s = s || {};
-    s.done = s.done || {}; s.wrong = s.wrong || {}; s.stats = s.stats || {}; s.mocks = s.mocks || []; s.del = s.del || {};
+    s.done = s.done || {}; s.wrong = s.wrong || {}; s.stats = s.stats || {}; s.mocks = s.mocks || []; s.del = s.del || {}; s.custom = s.custom || {};
     return s;
   }
   var listeners = [];
@@ -75,9 +77,37 @@
     });
   });
   pages.forEach(function (p) { p.text = (p.sub.title + ' ' + (p.sub.topics || []).join(' ') + ' ' + strip(p.sub.html)); });
+  var subjectById = {};
+  IPE.subjects.forEach(function (s) { subjectById[s.id] = s; });
+
+  // ---------- 내가 올린 문제(다른 CBT 오답) ----------
+  // 저장된 글은 화면에 넣기 전에 모두 이스케이프한다(사이트 문제 데이터와 달리 HTML로 믿지 않음).
+  var ETC = { id: 'etc', kind: 'etc', no: 0, title: '과목 없음' };
+  var minePages = {};
+  function minePage(c) {
+    var key = (c.sub || 'etc') + '|' + (c.set || '');
+    return minePages[key] || (minePages[key] = { id: 'mine', code: '내 문제', subject: subjectById[c.sub] || ETC, sub: { title: c.set || '이름 없는 회차' }, mine: true });
+  }
+  function brText(t) { return esc(t || '').replace(/\n/g, '<br>'); }
+  function mineItem(c) {
+    if (c.type === 'short') {
+      return { type: 'short', q: brText(c.q), ans: c.ans, code: c.code,
+        e: (c.myText ? '<p class="muted">CBT에서 쓴 답: ' + esc(c.myText) + '</p>' : '') + brText(c.e) };
+    }
+    return { q: brText(c.q), o: c.o.map(esc), a: c.a - 1, code: c.code,
+      e: (c.my ? '<p class="muted">CBT에서 고른 답: ' + esc(c.o[c.my - 1]) + '</p>' : '') + brText(c.e) };
+  }
+  function rebuildMine() {
+    Object.keys(qById).forEach(function (k) { if (k.indexOf('c:') === 0) delete qById[k]; });
+    Object.keys(state.custom).forEach(function (id) {
+      var c = state.custom[id];
+      if (c && c.q) qById['c:' + id] = { page: minePage(c), item: mineItem(c), index: c.t || 0, mine: id };
+    });
+  }
+  rebuildMine();
 
   function subjectPages(s) { return pages.filter(function (p) { return p.subject === s; }); }
-  function subjectName(s) { return s.kind === 'written' ? s.no + '과목' : '실기'; }
+  function subjectName(s) { return s.kind === 'written' ? s.no + '과목' : s.kind === 'etc' ? '과목 없음' : '실기'; }
   function pct(list) {
     if (!list.length) return 0;
     var d = list.filter(function (p) { return state.done[p.id]; }).length;
@@ -150,7 +180,7 @@
       html += '</section>';
     });
     html += '<section class="tree-group"><h2>도구</h2><details class="tree-subject" open><summary><span>문제 풀기</span></summary>' +
-      '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (80문항)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li></ul></div></details></section>';
+      '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (80문항)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li></ul></div></details></section>';
     sidebar.innerHTML = html;
     var act = sidebar.querySelector('a.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
@@ -349,10 +379,10 @@
       '<p><button class="btn" id="resetBtn" type="button">진도·오답·통계 기록 모두 지우기</button></p></section>';
     main.innerHTML = html;
     $('#resetBtn').onclick = function () {
-      if (confirm('완료 표시, 오답노트, 풀이 통계, 모의고사 기록을 모두 지울까요? 되돌릴 수 없습니다.')) {
+      if (confirm('완료 표시, 오답노트, 풀이 통계, 모의고사 기록, 내가 올린 문제를 모두 지울까요? 되돌릴 수 없습니다.')) {
         // 다른 기기와 동기화해도 되살아나지 않도록 지금 있는 기록을 모두 '지움'으로 남긴다.
         var now = Date.now(), del = {};
-        ['done', 'wrong', 'stats'].forEach(function (m) { Object.keys(state[m]).forEach(function (k) { del[m + ':' + k] = now; }); });
+        ['done', 'wrong', 'stats', 'custom'].forEach(function (m) { Object.keys(state[m]).forEach(function (k) { del[m + ':' + k] = now; }); });
         del.mocks = now;
         state = Object.assign(emptyState(), { del: del, owner: state.owner }); save();
         clearDraft();
@@ -397,25 +427,30 @@
     var all = Object.keys(state.wrong).filter(function (k) { return qById[k]; });
     var subj = IPE.subjects.filter(function (s) { return s.id === filter; })[0] || null;
     var ids = all.filter(function (k) { return !subj || qById[k].page.subject === subj; })
-      .sort(function (a, b) { return pages.indexOf(qById[a].page) - pages.indexOf(qById[b].page) || qById[a].index - qById[b].index; });
+      .filter(function (k) { return filter !== 'mine' || qById[k].mine; })
+      .sort(function (a, b) { return order(a) - order(b) || qById[a].index - qById[b].index; });
+    function order(k) { var x = qById[k]; var si = IPE.subjects.indexOf(x.page.subject); return x.mine ? 10000 + (si < 0 ? 99 : si) : pages.indexOf(x.page); }
     if (wrongShuffled) ids = shuffle(ids);
     var chips = '<nav aria-label="과목 선택"><ul class="topics drill-areas"><li><a href="#/wrong"' + (subj ? '' : ' class="on" aria-current="true"') + '>전체 <span class="n">' + all.length + '</span></a></li>' +
       IPE.subjects.map(function (s) {
         var n = all.filter(function (k) { return qById[k].page.subject === s; }).length;
         return n || subj === s ? '<li><a href="#/wrong/' + s.id + '"' + (subj === s ? ' class="on" aria-current="true"' : '') + '>' + subjectName(s) + ' <span class="n">' + n + '</span></a></li>' : '';
-      }).join('') + '</ul></nav>';
-    var html = '<article class="page"><h1>오답노트' + (subj ? ' · ' + subjectName(subj) : '') + '</h1><p class="lead">틀린 문제가 모입니다. 다시 풀어서 <b>연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠지고</b>, 확실히 알게 된 문제는 "오답노트에서 빼기"로 바로 뺄 수 있습니다. ' + KBD_HINT + '</p>';
-    if (!all.length) { main.innerHTML = html + '<div class="empty">아직 틀린 문제가 없습니다. 페이지 끝의 연습문제나 모의고사를 풀면 여기에 쌓입니다.</div></article>'; renderSidebar(null); return; }
-    html += chips + '<p class="tools"><button class="btn" type="button" id="wrongOrder">' + (wrongShuffled ? '출제기준 순서로 보기' : '순서 섞어서 풀기') + '</button></p>';
+      }).join('') + (function () {
+        var n = all.filter(function (k) { return qById[k].mine; }).length;
+        return n || filter === 'mine' ? '<li><a href="#/wrong/mine"' + (filter === 'mine' ? ' class="on" aria-current="true"' : '') + '>내가 올린 문제 <span class="n">' + n + '</span></a></li>' : '';
+      })() + '</ul></nav>';
+    var html = '<article class="page"><h1>오답노트' + (subj ? ' · ' + subjectName(subj) : filter === 'mine' ? ' · 내가 올린 문제' : '') + '</h1><p class="lead">틀린 문제가 모입니다. 다시 풀어서 <b>연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠지고</b>, 확실히 알게 된 문제는 "오답노트에서 빼기"로 바로 뺄 수 있습니다. ' + KBD_HINT + '</p>';
+    if (!all.length) { main.innerHTML = html + '<div class="empty">아직 틀린 문제가 없습니다. 페이지 끝의 연습문제나 모의고사를 풀면 여기에 쌓입니다. 다른 CBT에서 틀린 문제는 <a href="#/mine">내 문제 올리기</a>로 넣을 수 있습니다.</div></article>'; renderSidebar(null); return; }
+    html += chips + '<p class="tools"><button class="btn" type="button" id="wrongOrder">' + (wrongShuffled ? '출제기준 순서로 보기' : '순서 섞어서 풀기') + '</button><a class="btn" href="#/mine">CBT 오답 올리기</a></p>';
     if (!ids.length) { main.innerHTML = html + '<div class="empty">이 과목에는 틀린 문제가 없습니다.</div></article>'; }
     else {
       var entries = ids.map(function (k) { var x = qById[k]; return { qid: k, item: x.item, page: x.page }; });
       main.innerHTML = html + '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: true }) + '</section></article>';
       main.querySelectorAll('.q').forEach(function (qEl) {
-        var qid = qEl.getAttribute('data-qid'), page = qById[qid].page, st = state.stats[qid] || { w: 1, s: 0 };
+        var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
         var bar = document.createElement('div');
         bar.className = 'wrong-bar';
-        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · 연속 정답 ' + st.s + '/' + STREAK_OUT + '</span><button class="btn ok" type="button">오답노트에서 빼기</button><a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>';
+        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · 연속 정답 ' + st.s + '/' + STREAK_OUT + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
         bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
         qEl.appendChild(bar);
       });
@@ -697,6 +732,254 @@
   if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', function () { if (!savedTheme()) applyTheme(); });
   applyTheme();
 
+  // ---------- 내 문제 올리기 (#/mine) ----------
+  // 다른 CBT에서 틀린 문제를 붙여넣기(글)·JSON·직접 입력으로 올린다. 해석은 assets/import.js(IPEImport).
+  var mineTab = 'text', minePreview = null, mineSeq = 0, mineLast = { set: '', subj: '' };   // 회차·기본 과목은 이어서 올리기 쉽게 기억
+  var SUBJ_OPTS = [['', '과목 없음'], ['s1', '1과목 소프트웨어 개발'], ['s2', '2과목 데이터베이스 구축'], ['s3', '3과목 프로그래밍 언어 활용'], ['s4', '4과목 정보시스템 구축관리'], ['p', '실기']];
+  function subjLabel(id) { for (var i = 0; i < SUBJ_OPTS.length; i++) if (SUBJ_OPTS[i][0] === (id || '')) return SUBJ_OPTS[i][1]; return '과목 없음'; }
+  function mineSets() {
+    var sets = {};
+    Object.keys(state.custom).forEach(function (id) { var c = state.custom[id]; if (c && c.q) (sets[c.set || ''] = sets[c.set || ''] || []).push(id); });
+    return Object.keys(sets).sort().map(function (k) { return { name: k, ids: sets[k].sort() }; });
+  }
+  function newMineId(i) { return Date.now().toString(36) + '-' + ('00' + (mineSeq++ % 1000)).slice(-3) + Math.random().toString(36).slice(2, 5) + (i || ''); }
+  function sameKey(c) { return (c.set || '') + '\n' + c.q + '\n' + (c.o || c.ans || []).join('\n'); }
+  function stateSize(extra) { return JSON.stringify(state).length + (extra ? JSON.stringify(extra).length : 0); }
+  var SIZE_MAX = 850000;   // 계정 동기화 한 문서(firestore.rules 900000자) 안에 들어가도록
+  function addMine(items, toWrong) {
+    var have = {}, now = Date.now(), added = 0, dup = 0;
+    Object.keys(state.custom).forEach(function (id) { if (state.custom[id]) have[sameKey(state.custom[id])] = 1; });
+    var fresh = items.filter(function (it) { var k = sameKey(it); if (have[k]) { dup++; return false; } have[k] = 1; return true; });
+    if (stateSize(fresh) > SIZE_MAX) { alert('저장 공간이 부족합니다. 오래된 회차를 지우거나 JSON으로 내보낸 뒤 지우고 다시 올려 주세요.'); return null; }
+    fresh.forEach(function (it, i) {
+      var id = newMineId(i), c = JSON.parse(JSON.stringify(it));
+      c.t = now;
+      setItem('custom', id, c);
+      if (toWrong) { setItem('wrong', 'c:' + id, { t: now }); setItem('stats', 'c:' + id, { c: 0, w: 1, s: 0, t: now }); }
+      added++;
+    });
+    save(); rebuildMine(); updateWrongCount();
+    return { added: added, dup: dup };
+  }
+  function removeMine(id) { unsetItem('custom', id); unsetItem('wrong', 'c:' + id); unsetItem('stats', 'c:' + id); }
+  function exportItem(c) {
+    var o = { subject: /^s[1-4]$/.test(c.sub) ? +c.sub.charAt(1) : c.sub === 'p' ? '실기' : undefined, q: c.q };
+    if (c.code) o.code = c.code;
+    if (c.type === 'short') { o.type = 'short'; o.ans = c.ans; if (c.myText) o.my = c.myText; }
+    else { o.o = c.o; o.a = c.a; if (c.my) o.my = c.my; }
+    if (c.e) o.e = c.e;
+    return o;
+  }
+  function download(name, text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name.replace(/[\\/:*?"<>|]+/g, '_') + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function copyText(text) {
+    var done = function () { toast('복사했습니다. AI 대화창에 붙여 넣고 문제를 이어 붙이세요.'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+  }
+
+  function renderMine(arg) {
+    if (!window.IPEImport) { main.innerHTML = '<div class="empty">문제 해석기를 불러오지 못했습니다. 새로고침해 주세요.</div>'; return; }
+    if (arg.indexOf('solve/') === 0) return renderMineSolve(arg.slice(6));
+    var editId = arg.indexOf('edit/') === 0 ? arg.slice(5) : '', edit = editId && state.custom[editId];
+    if (editId && !edit) { main.innerHTML = '<div class="empty">없는 문제입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
+    if (edit) mineTab = 'form';
+    var sets = mineSets(), total = 0;
+    sets.forEach(function (x) { total += x.ids.length; });
+    var subjSel = function (name, val) { return '<select name="' + name + '" id="' + (name === 'sub' ? 'mfSub' : 'mSubj') + '">' + SUBJ_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (val || '') ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    var tab = function (id, label) { return '<button type="button" role="tab" class="mine-tab' + (mineTab === id ? ' on' : '') + '" data-tab="' + id + '" aria-selected="' + (mineTab === id) + '">' + label + '</button>'; };
+    var ev = function (v) { return esc(v == null ? '' : v); };
+    var c = edit || { type: 'mc', o: [], a: 0, my: 0 };
+    var html = '<article class="page mine"><h1>' + (edit ? '내 문제 고치기' : '내 문제 올리기') + '</h1>' +
+      '<p class="lead">다른 CBT(이기적 CBT 등)에서 틀린 문제를 올리면 오답노트에 들어가 이 사이트 문제처럼 다시 풀 수 있습니다. 연속 ' + STREAK_OUT + '번 맞히면 오답노트에서 빠지고, 문제는 아래 목록에 남아 언제든 다시 풀 수 있습니다.</p>' +
+      '<section class="mine-add">' +
+      (edit ? '' : '<div class="mine-common"><label>회차 이름 <input id="mSet" list="mSetList" maxlength="60" placeholder="예: 2024년 2회 필기" autocomplete="off" value="' + ev(mineLast.set) + '"></label>' +
+        '<datalist id="mSetList">' + sets.map(function (x) { return '<option value="' + ev(x.name) + '">'; }).join('') + '</datalist>' +
+        '<label>기본 과목 ' + subjSel('subj', mineLast.subj) + '</label></div>' +
+        '<div class="mine-tabs" role="tablist">' + tab('text', '붙여넣기') + tab('json', 'JSON') + tab('form', '직접 입력') + '</div>') +
+      '<div class="mine-pane" data-pane="text"' + (mineTab === 'text' ? '' : ' hidden') + '>' +
+        '<p class="muted">CBT 결과·해설 화면에서 문제부터 해설까지 복사해 붙여 넣으세요. <b>1. 문제</b>, <b>① 보기</b>, <b>정답: ③</b>, <b>내 답: ②</b>, <b>해설: …</b> 같은 줄을 찾아 읽고, <b>1과목 : 소프트웨어 설계</b> 같은 줄로 과목을 나눕니다. 형식이 달라 못 읽으면 JSON이나 직접 입력을 쓰세요.</p>' +
+        '<textarea id="mText" rows="10" aria-label="CBT 문제 붙여넣기" placeholder="1. 문제 내용&#10;① 보기1&#10;② 보기2&#10;③ 보기3&#10;④ 보기4&#10;정답: ③&#10;내 답: ②&#10;해설: …"></textarea>' +
+        '<p><button class="btn primary" type="button" id="mParseText">읽어 오기</button></p></div>' +
+      '<div class="mine-pane" data-pane="json"' + (mineTab === 'json' ? '' : ' hidden') + '>' +
+        '<p class="muted">정해진 형식의 JSON 파일을 고르거나 내용을 붙여 넣으세요. CBT 화면을 캡처해 AI에게 바꿔 달라고 할 때는 요청 문구를 복사해 쓰면 됩니다.</p>' +
+        '<p class="tools"><button class="btn" type="button" id="mTemplate">양식 받기</button><button class="btn" type="button" id="mPrompt">AI 요청 문구 복사</button>' +
+        '<label class="btn file-btn">파일 고르기<input type="file" id="mFile" accept=".json,application/json,text/plain"></label></p>' +
+        '<textarea id="mJson" rows="10" class="mono" aria-label="JSON 붙여넣기" placeholder="{&quot;title&quot;: &quot;2024년 2회 필기&quot;, &quot;items&quot;: [ … ]}"></textarea>' +
+        '<p><button class="btn primary" type="button" id="mParseJson">읽어 오기</button></p></div>' +
+      '<div class="mine-pane" data-pane="form"' + (mineTab === 'form' ? '' : ' hidden') + '>' +
+        '<form id="mForm" class="mine-form" novalidate>' +
+        (edit ? '<label>회차 이름 <input name="set" maxlength="60" value="' + ev(c.set) + '"></label>' : '') +
+        '<div class="row"><label>과목 ' + subjSel('sub', edit ? c.sub : '') + '</label>' +
+        '<span class="radio-row"><label><input type="radio" name="type" value="mc"' + (c.type !== 'short' ? ' checked' : '') + '> 객관식</label><label><input type="radio" name="type" value="short"' + (c.type === 'short' ? ' checked' : '') + '> 단답형</label></span></div>' +
+        '<label>문제<textarea name="q" rows="3">' + ev(c.q) + '</textarea></label>' +
+        '<details' + (c.code ? ' open' : '') + '><summary>코드 (문제에 코드가 있을 때만)</summary><textarea name="code" rows="5" class="mono" aria-label="코드">' + ev(c.code) + '</textarea></details>' +
+        '<fieldset class="mf-mc"' + (c.type === 'short' ? ' hidden' : '') + '><legend>보기 · 정답에 표시</legend>' +
+        [1, 2, 3, 4].map(function (i) {
+          return '<div class="mf-opt"><label class="mf-a" title="정답"><input type="radio" name="a" value="' + i + '"' + (c.a === i ? ' checked' : '') + '><span>' + '①②③④'[i - 1] + '</span></label><input name="o' + i + '" aria-label="보기 ' + i + '" placeholder="보기 ' + i + '" value="' + ev(c.o && c.o[i - 1]) + '"></div>';
+        }).join('') +
+        '<label>CBT에서 고른 답 <select name="my"><option value="0">모름·생략</option>' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (c.my === i ? ' selected' : '') + '>' + '①②③④'[i - 1] + '</option>'; }).join('') + '</select></label></fieldset>' +
+        '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
+        '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
+        '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
+        (edit ? '' : '<label class="check"><input type="checkbox" name="wrong" checked> 오답노트에 넣기</label>') +
+        '<div class="mf-err" role="alert"></div>' +
+        '<div class="actions">' + (edit ? '<a class="btn" href="#/mine">취소</a><button class="btn primary" type="submit">고친 내용 저장</button>' : '<button class="btn primary" type="submit">추가</button>') + '</div></form></div>' +
+      '<div id="mPreview"></div></section>';
+    if (!edit) {
+      html += '<section class="mine-list"><h2>올린 문제 <span class="muted">' + total + '문제</span></h2>';
+      if (!sets.length) html += '<div class="empty">아직 올린 문제가 없습니다.</div>';
+      sets.forEach(function (x, si) {
+        var inWrong = x.ids.filter(function (id) { return state.wrong['c:' + id]; }).length;
+        html += '<div class="mine-set"><div class="mine-set-head"><b>' + ev(x.name || '이름 없는 회차') + '</b><span class="muted">' + x.ids.length + '문제 · 오답노트 ' + inWrong + '</span>' +
+          '<span class="mine-set-btns"><a class="btn primary" href="#/mine/solve/' + encodeURIComponent(x.name) + '">풀기</a><button class="btn" type="button" data-export="' + si + '">JSON</button><button class="btn" type="button" data-delset="' + si + '">회차 삭제</button></span></div>' +
+          '<details><summary>문제 목록</summary><ol class="mine-items">' + x.ids.map(function (id) {
+            var it = state.custom[id];
+            return '<li><span class="tag">' + subjLabel(it.sub) + '</span><span class="qt">' + ev(it.q.split('\n')[0].slice(0, 80)) + '</span>' + (state.wrong['c:' + id] ? '<span class="tag bad">오답</span>' : '') +
+              '<span class="mine-item-btns"><a class="btn" href="#/mine/edit/' + id + '">고치기</a><button class="btn" type="button" data-del="' + id + '">삭제</button></span></li>';
+          }).join('') + '</ol></details></div>';
+      });
+      if (sets.length) {
+        var pctUsed = Math.min(100, Math.round(stateSize() / SIZE_MAX * 100));
+        html += '<p class="tools"><button class="btn" type="button" id="mExportAll">전체 JSON 내보내기(백업)</button></p><p class="muted">저장 공간 ' + pctUsed + '% 사용 (로그인 동기화 한도 기준)</p>';
+      }
+      html += '</section>';
+    }
+    main.innerHTML = html + '</article>';
+    renderSidebar(null);
+
+    var setIn = $('#mSet'), subjIn = $('#mSubj'), preview = $('#mPreview');
+    var defaults = function () { return { set: setIn ? setIn.value.trim() : '', subject: subjIn ? subjIn.value : '' }; };
+    if (setIn) { setIn.oninput = function () { mineLast.set = setIn.value; }; subjIn.onchange = function () { mineLast.subj = subjIn.value; }; }
+    // 탭
+    main.querySelectorAll('.mine-tab').forEach(function (b) {
+      b.onclick = function () {
+        mineTab = b.getAttribute('data-tab');
+        main.querySelectorAll('.mine-tab').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+        main.querySelectorAll('.mine-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== mineTab; });
+        preview.innerHTML = ''; minePreview = null;
+      };
+    });
+    // 미리 보기 → 추가
+    function showPreview(r) {
+      var d = defaults();
+      r.items.forEach(function (it) {
+        if (!it.set) it.set = d.set || r.set || (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
+        if (!it.sub) it.sub = d.subject;
+      });
+      minePreview = r;
+      var h = '<div class="mine-preview" aria-live="polite">';
+      h += '<p><b>' + r.items.length + '문제</b>를 읽었습니다.' + (r.errors.length ? ' <span class="bad-text">못 읽은 문제 ' + r.errors.filter(function (e) { return e.n; }).length + '개</span>' : '') + '</p>';
+      if (r.errors.length) h += '<div class="note"><ul>' + r.errors.map(function (e) { return '<li>' + (e.n ? e.n + '번: ' : '') + esc(e.msg) + (e.q ? ' — ' + esc(e.q) : '') + '</li>'; }).join('') + '</ul>' + (r.items.length ? '읽은 문제만 추가하거나, ' : '') + '글을 고쳐 다시 읽어 오거나 직접 입력으로 넣으세요.</div>';
+      if (r.items.length) {
+        h += '<ol class="mine-items">' + r.items.map(function (it) {
+          var ans = it.type === 'short' ? it.ans.join(' / ') : '①②③④⑤'[it.a - 1] + ' ' + it.o[it.a - 1];
+          return '<li><span class="tag">' + subjLabel(it.sub) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span></li>';
+        }).join('') + '</ol>';
+        h += '<p class="muted">회차: ' + esc(r.items[0].set) + '</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +
+          '<div class="actions"><button class="btn primary" type="button" id="mAdd">' + r.items.length + '문제 추가</button></div>';
+      }
+      preview.innerHTML = h + '</div>';
+      var add = $('#mAdd');
+      if (add) add.onclick = function () {
+        var res = addMine(minePreview.items, $('#mToWrong').checked);
+        if (!res) return;
+        mineLast.set = minePreview.items.length ? minePreview.items[0].set : mineLast.set;
+        minePreview = null;
+        toast(res.added + '문제를 추가했습니다.' + (res.dup ? ' 이미 있는 ' + res.dup + '문제는 건너뛰었습니다.' : ''));
+        renderMine('');
+      };
+      preview.scrollIntoView({ block: 'nearest' });
+    }
+    var pt = $('#mParseText');
+    if (pt) pt.onclick = function () { showPreview(IPEImport.parseText($('#mText').value, defaults())); };
+    var pj = $('#mParseJson');
+    if (pj) pj.onclick = function () { showPreview(IPEImport.parseJSON($('#mJson').value)); };
+    var tp = $('#mTemplate');
+    if (tp) tp.onclick = function () { download('내문제-양식', IPEImport.TEMPLATE); };
+    var pr = $('#mPrompt');
+    if (pr) pr.onclick = function () { copyText(IPEImport.PROMPT); };
+    var fi = $('#mFile');
+    if (fi) fi.onchange = function () {
+      var f = fi.files && fi.files[0];
+      if (!f) return;
+      if (f.size > 2000000) { alert('파일이 너무 큽니다(2MB까지).'); return; }
+      var rd = new FileReader();
+      rd.onload = function () { $('#mJson').value = String(rd.result); showPreview(IPEImport.parseJSON(rd.result)); };
+      rd.readAsText(f, 'utf-8');
+    };
+    // 직접 입력
+    var form = $('#mForm');
+    form.querySelectorAll('input[name=type]').forEach(function (r) {
+      r.onchange = function () { var short = form.type.value === 'short'; form.querySelector('.mf-mc').hidden = short; form.querySelector('.mf-short').hidden = !short; };
+    });
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var short = form.type.value === 'short', raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value };
+      if (short) { raw.type = 'short'; raw.ans = form.ans.value.split('|'); raw.my = form.myText.value; }
+      else {
+        raw.o = [1, 2, 3, 4].map(function (i) { return form['o' + i].value; });
+        while (raw.o.length > 2 && !raw.o[raw.o.length - 1].trim()) raw.o.pop();   // 보기가 2~3개인 문제
+        raw.a = +((form.querySelector('input[name=a]:checked') || {}).value || 0);
+        raw.my = +form.my.value;
+      }
+      var r = IPEImport.check(raw, edit ? { set: form.set.value } : defaults());
+      if (!r.item.set) r.item.set = edit ? '' : (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
+      if (r.errors.length) { form.querySelector('.mf-err').textContent = r.errors.join(', '); return; }
+      if (edit) {
+        r.item.t = Date.now();
+        setItem('custom', editId, r.item); save(); rebuildMine();
+        toast('고친 내용을 저장했습니다.');
+        location.hash = '#/mine';
+        return;
+      }
+      var res = addMine([r.item], form.wrong.checked);
+      if (!res) return;
+      toast(res.added ? '1문제를 추가했습니다.' : '이미 있는 문제입니다.');
+      var keepSub = form.sub.value;
+      mineLast.set = r.item.set;
+      renderMine('');
+      $('#mForm').sub.value = keepSub;   // 같은 회차·과목을 이어서 입력하기 쉽게
+      $('#mForm').q.focus();
+    };
+    // 목록
+    main.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () { if (!confirm('이 문제를 지울까요?')) return; removeMine(b.getAttribute('data-del')); save(); rebuildMine(); updateWrongCount(); renderMine(''); };
+    });
+    main.querySelectorAll('[data-delset]').forEach(function (b) {
+      b.onclick = function () {
+        var x = sets[+b.getAttribute('data-delset')];
+        if (!confirm('"' + (x.name || '이름 없는 회차') + '" ' + x.ids.length + '문제를 모두 지울까요? 오답노트와 풀이 기록에서도 빠집니다.')) return;
+        x.ids.forEach(removeMine); save(); rebuildMine(); updateWrongCount(); renderMine('');
+      };
+    });
+    main.querySelectorAll('[data-export]').forEach(function (b) {
+      b.onclick = function () { var x = sets[+b.getAttribute('data-export')]; download(x.name || '내문제', JSON.stringify({ title: x.name, items: x.ids.map(function (id) { return exportItem(state.custom[id]); }) }, null, 2)); };
+    });
+    var ea = $('#mExportAll');
+    if (ea) ea.onclick = function () {
+      // 회차가 여럿이면 문제마다 set을 넣어 한 파일로
+      download('내문제-전체-' + new Date().toISOString().slice(0, 10), JSON.stringify({ title: '', items: sets.reduce(function (a, x) { return a.concat(x.ids.map(function (id) { var o = exportItem(state.custom[id]); o.set = x.name; return o; })); }, []) }, null, 2));
+    };
+    if (edit) form.q.focus();
+  }
+  function renderMineSolve(enc) {
+    var name; try { name = decodeURIComponent(enc); } catch (e) { name = enc; }
+    var x = mineSets().filter(function (s) { return s.name === name; })[0];
+    if (!x) { main.innerHTML = '<div class="empty">없는 회차입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
+    var entries = x.ids.map(function (id) { var q = qById['c:' + id]; return { qid: 'c:' + id, item: q.item, page: q.page }; });
+    main.innerHTML = '<article class="page"><div class="crumb"><a href="#/mine">내 문제</a></div><h1>' + esc(name || '이름 없는 회차') + '</h1>' +
+      '<p class="lead">' + entries.length + '문제 · 틀리면 오답노트에 들어가고, 오답노트 문제는 연속 ' + STREAK_OUT + '번 맞히면 빠집니다. ' + KBD_HINT + '</p>' +
+      '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: false }) + '</section></article>';
+    bindQuiz(main, { instant: true });
+    renderSidebar(null);
+  }
+
   // ---------- 개인정보 안내 ----------
   // 로그인(기기 간 동기화)을 켰을 때 무엇을 저장하는지 알린다. 운영자·문의처는 assets/firebase-config.js에서 정한다.
   function renderPrivacy() {
@@ -706,7 +989,7 @@
       '<div class="content">' +
       '<h2>로그인하면 저장되는 정보</h2><ul>' +
       '<li><b>Google 계정 정보</b>: 이메일 주소, 이름(표시 이름), 계정 고유 번호 — 로그인 처리를 위해 Firebase 인증에 저장됩니다. 비밀번호는 이 사이트에 전달되지 않습니다.</li>' +
-      '<li><b>학습 기록</b>: 완료한 페이지, 오답노트, 문제별 맞힘·틀림 횟수, 모의고사 점수와 날짜</li></ul>' +
+      '<li><b>학습 기록</b>: 완료한 페이지, 오답노트, 문제별 맞힘·틀림 횟수, 모의고사 점수와 날짜, 내가 올린 문제(내 문제 올리기)</li></ul>' +
       '<h2>쓰는 목적</h2><p>여러 기기에서 같은 학습 기록을 이어서 쓰기 위해서만 씁니다. 광고, 분석, 제3자 제공에 쓰지 않습니다.</p>' +
       '<h2>볼 수 있는 사람</h2><p>' + op + '은(는) 관리 화면(Firebase 콘솔)에서 위 정보를 볼 수 있습니다. 다른 사용자는 서로의 기록을 볼 수 없습니다.</p>' +
       '<h2>보관과 삭제</h2><p>직접 삭제할 때까지 보관합니다. 로그인한 뒤 오른쪽 위 계정 메뉴의 <b>내 기록 삭제</b>를 누르면 계정에 저장된 학습 기록과 로그인 정보가 지워집니다. 로그아웃하면 이 기기에 남은 기록도 지워집니다.</p>' +
@@ -757,8 +1040,10 @@
     main.focus({ preventScroll: true });
   }
   function render(h) {
+    rebuildMine();
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));
     else if (h === 'privacy') renderPrivacy();
+    else if (h === 'mine' || h.indexOf('mine/') === 0) renderMine(h.slice(5));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
     else if (h === 'mock') renderMock(false);
     else if (h === 'drill' || h.indexOf('drill/') === 0) renderDrill(h.slice(6) || 'all');
@@ -767,6 +1052,7 @@
   }
   // 다른 기기의 기록을 받아 왔을 때: 문제를 풀던 화면은 그대로 두고, 목록 화면만 다시 그린다.
   function softRefresh() {
+    rebuildMine();
     updateWrongCount();
     if (mockLive) return;
     var h = location.hash.replace(/^#\/?/, '');

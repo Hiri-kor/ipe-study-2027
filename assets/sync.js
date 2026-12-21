@@ -15,18 +15,19 @@
   // ---------- 순수 함수 (tests/sync.js가 Node에서 직접 시험) ----------
   function norm(s) {
     s = s ? JSON.parse(JSON.stringify(s)) : {};
-    return { done: s.done || {}, wrong: s.wrong || {}, stats: s.stats || {}, mocks: s.mocks || [], del: s.del || {} };
+    return { done: s.done || {}, wrong: s.wrong || {}, stats: s.stats || {}, mocks: s.mocks || [], del: s.del || {}, custom: s.custom || {} };
   }
   function merge(a, b, now) {
     a = norm(a); b = norm(b); now = now || Date.now();
-    var out = { done: {}, wrong: {}, stats: {}, mocks: [], del: {} };
+    var out = { done: {}, wrong: {}, stats: {}, mocks: [], del: {}, custom: {} };
     [a.del, b.del].forEach(function (d) {
       Object.keys(d).forEach(function (k) { if (now - d[k] < KEEP_DEL_MS && !(out.del[k] >= d[k])) out.del[k] = d[k]; });
     });
     var stamp = {
       done: function (v) { return typeof v === 'number' ? v : 0; },
       wrong: function (v) { return (v && v.t) || 0; },
-      stats: function (v) { return (v && v.t) || 0; }
+      stats: function (v) { return (v && v.t) || 0; },
+      custom: function (v) { return (v && v.t) || 0; }   // 내가 올린 문제(고치면 t가 바뀜)
     };
     Object.keys(stamp).forEach(function (name) {
       var ts = stamp[name], m = out[name];
@@ -48,7 +49,7 @@
   }
   function hasData(s) {
     s = norm(s);
-    return Object.keys(s.done).length + Object.keys(s.wrong).length + Object.keys(s.stats).length + s.mocks.length > 0;
+    return Object.keys(s.done).length + Object.keys(s.wrong).length + Object.keys(s.stats).length + Object.keys(s.custom).length + s.mocks.length > 0;
   }
   // 로그인했을 때 이 기기의 기록을 어떻게 할지
   //  same    : 내 기록 → 서버와 합친다
@@ -118,7 +119,7 @@
     return d;
   }
   var NOTICE = '<div class="privacy-note"><b>로그인하면 저장되는 정보</b><ul>' +
-    '<li>Google 계정의 이메일·이름</li><li>학습 기록(완료한 페이지, 오답노트, 문제별 정답 횟수, 모의고사 점수)</li></ul>' +
+    '<li>Google 계정의 이메일·이름</li><li>학습 기록(완료한 페이지, 오답노트, 문제별 정답 횟수, 모의고사 점수, 내가 올린 문제)</li></ul>' +
     '<p>여러 기기에서 기록을 이어 쓰는 데만 쓰며, ' + esc(cfg.operator || '사이트 운영자') + '이(가) 관리 화면에서 볼 수 있습니다. 다른 사용자는 볼 수 없고, 언제든 <b>내 기록 삭제</b>로 지울 수 있습니다. <a href="#/privacy" data-close>자세히</a></p></div>';
   function openLogin() {
     dialog('<h2>Google 계정으로 로그인</h2>' + NOTICE +
@@ -229,7 +230,7 @@
     } else if (how === 'ask') {
       var n = Object.keys(st.wrong).length, m = Object.keys(st.stats).length;
       waiting = true;
-      dialog('<h2>이 기기의 기록을 합칠까요?</h2><p>로그인하기 전에 이 기기에 쌓인 기록이 있습니다(푼 문제 ' + m + '개, 오답 ' + n + '개, 모의고사 ' + st.mocks.length + '회).</p>' +
+      dialog('<h2>이 기기의 기록을 합칠까요?</h2><p>로그인하기 전에 이 기기에 쌓인 기록이 있습니다(푼 문제 ' + m + '개, 오답 ' + n + '개, 모의고사 ' + st.mocks.length + '회' + (Object.keys(st.custom || {}).length ? ', 내가 올린 문제 ' + Object.keys(st.custom).length + '개' : '') + ').</p>' +
         '<p class="muted">내가 쌓은 기록이면 합치고, 다른 사람이 이 기기로 푼 기록이면 버리세요.</p>' +
         '<div class="actions"><button class="btn" type="button" id="dropLocal">버리기</button><button class="btn primary" type="button" id="mergeLocal">내 계정에 합치기</button></div>', function (d) {
         function choose(keep) {

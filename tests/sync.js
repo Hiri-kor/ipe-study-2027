@@ -70,4 +70,9 @@ m = merge({ done: { b: 3 }, mocks: [{ t: 1 }] }, g, NOW);
 ok(m.done.b === 3 && m.mocks.length === 1 && m.done.a === 5, '게스트 기록을 합쳐도 계정 기록은 지워지지 않음');
 ok(same({ done: { a: 1, b: 2 } }, { done: { b: 2, a: 1 } }) && !same({ done: { a: 1 } }, { done: { a: 2 } }), '키 순서와 상관없이 같은 기록 판정');
 
+// 10) 내가 올린 문제(custom): 고친 쪽(최근 t)이 이기고, 지운 문제는 되살아나지 않음
+m = merge({ custom: { x: { t: 10, q: '옛 문제' }, y: { t: 10, q: 'y' } } }, { custom: { x: { t: 20, q: '고친 문제' } }, del: { 'custom:y': 15 } }, NOW);
+ok(m.custom.x.q === '고친 문제' && !m.custom.y, '올린 문제: 고친 내용 반영, 지운 문제 제외');
+ok(hasData({ custom: { x: { t: 1, q: 'q' } } }), '올린 문제만 있어도 기록 있음으로 판단');
+
 T.done();
