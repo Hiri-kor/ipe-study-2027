@@ -62,7 +62,7 @@
 ## 4. 기타 (선택)
 
 - [x] 폴더를 git 저장소로 초기화 (`git init`)
-- [ ] 다른 기기에서 보려면 웹에 게시할지 결정
+- [x] 다른 기기에서 보려면 웹에 게시할지 결정 — Firebase Hosting으로 게시(https://ipe-study-2027.web.app, 다시 게시: firebase deploy)
 
 ## 참고
 
