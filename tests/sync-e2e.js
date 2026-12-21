@@ -180,6 +180,40 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   ok(dlg, '320px에서 계정 메뉴가 화면 안에 표시');
   await page.screenshot({ path: require('path').join(require('os').tmpdir(), 'ipe-sync-menu-320.png') });
 
+  ok((await page.evaluate(() => localStorage.getItem('ipe2027-auth-hint'))) === '1', '로그인하면 다음 방문부터 로그인 기능을 바로 불러옴');
+  await page.close();
+
+  // 12) 카카오톡 앱 안 브라우저: 로그인 대신 기본 브라우저로 열기 안내
+  page = await browser.newPage();
+  page.on('pageerror', e => errs.push(e.message));
+  await page.setUserAgent('Mozilla/5.0 (Linux; Android 14; SM-S921N Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 KAKAOTALK/10.9.0');
+  await page.evaluateOnNewDocument(FAKE);
+  await page.goto(srv.url, { waitUntil: 'load' }); await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'load' }); await sleep(150);
+  await page.click('#accountBtn'); await sleep(100);
+  const inApp = await text(page, 'dialog[open]');
+  const ext = await page.$eval('dialog[open] #openExternal', a => a.getAttribute('href')).catch(() => '');
+  ok(/로그인이 막혀 있습니다/.test(inApp) && !(await page.$('dialog[open] #googleLogin')) && ext.startsWith('kakaotalk://web/openExternal?url=' + encodeURIComponent(srv.url)), '카카오톡 앱 안: 기본 브라우저로 열기 안내');
+  await page.close();
+  page = await browser.newPage();
+  await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 340.0');
+  await page.evaluateOnNewDocument(FAKE);
+  await page.goto(srv.url, { waitUntil: 'load' }); await sleep(150);
+  await page.click('#accountBtn'); await sleep(100);
+  ok(/Safari로 열기/.test(await text(page, 'dialog[open]')) && !!(await page.$('dialog[open] #copyUrl')), '아이폰 인스타그램 앱 안: Safari로 여는 방법·주소 복사');
+  await page.close();
+
+  // 13) 로그인한 적 없는 기기는 Firebase를 처음에 받지 않고, 로그인 버튼을 누를 때 받음(실제 설정, 외부 요청은 막음)
+  page = await browser.newPage();
+  page.on('pageerror', e => errs.push(e.message));
+  const gs = [];
+  await page.setRequestInterception(true);
+  page.on('request', r => { if (/gstatic\.com/.test(r.url())) { gs.push(r.url()); r.abort(); } else r.continue(); });
+  await page.goto(srv.url, { waitUntil: 'load' }); await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'load' }); await sleep(600);
+  ok(gs.length === 0 && !(await page.$eval('#accountBtn', b => b.disabled)), '처음 방문: Firebase를 받지 않고 로그인 버튼은 켜짐');
+  await page.click('#accountBtn'); await sleep(1500);
+  ok(gs.length > 0 && /불러오지 못했습니다/.test(await page.$eval('#accountBtn', b => b.title)) && !(await page.$eval('#accountBtn', b => b.disabled)), '로그인을 누르면 Firebase를 받음(실패하면 안내·다시 시도 가능)');
+  await page.close();
+
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close(); await srv.close();
   T.done();

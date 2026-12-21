@@ -175,11 +175,30 @@ const TEXT = `2024년 2회 필기
   await page.click('[data-tab=form]');
   await page.screenshot({ path: path.join(os.tmpdir(), 'ipe-mine-390.png'), fullPage: true });
 
-  // 9) 전체 지우기에 포함
+  // 9) 검색·통계에 올린 문제 포함
+  await go('#/search/' + encodeURIComponent('원자성'));
+  ok(/내가 올린 문제 1개/.test(await text('#main .lead')) && !!(await page.$('#main a.search-hit[href^="#/mine/edit/"]')), '검색 결과에 올린 문제');
+  await go('#/');
+  ok(/내가 올린 문제\s*2 \/ 2\s*0%/.test(await text('#main .stats')), '학습 통계에 올린 문제 정답률(푼 수 / 전체)');
+  const siteN = require('./lib').allQuestions(require('./lib').loadIPE()).length;
+  ok((await text('#main')).includes('수록 문제 ' + siteN + '개'), '수록 문제 수는 사이트 문제만 (' + siteN + ')');
+
+  // 10) 시험일 D-day
+  ok(/시험 날짜를 정하면/.test(await text('#dday')), 'D-day: 날짜를 정하기 전 안내');
+  await page.click('#ddayEdit');
+  const ymd = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+  await page.$eval('#ddayForm input[type=date]', (e, v) => { e.value = v; }, ymd);
+  await page.select('#ddayForm select', '실기');
+  await page.click('#ddayForm button[type=submit]'); await sleep(150);
+  ok(/D-30/.test(await text('#dday .dday-n')) && /실기 시험/.test(await text('#dday')) && /모의고사 기록이 없습니다/.test(await text('#dday')), 'D-day 표시(D-30, 실기)');
+  ok((await st()).prefs.examDate.v === ymd, '시험일은 기록에 저장(동기화 포함)');
+
+  // 11) 전체 지우기에 포함
   await go('#/');
   await page.click('#resetBtn'); await sleep(250);
   S = await st();
   ok(!Object.keys(S.custom).length && (await text('#wrongCount')) === '0', '전체 지우기에 올린 문제도 포함');
+  ok(S.prefs.examDate && /D-30/.test(await text('#dday')), '전체 지우기 후에도 시험일은 유지');
 
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();

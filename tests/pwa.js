@@ -28,5 +28,25 @@ const T = reporter('pwa'), ok = T.ok;
   await page.setOfflineMode(false);
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close(); await srv.close();
+
+  // 새로 게시하면 "새 버전" 안내: 사이트를 임시 폴더에 복사해 띄운 뒤 app.js를 바꿔 본다
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const { ROOT } = require('./lib');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ipe-pwa-'));
+  for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets', 'data', 'icons']) fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
+  const srv2 = await serve(tmp);
+  const b2 = await launch(); const p2 = await b2.newPage();
+  await p2.goto(srv2.url, { waitUntil: 'load' });
+  await p2.evaluate(() => navigator.serviceWorker.ready); await sleep(500);
+  await p2.reload({ waitUntil: 'load' }); await sleep(800);
+  ok(!(await p2.$('#toast.show')), '바뀐 게 없으면 새 버전 안내 없음');
+  fs.appendFileSync(path.join(tmp, 'assets', 'app.js'), '\n// 새 버전\n');
+  await p2.reload({ waitUntil: 'load' }); await sleep(1200);
+  const upd = await p2.$eval('#toast', e => e.classList.contains('show') && e.textContent).catch(() => '');
+  ok(/새 버전이 게시되었습니다/.test(upd) && !!(await p2.$('#toast .toast-btn')), '새로 게시하면 새로고침 안내');
+  await p2.click('#toast .toast-btn'); await sleep(800);
+  const fresh = await p2.evaluate(async () => (await (await fetch('assets/app.js')).text()).includes('// 새 버전'));
+  ok(fresh && !(await p2.$('#toast.show')), '새로고침하면 새 버전 적용');
+  await b2.close(); await srv2.close(); fs.rmSync(tmp, { recursive: true, force: true });
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

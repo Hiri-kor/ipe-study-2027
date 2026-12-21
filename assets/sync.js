@@ -15,11 +15,11 @@
   // ---------- 순수 함수 (tests/sync.js가 Node에서 직접 시험) ----------
   function norm(s) {
     s = s ? JSON.parse(JSON.stringify(s)) : {};
-    return { done: s.done || {}, wrong: s.wrong || {}, stats: s.stats || {}, mocks: s.mocks || [], del: s.del || {}, custom: s.custom || {} };
+    return { done: s.done || {}, wrong: s.wrong || {}, stats: s.stats || {}, mocks: s.mocks || [], del: s.del || {}, custom: s.custom || {}, prefs: s.prefs || {} };
   }
   function merge(a, b, now) {
     a = norm(a); b = norm(b); now = now || Date.now();
-    var out = { done: {}, wrong: {}, stats: {}, mocks: [], del: {}, custom: {} };
+    var out = { done: {}, wrong: {}, stats: {}, mocks: [], del: {}, custom: {}, prefs: {} };
     [a.del, b.del].forEach(function (d) {
       Object.keys(d).forEach(function (k) { if (now - d[k] < KEEP_DEL_MS && !(out.del[k] >= d[k])) out.del[k] = d[k]; });
     });
@@ -27,7 +27,8 @@
       done: function (v) { return typeof v === 'number' ? v : 0; },
       wrong: function (v) { return (v && v.t) || 0; },
       stats: function (v) { return (v && v.t) || 0; },
-      custom: function (v) { return (v && v.t) || 0; }   // 내가 올린 문제(고치면 t가 바뀜)
+      custom: function (v) { return (v && v.t) || 0; },   // 내가 올린 문제(고치면 t가 바뀜)
+      prefs: function (v) { return (v && v.t) || 0; }     // 시험일 등 설정
     };
     Object.keys(stamp).forEach(function (name) {
       var ts = stamp[name], m = out[name];
@@ -84,6 +85,15 @@
   var adapter = null, user = null, status = '', pushTimer = null, busy = false, blocked = false;
   var waiting = false;   // 로그인 전 기록을 합칠지 묻는 중(답하기 전에는 아무것도 보내지 않음)
   var DELAY = window.IPE_SYNC_TEST_ADAPTER ? 200 : 3000;   // 문제를 풀고 몇 ms 뒤 저장할지(여러 번 푼 것을 모아 한 번에)
+  // 로그인한 적이 없는 기기에서는 로그인 버튼을 누를 때 Firebase를 받는다(첫 화면을 가볍게).
+  var HINT = 'ipe2027-auth-hint', loading = null;
+  function hinted() { try { return localStorage.getItem(HINT) === '1'; } catch (e) { return false; } }
+  function setHint(on) { try { if (on) localStorage.setItem(HINT, '1'); else localStorage.removeItem(HINT); } catch (e) {} }
+  var web = /^https?:$/.test(location.protocol);
+  // 카카오톡·네이버·인스타그램 등 앱 안 브라우저: Google이 로그인을 막는다(403 disallowed_useragent)
+  var UA = navigator.userAgent || '';
+  var inApp = /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|FB_IAB|\bLine\/|everytimeApp|; wv\)/i.test(UA);
+  var isKakao = /KAKAOTALK/i.test(UA), isAndroid = /Android/i.test(UA), isIOS = /iPhone|iPad|iPod/i.test(UA);
 
   // 상단바 계정 버튼
   var btn = document.createElement('button');
@@ -91,7 +101,7 @@
   var theme = document.getElementById('themeBtn');
   theme.parentNode.insertBefore(btn, theme);
   function paint() {
-    if (!adapter) { btn.innerHTML = '<svg class="login-ico" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="who">로그인</span>'; btn.setAttribute('aria-label', '로그인'); btn.disabled = true; btn.title = status || '로그인 기능을 불러오는 중'; return; }
+    if (!adapter) { var lazyOk = web && !loading && !status; btn.innerHTML = '<svg class="login-ico" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="who">로그인</span>'; btn.setAttribute('aria-label', '로그인'); btn.disabled = !lazyOk && !(web && status); btn.title = lazyOk ? 'Google 계정으로 로그인해 기기 간 기록 동기화' : (status || '로그인 기능을 불러오는 중'); return; }
     btn.disabled = false;
     if (user) {
       var label = (user.name || user.email || '?').trim();
@@ -129,6 +139,7 @@
       d.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
       d.querySelector('#googleLogin').onclick = function () {
         var shared = d.querySelector('#sharedDevice').checked;
+        setHint(true);   // 페이지 이동 방식 로그인에서 돌아왔을 때 바로 Firebase를 불러오도록
         this.disabled = true;
         adapter.signIn(shared).then(function () { d.close(); }, function (e) {
           d.querySelector('#googleLogin').disabled = false;
@@ -167,7 +178,31 @@
       };
     });
   }
-  btn.onclick = function () { if (!adapter) return; if (user) openMenu(); else openLogin(); };
+  function openInApp() {
+    var here = location.href, noHash = location.host + location.pathname + location.search;
+    dialog('<h2>이 앱 안에서는 Google 로그인이 막혀 있습니다</h2>' +
+      '<p>카카오톡·네이버·인스타그램처럼 앱 안에서 열린 화면에서는 Google이 로그인을 허용하지 않습니다. <b>Chrome이나 Safari 같은 기본 브라우저</b>로 열어서 로그인하세요.</p>' +
+      '<p class="muted">로그인하지 않아도 학습 기록은 이 기기(이 앱)에 저장됩니다.</p>' +
+      (isKakao || isAndroid ? '' : '<p class="muted">화면 아래나 위의 <b>···</b> 또는 공유 메뉴에서 <b>Safari로 열기</b>(또는 <b>다른 브라우저로 열기</b>)를 누르세요.</p>') +
+      '<div class="actions"><button class="btn" type="button" id="copyUrl">주소 복사</button>' +
+      (isKakao ? '<a class="btn primary" id="openExternal" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(here) + '">기본 브라우저로 열기</a>'
+        : isAndroid ? '<a class="btn primary" id="openExternal" href="intent://' + esc(noHash) + '#Intent;scheme=https;package=com.android.chrome;end">Chrome으로 열기</a>' : '') +
+      '</div>', function (d) {
+      d.querySelector('#copyUrl').onclick = function () {
+        var ok = function () { store.toast('주소를 복사했습니다. 기본 브라우저 주소창에 붙여 넣으세요.'); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(here).then(ok, fb); else fb();
+        function fb() { var t = document.createElement('textarea'); t.value = here; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) {} t.remove(); }
+      };
+    });
+  }
+  btn.onclick = function () {
+    if (user) { openMenu(); return; }
+    if (inApp) { openInApp(); return; }   // Firebase를 받기 전에 먼저 안내
+    if (adapter) { openLogin(); return; }
+    if (!web || loading) return;
+    status = ''; loading = boot(); paint();
+    loading.then(function () { loading = null; paint(); if (adapter && !user) openLogin(); });
+  };
 
   // ---------- 동기화 ----------
   function owned(s) { var c = JSON.parse(JSON.stringify(s)); delete c.owner; return c; }
@@ -204,13 +239,14 @@
     if (document.visibilityState === 'hidden') flush();
     else if (!busy) push(true);   // 다른 기기에서 바뀐 기록 받아오기
   });
-  window.addEventListener('online', function () { if (user && !blocked) push(true); else if (!adapter) boot(); });
+  window.addEventListener('online', function () { if (user && !blocked) push(true); else if (!adapter && (store.get().owner || hinted())) { status = ''; boot(); } });
 
   function onAuth(u) {
     var st = store.get();
     blocked = false; waiting = false;
     if (!u) {
       var wasOwned = !!st.owner;
+      setHint(false);
       user = null; setStatus('');
       if (wasOwned) {
         // 로그아웃(또는 공용 기기에서 세션 종료) → 이 기기에 남은 계정 기록을 지운다
@@ -220,7 +256,7 @@
       }
       return;
     }
-    user = u; paint();
+    user = u; paint(); setHint(true);
     var how = decide(st.owner, u.uid, st);
     if (how === 'discard') {
       // 이전 사용자의 기록이 남아 있음 → 합치지 않고 버린다
@@ -252,12 +288,13 @@
   // ---------- 시작 ----------
   function start(a) { adapter = a; paint(); a.onAuth(onAuth); }
   function boot() {
-    if (window.IPE_SYNC_TEST_ADAPTER) return start(window.IPE_SYNC_TEST_ADAPTER);   // 테스트용
-    if (!/^https?:$/.test(location.protocol)) { status = '웹에 게시된 주소에서만 로그인할 수 있습니다'; paint(); return; }
-    import(new URL('sync-firebase.js', here || location.href).href).then(function (m) { start(m.create(cfg)); }, function () {
-      status = '로그인 기능을 불러오지 못했습니다(오프라인?)'; paint();
+    if (window.IPE_SYNC_TEST_ADAPTER) { start(window.IPE_SYNC_TEST_ADAPTER); return Promise.resolve(); }   // 테스트용
+    if (!web) { status = '웹에 게시된 주소에서만 로그인할 수 있습니다'; paint(); return Promise.resolve(); }
+    return import(new URL('sync-firebase.js', here || location.href).href).then(function (m) { start(m.create(cfg)); }, function () {
+      status = '로그인 기능을 불러오지 못했습니다(오프라인?) · 누르면 다시 시도'; paint();
     });
   }
   paint();
-  boot();
+  // 로그인한 적이 있는 기기(기록 주인이 있거나 로그인 중)만 바로 불러온다
+  if (window.IPE_SYNC_TEST_ADAPTER || !web || store.get().owner || hinted()) boot();
 })();

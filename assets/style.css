@@ -291,6 +291,24 @@ a.btn { display: inline-block; text-decoration: none; }
 .mine-set-btns { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .mine-set details summary { cursor: pointer; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
 
+/* 시험일 D-day (처음 화면) */
+.dday { max-width: 900px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 14px 18px; margin: -16px 0 28px; }
+.dday-main { display: flex; align-items: baseline; gap: 12px; flex: 1 1 320px; min-width: 0; flex-wrap: wrap; }
+.dday-n { font-size: 28px; font-weight: 800; color: var(--blue); letter-spacing: -0.5px; }
+.dday-sub { flex-basis: 100%; order: 3; font-size: 14px; color: var(--muted); }
+.dday-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.dday-form[hidden] { display: none; }
+.dday-form select, .dday-form input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+/* 오답노트 정렬 */
+.sort-label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.sort-label select { font: inherit; font-size: 14px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.search-sub { font-size: 17px; margin: 24px 0 10px; }
+/* 안내에 붙는 버튼(새 버전 새로고침 등) */
+#toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
+.toast-btn { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 6px; padding: 5px 12px; background: var(--on-strong); color: var(--ink); cursor: pointer; }
+.toast-x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--on-strong); cursor: pointer; padding: 2px 4px; opacity: .8; }
+#toast:not(.show) { visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }
+
 /* 로그인(기기 간 동기화) — assets/sync.js */
 .account-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; max-width: 200px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .account-btn:hover { border-color: var(--ink); }
