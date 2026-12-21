@@ -325,7 +325,165 @@ int main() {
     printf("%c", *(p + 3));
     printf("%s", p + 2);
     return 0;
-}`, ans: ['EREA'], e: '*(p+3) = E, p+2부터 문자열 REA → EREA.' }
+}`, ans: ['EREA'], e: '*(p+3) = E, p+2부터 문자열 REA → EREA.' },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[5] = {5, 3, 8, 1, 4};
+    int i, j, t;
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 4 - i; j++)
+            if (a[j] > a[j + 1]) { t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }
+    for (i = 0; i < 5; i++) printf("%d", a[i]);
+    return 0;
+}`, ans: ["13458"], e: "버블 정렬(오름차순). 인접한 두 값을 비교해 큰 값을 뒤로 보냅니다 → 1 3 4 5 8." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 12, b = 10;
+    printf("%d %d %d %d", a & b, a | b, a ^ b, a << 2);
+    return 0;
+}`, ans: ["8 14 6 48"], e: "12 = 1100, 10 = 1010. & → 1000(8), | → 1110(14), ^ → 0110(6), 12 << 2 = 12 × 4 = 48." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 0, b = 5;
+    if (a != 0 && b++ > 3) printf("X");
+    if (a == 0 || b++ > 3) printf("Y");
+    printf("%d", b);
+    return 0;
+}`, ans: ["Y5"], e: "&&는 앞이 거짓이면, ||는 앞이 참이면 뒤를 계산하지 않습니다(단축 평가). 두 번 모두 b++가 실행되지 않아 b는 5." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+struct node { int v; struct node *next; };
+int main() {
+    struct node a = {1, NULL}, b = {2, NULL}, c = {3, NULL};
+    a.next = &b; b.next = &c;
+    struct node *p = &a;
+    int s = 0;
+    while (p != NULL) { s = s * 10 + p->v; p = p->next; }
+    printf("%d", s);
+    return 0;
+}`, ans: ["123"], e: "연결 리스트를 a → b → c 순서로 따라가며 s = s × 10 + v: 1 → 12 → 123." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+void r(char *s) {
+    if (*s == '\0') return;
+    r(s + 1);
+    printf("%c", *s);
+}
+int main() {
+    r("ABCD");
+    return 0;
+}`, ans: ["DCBA"], e: "재귀로 끝까지 들어간 뒤 돌아오면서 출력하므로 문자열이 거꾸로 출력됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};
+    int *p = &a[0][0];
+    printf("%d %d %d", *(p + 5), *(*(a + 2) + 1), a[1][3]);
+    return 0;
+}`, ans: ["6 10 8"], e: "2차원 배열은 행 순서로 연속 저장됩니다. p + 5 → 6번째 값 6, *(*(a + 2) + 1) = a[2][1] = 10, a[1][3] = 8." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int x = 7, y = 3;
+    int m = (x > y) ? x-- : y++;
+    printf("%d %d %d", m, x, y);
+    return 0;
+}`, ans: ["7 6 3"], e: "x > y가 참이라 x--가 선택됩니다. 후위 감소라 m에는 7이 들어가고 x는 6이 됩니다. y++는 실행되지 않습니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int cnt = 0;
+    for (int n = 2; n <= 20; n++) {
+        int p = 1;
+        for (int d = 2; d * d <= n; d++)
+            if (n % d == 0) { p = 0; break; }
+        cnt += p;
+    }
+    printf("%d", cnt);
+    return 0;
+}`, ans: ["8"], e: "2~20 사이의 소수: 2, 3, 5, 7, 11, 13, 17, 19 → 8개." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#include <string.h>
+int main() {
+    char a[20] = "IPE", b[10] = "2027";
+    strcat(a, b);
+    printf("%d %s %d", (int)strlen(a), a, strcmp("abc", "abd") < 0);
+    return 0;
+}`, ans: ["7 IPE2027 1"], e: "strcat으로 \"IPE2027\"(길이 7). strcmp(\"abc\", \"abd\")는 c < d라 음수 → < 0은 참(1)." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 10;
+    int *p = &a;
+    int **pp = &p;
+    **pp += 5;
+    *p *= 2;
+    printf("%d", a);
+    return 0;
+}`, ans: ["30"], e: "**pp와 *p는 모두 a입니다. a = 10 + 5 = 15, 15 × 2 = 30." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int g = 10;
+void f() {
+    int g = 1;
+    g++;
+    printf("%d ", g);
+}
+int main() {
+    f();
+    g += 5;
+    printf("%d", g);
+    return 0;
+}`, ans: ["2 15"], e: "함수 안의 g는 지역 변수라 전역 g를 가립니다(1 → 2 출력). 전역 g는 10 + 5 = 15." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int n = 2, s = 0;
+    switch (n) {
+        case 1: s += 1;
+        case 2: s += 2;
+        default: s += 10;
+        case 3: s += 3; break;
+        case 4: s += 4;
+    }
+    printf("%d", s);
+    return 0;
+}`, ans: ["15"], e: "case 2부터 break를 만날 때까지 아래로 실행합니다(default도 지나감): 2 + 10 + 3 = 15." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    char c = 'A';
+    c += 2;
+    printf("%c%d", c, c - 'A');
+    return 0;
+}`, ans: ["C2"], e: "문자는 정수(아스키 코드)로 계산됩니다. 'A' + 2 = 'C', 'C' - 'A' = 2." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#include <string.h>
+int main() {
+    char *s[] = {"apple", "kiwi", "banana"};
+    int i, max = 0;
+    for (i = 1; i < 3; i++)
+        if (strlen(s[i]) > strlen(s[max])) max = i;
+    printf("%s %c", s[max], s[1][2]);
+    return 0;
+}`, ans: ["banana w"], e: "가장 긴 문자열은 banana(6글자). s[1][2]는 \"kiwi\"의 세 번째 글자 w." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int i = 0, s = 0;
+    do {
+        i++;
+        if (i % 3 == 0) continue;
+        s += i;
+    } while (i < 10);
+    printf("%d", s);
+    return 0;
+}`, ans: ["37"], e: "1~10 중 3의 배수(3, 6, 9)는 continue로 건너뜁니다: 55 − 18 = 37." }
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -475,7 +633,185 @@ public class Main {
     public static void main(String[] args) {
         System.out.print(1 + 2 + "A" + 1 + 2);
     }
-}`, ans: ['3A12'], e: '왼쪽부터: 1+2 = 3 → "3A" → "3A1" → "3A12".' }
+}`, ans: ['3A12'], e: '왼쪽부터: 1+2 = 3 → "3A" → "3A1" → "3A12".' },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+abstract class Shape { abstract int area(); }
+class Sq extends Shape {
+    int a;
+    Sq(int a) { this.a = a; }
+    int area() { return a * a; }
+}
+class Re extends Shape {
+    int w, h;
+    Re(int w, int h) { this.w = w; this.h = h; }
+    int area() { return w * h; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Shape[] s = { new Sq(3), new Re(2, 5), new Sq(2) };
+        int sum = 0;
+        for (Shape x : s) sum += x.area();
+        System.out.print(sum);
+    }
+}`, ans: ["23"], e: "각 객체의 area()가 호출됩니다(동적 바인딩): 9 + 10 + 4 = 23." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        String s = "Information";
+        System.out.print(s.length() + s.substring(2, 5) + s.indexOf("o") + s.charAt(s.length() - 1));
+    }
+}`, ans: ["11for3n"], e: "length() = 11, substring(2, 5) = \"for\"(2~4), indexOf(\"o\") = 3, 마지막 글자 n. 숫자 + 문자열은 문자열 연결." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder("JAVA");
+        sb.append(17).reverse().insert(0, "#");
+        System.out.print(sb);
+    }
+}`, ans: ["#71AVAJ"], e: "\"JAVA\" + 17 → \"JAVA17\", 뒤집기 → \"71AVAJ\", 맨 앞에 \"#\" 삽입." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static void change(int[] a, int b) {
+        a[0] = 100;
+        b = 100;
+    }
+    public static void main(String[] args) {
+        int[] arr = {1, 2};
+        int x = 1;
+        change(arr, x);
+        System.out.print(arr[0] + " " + x);
+    }
+}`, ans: ["100 1"], e: "배열은 참조가 전달되어 원본이 바뀌고, int는 값이 복사되어 원본 x는 그대로입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class A {
+    int f(int n) { return n + 1; }
+}
+class B extends A {
+    int f(int n) { return super.f(n) * 2; }
+}
+public class Main {
+    public static void main(String[] args) {
+        A o = new B();
+        System.out.print(o.f(3));
+    }
+}`, ans: ["8"], e: "o는 B 객체라 B의 f가 호출되고, super.f(3) = 4 → 4 × 2 = 8." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class P {
+    static String s() { return "P"; }
+    String i() { return "P"; }
+}
+class C extends P {
+    static String s() { return "C"; }
+    String i() { return "C"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        P o = new C();
+        System.out.print(o.s() + o.i());
+    }
+}`, ans: ["PC"], e: "static 메소드는 재정의되지 않고 변수의 선언 타입(P) 기준으로 호출됩니다(숨김). 인스턴스 메소드는 실제 객체(C) 기준." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static int f() {
+        try {
+            throw new RuntimeException();
+        } catch (Exception e) {
+            return 1;
+        } finally {
+            System.out.print("F");
+        }
+    }
+    public static void main(String[] args) {
+        System.out.print(f());
+    }
+}`, ans: ["F1"], e: "catch에서 return 1을 하기 전에 finally가 먼저 실행되어 F를 출력하고, 그다음 반환값 1이 출력됩니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int a = 7, b = 2;
+        double d = a / b;
+        double e = (double) a / b;
+        char c = 'a';
+        c += 1;
+        System.out.print(d + " " + e + " " + c + (int) c);
+    }
+}`, ans: ["3.0 3.5 b98"], e: "a / b는 정수 나눗셈 3이 double로 바뀌어 3.0, (double)a / b = 3.5. c는 'b', (int)c = 98." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[][] a = new int[3][];
+        for (int i = 0; i < 3; i++) {
+            a[i] = new int[i + 1];
+            for (int j = 0; j <= i; j++) a[i][j] = i + j;
+        }
+        int s = 0;
+        for (int[] r : a) for (int v : r) s += v;
+        System.out.print(s + " " + a[2].length);
+    }
+}`, ans: ["12 3"], e: "행마다 길이가 다른 배열: [0], [1, 2], [2, 3, 4] → 합 12, a[2]의 길이 3." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static int gcd(int a, int b) {
+        return b == 0 ? a : gcd(b, a % b);
+    }
+    public static void main(String[] args) {
+        System.out.print(gcd(84, 36) + " " + 84 * 36 / gcd(84, 36));
+    }
+}`, ans: ["12 252"], e: "유클리드 호제법: gcd(84, 36) → gcd(36, 12) → gcd(12, 0) = 12. 최소공배수 = 84 × 36 / 12 = 252." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        String k = "B";
+        int s = 0;
+        switch (k) {
+            case "A": s += 1;
+            case "B": s += 2;
+            case "C": s += 3; break;
+            default: s += 4;
+        }
+        System.out.print(s);
+    }
+}`, ans: ["5"], e: "case \"B\"부터 break까지 실행: 2 + 3 = 5." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> L = new ArrayList<>(Arrays.asList(5, 3, 8));
+        L.add(1);
+        L.remove(Integer.valueOf(3));
+        L.remove(0);
+        Collections.sort(L);
+        System.out.print(L);
+    }
+}`, ans: ["[1, 8]"], e: "[5, 3, 8, 1] → 값 3 삭제 [5, 8, 1] → 0번 인덱스 삭제 [8, 1] → 정렬 [1, 8]." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        Map<Character, Integer> m = new HashMap<>();
+        for (char c : "banana".toCharArray()) m.put(c, m.getOrDefault(c, 0) + 1);
+        System.out.print(m.get('a') + "" + m.get('n') + m.size());
+    }
+}`, ans: ["323"], e: "banana의 글자 수: a 3, n 2, b 1 → 서로 다른 글자 3개. \"\" + 3 + 2 + 3 = \"323\"." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int x = 5;
+        System.out.print((x << 1) + " " + (x >> 1) + " " + (~x) + " " + (x % 2 == 1 ? "odd" : "even"));
+    }
+}`, ans: ["10 2 -6 odd"], e: "5 << 1 = 10, 5 >> 1 = 2, ~5 = −(5 + 1) = −6, 5 % 2 == 1 → odd." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {3, 9, 1, 7};
+        for (int i = 0; i < a.length - 1; i++) {
+            int m = i;
+            for (int j = i + 1; j < a.length; j++) if (a[j] > a[m]) m = j;
+            int t = a[i]; a[i] = a[m]; a[m] = t;
+        }
+        for (int v : a) System.out.print(v);
+    }
+}`, ans: ["9731"], e: "선택 정렬(내림차순): 매 단계 남은 값 중 가장 큰 값을 앞으로 → 9 7 3 1." }
       ] },
     { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
       lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',
@@ -556,7 +892,83 @@ print(r)`, ans: ['4321'], e: '숫자 뒤집기: 4321.' },
 a = [10, 20, 30, 40, 50]
 a.insert(1, 15)
 a.remove(30)
-print(a.pop(), a[2], len(a))`, ans: ['50 20 4'], e: 'insert → [10,15,20,30,40,50], remove(30) → [10,15,20,40,50], pop() → 50, 이후 [10,15,20,40]: a[2] = 20, 길이 4.' }
+print(a.pop(), a[2], len(a))`, ans: ['50 20 4'], e: 'insert → [10,15,20,30,40,50], remove(30) → [10,15,20,40,50], pop() → 50, 이후 [10,15,20,40]: a[2] = 20, 길이 4.' },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+d = {'a': 1, 'b': 2}
+d['c'] = 3
+d['a'] += 10
+print(len(d), d['a'], list(d.keys())[-1])`, ans: ["3 11 c"], e: "키 'c' 추가로 3개, 'a'는 1 + 10 = 11, 딕셔너리는 넣은 순서를 유지하므로 마지막 키는 'c'." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [x * 2 for x in range(1, 10) if x % 3 == 0]
+print(a, sum(a))`, ans: ["[6, 12, 18] 36"], e: "1~9 중 3의 배수 3, 6, 9를 두 배로 → [6, 12, 18], 합 36." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+s = "Hello World"
+print(s.upper().count('L'), s.find('o'), s.replace('l', '').lower())`, ans: ["3 4 heo word"], e: "upper() → 'HELLO WORLD'에서 L은 3개, 'o'의 첫 위치 4, 'l'을 지우면 'Heo Word' → 소문자." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+s = "PYTHON2027"
+print(s[::2], s[-4:], s[::-1][:3])`, ans: ["PTO22 2027 720"], e: "s[::2]는 0, 2, 4, 6, 8번 글자 → PTO22. s[-4:] → 2027. 뒤집은 문자열의 앞 세 글자 → 720." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a, b, c = 1, 2, 3
+a, b = b + c, a
+c *= a
+print(a, b, c)`, ans: ["5 1 15"], e: "오른쪽(b + c, a) = (5, 1)을 먼저 계산한 뒤 대입합니다. c = 3 × 5 = 15." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def f(*args, k=2):
+    return sum(args) * k
+print(f(1, 2, 3), f(4, k=3))`, ans: ["12 12"], e: "*args는 위치 인자를 튜플로 받습니다. (1+2+3) × 2 = 12, 4 × 3 = 12." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+class A:
+    def __init__(self):
+        self.v = 1
+    def get(self):
+        return self.v
+class B(A):
+    def __init__(self):
+        super().__init__()
+        self.v += 10
+    def get(self):
+        return super().get() * 2
+print(B().get())`, ans: ["22"], e: "B 생성: 부모 생성자로 v = 1, 이어서 v += 10 → 11. get()은 부모 get(11) × 2 = 22." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [1, 2, 3, 4, 5, 6]
+b = list(map(lambda x: x ** 2, filter(lambda x: x % 2 == 0, a)))
+print(b)`, ans: ["[4, 16, 36]"], e: "filter로 짝수 2, 4, 6만 남기고 map으로 제곱 → [4, 16, 36]." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+n = 0
+for i in range(1, 10):
+    if i * i > 30:
+        break
+    n += i
+else:
+    n = -1
+print(n, i)`, ans: ["15 6"], e: "i = 6일 때 36 > 30이라 break → else는 실행되지 않습니다. n = 1+2+3+4+5 = 15." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+print(7 // 2, -7 // 2, 7 % 3, -7 % 3, 2 ** 10)`, ans: ["3 -4 1 2 1024"], e: "//는 내림 나눗셈이라 −7 // 2 = −4. 나머지는 나누는 수의 부호를 따라 −7 % 3 = 2. 2 ** 10 = 1024." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [[0] * 3 for _ in range(2)]
+b = [[0] * 3] * 2
+a[0][0] = 1
+b[0][0] = 1
+print(a, b)`, ans: ["[[1, 0, 0], [0, 0, 0]] [[1, 0, 0], [1, 0, 0]]"], e: "[[0] * 3] * 2는 같은 리스트를 두 번 참조하므로 한 칸을 바꾸면 두 행이 함께 바뀝니다. 컴프리헨션은 행마다 새 리스트를 만듭니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = {1, 2, 3, 4}
+b = {3, 4, 5}
+print(len(a | b), sorted(a ^ b))`, ans: ["5 [1, 2, 5]"], e: "합집합 {1, 2, 3, 4, 5} → 5개. 대칭 차집합(^)은 한쪽에만 있는 원소 {1, 2, 5}." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def f(n):
+    if n <= 1:
+        return n
+    return f(n - 1) + f(n - 2)
+print([f(i) for i in range(8)])`, ans: ["[0, 1, 1, 2, 3, 5, 8, 13]"], e: "피보나치 수열 f(0)~f(7)." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+words = "kiwi apple fig banana".split()
+words.sort(key=len)
+print(words[0], words[-1], '-'.join(w[0] for w in words))`, ans: ["fig banana f-k-a-b"], e: "길이 기준 정렬: fig(3), kiwi(4), apple(5), banana(6). 첫 글자를 \"-\"로 연결." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+scores = {'kim': 80, 'lee': 95, 'park': 70}
+best = max(scores, key=scores.get)
+passed = {k: v for k, v in scores.items() if v >= 80}
+print(best, len(passed), sum(passed.values()))`, ans: ["lee 2 175"], e: "max(…, key=scores.get)은 값이 가장 큰 키 lee. 80점 이상은 kim, lee → 2명, 합 175." }
       ] }
   ] },
   // ============================================================ 4. SQL 작성
@@ -565,7 +977,8 @@ print(a.pop(), a[2], len(a))`, ans: ['50 20 4'], e: 'insert → [10,15,20,30,40,
       lead: '실기는 SQL을 직접 쓰거나 빈칸을 채우거나 결과(행 수, 값)를 계산하는 문제가 나옵니다. 아래 예제 테이블로 문제를 풉니다.',
       html: R`
 <h2>예제 테이블</h2>
-<p>아래 문제들은 이 <b>학생</b> 테이블과 <b>학과</b> 테이블을 사용합니다.</p>
+<p>아래 문제들은 이 <b>학생</b>, <b>학과</b>, <b>수강</b> 테이블을 사용합니다. 수강 테이블의 학번은 학생 테이블의 학번을 참조합니다.</p>
+<p><b>학생</b></p>
 <table>
 <tr><th>학번</th><th>이름</th><th>학과</th><th>학년</th><th>점수</th></tr>
 <tr><td>1</td><td>김가</td><td>컴퓨터</td><td>2</td><td>85</td></tr>
@@ -574,11 +987,22 @@ print(a.pop(), a[2], len(a))`, ans: ['50 20 4'], e: 'insert → [10,15,20,30,40,
 <tr><td>4</td><td>최라</td><td>전자</td><td>1</td><td>NULL</td></tr>
 <tr><td>5</td><td>정마</td><td>컴퓨터</td><td>2</td><td>95</td></tr>
 </table>
+<p><b>학과</b></p>
 <table>
 <tr><th>학과</th><th>건물</th></tr>
 <tr><td>컴퓨터</td><td>공학관</td></tr>
 <tr><td>전자</td><td>IT관</td></tr>
 <tr><td>기계</td><td>공학관</td></tr>
+</table>
+<p><b>수강</b></p>
+<table>
+<tr><th>학번</th><th>과목</th><th>학점</th></tr>
+<tr><td>1</td><td>DB</td><td>4.0</td></tr>
+<tr><td>1</td><td>OS</td><td>3.5</td></tr>
+<tr><td>2</td><td>DB</td><td>3.0</td></tr>
+<tr><td>3</td><td>NET</td><td>4.5</td></tr>
+<tr><td>5</td><td>DB</td><td>4.5</td></tr>
+<tr><td>5</td><td>OS</td><td>2.5</td></tr>
 </table>
 
 <h2>SQL 작성 체크리스트</h2>
@@ -621,7 +1045,29 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
         { type: 'short', q: '사용자 hong에게 학생 테이블의 SELECT 권한을 부여하는 SQL을 쓰시오.', ans: ['GRANT SELECT ON 학생 TO hong;', 'GRANT SELECT ON 학생 TO hong'], e: 'GRANT 권한 ON 테이블 TO 사용자;' },
         { type: 'short', q: '학생 테이블에서 점수가 높은 순으로, 점수가 같으면 이름 오름차순으로 정렬하는 ORDER BY 절을 쓰시오.', ans: ['ORDER BY 점수 DESC, 이름 ASC', 'ORDER BY 점수 DESC, 이름', 'ORDER BY 점수 DESC, 이름 ASC;', 'ORDER BY 점수 DESC, 이름;'], e: 'ORDER BY 점수 DESC, 이름 ASC' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(*) FROM 학생 WHERE 점수 &gt; (SELECT AVG(점수) FROM 학생);</code>의 결과 값은?', ans: ['2', '2명', '2개'], e: '평균 = (85+90+70+95)/4 = 85. 85보다 큰 점수는 90, 95 → 2.' },
-        { type: 'short', q: '역할 <code>조회자</code>를 사용자 hong에게 부여하는 SQL을 쓰시오.', ans: ['GRANT 조회자 TO hong;', 'GRANT 조회자 TO hong'], e: 'GRANT 역할 TO 사용자; 회수는 REVOKE 조회자 FROM hong;' }
+        { type: 'short', q: '역할 <code>조회자</code>를 사용자 hong에게 부여하는 SQL을 쓰시오.', ans: ['GRANT 조회자 TO hong;', 'GRANT 조회자 TO hong'], e: 'GRANT 역할 TO 사용자; 회수는 REVOKE 조회자 FROM hong;' },
+        { type: 'short', q: "예제 수강 테이블에서 <code>SELECT COUNT(DISTINCT 학번) FROM 수강;</code>의 결과 값은?", ans: ["4", "4명", "4개"], e: "수강한 학번은 1, 2, 3, 5 → 중복을 빼면 4." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT s.이름 FROM 학생 s JOIN 수강 c ON s.학번 = c.학번 WHERE c.과목 = 'OS' ORDER BY s.이름;</code>", ans: ["김가, 정마", "김가 정마"], e: "OS를 수강한 학번은 1(김가), 5(정마)." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 s LEFT JOIN 수강 c ON s.학번 = c.학번 WHERE c.학번 IS NULL;</code>", ans: ["1", "1명", "1개"], e: "LEFT JOIN은 수강 기록이 없는 학생도 남기고 수강 쪽 칼럼을 NULL로 채웁니다. 수강 기록이 없는 학생은 최라 1명." },
+        { type: 'short', q: "예제 수강 테이블에서 다음 SQL의 결과를 \"학번 평균\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 학번, AVG(학점) FROM 수강 GROUP BY 학번 HAVING AVG(학점) &gt;= 3.5 ORDER BY 학번;</code>", ans: ["1 3.75, 3 4.5, 5 3.5"], e: "학번별 평균: 1 → (4.0 + 3.5) / 2 = 3.75, 2 → 3.0, 3 → 4.5, 5 → (4.5 + 2.5) / 2 = 3.5. 3.5 이상만 출력." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 학번 IN (SELECT 학번 FROM 수강 WHERE 과목 = 'DB') AND 학년 = 2 ORDER BY 학번;</code>", ans: ["김가, 정마", "김가 정마"], e: "DB를 수강한 학번 1, 2, 5 중 2학년은 김가(1), 정마(5)." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학과 d WHERE NOT EXISTS (SELECT * FROM 학생 s WHERE s.학과 = d.학과);</code>", ans: ["1", "1개"], e: "학생이 한 명도 없는 학과는 기계 → 1." },
+        { type: 'short', q: "예제 수강 테이블에서 다음 SQL의 결과를 \"과목 최고학점\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 과목, MAX(학점) FROM 수강 GROUP BY 과목 ORDER BY 과목;</code>", ans: ["DB 4.5, NET 4.5, OS 3.5"], e: "DB: 4.0, 3.0, 4.5 → 4.5 / NET: 4.5 / OS: 3.5, 2.5 → 3.5." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL을 차례로 실행했을 때 마지막 SELECT의 결과 값은?", code: R`
+UPDATE 학생 SET 점수 = 점수 + 10 WHERE 학과 = '컴퓨터' AND 점수 < 90;
+SELECT SUM(점수) FROM 학생;`, ans: ["360"], e: "컴퓨터학과이면서 90점 미만인 김가(85 → 95), 박다(70 → 80)만 바뀝니다. 합계는 NULL을 빼고 95 + 90 + 80 + 95 = 360." },
+        { type: 'short', q: "예제 수강 테이블에서 다음 SQL을 차례로 실행했을 때 마지막 SELECT의 결과 값은?", code: R`
+DELETE FROM 수강 WHERE 학점 < 3.5;
+SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미만인 행(2번 DB 3.0, 5번 OS 2.5) 2개가 지워져 6 − 2 = 4." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 행 수는?<br><code>SELECT 학과 FROM 학생 UNION ALL SELECT 학과 FROM 학과;</code>", ans: ["8", "8행", "8개"], e: "UNION ALL은 중복을 제거하지 않아 5 + 3 = 8행. UNION이었다면 컴퓨터, 전자, 기계 3행." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 점수 BETWEEN 80 AND 90 ORDER BY 점수 DESC;</code>", ans: ["이나, 김가", "이나 김가"], e: "BETWEEN은 양 끝을 포함합니다. 90점 이나, 85점 김가 순." },
+        { type: 'short', q: "학년이 3인 학생의 학번과 이름만 보여 주는 뷰 <code>V3</code>를 만드는 SQL을 쓰시오.", ans: ["CREATE VIEW V3 AS SELECT 학번, 이름 FROM 학생 WHERE 학년 = 3;", "CREATE VIEW V3 AS SELECT 학번, 이름 FROM 학생 WHERE 학년 = 3"], e: "CREATE VIEW 뷰이름 AS SELECT …;" },
+        { type: 'short', q: "수강 테이블에 학번 4, 과목 DB, 학점 4.0인 행을 추가하는 SQL을 쓰시오.", ans: ["INSERT INTO 수강 VALUES (4, 'DB', 4.0);", "INSERT INTO 수강 VALUES (4, 'DB', 4.0)", "INSERT INTO 수강(학번, 과목, 학점) VALUES (4, 'DB', 4.0);", "INSERT INTO 수강(학번, 과목, 학점) VALUES (4, 'DB', 4.0)"], e: "INSERT INTO 테이블 [(칼럼들)] VALUES (값들); 문자열은 작은따옴표." },
+        { type: 'short', q: "학생 테이블에서 1학년 학생을 모두 삭제하는 SQL을 쓰시오.", ans: ["DELETE FROM 학생 WHERE 학년 = 1;", "DELETE FROM 학생 WHERE 학년 = 1", "DELETE 학생 WHERE 학년 = 1;"], e: "DELETE FROM 테이블 WHERE 조건; 조건을 빼면 모든 행이 삭제됩니다." },
+        { type: 'short', q: "학생 테이블의 이름 칼럼에 인덱스 <code>idx_name</code>을 만드는 SQL을 쓰시오.", ans: ["CREATE INDEX idx_name ON 학생(이름);", "CREATE INDEX idx_name ON 학생(이름)", "CREATE INDEX idx_name ON 학생 (이름);"], e: "CREATE [UNIQUE] INDEX 인덱스명 ON 테이블(칼럼);" },
+        { type: 'short', q: "학과별 학생 수를 구해 3명 이상인 학과만 출력하는 SQL의 빈칸을 채우시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 (  ①  ) COUNT(*) &gt;= 3;</code>", ans: ["HAVING"], e: "그룹에 대한 조건은 HAVING, 개별 행에 대한 조건은 WHERE." },
+        { type: 'short', q: "사용자 hong에게서 학생 테이블의 UPDATE 권한을 회수하는 SQL을 쓰시오.", ans: ["REVOKE UPDATE ON 학생 FROM hong;", "REVOKE UPDATE ON 학생 FROM hong"], e: "GRANT 권한 ON 테이블 TO 사용자; / REVOKE 권한 ON 테이블 FROM 사용자;" },
+        { type: 'short', q: "학과 테이블을 삭제하면서 이를 참조하는 제약 조건·뷰까지 함께 삭제하도록 빈칸을 채우시오.<br><code>DROP TABLE 학과 (  ①  );</code>", ans: ["CASCADE"], e: "CASCADE는 참조하는 객체까지 함께 삭제, RESTRICT는 참조하는 객체가 있으면 삭제를 거부합니다." }
       ] },
     { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술'],
       lead: '관계대수 기호, 정규화 단계, 이상 현상을 실기 단답형으로 연습합니다.',
@@ -653,7 +1099,12 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
         { type: 'short', q: '관계대수에서 릴레이션의 특정 속성(열)만 추출하는 연산의 영문 이름은?', ans: ['Project', 'PROJECT', '프로젝트'], e: 'Project(π).' },
         { type: 'short', q: '1NF를 만족하면서 기본키가 아닌 모든 속성이 기본키에 완전 함수적 종속을 만족하도록 부분 함수적 종속을 제거한 정규형은?', ans: ['2NF', '제2정규형', '2정규형'], e: '2NF.' },
         { type: 'short', q: '튜플의 일부 속성만 갱신되어 데이터 불일치가 발생하는 이상 현상은?', ans: ['갱신 이상', '갱신이상', '수정 이상'], e: '갱신 이상(Update Anomaly).' },
-        { type: 'short', q: 'A → B, B → C일 때 A → C가 성립하는 종속을 제거하는 정규형은?', ans: ['3NF', '제3정규형', '3정규형'], e: '이행적 함수 종속 제거 = 3NF.' }
+        { type: 'short', q: 'A → B, B → C일 때 A → C가 성립하는 종속을 제거하는 정규형은?', ans: ['3NF', '제3정규형', '3정규형'], e: '이행적 함수 종속 제거 = 3NF.' },
+        { type: 'short', q: "릴레이션 R(차수 3, 카디널리티 4)과 S(차수 2, 카디널리티 5)를 카티션 프로덕트한 결과의 차수와 카디널리티를 \"차수 카디널리티\" 형식으로 쓰시오.", ans: ["5 20", "5, 20"], e: "카티션 프로덕트: 차수는 더하고(3 + 2 = 5), 카디널리티는 곱합니다(4 × 5 = 20)." },
+        { type: 'short', q: "관계대수에서 두 릴레이션에 공통으로 존재하는 튜플만 구하는 연산의 기호를 쓰시오.", ans: ["∩", "교집합", "INTERSECTION", "Intersection"], e: "합집합 ∪, 교집합 ∩, 차집합 −, 카티션 프로덕트 ×." },
+        { type: 'short', q: "다치 종속(MVD)을 제거하는 정규형은?", ans: ["4NF", "제4정규형", "4정규형"], e: "1NF 원자값 → 2NF 부분 함수 종속 제거 → 3NF 이행적 종속 제거 → BCNF 결정자가 후보키 → 4NF 다치 종속 제거 → 5NF 조인 종속 제거." },
+        { type: 'short', q: "릴레이션의 모든 결정자가 후보키가 되도록 분해한 정규형은?", ans: ["BCNF", "보이스-코드 정규형", "보이스코드정규형"], e: "BCNF(Boyce-Codd Normal Form): 3NF에서 결정자이면서 후보키가 아닌 것을 제거." },
+        { type: 'short', q: "조인 종속을 제거해 후보키를 통하지 않는 조인 종속이 없도록 한 정규형은?", ans: ["5NF", "제5정규형", "5정규형"], e: "5NF는 조인 종속 제거(프로젝트-조인 정규형, PJNF)." }
       ] }
   ] },
   // ============================================================ 5. 단답·약술 종합
