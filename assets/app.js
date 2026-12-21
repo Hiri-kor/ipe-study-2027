@@ -20,7 +20,7 @@
   function prep(html) {
     return String(html || '').replace(/\[\[code\]\]\n?([\s\S]*?)\n?\[\[\/code\]\]/g, function (_, body) {
       return '<pre class="code"><code>' + esc(body) + '</code></pre>';
-    });
+    }).replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table-wrap"><table>$1</table></div>');
   }
   function codeBlock(code) { return code ? '<pre class="code"><code>' + esc(code.replace(/^\n/, '').replace(/\n\s*$/, '')) + '</code></pre>' : ''; }
   function shuffle(a) {
@@ -28,7 +28,7 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
-  function norm(s) { return String(s).toLowerCase().replace(/[\s.,·()\[\]{}'"`\-_/;:]/g, ''); }
+  function norm(s) { return String(s).toLowerCase().replace(/[\s.,·()\[\]{}'"`\-_/;:→]/g, ''); }
   function strip(html) { return prep(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' '); }
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
 
@@ -127,7 +127,11 @@
             (it.e ? '<div style="margin-top:6px">' + prep(it.e) + '</div>' : '') +
             (verdict === true ? '' : '<div class="self">채점 결과가 실제와 다르면 직접 고르세요. <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>');
           ex.querySelectorAll('[data-self]').forEach(function (b) {
-            b.onclick = function () { mark(qid, b.getAttribute('data-self') === '1'); b.parentNode.innerHTML = b.getAttribute('data-self') === '1' ? '맞힌 문제로 기록했습니다.' : '오답노트에 넣었습니다.'; };
+            b.onclick = function () {
+              var self = b.getAttribute('data-self') === '1';
+              // 자동 채점이 오답으로 넣은 것을 사용자가 "맞혔음"으로 고치면 오답노트에서 뺀다(오답노트 화면에서는 '빼기' 버튼으로만 지움).
+              if (self && location.hash.indexOf('#/wrong') !== 0) { delete state.wrong[qid]; save(); updateWrongCount(); } else mark(qid, self);
+              b.parentNode.innerHTML = b.getAttribute('data-self') === '1' ? '맞힌 문제로 기록했습니다.' : '오답노트에 넣었습니다.'; };
           });
         };
         form.onsubmit = function (e) {
@@ -165,7 +169,7 @@
     var ex = qEl.querySelector('.explain');
     ex.hidden = false;
     var ok = pick === it.a;
-    ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답 ' + '①②③④⑤'[it.a] + (it.e ? '<div style="margin-top:6px">' + prep(it.e) + '</div>' : '');
+    ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답은 ' + '①②③④⑤'[it.a] + (it.e ? '<div style="margin-top:6px">' + prep(it.e) + '</div>' : '');
   }
   function mark(qid, ok) {
     if (ok) { if (state.wrong[qid] && location.hash.indexOf('#/wrong') === 0) { /* 오답노트에서는 맞혀도 '삭제' 버튼으로 지움 */ } }
@@ -275,9 +279,9 @@
     html += '</article>';
     main.innerHTML = html;
     bindQuiz(main, { instant: false });
-    main.addEventListener('click', function () {
+    main.onclick = function () {
       $('#answered') && ($('#answered').textContent = main.querySelectorAll('.q[data-pick]').length + ' / ' + all.length + ' 답함');
-    });
+    };
     var end = Date.now() + 120 * 60 * 1000;
     clearInterval(timerId);
     timerId = setInterval(function () {
@@ -349,7 +353,7 @@
 
   // ---------- 라우팅 ----------
   function route() {
-    clearInterval(timerId);
+    clearInterval(timerId); main.onclick = null;
     var h = location.hash.replace(/^#\/?/, '');
     sidebar.classList.remove('open');
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));

@@ -245,7 +245,7 @@ END;
         { q: 'GROUP BY CUBE(부서, 직급)을 사용했을 때 만들어지는 그룹(집계 수준)의 개수는?', o: ['2', '3', '4', '6'], a: 2, e: 'CUBE는 2ⁿ = 4개: (부서,직급), (부서), (직급), 총계.' },
         { q: 'LIKE 연산자에서 정확히 한 글자를 대신하는 와일드카드는?', o: ['%', '_', '*', '?'], a: 1, e: '_는 한 글자, %는 0개 이상의 문자.' },
         { q: '집계 함수에 대한 설명으로 옳은 것은?', o: ['WHERE 절에 집계 함수를 사용할 수 있다.', 'COUNT(컬럼)은 NULL을 포함해 센다.', 'COUNT(*)는 NULL 값을 가진 행도 포함해 센다.', 'AVG는 NULL을 0으로 계산한다.'], a: 2, e: 'COUNT(*)는 모든 행, COUNT(컬럼)·AVG 등은 NULL을 제외합니다.' },
-        { type: 'short', q: '트랜잭션 중간에 ROLLBACK할 위치를 지정하는 명령어는?', ans: ['SAVEPOINT'], e: 'SAVEPOINT 이름; 후 ROLLBACK TO 이름;' },
+        { type: 'short', q: '트랜잭션 중간에 ROLLBACK할 위치를 지정하는 명령어는?', ans: ['SAVEPOINT', '세이브포인트'], e: 'SAVEPOINT 이름; 후 ROLLBACK TO 이름;' },
         { type: 'short', q: '학생 테이블에서 학과별 평균 점수가 80 이상인 학과만 출력하려 한다. 빈칸에 들어갈 절은?<br><code>SELECT 학과, AVG(점수) FROM 학생 GROUP BY 학과 (    ) AVG(점수) &gt;= 80;</code>', ans: ['HAVING'], e: '그룹에 대한 조건은 HAVING 절에 씁니다.' }
       ] }
   ] },
