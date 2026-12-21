@@ -1,0 +1,13 @@
+{
+  "name": "ipe-study-2027",
+  "private": true,
+  "description": "정보처리기사 2027 학습노트 (정적 사이트). npm은 테스트 실행에만 쓴다.",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "test:quick": "node -e \"process.env.QUICK=1;require('./tests/run-all.js')\"",
+    "serve": "node -e \"require('./tests/lib').serve(undefined, 8080).then(s => console.log('열기: ' + s.url))\""
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

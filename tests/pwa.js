@@ -1,0 +1,32 @@
+// PWA(오프라인 사용) 테스트: 로컬 웹 서버로 띄운 뒤 서비스 워커 등록 → 오프라인 전환 → 새로고침해도 열리는지
+// 사용: node tests/pwa.js
+const { serve, launch, reporter, sleep } = require('./lib');
+const T = reporter('pwa'), ok = T.ok;
+
+(async () => {
+  const srv = await serve();
+  const browser = await launch();
+  const page = await browser.newPage();
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto(srv.url, { waitUntil: 'load' });
+  const reg = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(r => !!r.active), new Promise(r => setTimeout(() => r(false), 8000))]));
+  ok(reg, '서비스 워커 등록·활성화');
+  await sleep(500);
+  const cached = await page.evaluate(async () => { const keys = await caches.keys(); const c = await caches.open(keys[0]); return (await c.keys()).map(r => new URL(r.url).pathname); });
+  ok(['/index.html', '/assets/app.js', '/data/practical.js', '/icons/icon-192.png'].every(p => cached.includes(p)), `사이트 파일 저장 (${cached.length}개)`);
+  const man = await page.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); if (!l) return null; return (await fetch(l.href)).json(); });
+  ok(man && man.name && man.icons.length >= 3 && man.start_url, '웹에서는 앱 설치 정보(manifest) 연결');
+
+  // 오프라인으로 바꾸고 새로고침
+  await page.reload({ waitUntil: 'load' }); await sleep(300);   // 서비스 워커가 페이지를 제어하도록 한 번 더 연다
+  await page.setOfflineMode(true);
+  await page.reload({ waitUntil: 'load' }); await sleep(500);
+  ok(await page.evaluate(() => !!document.querySelector('.hero h1')), '오프라인에서 새로고침해도 처음 화면 표시');
+  await page.evaluate(() => { location.hash = '#/p/p-3-1'; }); await sleep(200);
+  ok(await page.evaluate(() => document.querySelectorAll('.quiz .q').length > 0), '오프라인에서 다른 페이지·문제 표시');
+  await page.setOfflineMode(false);
+  ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
+  await browser.close(); await srv.close();
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

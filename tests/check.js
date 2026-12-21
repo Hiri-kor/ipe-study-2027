@@ -1,0 +1,95 @@
+// 데이터·구조 검사: 문법, 페이지 구조(h2 = 세세항목 칩), 태그 짝, 링크, 문제 형식, 서비스 워커 파일 목록
+// 사용: node tests/check.js
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const { ROOT, dataScripts, loadIPE } = require('./lib');
+let errors = 0;
+const err = (...a) => { errors++; console.log('ERR', ...a); };
+const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
+
+// 1) 모든 js 파일 문법
+const jsFiles = ['sw.js', ...fs.readdirSync(path.join(ROOT, 'assets')).map(x => 'assets/' + x), ...fs.readdirSync(path.join(ROOT, 'data')).map(x => 'data/' + x)].filter(f => f.endsWith('.js'));
+for (const f of jsFiles) {
+  try { new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }); }
+  catch (e) { err('문법 오류', f, e.message); }
+}
+// 데이터 파일 규칙: R`...` 안에서 ${ 금지
+for (const f of fs.readdirSync(path.join(ROOT, 'data'))) {
+  fs.readFileSync(path.join(ROOT, 'data', f), 'utf8').split('\n').forEach((l, i) => { if (l.includes('${')) err('${ 사용', f + ':' + (i + 1)); });
+}
+const IPE = loadIPE();
+
+// 2) 페이지 구조
+const ids = new Set(), pages = [];
+for (const s of IPE.subjects) {
+  s.majors.forEach((m, mi) => {
+    if (m.no !== mi + 1) err('주요항목 번호 순서', s.id, m.no);
+    m.subs.forEach((sub, si) => {
+      if (sub.no !== si + 1) err('세부항목 번호 순서', s.id, m.no, sub.no);
+      const id = `${s.id}-${m.no}-${sub.no}`;
+      if (ids.has(id)) err('페이지 id 중복', id);
+      ids.add(id); pages.push({ id, s, m, sub });
+    });
+  });
+}
+const stats = {};
+for (const p of pages) {
+  const { id, sub } = p;
+  const body = sub.html || '';
+  if (!body.trim()) err('본문 없음', id);
+  const noCode = body.replace(/\[\[code\]\][\s\S]*?\[\[\/code\]\]/g, '');
+  if (/\[\[code\]\]|\[\[\/code\]\]/.test(noCode)) err('[[code]] 짝 안 맞음', id);
+  const h2 = [...noCode.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim());
+  const topics = sub.topics || [];
+  if (h2.length !== topics.length) err('h2 수 ≠ 세세항목 수', id, JSON.stringify(h2), JSON.stringify(topics));
+  else h2.forEach((h, i) => { if (h.replace(/\s/g, '') !== topics[i].replace(/\s/g, '')) warn('h2/세세항목 글자 다름', id, i, h, topics[i]); });
+  let depth = 0;
+  for (const t of noCode.matchAll(/<(\/?)(div|table|ul|ol|section|details|blockquote)\b[^>]*>|<h2>/g)) {
+    if (t[0] === '<h2>') { if (depth) err('h2가 다른 블록 안에 있음', id); }
+    else depth += t[1] ? -1 : 1;
+  }
+  if (depth) err('블록 태그 짝 안 맞음', id, depth);
+  for (const tag of ['table', 'tr', 'td', 'th', 'ul', 'ol', 'li', 'p', 'div', 'b', 'mark', 'h2', 'h3', 'h4', 'code', 'pre', 'strong']) {
+    const o = (noCode.match(new RegExp(`<${tag}[\\s>]`, 'g')) || []).length, c = (noCode.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+    if (o !== c) err('태그 짝', id, tag, o, c);
+  }
+  const stray = noCode.match(/<(?![a-zA-Z\/!])/g);
+  if (stray) err('본문에 날 < (&lt; 로 써야 함)', id, stray.length);
+  for (const l of body.matchAll(/href="#\/p\/([^"]+)"/g)) if (!ids.has(l[1])) err('없는 페이지 링크', id, '->', l[1]);
+  // 3) 문제 형식
+  const st = stats[p.s.id] = stats[p.s.id] || { mc: 0, short: 0, essay: 0 };
+  (sub.quiz || []).forEach((q, i) => {
+    const qid = id + '#' + i;
+    if (!q.q) err('문제 글 없음', qid);
+    if (q.type === 'essay') {
+      st.essay++;
+      if (!q.model || !Array.isArray(q.keys) || !q.keys.length || q.keys.some(k => typeof k !== 'string' || !k.trim())) err('약술형 형식', qid);
+    } else if (q.type === 'short') {
+      st.short++;
+      if (!Array.isArray(q.ans) || !q.ans.length || q.ans.some(a => typeof a !== 'string' || !a.trim())) err('단답 정답 형식', qid);
+    } else {
+      st.mc++;
+      if (!Array.isArray(q.o) || q.o.length < 2 || q.o.length > 5) err('보기 수', qid, q.o && q.o.length);
+      else if (new Set(q.o).size !== q.o.length) err('보기 중복', qid);
+      if (!Number.isInteger(q.a) || q.a < 0 || !q.o || q.a >= q.o.length) err('정답 번호', qid, q.a);
+    }
+    if (q.code && typeof q.code !== 'string') err('code 형식', qid);
+    if (!q.e && q.type !== 'essay') warn('해설 없음', qid);
+  });
+}
+for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < 20) err('모의고사용 객관식이 20개 미만', s.id, stats[s.id].mc);
+
+// 4) 서비스 워커가 미리 저장하는 파일 = index.html이 쓰는 파일 + 아이콘·매니페스트, 그리고 모두 실제로 있어야 함
+const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const core = JSON.parse('[' + sw.match(/var CORE = \[([\s\S]*?)\];/)[1].replace(/'/g, '"') + ']');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const used = new Set([...dataScripts(), ...[...html.matchAll(/<link[^>]+href="([^"]+)"/g)].map(m => m[1]).filter(h => !/^https?:/.test(h))]);
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+manifest.icons.forEach(i => used.add(i.src));
+used.add('manifest.webmanifest');
+for (const f of used) if (!core.includes(f)) err('sw.js CORE 목록에 빠짐', f);
+for (const f of core) if (f !== './' && !fs.existsSync(path.join(ROOT, f))) err('sw.js CORE 목록의 파일이 없음', f);
+
+const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay, 0);
+console.log('문제 수', total, JSON.stringify(stats));
+console.log(errors ? `[check] ${errors}개 오류` : '[check] 통과');
+if (errors) process.exitCode = 1;

@@ -1,0 +1,23 @@
+// 모든 테스트를 차례로 실행하고 요약한다.  사용: npm test  (또는 node tests/run-all.js)
+// 브라우저 테스트(e2e·pwa·fonts)는 puppeteer-core와 Chrome이 필요하다. QUICK=1이면 브라우저 테스트를 건너뛴다.
+const { spawnSync } = require('child_process');
+const path = require('path');
+const steps = [
+  ['check', '데이터·구조 검사'],
+  ['criteria', '공식 출제기준 대조'],
+  ['code', '코드 문제 실행'],
+  ['sql', 'SQL 문제 실행'],
+  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애']])
+];
+const results = [];
+for (const [name, label] of steps) {
+  console.log(`\n=== ${label} (tests/${name}.js)`);
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, ['--no-warnings', path.join(__dirname, name + '.js')], { stdio: 'inherit' });
+  results.push([label, r.status === 0, Math.round((Date.now() - t0) / 1000)]);
+}
+console.log('\n=== 요약');
+for (const [label, okv, sec] of results) console.log(`${okv ? '통과' : '실패'}  ${label} (${sec}초)`);
+const failed = results.filter(r => !r[1]).length;
+console.log(failed ? `${failed}개 실패` : '모두 통과');
+process.exitCode = failed ? 1 : 0;

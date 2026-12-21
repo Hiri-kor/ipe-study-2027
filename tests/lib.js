@@ -1,0 +1,70 @@
+// 테스트 공용 도구
+const fs = require('fs'), path = require('path'), vm = require('vm'), http = require('http');
+
+const ROOT = path.resolve(__dirname, '..');
+
+// index.html이 불러오는 순서대로 데이터 스크립트를 실행해 IPE 객체를 얻는다(app.js 제외).
+function dataScripts(root = ROOT) {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  return [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+}
+function loadIPE(root = ROOT) {
+  const ctx = {}; vm.createContext(ctx);
+  for (const s of dataScripts(root).filter(s => !s.includes('app.js'))) vm.runInContext(fs.readFileSync(path.join(root, s), 'utf8'), ctx, { filename: s });
+  return ctx.IPE;
+}
+// 모든 문제를 { id, page, subject, ...문제 } 목록으로
+function allQuestions(IPE) {
+  const out = [];
+  for (const s of IPE.subjects) for (const m of s.majors) for (const sub of m.subs) {
+    const pid = `${s.id}-${m.no}-${sub.no}`;
+    (sub.quiz || []).forEach((q, i) => out.push(Object.assign({ id: `${pid}#${i}`, pid, sid: s.id, sub }, q)));
+  }
+  return out;
+}
+// 앱의 단답 채점 정규화와 같아야 한다(assets/app.js norm)
+const norm = s => String(s).toLowerCase().replace(/[\s.,·()\[\]{}'"`\-_/;:→]/g, '');
+
+// Chrome 경로: CHROME_PATH 환경변수 → 흔한 설치 위치
+function chromePath() {
+  const cands = [process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  return cands.find(p => p && fs.existsSync(p));
+}
+async function launch(opts = {}) {
+  let puppeteer;
+  try { puppeteer = require('puppeteer-core'); } catch (e) { throw new Error('puppeteer-core가 없습니다. 저장소 폴더에서 npm install 을 실행하세요.'); }
+  const executablePath = chromePath();
+  if (!executablePath) throw new Error('Chrome을 찾지 못했습니다. CHROME_PATH 환경변수로 chrome 실행 파일 경로를 알려 주세요.');
+  return puppeteer.launch(Object.assign({ executablePath, headless: true }, opts));
+}
+
+// 정적 파일 서버(서비스 워커·PWA 테스트용). port 0이면 빈 포트를 고른다.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+function serve(root = ROOT, port = 0) {
+  return new Promise(resolve => {
+    const srv = http.createServer((req, res) => {
+      let p = decodeURIComponent(req.url.split('?')[0]);
+      if (p.endsWith('/')) p += 'index.html';
+      const f = path.join(root, path.normalize(p).replace(/^([\\/])+/, ''));
+      if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      fs.createReadStream(f).pipe(res);
+    });
+    srv.listen(port, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${srv.address().port}/`, close: () => new Promise(r => srv.close(r)) }));
+  });
+}
+
+// 간단한 결과 집계
+function reporter(name) {
+  let fails = 0, passes = 0;
+  return {
+    ok(cond, msg) { if (cond) passes++; else fails++; if (!cond || process.env.VERBOSE) console.log((cond ? 'PASS ' : 'FAIL ') + msg); },
+    done() { console.log(`[${name}] ${passes} 통과` + (fails ? `, ${fails} 실패` : '')); if (fails) process.exitCode = 1; return fails; }
+  };
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fileUrl = (root = ROOT) => 'file:///' + root.replace(/\\/g, '/') + '/index.html';
+
+module.exports = { ROOT, dataScripts, loadIPE, allQuestions, norm, chromePath, launch, serve, reporter, sleep, fileUrl };
