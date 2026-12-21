@@ -169,6 +169,19 @@ GRANT CONNECT TO 홍길동;         -- 접속 권한
 <li><code>CASCADE</code>: 권한을 회수할 때 그 사용자가 다른 사용자에게 부여한 권한까지 <b>연쇄 회수</b> / <code>RESTRICT</code>: 다른 사용자에게 부여한 권한이 있으면 회수 취소</li>
 <li>사용자 등급: DBA, RESOURCE(DB·테이블 생성 가능), CONNECT(정보 검색만 가능)</li>
 </ul>
+<h3>사용자·역할(ROLE) 관리</h3>
+<p>실기 출제기준은 "사용자의 그룹을 정의하고 사용자를 생성 또는 변경하며 권한을 부여·회수하는 명령문 작성"을 요구합니다. 여러 권한을 묶은 것을 <mark>역할(ROLE)</mark>이라 하고, 역할을 사용자에게 부여하면 묶인 권한을 한 번에 줄 수 있습니다. (사용자·역할 생성 자체는 CREATE 문이지만 권한 관리와 함께 다룹니다. 아래는 Oracle 기준 문법입니다.)</p>
+[[code]]
+CREATE USER hong IDENTIFIED BY pw1234;     -- 사용자 생성
+ALTER USER hong IDENTIFIED BY newpw99;     -- 비밀번호 변경
+DROP USER hong CASCADE;                    -- 사용자와 그 소유 객체 삭제
+
+CREATE ROLE 조회자;                         -- 역할(그룹) 정의
+GRANT SELECT ON 학생 TO 조회자;             -- 역할에 권한 묶기
+GRANT 조회자 TO hong;                       -- 사용자에게 역할 부여
+REVOKE 조회자 FROM hong;                    -- 역할 회수
+DROP ROLE 조회자;
+[[/code]]
 [[code]]
 UPDATE 계좌 SET 잔액 = 잔액 - 100 WHERE 번호 = 1;
 SAVEPOINT s1;
@@ -246,7 +259,8 @@ END;
         { q: 'LIKE 연산자에서 정확히 한 글자를 대신하는 와일드카드는?', o: ['%', '_', '*', '?'], a: 1, e: '_는 한 글자, %는 0개 이상의 문자.' },
         { q: '집계 함수에 대한 설명으로 옳은 것은?', o: ['WHERE 절에 집계 함수를 사용할 수 있다.', 'COUNT(컬럼)은 NULL을 포함해 센다.', 'COUNT(*)는 NULL 값을 가진 행도 포함해 센다.', 'AVG는 NULL을 0으로 계산한다.'], a: 2, e: 'COUNT(*)는 모든 행, COUNT(컬럼)·AVG 등은 NULL을 제외합니다.' },
         { type: 'short', q: '트랜잭션 중간에 ROLLBACK할 위치를 지정하는 명령어는?', ans: ['SAVEPOINT', '세이브포인트'], e: 'SAVEPOINT 이름; 후 ROLLBACK TO 이름;' },
-        { type: 'short', q: '학생 테이블에서 학과별 평균 점수가 80 이상인 학과만 출력하려 한다. 빈칸에 들어갈 절은?<br><code>SELECT 학과, AVG(점수) FROM 학생 GROUP BY 학과 (    ) AVG(점수) &gt;= 80;</code>', ans: ['HAVING'], e: '그룹에 대한 조건은 HAVING 절에 씁니다.' }
+        { type: 'short', q: '학생 테이블에서 학과별 평균 점수가 80 이상인 학과만 출력하려 한다. 빈칸에 들어갈 절은?<br><code>SELECT 학과, AVG(점수) FROM 학생 GROUP BY 학과 (    ) AVG(점수) &gt;= 80;</code>', ans: ['HAVING'], e: '그룹에 대한 조건은 HAVING 절에 씁니다.' },
+        { q: '여러 권한을 하나로 묶어 이름을 붙이고, 사용자에게 한 번에 부여할 수 있게 하는 데이터베이스 객체는?', o: ['역할(ROLE)', '뷰(VIEW)', '시노님(SYNONYM)', '시퀀스(SEQUENCE)'], a: 0, e: 'CREATE ROLE로 정의하고 GRANT 역할 TO 사용자로 부여합니다.' }
       ] }
   ] },
   // ============================================================ 2. SQL 활용
