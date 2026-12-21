@@ -72,6 +72,8 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   ok(!!(await page.$('dialog[open] #sharedDevice')) && /공용 기기/.test(loginText), '공용 기기 선택 표시');
   await page.click('#googleLogin'); await sleep(150);
   ok(!!(await page.$('dialog[open] #mergeLocal')) && /푼 문제 1개, 오답 1개/.test(await text(page, 'dialog[open]')), '로그인 전 기록이 있으면 합칠지 물어봄');
+  await page.keyboard.press('Escape'); await sleep(100);
+  ok(!!(await page.$('dialog[open] #mergeLocal')) && !(await server(page)).uidA.done['s1-1-1'], '합칠지 묻는 창은 Esc로 닫히지 않고, 고르기 전엔 아무것도 보내지 않음');
   await page.click('#mergeLocal'); await sleep(400);
   let L = await local(page), Sv = await server(page);
   ok(L.owner === 'uidA' && L.done['s1-1-1'] && L.done['p-4-1'] && L.mocks.length === 1, '합치기: 기기 기록 + 계정 기록');
@@ -91,6 +93,16 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
   await sleep(300);
   ok(!!(await local(page)).wrong['s2-1-1#0'] && /2/.test(await text(page, '#wrongCount')), '다른 기기의 오답이 돌아오면 반영');
+  // 오답노트를 푸는 중에는 화면을 다시 그리지 않음
+  await page.evaluate(() => { location.hash = '#/wrong'; }); await sleep(150);
+  await page.evaluate(() => { document.querySelector('#main .q').setAttribute('data-mark', '1'); const s = JSON.parse(localStorage.getItem('fake-server')); s.uidA.wrong['s2-1-2#0'] = { t: Date.now() }; localStorage.setItem('fake-server', JSON.stringify(s)); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(300);
+  ok(!!(await page.$('#main .q[data-mark]')) && /3/.test(await text(page, '#wrongCount')), '오답노트 화면은 그대로 두고 오답 수만 갱신');
+  // 다른 탭에서 바꾼 기록을 이 탭도 따라감
+  const tab2 = await open(srv.url + '#/p/s4-1-1');
+  await tab2.click('#doneBtn'); await sleep(200);
+  ok(await page.evaluate(() => !!window.IPEStore.get().done['s4-1-1']), '다른 탭의 기록 변경이 이 탭에 반영');
+  await tab2.close(); await sleep(300);
 
   // 4) 로그아웃 → 기기 기록 삭제, 서버에는 남음
   await page.click('#accountBtn'); await sleep(100);
@@ -105,6 +117,9 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   await page.evaluate(t => {
     const s = JSON.parse(localStorage.getItem('fake-server')); s.uidB = { done: { 's2-1-1': t }, wrong: {}, stats: {}, mocks: [], del: {} }; localStorage.setItem('fake-server', JSON.stringify(s));
   }, Date.now());
+  // 로그인 전 기기에서 지운 기록(전체 지우기 등)은 계정 기록을 지우지 않아야 함
+  await page.evaluate((k, t) => localStorage.setItem(k, JSON.stringify({ del: { 'done:s2-1-1': t, mocks: t } })), KEY, Date.now() + 1000);
+  await page.reload({ waitUntil: 'load' }); await sleep(200);
   await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), B);
   await page.click('#accountBtn'); await sleep(100); await page.click('#googleLogin'); await sleep(400);
   L = await local(page); Sv = await server(page);

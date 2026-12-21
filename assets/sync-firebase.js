@@ -58,12 +58,18 @@ export function create(cfg) {
       const u = auth.currentUser;
       if (!u) return;
       try {
-        await u.delete();
-      } catch (e) {
-        if (e && e.code === 'auth/requires-recent-login') {
-          await A.reauthenticateWithPopup(u, new A.GoogleAuthProvider());
+        try {
           await u.delete();
-        } else throw e;
+        } catch (e) {
+          if (e && e.code === 'auth/requires-recent-login') {
+            await A.reauthenticateWithPopup(u, new A.GoogleAuthProvider());
+            await u.delete();
+          } else throw e;
+        }
+      } catch (e) {
+        // 기록은 이미 지웠으므로 로그아웃해서 이 기기 기록이 다시 올라가지 않게 한다
+        await A.signOut(auth);
+        throw { code: 'account-kept', cause: e };
       }
     }
   };

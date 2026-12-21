@@ -62,4 +62,12 @@ ok(decide('u1', 'u2', {}) === 'discard', '다른 계정 기록이면 비어 있�
 ok(decide(undefined, 'u1', { wrong: { q: { t: 1 } } }) === 'ask', '로그인 전 기록이 있으면 물어봄');
 ok(decide(undefined, 'u1', { del: { 'done:p': 1 } }) === 'adopt', '기록이 없으면 서버 기록을 받음');
 
+// 9) 게스트 기록을 계정에 붙일 때 '지운 기록'은 버림(게스트가 지운 것이 계정 기록을 지우면 안 됨)
+const { guestValues, same } = require(path.join(__dirname, '..', 'assets', 'sync.js'));
+const g = guestValues({ done: { a: 5 }, del: { 'done:b': 9, mocks: 9 } });
+ok(g.done.a === 5 && !Object.keys(g.del).length, '게스트 기록의 지운 기록 제거');
+m = merge({ done: { b: 3 }, mocks: [{ t: 1 }] }, g, NOW);
+ok(m.done.b === 3 && m.mocks.length === 1 && m.done.a === 5, '게스트 기록을 합쳐도 계정 기록은 지워지지 않음');
+ok(same({ done: { a: 1, b: 2 } }, { done: { b: 2, a: 1 } }) && !same({ done: { a: 1 } }, { done: { a: 2 } }), '키 순서와 상관없이 같은 기록 판정');
+
 T.done();

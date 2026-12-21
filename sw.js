@@ -3,7 +3,7 @@
 //   (stale-while-revalidate). 그래서 수정본을 게시하면 "다음 방문"부터 반영된다.
 // - 글꼴 CDN(cdn.jsdelivr.net)도 받아 둔 만큼 저장한다. 그 밖의 외부 요청(로그인·DB 등)은 건드리지 않는다.
 // - CORE 목록은 index.html이 불러오는 파일과 같아야 한다(tests/check.js가 확인).
-var CACHE = 'ipe2027-v2';
+var CACHE = 'ipe2027-v3';
 var CORE = [
   './',
   'index.html',
@@ -46,6 +46,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   var same = url.origin === self.location.origin;
   if (!same && url.hostname !== 'cdn.jsdelivr.net') return;   // 그 밖의 외부 요청은 그대로 통과
+  if (same && url.pathname.indexOf('/__/') === 0) return;      // Firebase 예약 경로(로그인 처리 등)는 저장하지 않음
   e.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(req, { ignoreSearch: same }).then(function (hit) {
       var net = fetch(req).then(function (res) {

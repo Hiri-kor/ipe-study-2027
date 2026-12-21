@@ -770,8 +770,11 @@
     updateWrongCount();
     if (mockLive) return;
     var h = location.hash.replace(/^#\/?/, '');
-    if (h === '' || h === 'wrong' || h.indexOf('wrong/') === 0 || h === 'privacy') { var y = window.pageYOffset; render(h); window.scrollTo(0, y); }
+    // 오답노트·문제 화면은 푸는 중일 수 있어 다시 그리지 않는다(오답 수 배지만 바뀜, 다음에 들어올 때 반영)
+    if (h === '' || h === 'privacy') { var y = window.pageYOffset; render(h); window.scrollTo(0, y); }
   }
+  // 같은 브라우저의 다른 탭에서 기록이 바뀌면 이 탭도 따라간다(안 그러면 이 탭이 저장할 때 덮어씀)
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { state = load(); softRefresh(); } });
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', function (e) { if (mockLive) { e.preventDefault(); e.returnValue = ''; } });
   $('#searchForm').onsubmit = function (e) {

@@ -60,8 +60,16 @@
     if (owner) return 'discard';
     return hasData(local) ? 'ask' : 'adopt';
   }
-  function same(a, b) { return JSON.stringify(norm(a)) === JSON.stringify(norm(b)); }
-  var api = { merge: merge, decide: decide, hasData: hasData, norm: norm };
+  // 키 순서와 상관없이 같은 기록인지(합친 결과는 키 순서가 달라질 수 있다)
+  function canon(v) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+    return JSON.stringify(v);
+  }
+  function same(a, b) { return canon(norm(a)) === canon(norm(b)); }
+  // 로그인 전(게스트) 기록을 계정에 붙일 때는 '지운 기록'을 버린다. 게스트가 지운 것이 계정의 기록을 지우면 안 되므로.
+  function guestValues(s) { var c = norm(s); c.del = {}; return c; }
+  var api = { merge: merge, decide: decide, hasData: hasData, norm: norm, same: same, guestValues: guestValues };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;   // Node 테스트용
   if (typeof window === 'undefined') return;
   window.IPESync = api;
@@ -73,6 +81,7 @@
 
   var here = document.currentScript && document.currentScript.src;
   var adapter = null, user = null, status = '', pushTimer = null, busy = false, blocked = false;
+  var waiting = false;   // 로그인 전 기록을 합칠지 묻는 중(답하기 전에는 아무것도 보내지 않음)
   var DELAY = window.IPE_SYNC_TEST_ADAPTER ? 200 : 3000;   // 문제를 풀고 몇 ms 뒤 저장할지(여러 번 푼 것을 모아 한 번에)
 
   // 상단바 계정 버튼
@@ -96,13 +105,14 @@
   function setStatus(s) { status = s; paint(); var el = document.getElementById('syncStatus'); if (el) el.textContent = s; }
 
   // 대화상자
-  function dialog(html, onReady) {
+  function dialog(html, onReady, sticky) {
     var d = document.createElement('dialog');
     d.className = 'sync-dialog';
     d.innerHTML = html;
     document.body.appendChild(d);
     d.addEventListener('close', function () { d.remove(); });
-    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });   // 바깥 누르면 닫기
+    if (sticky) d.addEventListener('cancel', function (e) { e.preventDefault(); });   // 꼭 골라야 하는 창은 Esc로 닫지 않음
+    else d.addEventListener('click', function (e) { if (e.target === d) d.close(); });   // 바깥 누르면 닫기
     if (onReady) onReady(d);
     d.showModal();
     return d;
@@ -136,7 +146,11 @@
       d.querySelector('#syncNow').onclick = function () { push(true); };
       d.querySelector('#logout').onclick = function () {
         if (store.isBusy() && !confirm('풀던 모의고사도 이 기기에서 지워집니다. 로그아웃할까요?')) return;
-        d.close(); flush().then(function () { return adapter.signOut(); });
+        d.close();
+        flush().then(function (saved) {
+          if (!saved && !blocked && !confirm('마지막 기록을 계정에 저장하지 못했습니다(오프라인?). 로그아웃하면 저장되지 않은 기록은 사라집니다. 그래도 로그아웃할까요?')) return;
+          return adapter.signOut();
+        });
       };
       d.querySelector('#deleteMe').onclick = function () {
         if (!confirm('이 계정에 저장된 학습 기록과 로그인 정보를 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
@@ -145,7 +159,10 @@
         clearTimeout(pushTimer); blocked = true;
         adapter.remove(uid).then(function () {
           store.toast('계정의 학습 기록과 로그인 정보를 지웠습니다.');
-        }, function (e) { blocked = false; store.toast('삭제하지 못했습니다. ' + ((e && e.code) || '')); });
+        }, function (e) {
+          if (e && e.code === 'account-kept') { store.toast('학습 기록은 지웠지만 로그인 정보는 지우지 못해 로그아웃했습니다. 다시 로그인한 뒤 한 번 더 삭제하세요.', 7000); return; }
+          blocked = false; store.toast('삭제하지 못했습니다. ' + ((e && e.code) || ''));
+        });
       };
     });
   }
@@ -155,16 +172,17 @@
   function owned(s) { var c = JSON.parse(JSON.stringify(s)); delete c.owner; return c; }
   function push(now) {
     clearTimeout(pushTimer);
-    if (!user || blocked) return Promise.resolve();
-    if (!now) { pushTimer = setTimeout(function () { push(true); }, DELAY); return Promise.resolve(); }
-    if (busy) { pushTimer = setTimeout(function () { push(true); }, 1000); return Promise.resolve(); }
-    busy = true; setStatus('동기화 중…');
+    if (!user || blocked || waiting) return Promise.resolve(false);
+    if (!now) { pushTimer = setTimeout(function () { push(true); }, DELAY); return Promise.resolve(false); }
+    if (busy) return busy.then(function () { return push(true); });   // 진행 중인 동기화가 끝나면 한 번 더
+    setStatus('동기화 중…');
     var uid = user.uid, local = owned(store.get());
-    return adapter.sync(uid, local, merge).then(function (merged) {
+    busy = adapter.sync(uid, local, merge).then(function (merged) {
       busy = false;
-      if (!user || user.uid !== uid) return;
+      if (!user || user.uid !== uid) return false;
       if (!same(merged, owned(store.get()))) store.replace(merge(store.get(), merged), uid);   // 그사이 바뀐 것까지 합쳐 반영
       setStatus('저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }));
+      return true;
     }, function (e) {
       busy = false;
       if (e && e.code === 'permission-denied') {
@@ -174,7 +192,9 @@
       } else {
         setStatus('동기화 실패 · 다음에 다시 시도');
       }
+      return false;
     });
+    return busy;
   }
   function flush() { return push(true); }
   store.onChange(function () { push(false); });
@@ -187,7 +207,7 @@
 
   function onAuth(u) {
     var st = store.get();
-    blocked = false;
+    blocked = false; waiting = false;
     if (!u) {
       var wasOwned = !!st.owner;
       user = null; setStatus('');
@@ -208,17 +228,22 @@
       push(true);
     } else if (how === 'ask') {
       var n = Object.keys(st.wrong).length, m = Object.keys(st.stats).length;
+      waiting = true;
       dialog('<h2>이 기기의 기록을 합칠까요?</h2><p>로그인하기 전에 이 기기에 쌓인 기록이 있습니다(푼 문제 ' + m + '개, 오답 ' + n + '개, 모의고사 ' + st.mocks.length + '회).</p>' +
         '<p class="muted">내가 쌓은 기록이면 합치고, 다른 사람이 이 기기로 푼 기록이면 버리세요.</p>' +
         '<div class="actions"><button class="btn" type="button" id="dropLocal">버리기</button><button class="btn primary" type="button" id="mergeLocal">내 계정에 합치기</button></div>', function (d) {
-        var chosen = false;
-        d.querySelector('#mergeLocal').onclick = function () { chosen = true; d.close(); store.replace(store.get(), u.uid); push(true); };
-        d.querySelector('#dropLocal').onclick = function () { chosen = true; d.close(); store.replace(store.emptyState(), u.uid); store.clearDraft(); push(true); };
-        // 고르지 않고 닫으면 버린다(다른 사람 기록이 섞이는 것보다 안전)
-        d.addEventListener('close', function () { if (!chosen) { store.replace(store.emptyState(), u.uid); push(true); } });
-      });
+        function choose(keep) {
+          if (!waiting || !user || user.uid !== u.uid) { d.close(); return; }
+          waiting = false; d.close();
+          if (keep) store.replace(guestValues(store.get()), u.uid);
+          else { store.replace(store.emptyState(), u.uid); store.clearDraft(); }
+          push(true);
+        }
+        d.querySelector('#mergeLocal').onclick = function () { choose(true); };
+        d.querySelector('#dropLocal').onclick = function () { choose(false); };
+      }, true);
     } else {
-      if (how === 'adopt') store.replace(store.get(), u.uid);
+      if (how === 'adopt') store.replace(guestValues(store.get()), u.uid);
       push(true);
     }
   }
