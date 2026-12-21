@@ -28,6 +28,11 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  function optionOrder(o) {
+    var idx = o.map(function (_, i) { return i; });
+    var numeric = o.every(function (t) { return /^\s*-?\d[\d,.]*\s*[%a-zA-Z가-힣]{0,3}\s*$/.test(String(t).replace(/<[^>]+>/g, '')); });
+    return numeric ? idx : shuffle(idx);
+  }
   function norm(s) { return String(s).toLowerCase().replace(/[\s.,·()\[\]{}'"`\-_/;:→]/g, ''); }
   function strip(html) { return prep(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' '); }
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -101,15 +106,19 @@
       var it = en.item;
       var tag = opts.showSource ? '<span class="tag">' + esc(en.page.code + ' ' + en.page.sub.title) + '</span>' : '';
       var head = '<div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div>' + tag + '</div>' + codeBlock(it.code);
-      var body;
+      var body, order = '';
       if (it.type === 'short') {
         body = '<form class="short"><input type="text" aria-label="답 입력" placeholder="답을 입력하세요" autocomplete="off"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></form>';
       } else {
-        body = '<ul class="opts">' + it.o.map(function (o, i) {
-          return '<li><button type="button" data-i="' + i + '"><span class="on">' + '①②③④⑤'[i] + '</span><span>' + o + '</span></button></li>';
+        // 데이터의 정답 위치가 한쪽에 몰리지 않도록 보기 순서를 화면에서 섞는다.
+        // data-i는 원래 인덱스(채점용), 번호(①②…)는 화면 위치. 숫자만 있는 보기는 오름차순 그대로 둔다.
+        var idx = optionOrder(it.o);
+        order = ' data-order="' + idx.join(',') + '"';
+        body = '<ul class="opts">' + idx.map(function (i, pos) {
+          return '<li><button type="button" data-i="' + i + '"><span class="on">' + '①②③④⑤'[pos] + '</span><span>' + it.o[i] + '</span></button></li>';
         }).join('') + '</ul>';
       }
-      return '<div class="q" data-qid="' + en.qid + '">' + head + body + '<div class="explain" hidden></div></div>';
+      return '<div class="q" data-qid="' + en.qid + '"' + order + '>' + head + body + '<div class="explain" hidden></div></div>';
     }).join('');
   }
   function bindQuiz(root, opts) {
@@ -161,7 +170,8 @@
   }
   function reveal(qEl, it, pick) {
     var btns = qEl.querySelectorAll('.opts button');
-    btns.forEach(function (x, i) {
+    btns.forEach(function (x) {
+      var i = +x.getAttribute('data-i');   // 원래 보기 인덱스(화면 위치와 다를 수 있음)
       x.disabled = true; x.classList.remove('picked');
       if (i === it.a) x.classList.add('correct');
       else if (i === pick) x.classList.add('wrong');
@@ -169,7 +179,7 @@
     var ex = qEl.querySelector('.explain');
     ex.hidden = false;
     var ok = pick === it.a;
-    ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답은 ' + '①②③④⑤'[it.a] + (it.e ? '<div style="margin-top:6px">' + prep(it.e) + '</div>' : '');
+    ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답은 ' + '①②③④⑤'[(qEl.getAttribute('data-order') || '').split(',').indexOf(String(it.a))] + (it.e ? '<div style="margin-top:6px">' + prep(it.e) + '</div>' : '');
   }
   function mark(qid, ok) {
     if (ok) { if (state.wrong[qid] && location.hash.indexOf('#/wrong') === 0) { /* 오답노트에서는 맞혀도 '삭제' 버튼으로 지움 */ } }
