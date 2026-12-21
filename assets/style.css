@@ -249,6 +249,7 @@ a.btn { display: inline-block; text-decoration: none; }
 .account-btn:hover { border-color: var(--ink); }
 .account-btn:disabled { opacity: .55; cursor: default; }
 .account-btn .avatar { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: var(--on-strong); font-size: 12px; line-height: 22px; text-align: center; }
+.account-btn .login-ico { display: none; }
 .account-btn .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sync-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .sync-dialog::backdrop { background: rgba(10,14,20,.45); }
@@ -280,9 +281,15 @@ a.btn { display: inline-block; text-decoration: none; }
   .q-head .tag { order: -1; flex-basis: 100%; height: auto; margin: 0 0 2px; padding: 0; border: 0; line-height: 1.4; }
   .q-head > div { flex: 1; min-width: 0; }
   .account-btn .who { display: none; }
+  .account-btn .login-ico { display: block; }
   .account-btn { padding: 0 6px; }
 }
-@media (max-width: 380px) { .topbar { gap: 6px; padding: 0 8px; } .account-btn { padding: 0 5px; } }
+@media (max-width: 380px) {
+  .topbar { gap: 5px; padding: 0 8px; }
+  .menu-btn { padding: 4px 7px; }
+  .account-btn { padding: 0 5px; }
+  .theme-btn { width: 30px; }
+}
 @media (min-width: 901px) { .backdrop { display: none; } }
 @media (hover: none) { .kbd-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

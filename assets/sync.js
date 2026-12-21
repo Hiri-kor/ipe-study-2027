@@ -81,7 +81,7 @@
   var theme = document.getElementById('themeBtn');
   theme.parentNode.insertBefore(btn, theme);
   function paint() {
-    if (!adapter) { btn.textContent = '로그인'; btn.disabled = true; btn.title = status || '로그인 기능을 불러오는 중'; return; }
+    if (!adapter) { btn.innerHTML = '<svg class="login-ico" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="who">로그인</span>'; btn.setAttribute('aria-label', '로그인'); btn.disabled = true; btn.title = status || '로그인 기능을 불러오는 중'; return; }
     btn.disabled = false;
     if (user) {
       var label = (user.name || user.email || '?').trim();
@@ -89,7 +89,7 @@
       btn.setAttribute('aria-label', '계정 메뉴: ' + (user.email || label));
       btn.title = (user.email || label) + (status ? ' · ' + status : '');
     } else {
-      btn.textContent = '로그인'; btn.removeAttribute('aria-label'); btn.title = 'Google 계정으로 로그인해 기기 간 기록 동기화';
+      btn.innerHTML = '<svg class="login-ico" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="who">로그인</span>'; btn.setAttribute('aria-label', '로그인'); btn.title = 'Google 계정으로 로그인해 기기 간 기록 동기화';
     }
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

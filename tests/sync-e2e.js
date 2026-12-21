@@ -42,6 +42,7 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
     p.on('pageerror', e => errs.push(e.message));
     p.on('dialog', d => d.accept());
     if (fake) await p.evaluateOnNewDocument(FAKE);
+    else await p.evaluateOnNewDocument("Object.defineProperty(window, 'IPE_FIREBASE', { configurable: true, get: function () { return null; }, set: function () {} });");
     await p.goto(url || srv.url, { waitUntil: 'load' }); await sleep(150);
     return p;
   }
