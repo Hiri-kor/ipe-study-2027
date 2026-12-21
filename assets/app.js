@@ -109,6 +109,9 @@
       var body, order = '';
       if (it.type === 'short') {
         body = '<form class="short"><input type="text" aria-label="답 입력" placeholder="답을 입력하세요" autocomplete="off"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></form>';
+      } else if (it.type === 'essay') {
+        body = '<form class="essay"><textarea rows="4" aria-label="답안 입력" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요"></textarea>' +
+          '<div><button class="btn primary" type="submit">모범 답안과 비교</button></div></form>';
       } else {
         // 데이터의 정답 위치가 한쪽에 몰리지 않도록 보기 순서를 화면에서 섞는다.
         // data-i는 원래 인덱스(채점용), 번호(①②…)는 화면 위치. 숫자만 있는 보기는 오름차순 그대로 둔다.
@@ -151,6 +154,32 @@
           mark(qid, ok); show(ok);
         };
         form.querySelector('.reveal').onclick = function () { show(null); };
+      } else if (it.type === 'essay') {
+        // 약술형: 자동 채점은 하지 않고, 핵심 키워드 포함 여부를 보여준 뒤 스스로 채점한다.
+        // keys 항목의 '|'는 같은 뜻의 다른 표기(예: '원자성|Atomicity').
+        var eform = qEl.querySelector('form'), ta = eform.querySelector('textarea');
+        eform.onsubmit = function (e) {
+          e.preventDefault();
+          var mine = norm(ta.value), hit = 0;
+          var keys = (it.keys || []).map(function (k) {
+            var ok = mine && k.split('|').some(function (alt) { return mine.indexOf(norm(alt)) >= 0; });
+            if (ok) hit++;
+            return '<li class="' + (ok ? 'hit' : 'miss') + '">' + (ok ? '✓ ' : '· ') + esc(k.split('|')[0]) + '</li>';
+          });
+          ex.hidden = false;
+          ex.innerHTML = (keys.length ? '<div><b>핵심 키워드</b> ' + (mine ? hit + ' / ' + keys.length + '개 포함' : '') + '</div><ul class="keys">' + keys.join('') + '</ul>' : '') +
+            '<div class="model"><b>모범 답안</b><p>' + prep(it.model) + '</p></div>' +
+            (it.e ? '<div style="margin-top:6px">' + prep(it.e) + '</div>' : '') +
+            '<div class="self">키워드와 문장을 비교해 직접 채점하세요. <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>';
+          ex.querySelectorAll('[data-self]').forEach(function (b) {
+            b.onclick = function () {
+              var self = b.getAttribute('data-self') === '1';
+              if (self) { if (location.hash.indexOf('#/wrong') !== 0) { delete state.wrong[qid]; save(); updateWrongCount(); } }
+              else mark(qid, false);
+              b.parentNode.innerHTML = self ? '맞힌 문제로 기록했습니다.' : '오답노트에 넣었습니다.';
+            };
+          });
+        };
       } else {
         var btns = qEl.querySelectorAll('.opts button');
         btns.forEach(function (b) {
@@ -274,7 +303,7 @@
     var written = IPE.subjects.filter(function (s) { return s.kind === 'written'; });
     var sets = written.map(function (s) {
       var pool = [];
-      subjectPages(s).forEach(function (p) { entriesOf(p).forEach(function (en) { if (en.item.type !== 'short') pool.push(en); }); });
+      subjectPages(s).forEach(function (p) { entriesOf(p).forEach(function (en) { if (en.item.o) pool.push(en); /* 객관식만 */ }); });
       return { s: s, list: shuffle(pool).slice(0, 20) };
     });
     var all = []; sets.forEach(function (x) { all = all.concat(x.list); });
@@ -339,7 +368,7 @@
       subjectPages(s).forEach(function (p) { pool = pool.concat(entriesOf(p)); });
     });
     var list = shuffle(pool).slice(0, 20);
-    main.innerHTML = '<article class="page"><h1>실기 랜덤 20문제</h1><p class="lead">실기 문제은행(' + pool.length + '문제)에서 무작위로 뽑습니다. 단답형은 띄어쓰기·대소문자를 무시하고 채점하며, 채점이 실제와 다르면 직접 맞음/틀림을 고를 수 있습니다.</p>' +
+    main.innerHTML = '<article class="page"><h1>실기 랜덤 20문제</h1><p class="lead">실기 문제은행(' + pool.length + '문제)에서 무작위로 뽑습니다. 단답형은 띄어쓰기·대소문자를 무시하고 채점하며, 채점이 실제와 다르면 직접 맞음/틀림을 고를 수 있습니다. 약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다.</p>' +
       '<p><button class="btn" type="button" id="again">다른 20문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
     bindQuiz(main, { instant: true });
     $('#again').onclick = renderDrill;
