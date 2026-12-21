@@ -117,7 +117,7 @@ GitHub Pages나 개인 도메인에서 게시하려면 다음 위치에 그 도�
 
 키를 **이 사이트 주소에서만** 쓰게 제한하면 이런 일을 줄일 수 있습니다.
 
-1. <https://console.cloud.google.com/apis/credentials> 에 접속해 위쪽 프로젝트 선택에서 `ipe-study-2027`을 고릅니다.
+1. <https://console.cloud.google.com/apis/credentials?project=ipe-study-2027> 에 접속합니다(프로젝트가 바로 선택됨). 다른 프로젝트의 키만 보이면 맨 위 프로젝트 선택에서 `ipe-study-2027`로 바꾸고, 목록에 없으면 Firebase를 만든 Google 계정으로 로그인했는지 확인합니다.
 2. **API 키** 목록에서 `Browser key (auto created by Firebase)`를 누릅니다. 키 값이 firebase-config.js의 apiKey와 같은지 확인합니다.
 3. **애플리케이션 제한사항 설정** → **웹사이트**를 고르고, **웹사이트 제한사항**에 아래를 하나씩 추가합니다.
    - `https://ipe-study-2027.web.app/*`
