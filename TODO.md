@@ -38,7 +38,7 @@
 - [x] 과목별 문항 수 늘리기 (기출 유형 중심) — 객관식 159개 추가: 1과목 183 / 2과목 135 / 3과목 93 / 4과목 96, 필기 페이지마다 7문항 이상
 - [x] 실기 약술형(서술) 연습 문제 추가 — 실기 5.3 페이지, 25문항. 모범 답안·핵심 키워드 비교 후 자기 채점
 - [x] 실기 랜덤 문제를 영역(코드/SQL/단답)별로 골라 풀기 — `#/drill/<영역>`: 전체·코드 전체·C·Java·Python·SQL·DB·단답 키워드·약술형
-- [~] Gmail(Google) 로그인으로 진도·오답 기기 간 동기화 — 코드 완료(assets/sync.js, sync-firebase.js, firestore.rules, docs/firebase-setup.md). 설정값 입력 완료(프로젝트 ipe-study-2027), 배포 전 점검(게스트 지운 기록 분리, 오답노트 재그리기 방지, 탭 간 동기화, 로그아웃 전 저장 확인, 서비스 워커 /__/ 제외, Hosting 캐시 헤더) 완료. 남은 일: Google 로그인 사용 설정 확인, firebase deploy, 실제 계정으로 로그인 확인
+- [~] Gmail(Google) 로그인으로 진도·오답 기기 간 동기화 — 코드 완료(assets/sync.js, sync-firebase.js, firestore.rules, docs/firebase-setup.md). 설정값 입력 완료(프로젝트 ipe-study-2027), 배포 전 점검(게스트 지운 기록 분리, 오답노트 재그리기 방지, 탭 간 동기화, 로그아웃 전 저장 확인, 서비스 워커 /__/ 제외, Hosting 캐시 헤더) 완료. 2026-12-21 https://ipe-study-2027.web.app 에 배포. 남은 일: 실제 계정으로 로그인·기기 간 동기화 확인
   - [x] 한 기기를 여럿이 쓸 때 기록이 섞이지 않게(기기 기록 주인 표시, 다른 계정 기록 버림, 로그아웃 시 삭제, 공용 기기 옵션)
   - [x] 개인정보 안내(#/privacy, 로그인 창 요약, 내 기록 삭제)
   - [x] 사용자 제한(허용 목록) 틀: firestore.rules allowed() — 기본은 끔
