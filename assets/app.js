@@ -362,16 +362,42 @@
     renderSidebar(null);
   }
 
-  function renderDrill() {
+  // 실기 영역: 페이지 id 앞부분으로 나눈다 (새 문제도 자동 분류)
+  var DRILL_AREAS = [
+    { id: 'all', name: '전체', pre: ['p-'] },
+    { id: 'code', name: '코드 전체', pre: ['p-3-'] },
+    { id: 'c', name: 'C', pre: ['p-3-1'] },
+    { id: 'java', name: 'Java', pre: ['p-3-2'] },
+    { id: 'py', name: 'Python', pre: ['p-3-3'] },
+    { id: 'sql', name: 'SQL·DB', pre: ['p-4-'] },
+    { id: 'key', name: '단답 키워드', pre: ['p-1-', 'p-2-', 'p-5-1', 'p-5-2'] },
+    { id: 'essay', name: '약술형', pre: ['p-5-3'] }
+  ];
+
+  function drillPool(area) {
     var pool = [];
     IPE.subjects.filter(function (s) { return s.kind === 'practical'; }).forEach(function (s) {
-      subjectPages(s).forEach(function (p) { pool = pool.concat(entriesOf(p)); });
+      subjectPages(s).forEach(function (p) {
+        // 'p-3-'처럼 '-'로 끝나면 접두어, 'p-5-1'처럼 끝나면 그 페이지만
+        var hit = area.pre.some(function (x) { return x.slice(-1) === '-' ? p.id.indexOf(x) === 0 : p.id === x; });
+        if (hit) pool = pool.concat(entriesOf(p));
+      });
     });
+    return pool;
+  }
+
+  function renderDrill(areaId) {
+    var area = DRILL_AREAS.filter(function (a) { return a.id === areaId; })[0] || DRILL_AREAS[0];
+    var pool = drillPool(area);
     var list = shuffle(pool).slice(0, 20);
-    main.innerHTML = '<article class="page"><h1>실기 랜덤 20문제</h1><p class="lead">실기 문제은행(' + pool.length + '문제)에서 무작위로 뽑습니다. 단답형은 띄어쓰기·대소문자를 무시하고 채점하며, 채점이 실제와 다르면 직접 맞음/틀림을 고를 수 있습니다. 약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다.</p>' +
-      '<p><button class="btn" type="button" id="again">다른 20문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
+    var chips = '<nav aria-label="실기 영역 선택"><ul class="topics drill-areas">' + DRILL_AREAS.map(function (a) {
+      var on = a.id === area.id;
+      return '<li><a href="#/drill/' + a.id + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + a.name + ' <span class="n">' + drillPool(a).length + '</span></a></li>';
+    }).join('') + '</ul></nav>';
+    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역의 문제(' + pool.length + '문제)에서 무작위로 뽑습니다. 단답형은 띄어쓰기·대소문자를 무시하고 채점하며, 채점이 실제와 다르면 직접 맞음/틀림을 고를 수 있습니다. 약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다.</p>' +
+      chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
     bindQuiz(main, { instant: true });
-    $('#again').onclick = renderDrill;
+    $('#again').onclick = function () { renderDrill(area.id); window.scrollTo(0, 0); };
     renderSidebar(null);
   }
 
@@ -398,7 +424,7 @@
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));
     else if (h === 'wrong') renderWrong();
     else if (h === 'mock') renderMock();
-    else if (h === 'drill') renderDrill();
+    else if (h === 'drill' || h.indexOf('drill/') === 0) renderDrill(h.slice(6) || 'all');
     else if (h.indexOf('search/') === 0) renderSearch(decodeURIComponent(h.slice(7)));
     else renderHome();
     window.scrollTo(0, 0);
