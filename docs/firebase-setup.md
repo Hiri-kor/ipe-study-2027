@@ -123,7 +123,7 @@ GitHub Pages나 개인 도메인에서 게시하려면 다음 위치에 그 도�
    - `https://ipe-study-2027.web.app/*`
    - `https://ipe-study-2027.firebaseapp.com/*` (로그인 창이 이 주소를 씁니다. 빼면 로그인이 안 됩니다)
    - `http://localhost/*`, `http://127.0.0.1/*` (내 PC에서 시험할 때. 필요 없으면 생략)
-4. **API 제한사항**은 **키 제한 안함**으로 둡니다. Firebase가 여러 API를 같이 써서, 잘못 고르면 로그인이나 저장이 멈춥니다.
+4. **API 제한사항**은 건드리지 않습니다. Firebase가 이미 Firebase용 API 목록(Identity Toolkit, Token Service, Cloud Firestore 등 25개 정도)으로 제한해 두었습니다. 이 목록에서 빼면 로그인이나 저장이 멈추고, "키 제한 안함"으로 바꾸면 보호가 약해집니다.
 5. **저장**을 누릅니다. 적용까지 최대 5분쯤 걸립니다.
 6. 사이트에서 로그아웃했다가 다시 로그인하고, 문제를 풀어 동기화가 되는지 확인합니다.
    - 안 되면 브라우저 개발자 도구(F12) 콘솔에 `API_KEY_HTTP_REFERRER_BLOCKED` 오류가 있는지 봅니다.
