@@ -3,14 +3,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), http = req
 
 const ROOT = path.resolve(__dirname, '..');
 
-// index.html이 불러오는 순서대로 데이터 스크립트를 실행해 IPE 객체를 얻는다(app.js 제외).
+// index.html이 불러오는 순서대로 데이터 스크립트(core.js, data/*)를 실행해 IPE 객체를 얻는다.
 function dataScripts(root = ROOT) {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   return [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 }
 function loadIPE(root = ROOT) {
   const ctx = {}; vm.createContext(ctx);
-  for (const s of dataScripts(root).filter(s => !s.includes('app.js'))) vm.runInContext(fs.readFileSync(path.join(root, s), 'utf8'), ctx, { filename: s });
+  for (const s of dataScripts(root).filter(s => s.startsWith('data/') || s.endsWith('core.js'))) vm.runInContext(fs.readFileSync(path.join(root, s), 'utf8'), ctx, { filename: s });
   return ctx.IPE;
 }
 // 모든 문제를 { id, page, subject, ...문제 } 목록으로

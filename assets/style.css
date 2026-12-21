@@ -244,6 +244,27 @@ a.btn { display: inline-block; text-decoration: none; }
 .search-hit p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 .empty { color: var(--muted); padding: 24px; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; }
 
+/* 로그인(기기 간 동기화) — assets/sync.js */
+.account-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; max-width: 200px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.account-btn:hover { border-color: var(--ink); }
+.account-btn:disabled { opacity: .55; cursor: default; }
+.account-btn .avatar { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: var(--on-strong); font-size: 12px; line-height: 22px; text-align: center; }
+.account-btn .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.sync-dialog::backdrop { background: rgba(10,14,20,.45); }
+.sync-dialog h2 { font-size: 18px; margin: 0 0 12px; }
+.sync-dialog p { margin: 0 0 10px; font-size: 14.5px; overflow-wrap: anywhere; }
+.sync-dialog .privacy-note { font-size: 13.5px; background: var(--paper); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+.sync-dialog .privacy-note ul { margin: 4px 0 8px; padding-left: 18px; }
+.sync-dialog .privacy-note p { font-size: 13.5px; margin: 0; }
+.sync-dialog .shared { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 4px 0 14px; cursor: pointer; }
+.sync-dialog .shared input { margin-top: 4px; }
+.sync-dialog .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.sync-dialog .danger { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.sync-dialog .danger .btn { color: var(--bad); }
+#toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; max-width: min(520px, calc(100vw - 32px)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; background: var(--ink); color: var(--on-strong); padding: 10px 16px; border-radius: 8px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .menu-btn { display: inline-block; }
@@ -258,7 +279,10 @@ a.btn { display: inline-block; text-decoration: none; }
   .q-head { flex-wrap: wrap; }
   .q-head .tag { order: -1; flex-basis: 100%; height: auto; margin: 0 0 2px; padding: 0; border: 0; line-height: 1.4; }
   .q-head > div { flex: 1; min-width: 0; }
+  .account-btn .who { display: none; }
+  .account-btn { padding: 0 6px; }
 }
+@media (max-width: 380px) { .topbar { gap: 6px; padding: 0 8px; } .account-btn { padding: 0 5px; } }
 @media (min-width: 901px) { .backdrop { display: none; } }
 @media (hover: none) { .kbd-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

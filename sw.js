@@ -3,7 +3,7 @@
 //   (stale-while-revalidate). 그래서 수정본을 게시하면 "다음 방문"부터 반영된다.
 // - 글꼴 CDN(cdn.jsdelivr.net)도 받아 둔 만큼 저장한다. 그 밖의 외부 요청(로그인·DB 등)은 건드리지 않는다.
 // - CORE 목록은 index.html이 불러오는 파일과 같아야 한다(tests/check.js가 확인).
-var CACHE = 'ipe2027-v1';
+var CACHE = 'ipe2027-v2';
 var CORE = [
   './',
   'index.html',
@@ -11,6 +11,9 @@ var CORE = [
   'assets/style.css',
   'assets/core.js',
   'assets/app.js',
+  'assets/firebase-config.js',
+  'assets/sync.js',
+  'assets/sync-firebase.js',
   'data/s1.js',
   'data/s1b.js',
   'data/s2.js',

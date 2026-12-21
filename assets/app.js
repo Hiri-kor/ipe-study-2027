@@ -6,17 +6,29 @@
   // state.wrong  : { 문제id: { t: 마지막으로 틀린 시각 } }  — 오답노트
   // state.stats  : { 문제id: { c: 맞힌 횟수, w: 틀린 횟수, s: 연속 정답, t: 마지막 풀이 시각 } }
   // state.mocks  : [ { t, avg, pass, s: [과목별 점수], used: 걸린 초 } ]  — 모의고사 기록(최근 50회)
+  // state.del    : { '종류:키': 지운 시각 } — 지운 기록(기기 간 동기화 때 다른 기기에서 되살아나지 않게). 'mocks'는 그 시각 이전 모의고사 기록 전체 삭제
+  // state.owner  : 이 기기의 기록이 누구의 것인지(로그인한 계정 uid, 로그인 전 기록이면 없음) — assets/sync.js가 관리
   var KEY = 'ipe2027-study-v1', DRAFT_KEY = 'ipe2027-mock-draft', THEME_KEY = 'ipe2027-theme';
   var STREAK_OUT = 2;   // 오답노트 문제를 연속 몇 번 맞히면 자동으로 뺄지
   var state = load();
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY)) || {};
-      s.done = s.done || {}; s.wrong = s.wrong || {}; s.stats = s.stats || {}; s.mocks = s.mocks || [];
-      return s;
-    } catch (e) { return { done: {}, wrong: {}, stats: {}, mocks: [] }; }
+      return normalize(s);
+    } catch (e) { return emptyState(); }
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function emptyState() { return { done: {}, wrong: {}, stats: {}, mocks: [], del: {} }; }
+  function normalize(s) {
+    s = s || {};
+    s.done = s.done || {}; s.wrong = s.wrong || {}; s.stats = s.stats || {}; s.mocks = s.mocks || []; s.del = s.del || {};
+    return s;
+  }
+  var listeners = [];
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function save() { saveLocal(); listeners.forEach(function (fn) { try { fn(); } catch (e) {} }); }
+  // 값을 넣을 때는 지운 기록을 없애고, 지울 때는 지운 시각을 남긴다.
+  function setItem(map, key, val) { state[map][key] = val; delete state.del[map + ':' + key]; }
+  function unsetItem(map, key) { if (state[map][key] === undefined) return; delete state[map][key]; state.del[map + ':' + key] = Date.now(); }
 
   // ---------- 유틸 ----------
   function esc(s) {
@@ -76,15 +88,16 @@
   // 모든 문제 유형(객관식·단답·약술·모의고사)이 같은 규칙을 쓴다.
   // 틀리면 오답노트에 넣고 연속 정답을 0으로, 맞히면 연속 정답 +1. 오답노트 문제는 연속 STREAK_OUT번 맞히면 자동으로 뺀다.
   function record(qid, ok) {
-    var st = state.stats[qid] || (state.stats[qid] = { c: 0, w: 0, s: 0 });
+    if (!state.stats[qid]) setItem('stats', qid, { c: 0, w: 0, s: 0 });
+    var st = state.stats[qid];
     st.t = Date.now();
     var removed = false;
     if (ok) {
       st.c++; st.s++;
-      if (state.wrong[qid] && st.s >= STREAK_OUT) { delete state.wrong[qid]; removed = true; }
+      if (state.wrong[qid] && st.s >= STREAK_OUT) { unsetItem('wrong', qid); removed = true; }
     } else {
       st.w++; st.s = 0;
-      state.wrong[qid] = { t: st.t };
+      setItem('wrong', qid, { t: st.t });
     }
     save(); updateWrongCount();
     return removed;
@@ -92,8 +105,8 @@
   // 자동 채점 결과를 사용자가 고칠 때, 채점 직전 상태로 되돌린 뒤 다시 기록한다.
   function snapshot(qid) { return { st: state.stats[qid] ? JSON.parse(JSON.stringify(state.stats[qid])) : null, w: state.wrong[qid] || null }; }
   function restore(qid, sn) {
-    if (sn.st) state.stats[qid] = sn.st; else delete state.stats[qid];
-    if (sn.w) state.wrong[qid] = sn.w; else delete state.wrong[qid];
+    if (sn.st) setItem('stats', qid, sn.st); else unsetItem('stats', qid);
+    if (sn.w) setItem('wrong', qid, sn.w); else unsetItem('wrong', qid);
   }
   // 기록 후 문제 아래에 보여 줄 오답노트 안내
   function wrongNote(qid, ok, removed) {
@@ -337,8 +350,12 @@
     main.innerHTML = html;
     $('#resetBtn').onclick = function () {
       if (confirm('완료 표시, 오답노트, 풀이 통계, 모의고사 기록을 모두 지울까요? 되돌릴 수 없습니다.')) {
-        state = { done: {}, wrong: {}, stats: {}, mocks: [] }; save();
-        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        // 다른 기기와 동기화해도 되살아나지 않도록 지금 있는 기록을 모두 '지움'으로 남긴다.
+        var now = Date.now(), del = {};
+        ['done', 'wrong', 'stats'].forEach(function (m) { Object.keys(state[m]).forEach(function (k) { del[m + ':' + k] = now; }); });
+        del.mocks = now;
+        state = Object.assign(emptyState(), { del: del, owner: state.owner }); save();
+        clearDraft();
         updateWrongCount(); route();
       }
     };
@@ -367,7 +384,7 @@
       a.onclick = function (e) { e.preventDefault(); var h = heads[+a.getAttribute('data-t')]; if (h) h.scrollIntoView({ behavior: 'smooth' }); };
     });
     $('#doneBtn').onclick = function () {
-      if (state.done[id]) delete state.done[id]; else state.done[id] = Date.now();
+      if (state.done[id]) unsetItem('done', id); else setItem('done', id, Date.now());
       save();
       if (state.done[id] && next) { location.hash = '#/p/' + next.id; } else { renderPage(id); }
     };
@@ -399,7 +416,7 @@
         var bar = document.createElement('div');
         bar.className = 'wrong-bar';
         bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · 연속 정답 ' + st.s + '/' + STREAK_OUT + '</span><button class="btn ok" type="button">오답노트에서 빼기</button><a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>';
-        bar.querySelector('.btn.ok').onclick = function () { delete state.wrong[qid]; save(); updateWrongCount(); qEl.remove(); };
+        bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
         qEl.appendChild(bar);
       });
       bindQuiz(main, { instant: true });
@@ -680,6 +697,48 @@
   if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', function () { if (!savedTheme()) applyTheme(); });
   applyTheme();
 
+  // ---------- 개인정보 안내 ----------
+  // 로그인(기기 간 동기화)을 켰을 때 무엇을 저장하는지 알린다. 운영자·문의처는 assets/firebase-config.js에서 정한다.
+  function renderPrivacy() {
+    var cfg = window.IPE_FIREBASE || null;
+    var op = cfg && cfg.operator ? esc(cfg.operator) : '사이트 운영자';
+    var html = '<article class="page"><h1>개인정보 안내</h1><p class="lead">이 사이트는 로그인 없이도 쓸 수 있습니다. 로그인하지 않으면 학습 기록은 이 기기의 브라우저에만 저장되고 어디에도 전송되지 않습니다.</p>' +
+      '<div class="content">' +
+      '<h2>로그인하면 저장되는 정보</h2><ul>' +
+      '<li><b>Google 계정 정보</b>: 이메일 주소, 이름(표시 이름), 계정 고유 번호 — 로그인 처리를 위해 Firebase 인증에 저장됩니다. 비밀번호는 이 사이트에 전달되지 않습니다.</li>' +
+      '<li><b>학습 기록</b>: 완료한 페이지, 오답노트, 문제별 맞힘·틀림 횟수, 모의고사 점수와 날짜</li></ul>' +
+      '<h2>쓰는 목적</h2><p>여러 기기에서 같은 학습 기록을 이어서 쓰기 위해서만 씁니다. 광고, 분석, 제3자 제공에 쓰지 않습니다.</p>' +
+      '<h2>볼 수 있는 사람</h2><p>' + op + '은(는) 관리 화면(Firebase 콘솔)에서 위 정보를 볼 수 있습니다. 다른 사용자는 서로의 기록을 볼 수 없습니다.</p>' +
+      '<h2>보관과 삭제</h2><p>직접 삭제할 때까지 보관합니다. 로그인한 뒤 오른쪽 위 계정 메뉴의 <b>내 기록 삭제</b>를 누르면 계정에 저장된 학습 기록과 로그인 정보가 지워집니다. 로그아웃하면 이 기기에 남은 기록도 지워집니다.</p>' +
+      '<h2>저장 위치</h2><p>Google Firebase(Google 클라우드)에 저장됩니다.</p>' +
+      (cfg && cfg.contact ? '<h2>문의</h2><p>' + esc(cfg.contact) + '</p>' : '') +
+      '</div></article>';
+    main.innerHTML = html;
+    renderSidebar(null);
+  }
+
+  // ---------- 알림 ----------
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var t = $('#toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
+  }
+
+  // ---------- 기기 간 동기화용 연결부(assets/sync.js가 사용) ----------
+  window.IPEStore = {
+    get: function () { return state; },
+    emptyState: emptyState,
+    // 동기화로 받은 기록으로 바꾼다(다시 보내지 않도록 listeners는 부르지 않음).
+    replace: function (s, owner) { state = normalize(s); if (owner) state.owner = owner; else delete state.owner; saveLocal(); softRefresh(); },
+    onChange: function (fn) { listeners.push(fn); },
+    clearDraft: clearDraft,
+    toast: toast,
+    isBusy: function () { return mockLive; }
+  };
+
   // ---------- 라우팅 ----------
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
@@ -693,14 +752,25 @@
     mockLive = false;
     clearInterval(timerId);
     setSidebar(false);
+    render(h);
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  }
+  function render(h) {
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));
+    else if (h === 'privacy') renderPrivacy();
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
     else if (h === 'mock') renderMock(false);
     else if (h === 'drill' || h.indexOf('drill/') === 0) renderDrill(h.slice(6) || 'all');
     else if (h.indexOf('search/') === 0) { var q; try { q = decodeURIComponent(h.slice(7)); } catch (e) { q = h.slice(7); } renderSearch(q); }
     else renderHome();
-    window.scrollTo(0, 0);
-    main.focus({ preventScroll: true });
+  }
+  // 다른 기기의 기록을 받아 왔을 때: 문제를 풀던 화면은 그대로 두고, 목록 화면만 다시 그린다.
+  function softRefresh() {
+    updateWrongCount();
+    if (mockLive) return;
+    var h = location.hash.replace(/^#\/?/, '');
+    if (h === '' || h === 'wrong' || h.indexOf('wrong/') === 0 || h === 'privacy') { var y = window.pageYOffset; render(h); window.scrollTo(0, y); }
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', function (e) { if (mockLive) { e.preventDefault(); e.returnValue = ''; } });

@@ -8,7 +8,13 @@ const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
 
 // 1) 모든 js 파일 문법
 const jsFiles = ['sw.js', ...fs.readdirSync(path.join(ROOT, 'assets')).map(x => 'assets/' + x), ...fs.readdirSync(path.join(ROOT, 'data')).map(x => 'data/' + x)].filter(f => f.endsWith('.js'));
+const MODULES = ['assets/sync-firebase.js'];   // ES 모듈(동적 import로 불러옴)
 for (const f of jsFiles) {
+  if (MODULES.includes(f)) {
+    const r = require('child_process').spawnSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(path.join(ROOT, f)), encoding: 'utf8' });
+    if (r.status !== 0) err('문법 오류', f, r.stderr.split('\n').slice(0, 5).join(' '));
+    continue;
+  }
   try { new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }); }
   catch (e) { err('문법 오류', f, e.message); }
 }

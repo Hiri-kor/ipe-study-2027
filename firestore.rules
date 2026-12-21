@@ -1,0 +1,36 @@
+rules_version = '2';
+// 학습 기록 저장 규칙
+// - 로그인한 사람은 자기 문서(users/{자기 uid})만 읽고 쓸 수 있다. 다른 사람 기록은 볼 수 없다.
+// - 사용할 수 있는 사람을 제한하려면 아래 allowed()에서 방법 A 또는 B의 주석을 풀고 `return true;`를 지운다.
+//   (제한을 켜면 assets/firebase-config.js의 restricted도 true로 바꿔 로그인 창에 안내가 나오게 한다.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function allowed() {
+      // 기본값: Google 계정으로 로그인한 누구나 사용 가능
+      return true;
+
+      // 방법 A: 이메일 목록을 여기에 직접 적기(사람이 적고 거의 안 바뀔 때)
+      // return request.auth.token.email_verified == true
+      //   && request.auth.token.email in ['friend1@gmail.com', 'friend2@gmail.com'];
+
+      // 방법 B: Firestore의 allowlist 컬렉션에 이메일을 문서 ID로 추가(콘솔에서 바로 추가·삭제)
+      //   콘솔 → Firestore → 컬렉션 'allowlist' → 문서 ID = 허용할 이메일(필드는 아무거나, 예: note: "친구")
+      // return request.auth.token.email_verified == true
+      //   && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email));
+    }
+
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && allowed()
+        && request.resource.data.keys().hasOnly(['data', 'updated'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000;
+    }
+
+    // 허용 목록은 콘솔에서만 관리한다(사이트에서는 읽기·쓰기 불가).
+    match /allowlist/{email} {
+      allow read, write: if false;
+    }
+  }
+}

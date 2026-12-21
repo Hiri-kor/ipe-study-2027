@@ -7,7 +7,8 @@ const steps = [
   ['criteria', '공식 출제기준 대조'],
   ['code', '코드 문제 실행'],
   ['sql', 'SQL 문제 실행'],
-  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애']])
+  ['sync', '동기화 합치기 규칙'],
+  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애'], ['sync-e2e', '로그인·동기화 화면']])
 ];
 const results = [];
 for (const [name, label] of steps) {

@@ -1,0 +1,170 @@
+// 로그인·동기화 화면 테스트: 실제 Firebase 대신 가짜 어댑터(서버를 localStorage에 흉내)를 넣어 확인한다.
+// - 로그인 전 기록 합치기, 로그아웃 시 기기 기록 삭제, 다른 계정 기록이 섞이지 않음, 지운 기록 전달,
+//   저장 권한 없음 안내, 공용 기기(세션 로그인), 내 기록 삭제, 개인정보 안내, 좁은 화면
+// 사용: node tests/sync-e2e.js
+const { serve, launch, reporter, sleep } = require('./lib');
+const T = reporter('sync-e2e'), ok = T.ok;
+const KEY = 'ipe2027-study-v1';
+
+// 페이지보다 먼저 실행되는 가짜 설정·어댑터
+const FAKE = `
+Object.defineProperty(window, 'IPE_FIREBASE', { configurable: true, get: function () { return { config: {}, operator: '테스트 운영자', contact: 'help@example.com' }; }, set: function () {} });
+(function () {
+  var S = function () { return JSON.parse(localStorage.getItem('fake-server') || '{}'); };
+  var W = function (s) { localStorage.setItem('fake-server', JSON.stringify(s)); };
+  var who = function () { return JSON.parse(sessionStorage.getItem('fake-user') || localStorage.getItem('fake-user') || 'null'); };
+  var cb;
+  window.IPE_SYNC_TEST_ADAPTER = {
+    onAuth: function (f) { cb = f; setTimeout(function () { f(who()); }, 0); },
+    signIn: function (shared) {
+      var u = JSON.parse(localStorage.getItem('fake-next'));
+      (shared ? sessionStorage : localStorage).setItem('fake-user', JSON.stringify(u));
+      localStorage.setItem('fake-last-shared', String(shared));
+      cb(u); return Promise.resolve();
+    },
+    signOut: function () { sessionStorage.removeItem('fake-user'); localStorage.removeItem('fake-user'); cb(null); return Promise.resolve(); },
+    pull: function (uid) { return Promise.resolve(S()[uid] || null); },
+    sync: function (uid, local, merge) {
+      if (localStorage.getItem('fake-deny')) return Promise.reject({ code: 'permission-denied' });
+      var s = S(), m = merge(s[uid] || null, local); s[uid] = m; W(s); return Promise.resolve(m);
+    },
+    remove: function (uid) { var s = S(); delete s[uid]; W(s); return this.signOut(); }
+  };
+})();`;
+const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB', email: 'b@example.com', name: '나' };
+
+(async () => {
+  const srv = await serve();
+  const browser = await launch();
+  const errs = [];
+  async function open(url, fake = true) {
+    const p = await browser.newPage();
+    p.on('pageerror', e => errs.push(e.message));
+    p.on('dialog', d => d.accept());
+    if (fake) await p.evaluateOnNewDocument(FAKE);
+    await p.goto(url || srv.url, { waitUntil: 'load' }); await sleep(150);
+    return p;
+  }
+  const local = p => p.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), KEY);
+  const server = p => p.evaluate(() => JSON.parse(localStorage.getItem('fake-server') || '{}'));
+  const text = (p, sel) => p.$eval(sel, e => e.textContent).catch(() => '');
+
+  // 0) 설정이 없으면 로그인 버튼이 없다
+  let page = await open(srv.url, false);
+  ok(!(await page.$('#accountBtn')), '설정이 없으면 로그인 버튼 없음(기기에만 저장)');
+  await page.close();
+
+  // 1) 로그인 전 기록 + 서버에 있던 A의 기록 → 합치기
+  page = await open();
+  const t0 = Date.now();
+  await page.evaluate((k, t) => {
+    localStorage.clear();
+    localStorage.setItem(k, JSON.stringify({ done: { 's1-1-1': t }, wrong: { 's1-1-1#0': { t } }, stats: { 's1-1-1#0': { c: 0, w: 1, s: 0, t } }, mocks: [] }));
+    localStorage.setItem('fake-server', JSON.stringify({ uidA: { done: { 'p-4-1': t - 1000 }, wrong: {}, stats: {}, mocks: [{ t: t - 5000, avg: 70, pass: true, s: [70, 70, 70, 70], used: 100 }], del: {} } }));
+  }, KEY, t0);
+  await page.reload({ waitUntil: 'load' }); await sleep(150);
+  ok((await text(page, '#accountBtn')) === '로그인', '로그인 버튼 표시');
+  await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), A);
+  await page.click('#accountBtn'); await sleep(100);
+  const loginText = await text(page, 'dialog[open]');
+  ok(/저장되는 정보/.test(loginText) && /테스트 운영자/.test(loginText) && /내 기록 삭제/.test(loginText) && await page.$('dialog[open] a[href="#/privacy"]'), '로그인 창에 개인정보 요약과 안내 링크');
+  ok(!!(await page.$('dialog[open] #sharedDevice')) && /공용 기기/.test(loginText), '공용 기기 선택 표시');
+  await page.click('#googleLogin'); await sleep(150);
+  ok(!!(await page.$('dialog[open] #mergeLocal')) && /푼 문제 1개, 오답 1개/.test(await text(page, 'dialog[open]')), '로그인 전 기록이 있으면 합칠지 물어봄');
+  await page.click('#mergeLocal'); await sleep(400);
+  let L = await local(page), Sv = await server(page);
+  ok(L.owner === 'uidA' && L.done['s1-1-1'] && L.done['p-4-1'] && L.mocks.length === 1, '합치기: 기기 기록 + 계정 기록');
+  ok(Sv.uidA && Sv.uidA.done['s1-1-1'] && Sv.uidA.wrong['s1-1-1#0'] && !('owner' in Sv.uidA), '합친 기록이 서버에 저장(기기 주인 정보는 보내지 않음)');
+  ok(/a@example\.com/.test(await page.$eval('#accountBtn', e => e.title)), '계정 버튼에 로그인한 계정 표시');
+
+  // 2) 완료 해제(지운 기록)가 서버로 전달되고 다시 살아나지 않음
+  await page.evaluate(() => { location.hash = '#/p/p-4-1'; }); await sleep(150);
+  await page.click('#doneBtn'); await sleep(450);
+  Sv = await server(page);
+  ok(!Sv.uidA.done['p-4-1'] && Sv.uidA.del['done:p-4-1'], '완료 해제가 서버에 전달');
+  await page.reload({ waitUntil: 'load' }); await sleep(400);
+  ok(!(await local(page)).done['p-4-1'] && /학습 완료/.test(await text(page, '#doneBtn')), '새로고침해도 완료 해제 유지(되살아나지 않음)');
+
+  // 3) 다른 기기에서 바뀐 기록을 탭으로 돌아올 때 받아옴
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('fake-server')); s.uidA.wrong['s2-1-1#0'] = { t: Date.now() }; localStorage.setItem('fake-server', JSON.stringify(s)); });
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await sleep(300);
+  ok(!!(await local(page)).wrong['s2-1-1#0'] && /2/.test(await text(page, '#wrongCount')), '다른 기기의 오답이 돌아오면 반영');
+
+  // 4) 로그아웃 → 기기 기록 삭제, 서버에는 남음
+  await page.click('#accountBtn'); await sleep(100);
+  ok(/a@example\.com/.test(await text(page, 'dialog[open]')), '계정 메뉴에 이메일 표시');
+  await page.click('#logout'); await sleep(300);
+  L = await local(page);
+  ok(!L.owner && !Object.keys(L.done).length && !Object.keys(L.wrong).length && !L.mocks.length, '로그아웃하면 이 기기의 기록 삭제');
+  ok(/로그아웃되어/.test(await text(page, '#toast')), '로그아웃 안내 표시');
+  ok((await server(page)).uidA.done['s1-1-1'], '로그아웃해도 계정(서버) 기록은 유지');
+
+  // 5) 같은 기기에서 B 로그인 → A의 기록이 보이지 않음
+  await page.evaluate(t => {
+    const s = JSON.parse(localStorage.getItem('fake-server')); s.uidB = { done: { 's2-1-1': t }, wrong: {}, stats: {}, mocks: [], del: {} }; localStorage.setItem('fake-server', JSON.stringify(s));
+  }, Date.now());
+  await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), B);
+  await page.click('#accountBtn'); await sleep(100); await page.click('#googleLogin'); await sleep(400);
+  L = await local(page); Sv = await server(page);
+  ok(!(await page.$('dialog[open] #mergeLocal')), '기기에 기록이 없으면 묻지 않고 계정 기록을 받음');
+  ok(L.owner === 'uidB' && L.done['s2-1-1'] && !L.done['s1-1-1'] && !Object.keys(L.wrong).length, 'B로 로그인하면 B의 기록만 보임');
+  ok(!Sv.uidB.done['s1-1-1'] && !Sv.uidA.done['s2-1-1'], '서버에서도 A·B 기록이 섞이지 않음');
+
+  // 6) 기기에 B의 기록이 남은 채 A로 로그인된 경우(세션이 바뀐 경우) → 합치지 않고 버림
+  await page.evaluate(u => { localStorage.setItem('fake-user', JSON.stringify(u)); }, A);
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.wrong['s3-1-1#0'] = { t: Date.now() }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await page.reload({ waitUntil: 'load' }); await sleep(400);
+  L = await local(page); Sv = await server(page);
+  ok(L.owner === 'uidA' && !L.done['s2-1-1'] && !L.wrong['s3-1-1#0'] && L.done['s1-1-1'], '다른 계정의 기기 기록은 버리고 내 계정 기록을 불러옴');
+  ok(!Sv.uidA.wrong['s3-1-1#0'] && !Sv.uidA.done['s2-1-1'], '다른 계정의 기록이 내 계정 서버로 새지 않음');
+
+  // 7) 저장 권한이 없는 계정(허용 목록 밖)
+  await page.evaluate(() => localStorage.setItem('fake-deny', '1'));
+  await page.evaluate(() => { location.hash = '#/p/s1-1-2'; }); await sleep(150);
+  await page.click('#doneBtn'); await sleep(450);
+  ok(/저장할 수 없습니다/.test(await text(page, '#toast')) && /권한 없음/.test(await page.$eval('#accountBtn', e => e.title)), '저장 권한이 없으면 안내 후 기기에만 저장');
+  ok(!!(await local(page)).done['s1-1-2'], '권한이 없어도 기기 기록은 동작');
+  await page.evaluate(() => localStorage.removeItem('fake-deny'));
+
+  // 8) 개인정보 안내 화면
+  await page.evaluate(() => { location.hash = '#/privacy'; }); await sleep(150);
+  const priv = await text(page, '#main');
+  ok(['로그인하면 저장되는 정보', '쓰는 목적', '볼 수 있는 사람', '보관과 삭제', '저장 위치', '테스트 운영자', 'help@example.com'].every(s => priv.includes(s)), '개인정보 안내 화면 내용');
+
+  // 9) 내 기록 삭제
+  await page.click('#accountBtn'); await sleep(100); await page.click('#deleteMe'); await sleep(400);
+  L = await local(page); Sv = await server(page);
+  ok(!Sv.uidA && Sv.uidB, '내 기록 삭제: 서버의 내 기록만 삭제');
+  ok(!L.owner && !Object.keys(L.done).length && (await text(page, '#accountBtn')) === '로그인', '내 기록 삭제 후 로그아웃·기기 기록 삭제');
+  await page.close();
+
+  // 10) 공용 기기: 세션 로그인 → 새 탭(브라우저를 다시 연 상황)에서는 로그아웃되고 기록 삭제
+  page = await open();
+  await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), B);
+  await page.click('#accountBtn'); await sleep(100);
+  await page.click('#sharedDevice'); await page.click('#googleLogin'); await sleep(400);
+  ok((await page.evaluate(() => localStorage.getItem('fake-last-shared'))) === 'true' && (await local(page)).owner === 'uidB', '공용 기기 선택이 로그인 방식에 전달');
+  await page.close();
+  page = await open();
+  await sleep(200);
+  L = await local(page);
+  ok(!L.owner && !Object.keys(L.done).length && (await text(page, '#accountBtn')) === '로그인', '공용 기기: 브라우저를 다시 열면 로그아웃·기록 삭제');
+
+  // 11) 좁은 화면(320px)에서 로그인 상태 상단바가 넘치지 않음
+  await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), A);
+  await page.click('#accountBtn'); await sleep(100); await page.click('#googleLogin'); await sleep(400);
+  await page.setViewport({ width: 320, height: 640 }); await sleep(150);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const btnBox = await page.$eval('#accountBtn', e => { const r = e.getBoundingClientRect(); return r.right <= window.innerWidth && r.width > 0; });
+  ok(over <= 0 && btnBox, `320px에서 넘침 없음 (${over}px)`);
+  await page.screenshot({ path: require('path').join(require('os').tmpdir(), 'ipe-sync-320.png') });
+  await page.click('#accountBtn'); await sleep(100);
+  const dlg = await page.$eval('dialog[open]', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; });
+  ok(dlg, '320px에서 계정 메뉴가 화면 안에 표시');
+  await page.screenshot({ path: require('path').join(require('os').tmpdir(), 'ipe-sync-menu-320.png') });
+
+  ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
+  await browser.close(); await srv.close();
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });
