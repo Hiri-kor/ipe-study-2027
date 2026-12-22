@@ -65,8 +65,9 @@ async function run() {
   const del = (who, p) => call(who, 'DELETE', `${docs}/${p}`);
   const set = (who, p, fields) => call(who, 'PATCH', `${docs}/${p}`, { fields });
   // 앱(assets/sync-firebase.js)과 같은 모양의 저장: data 문자열 + 서버 시각
-  const save = (who, uid, data) => call(who, 'POST', `${docs}:commit`, { writes: [{
-    update: { name: `projects/${PROJECT}/databases/(default)/documents/users/${uid}`, fields: { data: str(data) } },
+  // where: 시험별 기록 위치(정처기는 '', 빅분기는 '/exams/bigdata')
+  const save = (who, uid, data, where = '') => call(who, 'POST', `${docs}:commit`, { writes: [{
+    update: { name: `projects/${PROJECT}/databases/(default)/documents/users/${uid}${where}`, fields: { data: str(data) } },
     updateTransforms: [{ fieldPath: 'updated', setToServerValue: 'REQUEST_TIME' }] }] });
   const allowed = (r, name) => ok(r.status === 200, `${name} → 허용 (${r.status} ${r.status === 200 ? '' : r.text.slice(0, 160)})`);
   // 404·400 같은 다른 실패를 거부로 잘못 세지 않도록 권한 오류(403)만 거부로 본다
@@ -119,7 +120,33 @@ async function run() {
 
   allowed(await del(A, 'users/userA'), '내 기록 삭제');
 
-  // 5. 파일에 주석으로 적어 둔 사용자 제한 방법 A·B가 켰을 때 실제로 동작하는지
+  // 5. 시험별 기록(users/{uid}/exams/bigdata): 본인 문서와 같은 규칙
+  const BD = '/exams/bigdata', bd = 'users/userA' + BD;
+  allowed(await save(A, 'userA', '{"b":1}', BD), '빅분기 기록 만들기');
+  allowed(await get(A, bd), '빅분기 기록 읽기');
+  allowed(await save(A, 'userA', '{"b":2}', BD), '빅분기 기록 고치기');
+  for (const [who, name] of [[B, '다른 사람'], [null, '로그인 안 함']]) {
+    denied(await get(who, bd), `${name}: 빅분기 기록 읽기`);
+    denied(await save(who, 'userA', '{"hacked":1}', BD), `${name}: 빅분기 기록 덮어쓰기`);
+    denied(await save(who, 'nobody', '{}', BD), `${name}: 남의 이름으로 빅분기 기록 만들기`);
+    denied(await del(who, bd), `${name}: 빅분기 기록 지우기`);
+    denied(await get(who, 'users/userA/exams'), `${name}: 시험별 기록 목록 보기`);
+  }
+  ok(/\\"b\\":2/.test((await get(A, bd)).text), '거부된 요청 뒤에도 빅분기 기록이 그대로임');
+  denied(await save(A, 'userA', '{}', '/exams/other'), '정하지 않은 시험 이름으로 저장');
+  denied(await get(A, 'users/userA/exams/other'), '정하지 않은 시험 이름 읽기');
+  denied(await set(A, bd + '/deep/1', { data: str('{}') }), '빅분기 기록 아래 다른 위치에 쓰기');
+  denied(await set(A, bd, { data: str('{}'), role: str('admin') }), '빅분기 기록에 정해지지 않은 필드 추가');
+  denied(await set(A, bd, { data: { integerValue: '1' } }), '빅분기 기록의 data가 글이 아님');
+  allowed(await save(A, 'userA', 'x'.repeat(899999), BD), '빅분기 기록 크기 한도 바로 아래');
+  denied(await save(A, 'userA', 'x'.repeat(900000), BD), '빅분기 기록 크기 한도(900,000자)');
+  // 내 기록 삭제: 앱처럼 두 문서를 한 번에 지운다(한쪽이 없어도 됨)
+  const wipe = who => call(who, 'POST', `${docs}:commit`, { writes: ['', BD].map(w => ({ delete: `projects/${PROJECT}/databases/(default)/documents/users/userA${w}` })) });
+  denied(await wipe(B), '다른 사람: 두 시험 기록을 한 번에 지우기');
+  allowed(await wipe(A), '두 시험 기록을 한 번에 지우기(정처기 기록이 없는 상태)');
+  ok((await get(A, bd)).status === 404, '빅분기 기록이 지워짐');
+
+  // 6. 파일에 주석으로 적어 둔 사용자 제한 방법 A·B가 켰을 때 실제로 동작하는지
   const enable = key => {
     const lines = RULES.split(/\r?\n/), at = lines.findIndex(l => l.includes(`// 방법 ${key}:`));
     const from = lines.findIndex((l, i) => i > at && /^\s*\/\/ return /.test(l));
@@ -136,6 +163,8 @@ async function run() {
     allowed(await save({ uid: 'in', email: inside }, 'in', '{}'), `방법 ${key}: 목록에 있는 사람`);
     denied(await save({ uid: 'in2', email: inside, verified: false }, 'in2', '{}'), `방법 ${key}: 이메일이 확인되지 않은 사람`);
     denied(await save({ uid: 'out', email: 'stranger@example.com' }, 'out', '{}'), `방법 ${key}: 목록에 없는 사람`);
+    allowed(await save({ uid: 'in', email: inside }, 'in', '{}', BD), `방법 ${key}: 목록에 있는 사람의 빅분기 기록`);
+    denied(await save({ uid: 'out', email: 'stranger@example.com' }, 'out', '{}', BD), `방법 ${key}: 목록에 없는 사람의 빅분기 기록`);
     denied(await save({ uid: 'in', email: inside }, 'out', '{}'), `방법 ${key}: 목록에 있어도 남의 문서는 못 씀`);
   }
 

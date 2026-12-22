@@ -4,7 +4,7 @@
 // 사용: node tests/sync-e2e.js
 const { serve, launch, reporter, sleep } = require('./lib');
 const T = reporter('sync-e2e'), ok = T.ok;
-const KEY = 'ipe2027-study-v1';
+const KEY = 'ipe2027-study-v1', KEY_BD = 'bigdata2027-study-v1';
 
 // 페이지보다 먼저 실행되는 가짜 설정·어댑터
 const FAKE = `
@@ -24,11 +24,14 @@ Object.defineProperty(window, 'IPE_FIREBASE', { configurable: true, get: functio
     },
     signOut: function () { sessionStorage.removeItem('fake-user'); localStorage.removeItem('fake-user'); cb(null); return Promise.resolve(); },
     pull: function (uid) { return Promise.resolve(S()[uid] || null); },
-    sync: function (uid, local, merge) {
+    // 서버 위치: 정처기는 uid, 다른 시험은 uid/시험 id
+    sync: function (uid, local, merge, examId) {
       if (localStorage.getItem('fake-deny')) return Promise.reject({ code: 'permission-denied' });
-      var s = S(), m = merge(s[uid] || null, local); s[uid] = m; W(s); return Promise.resolve(m);
+      if (localStorage.getItem('fake-fail') === examId) return Promise.reject({ code: 'unavailable' });
+      var at = examId === 'ipe' ? uid : uid + '/' + examId;
+      var s = S(), m = merge(s[at] || null, local); s[at] = m; W(s); return Promise.resolve(m);
     },
-    remove: function (uid) { var s = S(); delete s[uid]; W(s); return this.signOut(); }
+    remove: function (uid) { var s = S(); Object.keys(s).forEach(function (k) { if (k.split('/')[0] === uid) delete s[k]; }); W(s); return this.signOut(); }
   };
 })();`;
 const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB', email: 'b@example.com', name: '나' };
@@ -36,11 +39,12 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
 (async () => {
   const srv = await serve();
   const browser = await launch();
-  const errs = [];
+  const errs = [], asked = [];
+  let refuse = null;   // 이 글이 든 확인 창은 취소
   async function open(url, fake = true) {
     const p = await browser.newPage();
     p.on('pageerror', e => errs.push(e.message));
-    p.on('dialog', d => d.accept());
+    p.on('dialog', d => { asked.push(d.message()); return refuse && refuse.test(d.message()) ? d.dismiss() : d.accept(); });
     if (fake) await p.evaluateOnNewDocument(FAKE);
     else await p.evaluateOnNewDocument("Object.defineProperty(window, 'IPE_FIREBASE', { configurable: true, get: function () { return null; }, set: function () {} });");
     await p.goto(url || srv.url, { waitUntil: 'load' }); await sleep(150);
@@ -201,6 +205,62 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   L = await local(page);
   ok(!L.owner && !Object.keys(L.done).length && (await text(page, '#accountBtn')) === '로그인', '공용 기기: 브라우저를 다시 열면 로그아웃·기록 삭제');
 
+  // 10-1) 정처기에서 로그아웃하면 다른 시험(빅분기)의 계정 기록도 저장한 뒤 지움
+  const bd = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY_BD);
+  const setBd = (p, s) => p.evaluate((k, v) => localStorage.setItem(k, JSON.stringify(v)), KEY_BD, s);
+  const login = async (p, u) => { await p.evaluate(x => localStorage.setItem('fake-next', JSON.stringify(x)), u); await p.click('#accountBtn'); await sleep(100); await p.click('#googleLogin'); await sleep(400); };
+  const logout = async p => { await p.click('#accountBtn'); await sleep(100); await p.click('#logout'); await sleep(400); };
+  const T1 = Date.now();
+  await login(page, A);
+  await page.evaluate(() => { location.hash = '#/p/s1-1-1'; }); await sleep(150);
+  await page.click('#doneBtn'); await sleep(400);
+  await page.evaluate(t => { const s = JSON.parse(localStorage.getItem('fake-server')); s['uidA/bigdata'] = { done: { 's2-1-1': t } }; localStorage.setItem('fake-server', JSON.stringify(s)); }, T1);
+  await setBd(page, { owner: 'uidA', done: { 's3-1-1': T1 }, drafts: { mock: { u: T1, sets: [] } } });
+  await page.click('#accountBtn'); await sleep(100);
+  ok(/정처기·빅분기 기록/.test(await text(page, 'dialog[open]')), '계정 메뉴: 로그아웃하면 두 시험 기록이 모두 지워진다고 안내');
+  await page.keyboard.press('Escape'); await sleep(100);
+
+  // 다른 시험 저장에 실패하면 확인 창 → 취소하면 로그아웃하지 않음
+  await page.evaluate(() => localStorage.setItem('fake-fail', 'bigdata'));
+  refuse = /저장하지 못했습니다/; asked.length = 0;
+  await logout(page);
+  ok(asked.some(m => /저장하지 못했습니다/.test(m)), '다른 시험 기록을 저장하지 못하면 로그아웃 전에 확인');
+  ok((await local(page)).owner === 'uidA' && (await bd(page)).done['s3-1-1'] && (await text(page, '#accountBtn')) !== '로그인', '확인 창에서 취소하면 로그아웃하지 않고 두 기록 모두 유지');
+  await page.evaluate(() => localStorage.removeItem('fake-fail')); refuse = null; asked.length = 0;
+
+  await logout(page);
+  Sv = await server(page);
+  ok(!asked.length, '저장에 성공하면 확인 창 없이 로그아웃');
+  ok(Sv['uidA/bigdata'].done['s3-1-1'] && Sv['uidA/bigdata'].done['s2-1-1'] && Sv['uidA/bigdata'].drafts.mock && !('owner' in Sv['uidA/bigdata']), '아직 보내지 않은 빅분기 기록을 로그아웃 전에 서버와 합쳐 저장');
+  ok(Sv.uidA.done['s1-1-1'] && !Sv.uidA.done['s3-1-1'] && !Sv['uidA/bigdata'].done['s1-1-1'], '두 시험 기록이 서버에서 섞이지 않음');
+  ok(!(await local(page)).owner && (await bd(page)) === null, '로그아웃하면 두 시험의 계정 기록을 기기에서 지움');
+
+  // 로그인 전(주인 없는) 빅분기 기록은 로그아웃해도 보내지도 지우지도 않음
+  await setBd(page, { done: { 's4-1-1': T1 } });
+  await login(page, A); await logout(page);
+  ok((await bd(page)).done['s4-1-1'] && !(await server(page))['uidA/bigdata'].done['s4-1-1'], '로그인 전 빅분기 기록은 로그아웃해도 남고 계정에 올라가지 않음');
+
+  // 다른 계정의 빅분기 기록은 지금 계정에 올리지 않고 지움
+  await setBd(page, { owner: 'uidB', done: { 's4-2-1': T1 } });
+  await login(page, A); await logout(page);
+  ok((await bd(page)) === null && !(await server(page))['uidA/bigdata'].done['s4-2-1'], '다른 계정의 빅분기 기록은 올리지 않고 지움');
+
+  // 정처기 기록이 없어도 로그아웃된 상태로 열면(공용 기기) 남은 빅분기 계정 기록을 지움
+  await setBd(page, { owner: 'uidA', done: { 's3-1-1': T1 } });
+  await page.reload({ waitUntil: 'load' }); await sleep(300);
+  ok((await bd(page)) === null && /로그아웃되어/.test(await text(page, '#toast')), '로그아웃된 채로 열면 빅분기 계정 기록도 지우고 안내');
+
+  // 내 기록 삭제는 두 시험 모두
+  await login(page, A);
+  await setBd(page, { owner: 'uidA', done: { 's3-1-1': T1 } });
+  asked.length = 0;
+  await page.click('#accountBtn'); await sleep(100); await page.click('#deleteMe'); await sleep(400);
+  Sv = await server(page);
+  ok(asked.some(m => /정처기·빅분기 기록/.test(m)) && !Object.keys(Sv).some(k => /^uidA/.test(k)) && (await bd(page)) === null && !(await local(page)).owner, '내 기록 삭제: 두 시험 기록을 서버와 기기에서 모두 지움');
+  await page.evaluate(() => { location.hash = '#/privacy'; }); await sleep(150);
+  ok(/정처기·빅분기 기록/.test(await text(page, '#main')), '개인정보 안내에도 두 시험 기록이라고 적음');
+  await page.evaluate(() => { location.hash = '#/'; }); await sleep(100);
+
   // 11) 좁은 화면(320px)에서 로그인 상태 상단바가 넘치지 않음
   await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), A);
   await page.click('#accountBtn'); await sleep(100); await page.click('#googleLogin'); await sleep(400);
@@ -246,6 +306,34 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   ok(gs.length === 0 && !(await page.$eval('#accountBtn', b => b.disabled)), '처음 방문: Firebase를 받지 않고 로그인 버튼은 켜짐');
   await page.click('#accountBtn'); await sleep(1500);
   ok(gs.length > 0 && /불러오지 못했습니다/.test(await page.$eval('#accountBtn', b => b.title)) && !(await page.$eval('#accountBtn', b => b.disabled)), '로그인을 누르면 Firebase를 받음(실패하면 안내·다시 시도 가능)');
+  await page.close();
+
+  // 14) 실제 Firebase 어댑터(assets/sync-firebase.js)가 시험별로 맞는 문서를 쓰는지: Firebase 모듈만 가짜로 바꿔 확인
+  page = await browser.newPage();
+  await page.setRequestInterception(true);
+  const FB = {
+    'firebase-app.js': 'export const initializeApp = () => ({});',
+    'firebase-auth.js': 'export const getAuth = () => ({ currentUser: { delete: async () => { window.LOG.push("delete-account"); } } }); export const getRedirectResult = async () => null; export const onAuthStateChanged = () => {};',
+    'firebase-firestore.js': `window.DOCS = {}; window.LOG = [];
+      const snap = p => ({ exists: () => p in DOCS, data: () => DOCS[p] });
+      export const getFirestore = () => ({}); export const doc = (db, ...p) => p.join('/'); export const getDoc = async p => snap(p); export const serverTimestamp = () => 'now';
+      export const runTransaction = async (db, fn) => fn({ get: async p => snap(p), set: (p, v) => { DOCS[p] = v; } });
+      export const writeBatch = () => { const d = []; return { delete: p => d.push(p), commit: async () => { LOG.push('batch ' + d.slice().sort().join(' ')); d.forEach(p => delete DOCS[p]); } }; };`
+  };
+  page.on('request', r => {
+    const m = /gstatic\.com\/firebasejs\/[^/]+\/(.+)$/.exec(r.url());
+    if (m) r.respond({ status: 200, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: FB[m[1]] }); else r.continue();
+  });
+  await page.goto(srv.url, { waitUntil: 'load' });
+  const fb = await page.evaluate(async () => {
+    const a = (await import('/assets/sync-firebase.js')).create({ config: {} }), merge = (x, y) => Object.assign({}, x, y);
+    await a.sync('U', { i: 1 }, merge, 'ipe'); await a.sync('U', { b: 1 }, merge, 'bigdata');
+    const docs = Object.fromEntries(Object.entries(DOCS).map(([k, v]) => [k, v.data]));
+    await a.remove('U');
+    return { docs, left: Object.keys(DOCS), log: LOG };
+  });
+  ok(JSON.stringify(fb.docs) === '{"users/U":"{\\"i\\":1}","users/U/exams/bigdata":"{\\"b\\":1}"}', '어댑터: 정처기는 users/{uid}, 빅분기는 users/{uid}/exams/bigdata에 저장 ' + JSON.stringify(fb.docs));
+  ok(!fb.left.length && fb.log.join('|') === 'batch users/U users/U/exams/bigdata|delete-account', '어댑터: 두 문서를 한 번에 지운 뒤 계정 삭제 ' + fb.log.join('|'));
   await page.close();
 
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

@@ -1,7 +1,7 @@
 // 데이터·구조 검사: 문법, 페이지 구조(h2 = 세세항목 칩), 태그 짝, 링크, 문제 형식, 서비스 워커 파일 목록
 // 사용: node tests/check.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const { ROOT, dataScripts, loadIPE } = require('./lib');
+const { ROOT, dataScripts, loadIPE, loadExam } = require('./lib');
 let errors = 0;
 const err = (...a) => { errors++; console.log('ERR', ...a); };
 const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
@@ -27,6 +27,15 @@ for (const f of ['assets/app.js', 'assets/import.js']) {
   fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (/정보처리|정처기|큐넷|빅분기/.test(l.replace(/^\s*\/\/.*|\s\/\/ .*$/, ''))) err('공통 코드에 시험 이름', f + ':' + (i + 1)); });
 }
 const IPE = loadIPE();
+
+// 시험 설정의 저장 키 = core.js의 EXAM_KEYS(다르면 로그아웃할 때 기록이 남거나 섞인다)
+{
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/core.js'), 'utf8'), ctx);
+  const EXAM = loadExam();
+  if (ctx.EXAM_KEYS[EXAM.id] !== EXAM.keys.study) err('EXAM_KEYS와 시험 설정의 저장 키가 다름', EXAM.id);
+  if (EXAM.id === 'ipe' && EXAM.keys.study !== 'ipe2027-study-v1') err('정처기 저장 키는 바꾸면 안 됨(쓰던 기록이 사라짐)');
+}
 
 // 2) 페이지 구조
 const ids = new Set(), pages = [];

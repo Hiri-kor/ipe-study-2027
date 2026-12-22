@@ -1,5 +1,5 @@
 // Firebase 어댑터(ES 모듈). assets/sync.js가 설정이 있을 때만 불러온다.
-// 저장 위치: Firestore 문서 users/{uid} = { data: 학습 기록(JSON 문자열), updated: 서버 시각 }
+// 저장 위치: Firestore 문서 users/{uid}(정처기), users/{uid}/exams/{시험 id}(그 밖의 시험) = { data: 학습 기록(JSON 문자열), updated: 서버 시각 }
 // 접근 규칙은 저장소의 firestore.rules(본인 문서만 읽고 쓰기, 허용 목록은 선택)에 있다.
 const V = '10.12.2';
 const base = 'https://www.gstatic.com/firebasejs/' + V + '/';
@@ -14,7 +14,7 @@ export function create(cfg) {
   const auth = A.getAuth(app);
   auth.languageCode = 'ko';
   const db = F.getFirestore(app);
-  const ref = (uid) => F.doc(db, 'users', uid);
+  const ref = (uid, examId) => examId === 'ipe' ? F.doc(db, 'users', uid) : F.doc(db, 'users', uid, 'exams', examId);
   const parse = (snap) => {
     if (!snap.exists()) return null;
     try { return JSON.parse(snap.data().data || 'null'); } catch (e) { return null; }
@@ -40,21 +40,23 @@ export function create(cfg) {
       }
     },
     signOut() { return A.signOut(auth); },
-    async pull(uid) { return parse(await F.getDoc(ref(uid))); },
     // 서버 기록과 이 기기 기록을 합쳐 저장하고, 합친 결과를 돌려준다(동시에 두 기기가 써도 잃지 않도록 트랜잭션).
-    sync(uid, local, merge) {
+    sync(uid, local, merge, examId) {
+      const at = ref(uid, examId);
       return F.runTransaction(db, async (tx) => {
-        const remote = parse(await tx.get(ref(uid)));
+        const remote = parse(await tx.get(at));
         const merged = merge(remote, local);
         if (!remote || JSON.stringify(merge(remote, {})) !== JSON.stringify(merged)) {
-          tx.set(ref(uid), { data: JSON.stringify(merged), updated: F.serverTimestamp() });
+          tx.set(at, { data: JSON.stringify(merged), updated: F.serverTimestamp() });
         }
         return merged;
       });
     },
-    // 내 기록 삭제: 학습 기록 문서를 지우고 로그인 정보(계정)도 지운다.
+    // 내 기록 삭제: 모든 시험의 학습 기록을 한 번에 지우고(하나만 지워지는 일이 없게) 로그인 정보(계정)도 지운다.
     async remove(uid) {
-      await F.deleteDoc(ref(uid));
+      const batch = F.writeBatch(db);
+      Object.keys(window.EXAM_KEYS).forEach((examId) => batch.delete(ref(uid, examId)));
+      await batch.commit();
       const u = auth.currentUser;
       if (!u) return;
       try {

@@ -1,5 +1,6 @@
 // 기기 간 동기화(Google 로그인). assets/firebase-config.js에 설정이 있을 때만 켜진다.
-// - 계정마다 기록을 따로 저장한다(Firestore users/{uid}).
+// - 계정마다, 시험마다 기록을 따로 저장한다(정처기 users/{uid}, 빅분기 users/{uid}/exams/bigdata).
+//   평소에는 지금 연 시험만 동기화하고, 로그아웃·내 기록 삭제는 모든 시험(EXAM_KEYS)의 기록을 함께 다룬다.
 // - 한 기기를 여럿이 써도 섞이지 않게:
 //   · 이 기기의 기록에는 주인(owner = 계정 uid)을 표시한다.
 //   · 다른 계정의 기록이 남아 있으면 절대 합치지 않고 버린 뒤 내 계정 기록을 불러온다.
@@ -85,6 +86,7 @@
   var cfg = window.IPE_FIREBASE, store = window.IPEStore;
   if (!cfg) return;   // 설정이 없으면 로그인 기능을 켜지 않는다(지금처럼 이 기기에만 저장)
 
+  var EXAM_ID = window.EXAM.id;
   var here = document.currentScript && document.currentScript.src;
   var adapter = null, user = null, status = '', pushTimer = null, busy = false, blocked = false;
   var waiting = false;   // 로그인 전 기록을 합칠지 묻는 중(답하기 전에는 아무것도 보내지 않음)
@@ -166,7 +168,7 @@
   function openMenu() {
     dialog('<h2>내 계정</h2><p><b>' + esc(user.email || '') + '</b>' + (user.name ? ' (' + esc(user.name) + ')' : '') + '</p>' +
       '<p class="muted" id="syncStatus">' + esc(status) + '</p>' +
-      '<p class="muted">학습 기록이 이 계정에 저장되어 다른 기기에서도 이어서 쓸 수 있습니다. 로그아웃하면 이 기기에 남은 기록은 지워집니다(계정에는 남아 있음).</p>' +
+      '<p class="muted">학습 기록이 이 계정에 저장되어 다른 기기에서도 이어서 쓸 수 있습니다. 로그아웃하면 이 기기에 남은 ' + ALL_EXAMS + ' 기록은 모두 지워집니다(계정에는 남아 있음).</p>' +
       '<div class="actions"><button class="btn" type="button" id="syncNow" autofocus>지금 동기화</button><button class="btn primary" type="button" id="logout">로그아웃</button></div>' +
       '<div class="danger"><a href="#/privacy" data-close>개인정보 안내</a><button class="btn" type="button" id="deleteMe">내 기록 삭제</button></div>', function (d) {
       d.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
@@ -174,13 +176,13 @@
       d.querySelector('#logout').onclick = function () {
         if (store.isBusy() && !confirm('풀던 모의고사도 이 기기에서 지워집니다. 로그아웃할까요?')) return;
         d.close();
-        flush().then(function (saved) {
+        flushAll().then(function (saved) {
           if (!saved && !blocked && !confirm('마지막 기록을 계정에 저장하지 못했습니다(오프라인?). 로그아웃하면 저장되지 않은 기록은 사라집니다. 그래도 로그아웃할까요?')) return;
           return adapter.signOut();
         });
       };
       d.querySelector('#deleteMe').onclick = function () {
-        if (!confirm('이 계정에 저장된 학습 기록과 로그인 정보를 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
+        if (!confirm('이 계정에 저장된 ' + ALL_EXAMS + ' 기록과 로그인 정보를 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
         d.close();
         var uid = user.uid;
         clearTimeout(pushTimer); blocked = true;
@@ -228,7 +230,7 @@
     if (busy) return busy.then(function () { return push(true); });   // 진행 중인 동기화가 끝나면 한 번 더
     setStatus('동기화 중…');
     var uid = user.uid, local = owned(store.get());
-    busy = adapter.sync(uid, local, merge).then(function (merged) {
+    busy = adapter.sync(uid, local, merge, EXAM_ID).then(function (merged) {
       busy = false;
       if (!user || user.uid !== uid) return false;
       if (!same(merged, owned(store.get()))) store.replace(merge(store.get(), merged), uid);   // 그사이 바뀐 것까지 합쳐 반영
@@ -248,6 +250,23 @@
     return busy;
   }
   function flush() { return push(true); }
+  // 이 기기에 남은 다른 시험의 계정 기록(주인이 있는 것만) → [{ id, key, state }]
+  function otherOwned() {
+    return Object.keys(EXAM_KEYS).filter(function (id) { return id !== EXAM_ID; }).map(function (id) {
+      var s = null; try { s = JSON.parse(localStorage.getItem(EXAM_KEYS[id])); } catch (e) {}
+      return { id: id, key: EXAM_KEYS[id], state: s };
+    }).filter(function (x) { return x.state && x.state.owner; });
+  }
+  // 로그아웃 전에 모든 시험의 기록을 계정에 저장한다. 다른 시험의 화면이 닫혀 있어 못 보낸 기록이 있을 수 있다. 모두 저장했으면 true
+  function flushAll() {
+    return flush().then(function (saved) {
+      if (!saved) return false;
+      var uid = user.uid;
+      return Promise.all(otherOwned().filter(function (x) { return x.state.owner === uid; }).map(function (x) {
+        return adapter.sync(uid, owned(x.state), merge, x.id);
+      })).then(function () { return true; }, function () { return false; });
+    });
+  }
   store.syncNow = function () { push(true); };   // 모의고사를 열 때 계정에 풀던 것이 있는지 바로 확인
   store.onChange(function () { push(false); });
   document.addEventListener('visibilitychange', function () {
@@ -261,13 +280,16 @@
     var st = store.get();
     blocked = false; waiting = false;
     if (!u) {
-      var wasOwned = !!st.owner;
+      var wasOwned = !!st.owner, others = otherOwned();
       setHint(false);
       user = null; setStatus('');
       if (wasOwned) {
         // 로그아웃(또는 공용 기기에서 세션 종료) → 이 기기에 남은 계정 기록을 지운다
         store.replace(store.emptyState(), null);
         store.clearDraft();
+      }
+      others.forEach(function (x) { try { localStorage.removeItem(x.key); } catch (e) {} });
+      if (wasOwned || others.length) {
         store.toast('로그아웃되어 이 기기의 기록을 지웠습니다. 다시 로그인하면 계정 기록을 불러옵니다.');
       }
       return;
