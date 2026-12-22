@@ -1,5 +1,5 @@
 // 내 문제 올리기(다른 CBT에서 틀린 문제를 오답노트로) — 형식 해석기
-// - parseJSON: 정해진 JSON 형식(아래 TEMPLATE)
+// - parseJSON: 정해진 JSON 형식(시험 설정의 importer.template)
 // - parseText: CBT 결과 화면을 복사해 붙여 넣은 글(이기적 CBT 등). 번호·보기·정답·내 답·해설을 찾아낸다.
 // - check: 직접 입력·JSON·글 모두 같은 규칙으로 검사해 저장용 문제로 만든다.
 // 화면은 assets/app.js의 #/mine, 시험은 tests/import.js.
@@ -10,14 +10,8 @@
 
   // 과목: 2027 기준 s1~s4(필기), p(실기), ''(기타)
   // 이름으로 찾고, 숫자만 있으면 2027 기준 1~4과목으로 본다(예전 5과목 시험은 이름으로 구분).
-  var SUBJ_WORDS = [
-    ['s1', /설계|소프트웨어\s*개발|요구\s*사항|UML/],
-    ['s2', /데이터\s*베이스|DB\s*구축/i],
-    ['s3', /프로그래밍|언어\s*활용/],
-    ['s4', /정보\s*시스템|시스템\s*구축|보안/],
-    ['p', /실기|실무/]
-  ];
-  var SUBJ_NAMES = { s1: '1과목 소프트웨어 개발', s2: '2과목 데이터베이스 구축', s3: '3과목 프로그래밍 언어 활용', s4: '4과목 정보시스템 구축관리', p: '실기', '': '과목 없음' };
+  // 과목 단어·이름·양식·요청 문구는 시험마다 달라 setup()으로 받는다(window.EXAM.importer).
+  var SUBJ_WORDS = [], OLD5 = false;
   function subjectOf(v) {
     if (v == null || v === '') return '';
     if (typeof v === 'number') return v >= 1 && v <= 4 ? 's' + v : '';
@@ -118,7 +112,7 @@
     defaults = defaults || {};
     var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n');
     // 예전 5과목 시험이면 번호만 있는 과목 머리글을 예전 체계로 바꾼다
-    var old5 = /(^|\n)\s*(?:제\s*)?5\s*과목/.test(lines.join('\n'));
+    var old5 = OLD5 && /(^|\n)\s*(?:제\s*)?5\s*과목/.test(lines.join('\n'));
     var OLD = { 1: 's1', 2: 's1', 3: 's2', 4: 's3', 5: 's4' };
     var list = [], cur = null, subj = defaults.subject || '', mode = 'q', lastNo = 0;
 
@@ -195,20 +189,16 @@
     return finish(list, defaults);
   }
 
-  var TEMPLATE = JSON.stringify({
-    title: '2024년 2회 필기 CBT',
-    items: [
-      { subject: 1, q: 'UML 다이어그램 중 정적 다이어그램이 아닌 것은?', o: ['클래스 다이어그램', '컴포넌트 다이어그램', '배치 다이어그램', '시퀀스 다이어그램'], a: 4, my: 2, e: '시퀀스 다이어그램은 동적(행위) 다이어그램' },
-      { subject: 3, q: '다음 C 코드의 출력은?', code: 'int a = 5;\nprintf("%d", a++ + ++a);', o: ['10', '11', '12', '13'], a: 3, e: '메모: 증감 연산자 순서 다시 보기' },
-      { subject: '실기', type: 'short', q: 'OSI 7계층 중 종단 간 신뢰성 있는 전송을 담당하는 계층은?', ans: ['전송 계층', 'Transport'], e: '' }
-    ]
-  }, null, 2);
-  var PROMPT = '아래 정보처리기사 CBT 문제들을 이 JSON 형식으로 바꿔 줘. 설명 없이 JSON만 출력해.\n' +
-    '- title: 시험 이름(예: 2024년 2회 필기)\n- subject: 2027 기준 과목 번호 1~4 또는 "실기" (1 소프트웨어 개발, 2 데이터베이스 구축, 3 프로그래밍 언어 활용, 4 정보시스템 구축관리)\n' +
-    '- q: 문제, o: 보기 배열, a: 정답 번호(1부터), my: 내가 고른 번호(모르면 생략), e: 해설, code: 코드가 있으면 코드만 따로\n' +
-    '- 실기 단답형은 type: "short", ans: 인정 답 배열\n\n형식:\n' + TEMPLATE + '\n\n문제:\n';
-
-  var api = { parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, SUBJ_NAMES: SUBJ_NAMES, TEMPLATE: TEMPLATE, PROMPT: PROMPT, LIMIT: LIMIT };
+  var api = { setup: setup, parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, SUBJ_NAMES: { '': '과목 없음' }, TEMPLATE: '', PROMPT: '', LIMIT: LIMIT };
+  // cfg: { words: [[과목 id, 찾을 단어]], old5: 예전 5과목 시험을 바꿔 읽을지, template: JSON 양식, prompt: AI 요청 문구 }, subjects: [{ id, name }]
+  function setup(cfg, subjects) {
+    SUBJ_WORDS = cfg.words; OLD5 = !!cfg.old5;
+    api.SUBJ_NAMES = {};
+    subjects.forEach(function (s) { api.SUBJ_NAMES[s.id] = s.name; });
+    api.SUBJ_NAMES[''] = '과목 없음';
+    api.TEMPLATE = JSON.stringify(cfg.template, null, 2);
+    api.PROMPT = cfg.prompt + '\n\n형식:\n' + api.TEMPLATE + '\n\n문제:\n';
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.IPEImport = api;
 })(typeof window !== 'undefined' ? window : null);

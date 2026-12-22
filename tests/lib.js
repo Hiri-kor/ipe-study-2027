@@ -13,6 +13,14 @@ function loadIPE(root = ROOT) {
   for (const s of dataScripts(root).filter(s => s.startsWith('data/') || s.endsWith('core.js'))) vm.runInContext(fs.readFileSync(path.join(root, s), 'utf8'), ctx, { filename: s });
   return ctx.IPE;
 }
+// 시험 설정(window.EXAM). 정처기는 assets/exam-ipe.js, 빅분기는 bigdata/exam.js
+function loadExam(file = 'assets/exam-ipe.js') {
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx, { filename: file });
+  return ctx.window.EXAM;
+}
+// 앱(assets/app.js)이 IPEImport.setup에 넘기는 과목 목록과 같은 모양
+const subjectList = (IPE = loadIPE()) => IPE.subjects.map(s => ({ id: s.id, name: s.kind === 'written' ? `${s.no}과목 ${s.title}` : '실기' }));
 // 모든 문제를 { id, page, subject, ...문제 } 목록으로
 function allQuestions(IPE) {
   const out = [];
@@ -67,4 +75,4 @@ function reporter(name) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileUrl = (root = ROOT) => 'file:///' + root.replace(/\\/g, '/') + '/index.html';
 
-module.exports = { ROOT, dataScripts, loadIPE, allQuestions, norm, chromePath, launch, serve, reporter, sleep, fileUrl };
+module.exports = { ROOT, dataScripts, loadIPE, loadExam, subjectList, allQuestions, norm, chromePath, launch, serve, reporter, sleep, fileUrl };

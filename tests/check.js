@@ -22,6 +22,10 @@ for (const f of jsFiles) {
 for (const f of fs.readdirSync(path.join(ROOT, 'data'))) {
   fs.readFileSync(path.join(ROOT, 'data', f), 'utf8').split('\n').forEach((l, i) => { if (l.includes('${')) err('${ 사용', f + ':' + (i + 1)); });
 }
+// 공통 코드에는 시험 이름을 직접 쓰지 않는다(시험별 값은 assets/exam-ipe.js 등 window.EXAM에). 주석은 괜찮다
+for (const f of ['assets/app.js', 'assets/import.js']) {
+  fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (/정보처리|정처기|큐넷|빅분기/.test(l.replace(/^\s*\/\/.*|\s\/\/ .*$/, ''))) err('공통 코드에 시험 이름', f + ':' + (i + 1)); });
+}
 const IPE = loadIPE();
 
 // 2) 페이지 구조

@@ -2,8 +2,9 @@
 // 사용: node tests/import.js
 const path = require('path');
 const I = require(path.join(__dirname, '..', 'assets', 'import.js'));
-const { reporter } = require('./lib');
+const { reporter, loadExam, subjectList } = require('./lib');
 const T = reporter('import'), ok = T.ok;
+I.setup(loadExam().importer, subjectList());
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // ---------- 붙여넣기(글) ----------
@@ -119,5 +120,13 @@ ok(r.items.length === 300 && /300문제까지/.test(r.errors[0].msg), '한 번�
 ok(I.check({ q: 'x'.repeat(5000), o: ['a', 'b'], a: 1 }).errors.some(e => /너무 김/.test(e)), '너무 긴 글은 거부');
 ok(I.subjectOf(2) === 's2' && I.subjectOf('실기') === 'p' && I.subjectOf('4과목') === 's4' && I.subjectOf(7) === '' && I.subjectOf('???') === '', '과목 해석');
 ok(I.PROMPT.includes('"items"') && I.PROMPT.includes('JSON만'), 'AI 요청 문구에 양식 포함');
+
+// ---------- 시험별 설정 ----------
+ok(I.SUBJ_NAMES.s2 === '2과목 데이터베이스 구축' && I.SUBJ_NAMES.p === '실기' && I.SUBJ_NAMES[''] === '과목 없음', '과목 이름은 과목 목록에서');
+I.setup({ words: [['s1', /기획/], ['s3', /모델링/]], old5: false, template: { title: 'T', items: [] }, prompt: '빅분기 요청' }, [{ id: 's1', name: '1과목 빅데이터 분석 기획' }]);
+ok(I.subjectOf('빅데이터 모델링') === 's3' && I.subjectOf('데이터베이스') === '', '설정을 바꾸면 그 시험의 과목 단어로 찾음');
+ok(I.PROMPT.startsWith('빅분기 요청') && I.PROMPT.includes('"title": "T"') && JSON.parse(I.TEMPLATE).title === 'T' && I.SUBJ_NAMES.s1 === '1과목 빅데이터 분석 기획' && !('s2' in I.SUBJ_NAMES), '양식·요청 문구·과목 이름도 바뀜');
+r = I.parseText('3과목\n1. 가\n① a\n② b\n정답: 1\n5과목\n2. 나\n① a\n② b\n정답: 1');
+ok(eq(r.items.map(x => x.sub), ['s3', '']), 'old5가 꺼져 있으면 예전 5과목 체계로 바꾸지 않음 (' + r.items.map(x => x.sub) + ')');
 
 T.done();

@@ -14,7 +14,8 @@
   // state.drafts : { mock: 풀던 필기 모의고사, pmock: 풀던 실기 모의고사 } — 각각 u(마지막 저장 시각)가 있고, 로그인하면 기기 간에도 이어 푼다.
   //                 다 풀거나 버리면 지운 기록('drafts:mock')을 남겨 다른 기기에서도 사라지게 한다.
   // state.owner  : 이 기기의 기록이 누구의 것인지(로그인한 계정 uid, 로그인 전 기록이면 없음) — assets/sync.js가 관리
-  var KEY = 'ipe2027-study-v1', DRAFT_KEY = 'ipe2027-mock-draft', THEME_KEY = 'ipe2027-theme', SEEN_KEY = 'ipe2027-seen-version';
+  var EXAM = window.EXAM;   // 시험별 설정(assets/exam-ipe.js, bigdata/exam.js)
+  var KEY = EXAM.keys.study, DRAFT_KEY = EXAM.keys.legacyDraft, SEEN_KEY = EXAM.keys.seen, THEME_KEY = 'ipe2027-theme';   // 화면 테마는 두 시험이 함께 쓴다
   var STREAK_OUT = 2;   // 오답노트 문제를 연속 몇 번 맞히면 자동으로 뺄지
   var REVIEW_DAYS = 3, REVIEW_MAX = 20;   // 며칠 넘게 안 푼 오답을 '오늘 복습할 오답'으로 보여 줄지, 한 번에 몇 문제까지
   var state = load();
@@ -22,7 +23,7 @@
     try {
       var s = normalize(JSON.parse(localStorage.getItem(KEY)) || {});
       // 예전 버전은 풀던 모의고사를 기기에만 따로 저장했다 → 기록 안으로 옮긴다
-      var old = localStorage.getItem(DRAFT_KEY);
+      var old = DRAFT_KEY && localStorage.getItem(DRAFT_KEY);
       if (old) {
         try { old = JSON.parse(old); } catch (e) { old = null; }
         if (old && old.sets && !s.drafts.mock) { old.u = Date.now(); s.drafts.mock = old; }
@@ -32,6 +33,7 @@
       return s;
     } catch (e) { return emptyState(); }
   }
+  function dropLegacyDraft() { if (DRAFT_KEY) try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
   function emptyState() { return { done: {}, wrong: {}, stats: {}, mocks: [], pmocks: [], del: {}, custom: {}, prefs: {}, drafts: {} }; }
   function normalize(s) {
     s = s || {};
@@ -90,6 +92,7 @@
     });
   });
   pages.forEach(function (p) { p.text = (p.sub.title + ' ' + (p.sub.topics || []).join(' ') + ' ' + strip(p.sub.html)); });
+  var writtenSubjects = IPE.subjects.filter(function (s) { return s.kind === 'written'; });
   var subjectById = {};
   IPE.subjects.forEach(function (s) { subjectById[s.id] = s; });
 
@@ -168,7 +171,7 @@
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   function renderSidebar(activeId) {
-    var groups = [['written', '필기 · 4과목 80문항'], ['practical', '실기 · 정보처리 실무']];
+    var groups = [['written', EXAM.groups.written], ['practical', EXAM.groups.practical]];
     var html = '';
     groups.forEach(function (g) {
       var subs = IPE.subjects.filter(function (s) { return s.kind === g[0]; });
@@ -194,7 +197,8 @@
       html += '</section>';
     });
     html += '<section class="tree-group"><h2>도구</h2><details class="tree-subject" open><summary><span>문제 풀기</span></summary>' +
-      '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (80문항)</a></li><li><a href="#/pmock">실기 모의고사 (20문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
+      '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (' + writtenSubjects.length * EXAM.mock.per + '문항)</a></li>' +
+      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
     sidebar.innerHTML = html;
     var act = sidebar.querySelector('a.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
@@ -380,7 +384,7 @@
       var recent = state.mocks.slice(-10).reverse();
       var best = Math.max.apply(null, state.mocks.map(function (m) { return m.avg; }));
       html += '<h3>모의고사 기록</h3><p class="muted">총 ' + state.mocks.length + '회 · 최고 ' + best + '점 · 최근 10회</p>' +
-        '<div class="table-wrap"><table><thead><tr><th>날짜</th><th>평균</th><th>1과목</th><th>2과목</th><th>3과목</th><th>4과목</th><th>결과</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table><thead><tr><th>날짜</th><th>평균</th>' + writtenSubjects.map(function (s) { return '<th>' + s.no + '과목</th>'; }).join('') + '<th>결과</th></tr></thead><tbody>' +
         recent.map(function (m) {
           return '<tr><td>' + dateStr(m.t) + '</td><td><b>' + m.avg + '</b></td>' + m.s.map(function (x) { return '<td' + (x < 40 ? ' class="fail"' : '') + '>' + x + '</td>'; }).join('') +
             '<td>' + (m.pass ? '<span class="pass">합격</span>' : '<span class="fail">불합격</span>') + '</td></tr>';
@@ -422,7 +426,7 @@
   }
 
   // ---------- 시험일 D-day ----------
-  // 공식 일정은 큐넷 공고로 확인해 직접 넣는다(state.prefs.examDate = { v: 'YYYY-MM-DD', kind: '필기'|'실기', t }).
+  // 공식 일정은 시행 기관 공고로 확인해 직접 넣는다(state.prefs.examDate = { v: 'YYYY-MM-DD', kind: '필기'|'실기', t }).
   function dayDiff(ymd) {
     var p = ymd.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), now = new Date();
     now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -444,7 +448,7 @@
           (avg >= 60 ? ' · 합격선 위' : ' · 합격선(60점)까지 ' + (60 - avg) + '점') + '</div>';
       } else html += '<div class="dday-sub">아직 ' + (pr ? '실기 ' : '') + '모의고사 기록이 없습니다. <a href="#/' + (pr ? 'pmock' : 'mock') + '">' + (pr ? '실기 ' : '') + '모의고사 풀기</a></div>';
     } else {
-      html += '<div class="dday-main"><span>시험 날짜를 정하면 남은 날과 모의고사 추이를 여기서 보여 줍니다. 날짜는 큐넷 공고에서 확인하세요.</span></div>';
+      html += '<div class="dday-main"><span>시험 날짜를 정하면 남은 날과 모의고사 추이를 여기서 보여 줍니다. 날짜는 ' + esc(EXAM.source) + ' 공고에서 확인하세요.</span></div>';
     }
     html += '<form class="dday-form" id="ddayForm" hidden><select name="kind" aria-label="시험 종류"><option>필기</option><option' + (ex && ex.kind === '실기' ? ' selected' : '') + '>실기</option></select>' +
       '<input type="date" name="date" aria-label="시험 날짜" value="' + (v ? esc(v) : '') + '" min="2026-01-01" max="2030-12-31"><button class="btn primary" type="submit">저장</button>' +
@@ -466,26 +470,20 @@
   }
 
   function renderHome() {
-    var written = IPE.subjects.filter(function (s) { return s.kind === 'written'; });
     var practical = IPE.subjects.filter(function (s) { return s.kind === 'practical'; });
     var qCount = Object.keys(qById).filter(function (k) { return !qById[k].mine; }).length;
-    var html = '<div class="hero"><h1>정보처리기사, 2027 출제기준 그대로</h1>' +
-      '<p>2027.1.1부터 적용되는 출제기준의 과목 → 주요항목 → 세부항목 순서로 목차를 짰고, 세세항목마다 설명을 넣었습니다. 각 페이지 끝에는 연습문제가 있습니다. 진도와 오답은 이 브라우저에 저장되고, 로그인하면 여러 기기에서 이어집니다.</p></div>' +
+    var html = '<div class="hero"><h1>' + EXAM.home.h1 + '</h1>' +
+      '<p>' + EXAM.home.lead + '</p></div>' +
       ddayHTML() + reviewHTML() +
-      '<dl class="facts"><div><dt>필기</dt><dd>4과목 · 80문항 · 2시간</dd></div><div><dt>필기 합격</dt><dd>과목 40점↑ · 평균 60점↑</dd></div><div><dt>실기</dt><dd>필답형 · 2시간 30분</dd></div><div><dt>실기 합격</dt><dd>100점 만점 60점↑</dd></div></dl>' +
+      '<dl class="facts">' + EXAM.home.facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>' +
       '<div class="subject-list">';
-    written.concat(practical).forEach(function (s) {
+    writtenSubjects.concat(practical).forEach(function (s) {
       var list = subjectPages(s), p = pct(list);
       html += '<a class="subject-row" href="#/p/' + list[0].id + '"><span class="no">' + (s.kind === 'written' ? s.no : '실') + '</span><div><h3>' + esc(s.title) + '</h3><p>' + esc(s.desc || '') + '</p></div>' +
         '<div><div class="meter" role="img" aria-label="진도 ' + p + '%"><i style="width:' + p + '%"></i></div><div class="meter-label">' + list.filter(function (x) { return state.done[x.id]; }).length + ' / ' + list.length + ' 페이지 완료</div></div></a>';
     });
-    html += '</div>' + statsHTML() + '<section class="home-sec content"><h2>2026년까지와 달라진 점</h2>' +
-      '<ul><li>필기가 5과목 100문항(2시간 30분)에서 <mark>4과목 80문항(2시간)</mark>으로 줄었습니다.</li>' +
-      '<li>기존 1과목 소프트웨어 설계와 2과목 소프트웨어 개발이 <b>1과목 소프트웨어 개발</b>로 합쳐졌습니다.</li>' +
-      '<li>소프트웨어개발 방법론 활용(생명주기, 비용산정, 테일러링)이 정보시스템 구축관리에서 <b>1과목</b>으로 옮겨졌습니다.</li>' +
-      '<li>필기에서 <b>현행 시스템 분석</b>, <b>데이터 입출력 구현</b>이 빠졌고, 자료구조는 3과목 기본문법 활용 아래로 옮겨졌습니다. 실기 출제기준은 2026년과 같아서 빠진 항목도 실기 페이지에 따로 정리했습니다.</li>' +
-      '<li>합격 기준은 그대로입니다. 과목당 20문항 중 8문항 이상, 전체 80문항 중 48문항 이상이면 합격입니다.</li></ul>' +
-      '<p class="muted" style="font-size:14px">수록 문제 ' + qCount + '개. 시험 일정과 출제기준 원문은 큐넷(q-net.or.kr)의 공고로 최종 확인하세요.</p>' +
+    html += '</div>' + statsHTML() + '<section class="home-sec content">' + EXAM.home.changes +
+      '<p class="muted" style="font-size:14px">수록 문제 ' + qCount + '개. ' + EXAM.home.note + '</p>' +
       '<p><button class="btn" id="resetBtn" type="button">진도·오답·통계 기록 모두 지우기</button></p></section>';
     main.innerHTML = html;
     bindDday();
@@ -496,7 +494,7 @@
         ['done', 'wrong', 'stats', 'custom', 'drafts'].forEach(function (m) { Object.keys(state[m]).forEach(function (k) { del[m + ':' + k] = now; }); });
         del.mocks = now; del.pmocks = now;
         state = Object.assign(emptyState(), { del: del, owner: state.owner, prefs: state.prefs });
-        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        dropLegacyDraft();
         save();
         updateWrongCount(); route();
       }
@@ -620,7 +618,7 @@
       '<label class="check"><input type="checkbox" id="printSep"' + (printSep ? ' checked' : '') + '> 정답·해설은 맨 뒤에 모아서(문제지처럼)</label>' +
       '<button class="btn primary" type="button" id="printBtn"' + (ids.length ? '' : ' disabled') + '>인쇄 / PDF로 저장</button>' +
       '<p class="muted">PDF로 저장하려면 인쇄 창의 대상(프린터)에서 "PDF로 저장"을 고르세요. 화면이 어두운 모드여도 흰 바탕으로 인쇄됩니다.</p></div>' +
-      '<h1>' + esc(title) + '</h1><p class="ps-meta">' + ids.length + '문제 · ' + dateStr(Date.now()).slice(0, 10) + ' · 정보처리기사 2027 학습노트</p>' +
+      '<h1>' + esc(title) + '</h1><p class="ps-meta">' + ids.length + '문제 · ' + dateStr(Date.now()).slice(0, 10) + ' · ' + esc(EXAM.title) + '</p>' +
       (ids.length ? '<ol class="ps-list">' + items + '</ol><section class="ps-key"><h2>정답</h2><ol>' + key + '</ol></section>' : '<div class="empty">인쇄할 오답이 없습니다.</div>') + '</article>';
     $('#printSep').onchange = function () { printSep = this.checked; $('#printSheet').classList.toggle('ps-sep', printSep); };
     $('#printBtn').onclick = function () { window.print(); };
@@ -631,7 +629,7 @@
   // 풀던 모의고사는 state.drafts에 저장해 두고(문항·보기 순서·선택·표시·남은 시간), 다시 들어오면 이어서 푼다.
   // 답을 고르거나 쓸 때는 save()로 저장해 로그인한 경우 다른 기기에도 보내고, 남은 시간은 15초마다 이 기기에만 저장한다
   // (매초 보내면 동기화가 끝없이 미뤄지므로). 화면을 떠나거나 창을 닫을 때도 저장한다.
-  var MOCK_MS = 120 * 60 * 1000, PMOCK_MS = 150 * 60 * 1000;
+  var MOCK_MS = EXAM.mock.minutes * 60000, PMOCK_MS = EXAM.pmock ? EXAM.pmock.minutes * 60000 : 0;
   var live = null;   // 풀고 있는 모의고사 { kind, d }
   function getDraft(kind) { var d = state.drafts[kind]; return d ? JSON.parse(JSON.stringify(d)) : null; }
   // u는 늘 앞으로만 간다: 시계가 빠른 다른 기기에서 받은 draft라도 이어서 저장하거나 지운 것이 이기도록
@@ -654,7 +652,8 @@
     unsetItem('drafts', kind);
     state.del['drafts:' + kind] = Math.max(state.del['drafts:' + kind], (d.u || 0) + 1);
   }
-  function clearDraft() { dropDraft('mock'); dropDraft('pmock'); try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+  function clearDraft() { dropDraft('mock'); dropDraft('pmock'); dropLegacyDraft(); }
+  function hourText(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : ''); }
   // 남은 시간 타이머(창을 닫으면 그 시점에서 멈춤). 15초마다 이 기기에 저장
   function startTimer(d, onEnd) {
     var end = Date.now() + d.left, n = 0;
@@ -680,10 +679,10 @@
   }
   function newDraft() {
     var d = { sets: [], orders: {}, picks: {}, flags: {}, left: MOCK_MS, started: Date.now() };
-    IPE.subjects.filter(function (s) { return s.kind === 'written'; }).forEach(function (s) {
+    writtenSubjects.forEach(function (s) {
       var pool = [];
       subjectPages(s).forEach(function (p) { entriesOf(p).forEach(function (en) { if (en.item.o) pool.push(en); /* 객관식만 */ }); });
-      var list = shuffle(pool).slice(0, 20);
+      var list = shuffle(pool).slice(0, EXAM.mock.per);
       list.forEach(function (en) { d.orders[en.qid] = optionOrder(en.item.o); });
       d.sets.push({ sid: s.id, qids: list.map(function (en) { return en.qid; }) });
     });
@@ -700,7 +699,7 @@
       return { s: IPE.subjects.filter(function (s) { return s.id === x.sid; })[0], list: x.qids.map(function (k) { var o = qById[k]; return { qid: k, item: o.item, page: o.page }; }) };
     });
     var all = []; sets.forEach(function (x) { all = all.concat(x.list); });
-    var html = '<article class="page mock" style="max-width:860px"><h1>필기 모의고사</h1><p class="lead">과목마다 문제은행에서 20문항씩 무작위로 뽑습니다(총 ' + all.length + '문항). 제한시간 2시간이고, 제출하면 과목별 점수와 합격 여부, 해설을 보여줍니다. ' +
+    var html = '<article class="page mock" style="max-width:860px"><h1>필기 모의고사</h1><p class="lead">과목마다 문제은행에서 ' + EXAM.mock.per + '문항씩 무작위로 뽑습니다(총 ' + all.length + '문항). 제한시간 ' + hourText(EXAM.mock.minutes) + '이고, 제출하면 과목별 점수와 합격 여부, 해설을 보여줍니다. ' +
       '풀던 답과 남은 시간은 자동 저장되어 다른 화면에 다녀오거나 창을 닫아도 이어서 풀 수 있습니다. ' + KBD_HINT + '</p>' +
       (resumed ? '<div class="note resume">이전에 풀던 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
       '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
@@ -806,19 +805,8 @@
     renderSidebar(null);
   }
 
-  // 실기 영역: 페이지 id 앞부분으로 나눈다 (새 문제도 자동 분류)
-  var DRILL_AREAS = [
-    { id: 'all', name: '전체', pre: ['p-'] },
-    { id: 'code', name: '코드 전체', pre: ['p-3-'] },
-    { id: 'c', name: 'C', pre: ['p-3-1'] },
-    { id: 'java', name: 'Java', pre: ['p-3-2'] },
-    { id: 'py', name: 'Python', pre: ['p-3-3'] },
-    { id: 'sql', name: 'SQL·DB', pre: ['p-4-'] },
-    { id: 'key', name: '단답 키워드', pre: ['p-1-', 'p-2-', 'p-5-1', 'p-5-2'] },
-    { id: 'essay', name: '약술형', pre: ['p-5-3'] }
-  ];
-
-  // 'p-3-'처럼 '-'로 끝나면 접두어, 'p-5-1'처럼 끝나면 그 페이지만
+  // 실기 영역(페이지 id로 나눔)
+  var DRILL_AREAS = EXAM.drillAreas;
   function drillHit(area, pid) { return area.pre.some(function (x) { return x.slice(-1) === '-' ? pid.indexOf(x) === 0 : pid === x; }); }
   function drillPool(area) {
     var pool = [];
@@ -828,10 +816,10 @@
     return pool;
   }
   function areaById(id) { return DRILL_AREAS.filter(function (a) { return a.id === id; })[0]; }
-  // 문제가 속한 가장 좁은 영역(C·Java·Python·SQL·단답·약술형)
+  // 문제가 속한 가장 좁은 영역(다른 영역을 묶은 group은 빼고)
   function areaOf(qid) {
     var pid = qid.split('#')[0];
-    return DRILL_AREAS.filter(function (a) { return a.id !== 'all' && a.id !== 'code' && drillHit(a, pid); })[0] || DRILL_AREAS[0];
+    return DRILL_AREAS.filter(function (a) { return !a.group && drillHit(a, pid); })[0] || DRILL_AREAS[0];
   }
 
   function renderDrill(areaId) {
@@ -850,10 +838,12 @@
   }
 
   // ---------- 실기 모의고사 ----------
-  // 실제 시험처럼 20문제 · 2시간 30분 · 문제당 5점(100점 만점) · 60점 이상 합격.
-  // 영역 비율(최근 출제 경향): 코드 8(C 3 · Java 3 · Python 2), SQL·DB 3, 단답 키워드 7, 약술형 2.
+  // 문제 수·점수·시간은 EXAM.pmock에서 정하고, 100점 만점에 60점 이상이면 합격이다.
   // 제출하면 단답·코드는 자동 채점(직접 고칠 수 있음), 약술형은 모범 답안과 비교해 직접 채점한다. 고치면 점수와 기록도 바뀐다.
-  var PMOCK_PLAN = [['c', 3], ['java', 3], ['py', 2], ['sql', 3], ['key', 7], ['essay', 2]], PMOCK_N = 20;
+  var PMOCK_PLAN = EXAM.pmock ? EXAM.pmock.plan : [];
+  var PMOCK_N = PMOCK_PLAN.reduce(function (n, pl) { return n + pl[1]; }, 0);
+  // 문제의 배점: 그 문제가 속한 영역의 점수
+  function pmPts(qid) { var a = areaOf(qid).id, pl = PMOCK_PLAN.filter(function (x) { return x[0] === a; })[0] || PMOCK_PLAN[0]; return pl[2]; }
   var pmTypeTimer = null, pmPend = 0;   // pmPend: 채점 결과 화면에서 아직 직접 채점하지 않은 약술형 수
   function pendMsg() { return '약술형 ' + pmPend + '문제를 아직 직접 채점하지 않았습니다. 이 화면을 떠나면 나중에 채점할 수 없고 0점으로 남습니다.\n\n그래도 떠날까요?'; }
   function pmPool(area) { return drillPool(area).filter(function (en) { return en.item.type; /* 단답·약술형만(객관식 제외) */ }); }
@@ -872,8 +862,7 @@
     if (!draft) { draft = newPDraft(); beginDraft('pmock', draft, fresh); }
     draft.ans = draft.ans || {}; draft.flags = draft.flags || {};
     var list = draft.qids.map(function (k) { return { qid: k, item: qById[k].item, page: qById[k].page }; });
-    var html = '<article class="page mock pmock" style="max-width:860px"><h1>실기 모의고사</h1><p class="lead">실기 문제은행에서 실제 시험처럼 ' + list.length + '문제를 뽑습니다(코드 8 · SQL 3 · 단답 7 · 약술형 2). ' +
-      '제한시간 2시간 30분, 문제당 5점으로 100점 만점이고 60점 이상이면 합격입니다. 답을 모두 쓰고 제출하면 단답·코드 문제는 자동으로 채점하고, 약술형은 모범 답안과 비교해 직접 채점합니다. ' +
+    var html = '<article class="page mock pmock" style="max-width:860px"><h1>실기 모의고사</h1><p class="lead">' + EXAM.pmock.lead.replace('{n}', list.length) +
       '쓰던 답과 남은 시간은 자동 저장되어 이어서 풀 수 있습니다. 답칸에서 Enter를 누르면 다음 문제로 갑니다.</p>' +
       (resumed ? '<div class="note resume">이전에 풀던 실기 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
       '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
@@ -887,7 +876,7 @@
         var field = it.type === 'essay'
           ? '<textarea rows="4" aria-label="' + (k + 1) + '번 답안" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요">' + esc(val) + '</textarea>'
           : '<input type="text" aria-label="' + (k + 1) + '번 답" placeholder="답을 입력하세요" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '">';
-        return '<div class="q" tabindex="-1" data-qid="' + en.qid + '"><div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div><span class="tag">' + esc(a.id === 'key' ? '단답' : a.name) + ' · 5점</span></div>' +
+        return '<div class="q" tabindex="-1" data-qid="' + en.qid + '"><div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div><span class="tag">' + esc(a.tag || a.name) + ' · ' + pmPts(en.qid) + '점</span></div>' +
           codeBlock(it.code) + '<div class="pm-field">' + field + '</div><div class="explain" hidden></div></div>';
       }).join('') + '</section></article>';
     main.innerHTML = html;
@@ -942,7 +931,7 @@
       var el = qEl(en.qid), it = en.item, mine = String(draft.ans[en.qid] || '').trim(), r = res[en.qid], ex = el.querySelector('.explain');
       var inp = el.querySelector('input, textarea');
       if (inp.tagName === 'INPUT') inp.className = r === true ? 'correct' : r === false ? 'wrong' : '';
-      var h = r === null ? '<span class="verdict pend">직접 채점</span>' : '<span class="verdict ' + (r ? 'ok">정답 · 5점' : 'bad">' + (mine ? '오답' : '미응답') + ' · 0점') + '</span>';
+      var h = r === null ? '<span class="verdict pend">직접 채점</span>' : '<span class="verdict ' + (r ? 'ok">정답 · ' + pmPts(en.qid) + '점' : 'bad">' + (mine ? '오답' : '미응답') + ' · 0점') + '</span>';
       if (it.type === 'essay') {
         var m = norm(mine), hit = 0;
         var keys = (it.keys || []).map(function (k) {
@@ -971,14 +960,14 @@
       gridResult($('#mockGrid [data-go="' + en.qid + '"]'), r);
     }
     function score(first) {
-      var right = 0, pend = 0, byArea = [], idx = {};
+      var right = 0, pend = 0, got = 0, total = 0, byArea = [], idx = {};
       list.forEach(function (en) {
-        var a = areaOf(en.qid), g = idx[a.id];
-        if (!g) { g = idx[a.id] = { name: a.id === 'key' ? '단답 키워드' : a.name, n: 0, r: 0 }; byArea.push(g); }
-        g.n++;
-        if (res[en.qid] === true) { right++; g.r++; } else if (res[en.qid] === null) pend++;
+        var a = areaOf(en.qid), g = idx[a.id], pts = pmPts(en.qid);
+        if (!g) { g = idx[a.id] = { name: a.name, n: 0, r: 0, got: 0, total: 0 }; byArea.push(g); }
+        g.n++; g.total += pts; total += pts;
+        if (res[en.qid] === true) { right++; g.r++; g.got += pts; got += pts; } else if (res[en.qid] === null) pend++;
       });
-      var sc = Math.round(right / list.length * 100), pass = sc >= 60;
+      var sc = Math.round(got / total * 100), pass = sc >= 60;
       pmPend = pend;
       rec.score = sc; rec.pass = pass; rec.right = right; rec.n = list.length; rec.pend = pend; rec.u = Date.now();
       var at = -1;
@@ -993,7 +982,7 @@
         (prev ? ' · 지난번 ' + prev.score + '점 (' + (sc - prev.score >= 0 ? '+' : '') + (sc - prev.score) + ')' : '') + '</p>' +
         (pend ? '<p class="note">약술형 ' + pend + '문제를 아직 채점하지 않았습니다. 문제 아래에서 직접 채점하면 점수에 들어갑니다(채점 전에는 0점).</p>' : '') +
         '<table><thead><tr><th>영역</th><th>맞힌 수</th><th>점수</th></tr></thead><tbody>' + byArea.map(function (g) {
-          return '<tr><td>' + esc(g.name) + '</td><td>' + g.r + ' / ' + g.n + '</td><td>' + Math.round(g.r / list.length * 100) + ' / ' + Math.round(g.n / list.length * 100) + '점</td></tr>';
+          return '<tr><td>' + esc(g.name) + '</td><td>' + g.r + ' / ' + g.n + '</td><td>' + Math.round(g.got / total * 100) + ' / ' + Math.round(g.total / total * 100) + '점</td></tr>';
         }).join('') + '</tbody></table>' +
         '<p style="margin:10px 0 0" class="muted">틀린 문제는 오답노트에 넣었습니다. 자동 채점이 실제와 다르면 문제 아래에서 고칠 수 있고, 점수와 기록도 함께 바뀝니다. 지난 기록은 처음 화면의 학습 통계에 있습니다.</p>' +
         '<p style="margin-top:10px"><button class="btn" type="button" id="newMock">새 실기 모의고사 보기</button></p></div>';
@@ -1029,7 +1018,7 @@
       return words.every(function (w) { return t.indexOf(w) >= 0; });
     });
     var html = '<article class="page"><h1>검색: ' + esc(q) + '</h1><p class="lead">' + hits.length + '개 페이지' + (mineHits.length ? ', 내가 올린 문제 ' + mineHits.length + '개' : '') + '에서 찾았습니다.</p>';
-    if (!hits.length && !mineHits.length) html += '<div class="empty">찾는 용어가 없습니다. 더 짧게, 또는 영문 약어(예: ERD, OSPF)로 찾아보세요.</div>';
+    if (!hits.length && !mineHits.length) html += '<div class="empty">찾는 용어가 없습니다. 더 짧게, 또는 영문 약어(' + EXAM.searchHint + ')로 찾아보세요.</div>';
     hits.forEach(function (p) {
       var t = p.text, i = t.toLowerCase().indexOf(words[0]);
       var snip = t.slice(Math.max(0, i - 50), i + 90);
@@ -1121,7 +1110,9 @@
   // ---------- 내 문제 올리기 (#/mine) ----------
   // 다른 CBT에서 틀린 문제를 붙여넣기(글)·JSON·직접 입력으로 올린다. 해석은 assets/import.js(IPEImport).
   var mineTab = 'text', minePreview = null, mineSeq = 0, mineLast = { set: '', subj: '' };   // 회차·기본 과목은 이어서 올리기 쉽게 기억
-  var SUBJ_OPTS = [['', '과목 없음'], ['s1', '1과목 소프트웨어 개발'], ['s2', '2과목 데이터베이스 구축'], ['s3', '3과목 프로그래밍 언어 활용'], ['s4', '4과목 정보시스템 구축관리'], ['p', '실기']];
+  var subjNames = IPE.subjects.map(function (s) { return { id: s.id, name: s.kind === 'written' ? s.no + '과목 ' + s.title : '실기' }; });
+  var SUBJ_OPTS = [['', '과목 없음']].concat(subjNames.map(function (s) { return [s.id, s.name]; }));
+  if (window.IPEImport) IPEImport.setup(EXAM.importer, subjNames);
   function subjLabel(id) { for (var i = 0; i < SUBJ_OPTS.length; i++) if (SUBJ_OPTS[i][0] === (id || '')) return SUBJ_OPTS[i][1]; return '과목 없음'; }
   function mineSets() {
     var sets = {};
@@ -1193,7 +1184,7 @@
         '<label>기본 과목 ' + subjSel('subj', mineLast.subj) + '</label></div>' +
         '<div class="mine-tabs" role="tablist" aria-label="올리는 방법">' + tab('text', '붙여넣기') + tab('json', 'JSON') + tab('form', '직접 입력') + '</div>') +
       pane('text') +
-        '<p class="muted">CBT 결과·해설 화면에서 문제부터 해설까지 복사해 붙여 넣으세요. <b>1. 문제</b>, <b>① 보기</b>, <b>정답: ③</b>, <b>내 답: ②</b>, <b>해설: …</b> 같은 줄을 찾아 읽고, <b>1과목 : 소프트웨어 설계</b> 같은 줄로 과목을 나눕니다. 형식이 달라 못 읽으면 JSON이나 직접 입력을 쓰세요.</p>' +
+        '<p class="muted">CBT 결과·해설 화면에서 문제부터 해설까지 복사해 붙여 넣으세요. <b>1. 문제</b>, <b>① 보기</b>, <b>정답: ③</b>, <b>내 답: ②</b>, <b>해설: …</b> 같은 줄을 찾아 읽고, <b>' + EXAM.importer.headExample + '</b> 같은 줄로 과목을 나눕니다. 형식이 달라 못 읽으면 JSON이나 직접 입력을 쓰세요.</p>' +
         '<textarea id="mText" rows="10" aria-label="CBT 문제 붙여넣기" placeholder="1. 문제 내용&#10;① 보기1&#10;② 보기2&#10;③ 보기3&#10;④ 보기4&#10;정답: ③&#10;내 답: ②&#10;해설: …"></textarea>' +
         '<p><button class="btn primary" type="button" id="mParseText">읽어 오기</button></p></div>' +
       pane('json') +
@@ -1410,8 +1401,8 @@
   }
   function renderFoot() {
     var f = $('#siteFoot'); if (!f) return;
-    f.innerHTML = '<span>정보처리기사 2027 학습노트' + (VERSION ? ' · 버전 ' + esc(VERSION) : '') + '</span><a href="#/changes">변경 내역</a><a href="#/privacy">개인정보 안내</a>' +
-      '<span class="muted">시험 일정·출제기준은 큐넷 공고로 확인하세요.</span>';
+    f.innerHTML = '<span>' + esc(EXAM.title) + (VERSION ? ' · 버전 ' + esc(VERSION) : '') + '</span><a href="#/changes">변경 내역</a><a href="#/privacy">개인정보 안내</a>' +
+      '<span class="muted">시험 일정·출제기준은 ' + esc(EXAM.source) + ' 공고로 확인하세요.</span>';
   }
   function announceVersion() {
     if (!VERSION) return;
@@ -1489,8 +1480,8 @@
     else if (h === 'wrong/print' || h.indexOf('wrong/print/') === 0) renderWrongPrint(h.slice(12));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
     else if (h === 'mock') renderMock(false);
-    else if (h === 'pmock') renderPMock(false);
-    else if (h === 'drill' || h.indexOf('drill/') === 0) renderDrill(h.slice(6) || 'all');
+    else if (h === 'pmock' && EXAM.pmock) renderPMock(false);
+    else if (EXAM.pmock && (h === 'drill' || h.indexOf('drill/') === 0)) renderDrill(h.slice(6) || 'all');
     else if (h.indexOf('search/') === 0) { var q; try { q = decodeURIComponent(h.slice(7)); } catch (e) { q = h.slice(7); } renderSearch(q); }
     else renderHome();
   }

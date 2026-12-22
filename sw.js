@@ -10,6 +10,7 @@ var CORE = [
   'manifest.webmanifest',
   'assets/style.css',
   'assets/core.js',
+  'assets/exam-ipe.js',
   'assets/app.js',
   'assets/firebase-config.js',
   'assets/import.js',
