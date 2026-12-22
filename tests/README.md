@@ -19,6 +19,7 @@
 | `mine-e2e.js` | 내 문제 올리기: 붙여넣기·JSON 파일·직접 입력 → 오답노트, 이스케이프, 고치기, 내보내기·되살리기, 삭제, 좁은 화면 | Chrome |
 
 - `node tests/snapshot.js save` → 고친 뒤 `node tests/snapshot.js compare` : 시각·무작위를 고정하고 정처기 모든 화면이 글자 그대로 같은지 비교(코드를 옮기거나 나눌 때. `npm test`에는 없음)
+- `bash tests/run-par.sh` : 전체 테스트를 동시에 실행(약 1분). 이름을 주면 그것만 실행
 - `npm run test:quick` : 브라우저·저장 규칙 테스트를 빼고 빠른 것만
 - 푸시하면 GitHub Actions가 저장 규칙까지 전부 실행한다(`.github/workflows/ci.yml`)
 - `npm run serve` : http://127.0.0.1:8080 으로 사이트 띄우기(서비스 워커·로그인 등 파일로 열면 안 되는 기능 확인용)
