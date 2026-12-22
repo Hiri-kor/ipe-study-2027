@@ -139,6 +139,10 @@ const toy = I.pageIndex([
 ok(I.suggestPage(toy, { sub: 's1', q: '이행적 함수 종속을 제거하는 정규화 단계는?', o: ['1NF', '3NF'] }) === 'a', '낱말이 가장 많이 겹치는 페이지를 추천(조사는 떼고 비교)');
 ok(I.suggestPage(toy, { sub: 's2', q: '이행적 함수 종속을 제거하는 정규화 단계는?' }) === '', '과목이 정해져 있으면 그 과목 페이지만 보고, 근거가 약하면 추천하지 않음');
 ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모든 페이지에 있는 낱말만 겹치면 추천하지 않음');
+{
+  const cx = I.pageIndex([{ id: 'j', sub: 's4', head: '생성자', body: 'Java constructor 생성자 클래스' }, { id: 'k', sub: 's4', head: '반복문', body: 'for while' }, { id: 'l', sub: 's4', head: '배열', body: 'array' }]);
+  ok(I.suggestPage(cx, { sub: 's4', q: 'Java에서 constructor(생성자)에 대한 설명은?' }) === 'j', "'constructor' 같은 낱말이 있어도 추천(객체 기본 속성과 겹치지 않음)");
+}
 // 사이트 문제로 잰 추천 정확도(과목을 알 때). 실제 CBT 문제는 이보다 낮을 수 있어 화면에서 확인·변경하게 한다
 {
   const { loadIPE, allQuestions, ROOT } = require('./lib');

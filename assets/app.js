@@ -119,7 +119,7 @@
     Object.keys(qById).forEach(function (k) { if (k.indexOf('c:') === 0) delete qById[k]; });
     Object.keys(state.custom).forEach(function (id) {
       var c = state.custom[id];
-      if (c && c.q) qById['c:' + id] = { page: minePage(c), item: mineItem(c), index: c.t || 0, mine: id, pg: c.pg && pageById[c.pg] ? c.pg : '' };
+      if (c && c.q) qById['c:' + id] = { page: minePage(c), item: mineItem(c), index: c.t || 0, mine: id, pg: pageOf(c.pg) ? c.pg : '' };
     });
   }
   rebuildMine();
@@ -1154,15 +1154,16 @@
   }
   // 세부항목 연결: 문제 글로 페이지를 추천하고(IPEImport.suggestPage), 사용자가 확인·변경한다
   var pageIdx = null;
+  function pageOf(id) { return id && Object.prototype.hasOwnProperty.call(pageById, id) ? pageById[id] : null; }   // 저장된 글로 찾으므로 'constructor' 같은 값을 거른다
   function suggestFor(it) {
     if (!pageIdx) pageIdx = IPEImport.pageIndex(pages.map(function (p) { return { id: p.id, sub: p.subject.id, head: p.sub.title + ' ' + (p.sub.topics || []).join(' '), body: p.text }; }));
     return IPEImport.suggestPage(pageIdx, it);
   }
   // 없는 페이지는 지우고, auto면 비어 있을 때 추천하고, 과목이 비어 있으면 연결한 페이지의 과목으로
   function fixPage(it, auto) {
-    if (it.pg && !pageById[it.pg]) delete it.pg;
+    if (it.pg && !pageOf(it.pg)) delete it.pg;
     if (auto && !it.pg) { var g = suggestFor(it); if (g) it.pg = g; }
-    if (it.pg && !it.sub) it.sub = pageById[it.pg].subject.id;
+    if (it.pg && !it.sub) it.sub = pageOf(it.pg).subject.id;
     return it;
   }
   function pageOptions(sub, val, auto) {
@@ -1252,7 +1253,7 @@
         '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
         '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
         '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
-        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (c.pg || '') : '*', true) + '</select></label>' +
+        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (pageOf(c.pg) ? c.pg : '') : '*', true) + '</select></label>' +
         (edit ? '' : '<label class="check"><input type="checkbox" name="wrong" checked> 오답노트에 넣기</label>') +
         '<div class="mf-err" role="alert"></div>' +
         '<div class="actions">' + (edit ? '<a class="btn" href="#/mine">취소</a><button class="btn primary" type="submit">고친 내용 저장</button>' : '<button class="btn primary" type="submit">추가</button>') + '</div></form></div>' +
@@ -1266,7 +1267,7 @@
           '<span class="mine-set-btns"><a class="btn primary" href="#/mine/solve/' + encodeURIComponent(x.name) + '">풀기</a><button class="btn" type="button" data-export="' + si + '">JSON</button><button class="btn" type="button" data-delset="' + si + '">회차 삭제</button></span></div>' +
           '<details><summary>문제 목록</summary><ol class="mine-items">' + x.ids.map(function (id) {
             var it = state.custom[id];
-            return '<li><span class="tag">' + subjLabel(it.sub) + '</span>' + (pageById[it.pg] ? '<a class="tag" href="#/p/' + it.pg + '">' + esc(pageById[it.pg].code) + '</a>' : '') + '<span class="qt">' + ev(it.q.split('\n')[0].slice(0, 80)) + '</span>' + (state.wrong['c:' + id] ? '<span class="tag bad">오답</span>' : '') +
+            return '<li><span class="tag">' + subjLabel(it.sub) + '</span>' + (pageOf(it.pg) ? '<a class="tag" href="#/p/' + it.pg + '">' + esc(pageOf(it.pg).code) + '</a>' : '') + '<span class="qt">' + ev(it.q.split('\n')[0].slice(0, 80)) + '</span>' + (state.wrong['c:' + id] ? '<span class="tag bad">오답</span>' : '') +
               '<span class="mine-item-btns"><a class="btn" href="#/mine/edit/' + id + '">고치기</a><button class="btn" type="button" data-del="' + id + '">삭제</button></span></li>';
           }).join('') + '</ol></details></div>';
       });

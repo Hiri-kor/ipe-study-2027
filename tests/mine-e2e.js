@@ -159,6 +159,10 @@ const TEXT = `2024년 2회 필기
   await input.uploadFile(path.join(dl, files[0])); await sleep(400);
   ok(/4문제/.test(await text('#mPreview')), 'JSON 파일 올리기 → 미리 보기');
   await page.click('#mAdd'); await sleep(250);
+  // page가 객체 기본 속성 이름이어도 멈추지 않고 연결하지 않음
+  await page.$eval('#mJson', e => { e.value = JSON.stringify({ title: '이상한 page', items: [{ q: '이상한 page 값', o: ['a', 'b'], a: 1, page: 'constructor' }] }); });
+  await page.click('#mParseJson'); await sleep(150);
+  ok(/1문제/.test(await text('#mPreview')) && (await page.$eval('#mPreview .mine-pg', e => e.value)) !== 'constructor', "JSON의 page가 'constructor'여도 미리 보기가 멈추지 않음");
   S = await st();
   ok(Object.keys(S.custom).length === 4 && new Set(Object.values(S.custom).map(c => c.set)).size === 2, '내보낸 파일로 되살리기(회차 유지)');
   ok(Object.values(S.custom).some(c => c.pg === 's1-1-2'), '되살릴 때 세부항목 연결도 유지(추천으로 덮지 않음)');

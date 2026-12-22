@@ -196,7 +196,7 @@
   // 낱말: 한글 덩어리(끝의 조사·어미 하나를 뗌)와 영문 단어(소문자). 두 글자 이상만.
   var TAIL = /(으로써|으로서|에서는|에서|에게|으로|이다|하는|한다|하여|하고|하면|된다|되는|되어|이며|이고|입니다|은|는|이|가|을|를|의|에|와|과|도|로|만)$/;
   function words(t) {
-    var out = {}, re = /[가-힣]+|[A-Za-z][A-Za-z0-9]*/g, m;
+    var out = Object.create(null), re = /[가-힣]+|[A-Za-z][A-Za-z0-9]*/g, m;   // 'constructor' 같은 낱말이 객체 기본 속성과 겹치지 않게
     t = String(t || '');
     while ((m = re.exec(t))) {
       var w = m[0];
@@ -208,7 +208,7 @@
   }
   // pages: [{ id, sub(과목 id), head(제목·세세항목), body(본문 글) }] → 추천에 쓰는 색인
   function pageIndex(pages) {
-    var df = {}, list = pages.map(function (p) {
+    var df = Object.create(null), list = pages.map(function (p) {
       var head = words(p.head), body = words(p.head + ' ' + p.body);
       Object.keys(body).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
       return { id: p.id, sub: p.sub, head: head, body: body };
