@@ -2,12 +2,13 @@
 // 사용: node tests/check.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { ROOT, dataScripts, loadIPE, loadExam, loadSW } = require('./lib');
-let errors = 0;
-const err = (...a) => { errors++; console.log('ERR', ...a); };
+let errors = 0, label = '';   // label: 지금 검사하는 시험
+const err = (...a) => { errors++; console.log('ERR', ...(label ? [label] : []), ...a); };
 const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
 
 // 1) 모든 js 파일 문법
-const jsFiles = ['sw.js', ...fs.readdirSync(path.join(ROOT, 'assets')).map(x => 'assets/' + x), ...fs.readdirSync(path.join(ROOT, 'data')).map(x => 'data/' + x)].filter(f => f.endsWith('.js'));
+const ls = d => fs.existsSync(path.join(ROOT, d)) ? fs.readdirSync(path.join(ROOT, d)).map(x => d + '/' + x) : [];
+const jsFiles = ['sw.js', ...ls('assets'), ...ls('data'), ...ls('bigdata'), ...ls('bigdata/data')].filter(f => f.endsWith('.js'));
 const MODULES = ['assets/sync-firebase.js'];   // ES 모듈(동적 import로 불러옴)
 for (const f of jsFiles) {
   if (MODULES.includes(f)) {
@@ -19,22 +20,30 @@ for (const f of jsFiles) {
   catch (e) { err('문법 오류', f, e.message); }
 }
 // 데이터 파일 규칙: R`...` 안에서 ${ 금지
-for (const f of fs.readdirSync(path.join(ROOT, 'data'))) {
-  fs.readFileSync(path.join(ROOT, 'data', f), 'utf8').split('\n').forEach((l, i) => { if (l.includes('${')) err('${ 사용', f + ':' + (i + 1)); });
+for (const f of [...ls('data'), ...ls('bigdata/data')]) {
+  fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (l.includes('${')) err('${ 사용', f + ':' + (i + 1)); });
 }
 // 공통 코드에는 시험 이름을 직접 쓰지 않는다(시험별 값은 assets/exam-ipe.js 등 window.EXAM에). 주석은 괜찮다
 for (const f of ['assets/app.js', 'assets/import.js']) {
   fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (/정보처리|정처기|큐넷|빅분기/.test(l.replace(/^\s*\/\/.*|\s\/\/ .*$/, ''))) err('공통 코드에 시험 이름', f + ':' + (i + 1)); });
 }
-const IPE = loadIPE();
+// 아래 2)~5)는 시험마다 똑같이 검사한다
+const SITES = [
+  { id: 'ipe', dir: '.', exam: 'assets/exam-ipe.js', changelog: 'assets/changelog.js', prefix: 'ipe2027-', study: 'ipe2027-study-v1' },
+  { id: 'bigdata', dir: 'bigdata', exam: 'bigdata/exam.js', changelog: 'bigdata/changelog.js', prefix: 'bigdata2027-', study: 'bigdata2027-study-v1' }
+];
+for (const site of SITES) { label = site.id; checkSite(site); }
+label = '';
 
+function checkSite(site) {
+const DIR = path.join(ROOT, site.dir), IPE = loadIPE(DIR), EXAM = loadExam(site.exam);
+if (EXAM.id !== site.id) err('시험 설정의 id', EXAM.id);
 // 시험 설정의 저장 키 = core.js의 EXAM_KEYS(다르면 로그아웃할 때 기록이 남거나 섞인다)
 {
   const ctx = {}; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/core.js'), 'utf8'), ctx);
-  const EXAM = loadExam();
   if (ctx.EXAM_KEYS[EXAM.id] !== EXAM.keys.study) err('EXAM_KEYS와 시험 설정의 저장 키가 다름', EXAM.id);
-  if (EXAM.id === 'ipe' && EXAM.keys.study !== 'ipe2027-study-v1') err('정처기 저장 키는 바꾸면 안 됨(쓰던 기록이 사라짐)');
+  if (site.study !== EXAM.keys.study) err('저장 키는 바꾸면 안 됨(쓰던 기록이 사라짐)', EXAM.id);
 }
 
 // 2) 페이지 구조
@@ -67,7 +76,7 @@ for (const p of pages) {
     else depth += t[1] ? -1 : 1;
   }
   if (depth) err('블록 태그 짝 안 맞음', id, depth);
-  for (const tag of ['table', 'tr', 'td', 'th', 'ul', 'ol', 'li', 'p', 'div', 'b', 'mark', 'h2', 'h3', 'h4', 'code', 'pre', 'strong']) {
+  for (const tag of ['table', 'tr', 'td', 'th', 'ul', 'ol', 'li', 'p', 'div', 'b', 'sub', 'sup', 'svg', 'mark', 'h2', 'h3', 'h4', 'code', 'pre', 'strong']) {
     const o = (noCode.match(new RegExp(`<${tag}[\\s>]`, 'g')) || []).length, c = (noCode.match(new RegExp(`</${tag}>`, 'g')) || []).length;
     if (o !== c) err('태그 짝', id, tag, o, c);
   }
@@ -95,24 +104,24 @@ for (const p of pages) {
     if (!q.e && q.type !== 'essay') warn('해설 없음', qid);
   });
 }
-for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < 20) err('모의고사용 객관식이 20개 미만', s.id, stats[s.id].mc);
+for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < EXAM.minMc) err(`모의고사용 객관식이 ${EXAM.minMc}개 미만`, s.id, stats[s.id].mc);
 
 // 4) 서비스 워커가 미리 저장하는 파일 = index.html이 쓰는 파일 + 아이콘·매니페스트, 그리고 모두 실제로 있어야 함
-const sw = loadSW('sw.js'), core = sw.core;
-if (!/^ipe2027-$/.test(sw.prefix) || !/^v\d+$/.test(sw.version)) err('sw.js 저장본 이름', sw.prefix, sw.version);
-if (!sw.skip || !sw.skip.test('/bigdata/') || !sw.skip.test('/bigdata') || sw.skip.test('/data/s1.js')) err('정처기 서비스 워커는 /bigdata/만 건너뛰어야 함');
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const used = new Set([...dataScripts(), ...[...html.matchAll(/<link[^>]+href="([^"]+)"/g)].map(m => m[1]).filter(h => !/^https?:/.test(h))]);
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+const sw = loadSW(site.dir + '/sw.js'), core = sw.core;
+if (sw.prefix !== site.prefix || !/^v\d+$/.test(sw.version)) err('sw.js 저장본 이름', sw.prefix, sw.version);
+if (site.id === 'ipe' && (!sw.skip || !sw.skip.test('/bigdata/') || !sw.skip.test('/bigdata') || sw.skip.test('/data/s1.js'))) err('정처기 서비스 워커는 /bigdata/만 건너뛰어야 함');
+const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
+const used = new Set([...dataScripts(DIR), ...[...html.matchAll(/<link[^>]+href="([^"]+)"/g)].map(m => m[1]).filter(h => !/^https?:/.test(h))]);
+const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.webmanifest'), 'utf8'));
 manifest.icons.forEach(i => used.add(i.src));
 used.add('manifest.webmanifest');
 for (const f of used) if (!core.includes(f)) err('sw.js CORE 목록에 빠짐', f);
-for (const f of core) if (f !== './' && !fs.existsSync(path.join(ROOT, f))) err('sw.js CORE 목록의 파일이 없음', f);
+for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('sw.js CORE 목록의 파일이 없음', f);
 
-// 5) 변경 내역(assets/changelog.js): 버전 형식, 최신이 맨 위, 항목 있음
+// 5) 변경 내역(정처기 assets/changelog.js, 빅분기 bigdata/changelog.js): 버전 형식, 최신이 맨 위, 항목 있음
 {
   const ctx = {}; vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/changelog.js'), 'utf8') + '\nthis.C = IPE_CHANGES;', ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, site.changelog), 'utf8') + '\nthis.C = IPE_CHANGES;', ctx);
   const C = ctx.C;
   if (!Array.isArray(C) || !C.length) err('변경 내역이 비어 있음');
   else C.forEach((c, i) => {
@@ -122,13 +131,15 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(ROOT, f))) err(
   });
 }
 
+const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay, 0);
+console.log(EXAM.name, '문제 수', total, JSON.stringify(stats));
+}
+
 // 6) 게시 폴더가 저장소 루트이므로, 자동 배포 중 생기는 인증 파일·로그가 사이트에 올라가지 않아야 함
 {
   const ig = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase.json'), 'utf8')).hosting.ignore;
   for (const p of ['gha-creds-*.json', '*.log', '**/.*', 'tests/**']) if (!ig.includes(p)) err('firebase.json ignore에 빠짐', p);
 }
 
-const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay, 0);
-console.log('문제 수', total, JSON.stringify(stats));
 console.log(errors ? `[check] ${errors}개 오류` : '[check] 통과');
 if (errors) process.exitCode = 1;

@@ -76,13 +76,15 @@
 
   // ---------- 데이터 평탄화 ----------
   var pages = [];      // 학습 페이지 순서대로
+  // 공식 세부항목 하나를 여러 페이지로 나눈 경우(of = 공식 번호, part = 나눈 순서) 번호를 '3.1.1 ①'처럼 보인다. 페이지 id는 no를 쓴다
+  function partMark(sub, gap) { return sub.part ? gap + '①②③④⑤⑥⑦⑧⑨'[sub.part - 1] : ''; }
   var pageById = {};
   var qById = {};      // qid -> {page, item, index}
   IPE.subjects.forEach(function (s) {
     s.majors.forEach(function (m) {
       m.subs.forEach(function (sub) {
         var id = s.id + '-' + m.no + '-' + sub.no;
-        var code = s.kind === 'written' ? (s.no + '.' + m.no + '.' + sub.no) : ('실기 ' + m.no + '.' + sub.no);
+        var code = s.kind === 'written' ? (s.no + '.' + m.no + '.' + (sub.of || sub.no) + partMark(sub, ' ')) : ('실기 ' + m.no + '.' + sub.no);
         var p = { id: id, code: code, subject: s, major: m, sub: sub };
         pages.push(p); pageById[id] = p;
         (sub.quiz || []).forEach(function (item, i) {
@@ -170,9 +172,19 @@
     backdrop.hidden = !open;
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
+  // 다른 시험으로 가는 버튼(EXAM.other). 넓은 화면은 상단바, 좁은 화면은 목차 맨 위에 보인다(style.css)
+  function switchHTML() {
+    var o = EXAM.other; if (!o) return '';
+    var file = !/^https?:$/.test(location.protocol);   // 파일로 열면 폴더 주소가 목록으로 열리므로 index.html까지 적는다
+    var links = Object.keys(EXAM_NAMES).map(function (id) {
+      return id === EXAM.id ? '<span aria-current="true">' + esc(EXAM_NAMES[id]) + '</span>' : '<a href="' + esc(o.path + (file ? 'index.html' : '')) + '">' + esc(o.name) + '</a>';
+    });
+    return '<nav class="exam-switch" aria-label="시험 바꾸기">' + links.join('') + '</nav>';
+  }
+  $('.brand').insertAdjacentHTML('afterend', switchHTML());
   function renderSidebar(activeId) {
     var groups = [['written', EXAM.groups.written], ['practical', EXAM.groups.practical]];
-    var html = '';
+    var html = switchHTML();
     groups.forEach(function (g) {
       var subs = IPE.subjects.filter(function (s) { return s.kind === g[0]; });
       if (!subs.length) return;
@@ -188,7 +200,7 @@
           m.subs.forEach(function (sub) {
             var id = s.id + '-' + m.no + '-' + sub.no;
             html += '<li><a href="#/p/' + id + '"' + (id === activeId ? ' class="active" aria-current="page"' : '') + '><span class="chk">' +
-              (state.done[id] ? '✓' : '') + '</span><span>' + esc(sub.title) + '</span></a></li>';
+              (state.done[id] ? '✓' : '') + '</span><span>' + esc(sub.title) + partMark(sub, ' ') + (sub.part ? '<small>' + esc(sub.topics.join(' · ')) + '</small>' : '') + '</span></a></li>';
           });
           html += '</ul></details>';
         });
@@ -446,7 +458,7 @@
         var prev = ms.slice(-6, -3), pavg = prev.length ? mean(prev) : null;
         html += '<div class="dday-sub">최근 ' + (pr ? '실기 ' : '') + '모의고사 ' + last3.length + '회 평균 <b>' + avg + '점</b>' + (pavg !== null ? ' (그 전 ' + prev.length + '회 ' + pavg + '점, ' + (avg - pavg >= 0 ? '+' : '') + (avg - pavg) + ')' : '') +
           (avg >= 60 ? ' · 합격선 위' : ' · 합격선(60점)까지 ' + (60 - avg) + '점') + '</div>';
-      } else html += '<div class="dday-sub">아직 ' + (pr ? '실기 ' : '') + '모의고사 기록이 없습니다. <a href="#/' + (pr ? 'pmock' : 'mock') + '">' + (pr ? '실기 ' : '') + '모의고사 풀기</a></div>';
+      } else if (!pr || EXAM.pmock) html += '<div class="dday-sub">아직 ' + (pr ? '실기 ' : '') + '모의고사 기록이 없습니다. <a href="#/' + (pr ? 'pmock' : 'mock') + '">' + (pr ? '실기 ' : '') + '모의고사 풀기</a></div>';
     } else {
       html += '<div class="dday-main"><span>시험 날짜를 정하면 남은 날과 모의고사 추이를 여기서 보여 줍니다. 날짜는 ' + esc(EXAM.source) + ' 공고에서 확인하세요.</span></div>';
     }

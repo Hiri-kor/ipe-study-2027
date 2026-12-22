@@ -57,6 +57,14 @@ a { color: var(--blue); }
 }
 .brand { font-weight: 800; color: var(--ink); text-decoration: none; font-size: 17px; white-space: nowrap; }
 .brand span { font-weight: 500; color: var(--muted); font-size: 14px; margin-left: 4px; }
+.exam-switch { display: flex; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1; }
+.exam-switch > * { padding: 8px 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.exam-switch a:hover { background: var(--blue-soft); }
+.exam-switch [aria-current] { background: var(--blue); color: var(--on-strong); }
+.sidebar .exam-switch { display: none; margin: 0 8px 16px; }
+.sidebar .exam-switch > * { flex: 1; padding: 11px 10px; text-align: center; }
+/* 시험 이름이 길면 휴대폰 폭에서는 짧은 이름을 보인다 */
+.brand .short { display: none; }
 .search { flex: 1; min-width: 0; max-width: 420px; margin-left: auto; }
 .search input {
   width: 100%; height: 36px; padding: 0 12px; font: inherit; font-size: 14px;
@@ -94,6 +102,7 @@ a { color: var(--blue); }
 .tree-major li a:hover { background: var(--paper); color: var(--ink); }
 .tree-major li a.active { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
 .tree-major li a .chk { flex: none; width: 14px; color: var(--ok); }
+.tree-major li small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .code { font-variant-numeric: tabular-nums; color: var(--blue); font-weight: 600; margin-right: 4px; }
 
 /* article */
@@ -381,6 +390,8 @@ a.btn { display: inline-block; text-decoration: none; }
   .site-foot { grid-column: 1; padding: 14px 18px 24px; }
   .layout { grid-template-columns: 1fr; }
   .menu-btn { display: inline-block; }
+  .topbar .exam-switch { display: none; }
+  .sidebar .exam-switch { display: flex; }
   .sidebar { position: fixed; left: 0; top: 56px; width: min(320px, 86vw); z-index: 30; transform: translateX(-100%); transition: transform .2s; }
   .sidebar.open { transform: none; }
   .topbar { gap: 10px; padding: 0 12px; }
@@ -395,6 +406,10 @@ a.btn { display: inline-block; text-decoration: none; }
   .account-btn .who { display: none; }
   .account-btn .login-ico { display: block; }
   .account-btn { padding: 0 6px; }
+}
+@media (max-width: 480px) {
+  .brand .long { display: none; }
+  .brand .short { display: inline; }
 }
 @media (max-width: 380px) {
   .topbar { gap: 5px; padding: 0 8px; }

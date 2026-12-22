@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [e2e, sync-e2e, mine-e2e, pwa, fonts]
+        test: [e2e, sync-e2e, mine-e2e, bigdata-e2e, pwa, fonts]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -101,7 +101,7 @@ jobs:
         run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project ipe-study-2027 --non-interactive --message "$GITHUB_SHA"
       - name: 게시된 파일이 이 커밋과 같은지 확인
         run: |
-          for f in index.html sw.js assets/app.js assets/changelog.js; do
+          for f in index.html sw.js assets/app.js assets/changelog.js bigdata/index.html bigdata/sw.js; do
             curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "https://ipe-study-2027.web.app/$f?v=$GITHUB_SHA" | cmp - "$f"
           done
           echo "게시 확인 완료"

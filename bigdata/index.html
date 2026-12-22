@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빅데이터분석기사 2027 학습노트</title>
+<meta name="description" content="2027년 빅데이터분석기사 필기 출제기준 순서로 정리한 개념 노트와 연습문제, 필기 모의고사, 오답노트.">
+<meta name="theme-color" content="#23784f">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="빅데이터분석기사 2027 학습노트">
+<meta property="og:description" content="2027 출제기준 순서의 개념 노트 · 연습문제 · 필기 모의고사 · 오답노트">
+<meta property="og:url" content="https://ipe-study-2027.web.app/bigdata/">
+<meta property="og:image" content="https://ipe-study-2027.web.app/bigdata/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="빅데이터분석기사 2027 학습노트">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ipe-study-2027.web.app/bigdata/">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+  // 다크 모드를 첫 화면부터 적용해 깜빡임을 막는다(선택이 없으면 기기 설정을 따름).
+  // 앱 설치 정보(manifest)는 웹에 게시됐을 때만 연결한다. 파일로 열면 브라우저가 읽지 못해 콘솔 오류가 나기 때문.
+  if (/^https?:$/.test(location.protocol)) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }
+  try { document.documentElement.setAttribute('data-theme', localStorage.getItem('ipe2027-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); } catch (e) {}
+</script>
+<!-- 글꼴 CDN은 화면 표시를 막지 않게 늦게 적용한다. 응답이 없거나 오프라인이면 아래 style.css의 시스템 글꼴로 보인다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="목차 열기" aria-expanded="false" aria-controls="sidebar">목차</button>
+  <a class="brand" href="#/"><b class="long">빅데이터분석기사</b><b class="short">빅분기</b> <span>2027 출제기준</span></a>
+  <form class="search" id="searchForm" role="search">
+    <input id="searchInput" type="search" placeholder="용어 검색 (예: 결측값, PCA, 향상도)" aria-label="용어 검색">
+  </form>
+  <nav class="top-links">
+    <a href="#/mock">모의고사</a>
+    <a href="#/wrong">오답노트 <b id="wrongCount">0</b></a>
+  </nav>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="어두운 화면으로 바꾸기">☾</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="출제기준 목차"></aside>
+  <main class="main" id="main" tabindex="-1"></main>
+  <footer class="site-foot" id="siteFoot"></footer>
+</div>
+<div class="backdrop" id="backdrop" hidden></div>
+
+<script src="../assets/core.js"></script>
+<script src="exam.js"></script>
+<script src="data/s1.js"></script>
+<script src="data/s2.js"></script>
+<script src="data/s3.js"></script>
+<script src="data/s4.js"></script>
+<script src="../assets/firebase-config.js"></script>
+<script src="../assets/import.js"></script>
+<script src="changelog.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/sync.js"></script>
+</body>
+</html>
