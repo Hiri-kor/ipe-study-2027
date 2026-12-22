@@ -1,6 +1,6 @@
 # 빅데이터분석기사 추가 — 기획안·작업 계획
 
-작성 2026-12-22 · 기준 커밋 97db244 · 작업 위치 **원본 저장소 `Desktop/ipe-study-2027`** (`- 복사본` 폴더 아님)
+작성 2026-12-22 · 기준 커밋 97db244 · 진행: `bigdata` 브랜치에서 작업 4까지 완료(커밋 282b9b6), 게시 전 · 작업 위치 **원본 저장소 `Desktop/ipe-study-2027`** (`- 복사본` 폴더 아님)
 
 > **Claude에게:** 이 문서를 처음부터 읽고 2부의 작업을 순서대로 진행한다. superpowers:executing-plans(또는 subagent-driven-development)를 쓰고, 끝낸 단계는 체크한다. 푸시·게시·규칙 배포는 사용자가 허락한 뒤에만 한다.
 
@@ -183,10 +183,12 @@ window.EXAM = {
 
 ## 작업 0. 준비와 확인
 
-- [ ] 원본에서 `git status`가 깨끗한지 확인하고 `git switch -c bigdata`
-- [ ] `npm install`, `npm test`로 시작 상태 기록
+- [x] 원본에서 `git status`가 깨끗한지 확인하고 `git switch -c bigdata`
+- [x] `npm install`, `npm test`로 시작 상태 기록
 - [ ] (사용자) dataq.or.kr 공지에서 2027 출제기준 문서를 받아 부록 A와 대조. 3절의 "확실하지 않은 것" 세 가지 확인. 다르면 부록 A를 먼저 고친다
 - [ ] (사용자) 2027 시행 공고가 나오면 3절 일정과 7절 목표일 수정
+
+**2026-12-22 확인한 것:** 공식 페이지(a_07.do)의 필기 과목·주요항목·세부항목·세세항목 이름과 순서는 부록 A와 같다. "적용기간" 문구는 실기 표 아래에만 있다. 실기 검정방법은 "통합형(필답형, 작업형)"으로 적혀 있다. 원본 HTML은 자동 요청이 거부되어(400) 표의 칸 합침은 확인하지 못했고, 2027 공지나 시행 공고는 검색으로 찾지 못했다. → 아래 사용자 확인은 그대로 남아 있다.
 
 문서를 구하지 못해도 작업 1~3은 진행할 수 있다. 작업 5(본문 작성)는 대조를 마친 뒤 시작한다.
 
@@ -196,12 +198,12 @@ window.EXAM = {
 
 **제공:** `window.EXAM`(위 모양), `IPEImport.setup(EXAM.importer, 과목 목록)`
 
-- [ ] **1. 비교 도구 작성** — `tests/snapshot.js save|compare`. 결과는 OS 임시 폴더에 둔다. `evaluateOnNewDocument`로 `Math.random`(고정 시드)과 `Date`를 고정하고, 아래 경로마다 `document.body.innerHTML`을 저장·비교한다.
+- [x] **1. 비교 도구 작성** — `tests/snapshot.js save|compare`. 결과는 OS 임시 폴더에 둔다. `evaluateOnNewDocument`로 `Math.random`(고정 시드)과 `Date`를 고정하고, 아래 경로마다 `document.body.innerHTML`을 저장·비교한다.
   `#/`, 모든 `#/p/*`, `#/mock`, `#/pmock`, 모든 `#/drill/*`, `#/wrong`, `#/wrong/print`, `#/mine`, `#/changes`, `#/privacy`, `#/search/ERD`, `#/search/없는말`
   기록이 비었을 때와, 오답·모의고사 기록·시험일이 있을 때 두 번 확인한다.
-- [ ] **2. 고치기 전 상태 저장** — `node tests/snapshot.js save` 후 바로 `compare` → 차이 0(도구 자체가 안정적인지 확인)
-- [ ] **3. `exam-ipe.js` 작성** — 값은 지금 코드의 문구를 글자 그대로 옮긴다. `index.html`에서 `core.js` 다음에 불러오고 `sw.js` 목록에 추가
-- [ ] **4. `app.js` 교체**
+- [x] **2. 고치기 전 상태 저장** — `node tests/snapshot.js save` 후 바로 `compare` → 차이 0(도구 자체가 안정적인지 확인)
+- [x] **3. `exam-ipe.js` 작성** — 값은 지금 코드의 문구를 글자 그대로 옮긴다. `index.html`에서 `core.js` 다음에 불러오고 `sw.js` 목록에 추가
+- [x] **4. `app.js` 교체**
 
 | 위치 | 바꿀 것 |
 |---|---|
@@ -213,9 +215,9 @@ window.EXAM = {
 | `DRILL_AREAS`, `PMOCK_PLAN`, `newPDraft`, `renderPMock` | 설정값 사용. 총문항은 `plan`의 합, 점수는 문제별 점수의 합 |
 | `renderSearch`, `SUBJ_OPTS`, `renderMine`, `exportItem` | 검색 예시, 과목 목록 |
 
-- [ ] **5. `import.js` 교체** — 과목 단어·이름·양식·요청 문구를 `setup()`으로 받는다. `tests/import.js`는 정처기 설정으로 `setup()`을 부른 뒤 기존 25개를 그대로 통과해야 한다
-- [ ] **6. 확인** — `node tests/snapshot.js compare` 차이 0, `npm test` 통과, `app.js`에 `정보처리|정처기|큐넷` 검색 결과가 주석 외에 없음
-- [ ] **7. 커밋** — `시험별 설정 분리(정처기 동작 변화 없음)`
+- [x] **5. `import.js` 교체** — 과목 단어·이름·양식·요청 문구를 `setup()`으로 받는다. `tests/import.js`는 정처기 설정으로 `setup()`을 부른 뒤 기존 25개를 그대로 통과해야 한다
+- [x] **6. 확인** — `node tests/snapshot.js compare` 차이 0, `npm test` 통과, `app.js`에 `정보처리|정처기|큐넷` 검색 결과가 주석 외에 없음
+- [x] **7. 커밋** — `시험별 설정 분리(정처기 동작 변화 없음)`
 
 ## 작업 2. 기록을 시험별로 저장
 
@@ -226,18 +228,18 @@ window.EXAM = {
 - `adapter.sync(uid, local, merge, examId)` — `ipe`는 `users/{uid}`, `bigdata`는 `users/{uid}/exams/bigdata`
 - `adapter.remove(uid)` — 두 문서를 모두 지운 뒤 계정 삭제
 
-- [ ] **1. 규칙 테스트 추가**(`tests/rules.js`) — `users/A/exams/bigdata`에 대해
+- [x] **1. 규칙 테스트 추가**(`tests/rules.js`) — `users/A/exams/bigdata`에 대해
   - 본인 읽기·쓰기·삭제 허용, 다른 사람과 비로그인은 모두 거부
   - `users/A/exams/other` 거부, 필드 추가·900000자 이상 거부
   - 기존 `users/{uid}` 45개 확인은 그대로 통과
-- [ ] **2. 규칙 작성** — 쓰기 조건을 함수로 빼서 두 경로가 함께 쓴다. `exam in ['bigdata']`만 허용
-- [ ] **3. 화면 테스트 추가**(`tests/sync-e2e.js`, 가짜 어댑터에 `examId` 반영)
+- [x] **2. 규칙 작성** — 쓰기 조건을 함수로 빼서 두 경로가 함께 쓴다. `exam in ['bigdata']`만 허용
+- [x] **3. 화면 테스트 추가**(`tests/sync-e2e.js`, 가짜 어댑터에 `examId` 반영)
   - 로그아웃하면 `EXAM_KEYS`의 두 키 중 계정 기록(`owner` 있음)은 모두 지워지고, 로그인 전 기록은 남는다
   - 다른 시험에 아직 보내지 않은 기록이 있으면 로그아웃 전에 서버에 저장된다
   - 그 저장이 실패하면 지금과 같은 확인 창이 나오고, 취소하면 로그아웃하지 않는다
   - "내 기록 삭제"는 두 시험 기록을 모두 지운다
-- [ ] **4. 구현** — 로그아웃 전 저장을 두 시험으로 넓히고, `onAuth(null)`에서 다른 시험의 계정 기록도 지운다. 로그아웃·삭제 창과 개인정보 안내에 "정처기·빅분기 기록 모두"라고 적는다
-- [ ] **5. 확인·커밋** — `npm test`, `시험별 기록 저장과 규칙`
+- [x] **4. 구현** — 로그아웃 전 저장을 두 시험으로 넓히고, `onAuth(null)`에서 다른 시험의 계정 기록도 지운다. 로그아웃·삭제 창과 개인정보 안내에 "정처기·빅분기 기록 모두"라고 적는다
+- [x] **5. 확인·커밋** — `npm test`, `시험별 기록 저장과 규칙`
 - [ ] **6. (사용자 허락 후) 규칙 먼저 배포** — GitHub Actions에서 규칙 테스트가 통과한 뒤 `firebase deploy --only firestore:rules`. 기존 사이트와 호환되므로 먼저 배포해도 된다
 
 ## 작업 3. 오프라인 저장 분리
@@ -246,12 +248,12 @@ window.EXAM = {
 
 **제공:** `importScripts`로 불러 쓰는 `startSW({ prefix, version, core, skip })`
 
-- [ ] **1. 테스트 추가**(`tests/pwa.js`) — `bigdata2027-v1`이라는 저장본을 미리 만들어 두고 정처기 서비스 워커를 활성화해도 남아 있다. `ipe2027-v1`은 지워진다. 기존 오프라인·새 버전 안내 확인도 통과한다
-- [ ] **2. 구현** — 지금 `sw.js`의 동작을 옮긴다. 달라지는 것은 두 가지뿐이다
+- [x] **1. 테스트 추가**(`tests/pwa.js`) — `bigdata2027-v1`이라는 저장본을 미리 만들어 두고 정처기 서비스 워커를 활성화해도 남아 있다. `ipe2027-v1`은 지워진다. 기존 오프라인·새 버전 안내 확인도 통과한다
+- [x] **2. 구현** — 지금 `sw.js`의 동작을 옮긴다. 달라지는 것은 두 가지뿐이다
   - 활성화할 때 이름이 `prefix`로 시작하는 저장본만 정리
   - `skip`에 맞는 경로는 처리하지 않음. 정처기는 `/^\/bigdata(\/|$)/`
-- [ ] **3.** 정처기는 `prefix: 'ipe2027-'`, `version: 'v7'`. `tests/check.js`의 `CORE` 읽기를 새 형식에 맞춤
-- [ ] **4. 확인·커밋** — `npm test`, `node tests/snapshot.js compare`, `오프라인 저장본을 시험별로 구분`
+- [x] **3.** 정처기는 `prefix: 'ipe2027-'`, `version: 'v7'`. `tests/check.js`의 `CORE` 읽기를 새 형식에 맞춤
+- [x] **4. 확인·커밋** — `npm test`, `node tests/snapshot.js compare`, `오프라인 저장본을 시험별로 구분`
 - [ ] **5. 1차 게시(사용자 허락 후)** — 작업 2의 규칙이 배포됐는지 확인 → main에 합치고 푸시 → 실제 계정으로 정처기 로그인·동기화·오프라인 확인
 
 ## 작업 4. 빅분기 뼈대
@@ -260,19 +262,19 @@ window.EXAM = {
 
 **제공:** 세부항목의 선택 필드 `of`(공식 세부항목 번호)와 `part`(나눈 순서). 있으면 화면 번호를 `3.1.1 ①`처럼 표시한다. 페이지 id는 계속 `no`를 쓴다
 
-- [ ] **1. 목차 테스트** — `criteria.js`와 `check.js`가 두 시험을 모두 검사하게 한다(`loadIPE(path.join(ROOT, 'bigdata'))`). `of`가 같은 페이지는 합쳐서 공식 세세항목과 비교하고, 공식 세세항목이 `null`이면 비교하지 않는다. `sub`·`sup`·`svg` 태그 짝도 검사한다
-- [ ] **2. 껍데기** — `bigdata/index.html`은 `../assets/*`와 자기 `exam.js`·`changelog.js`·`data/*`를 불러온다. 제목, 설명, og 주소, canonical은 `/bigdata/` 기준. `pmock: null`, `minMc: 0`으로 시작
-- [ ] **3. 서비스 워커** — `bigdata/sw.js`: `prefix: 'bigdata2027-'`, `version: 'v1'`. 목록에 `../assets/*` 포함
-- [ ] **4. 전환 버튼** — `EXAM.other`로 만든다. 파일로 열었을 때는 주소 끝에 `index.html`을 붙인다. 빅분기 필기가 완성될 때까지 정처기 쪽에서는 숨긴다(`other: null`)
-- [ ] **5. 목차 데이터** — 부록 A의 27페이지. 세세항목마다 `h2`와 한 문장 설명
-- [ ] **6. 브라우저 테스트**(`tests/bigdata-e2e.js`)
+- [x] **1. 목차 테스트** — `criteria.js`와 `check.js`가 두 시험을 모두 검사하게 한다(`loadIPE(path.join(ROOT, 'bigdata'))`). `of`가 같은 페이지는 합쳐서 공식 세세항목과 비교하고, 공식 세세항목이 `null`이면 비교하지 않는다. `sub`·`sup`·`svg` 태그 짝도 검사한다
+- [x] **2. 껍데기** — `bigdata/index.html`은 `../assets/*`와 자기 `exam.js`·`changelog.js`·`data/*`를 불러온다. 제목, 설명, og 주소, canonical은 `/bigdata/` 기준. `pmock: null`, `minMc: 0`으로 시작
+- [x] **3. 서비스 워커** — `bigdata/sw.js`: `prefix: 'bigdata2027-'`, `version: 'v1'`. 목록에 `../assets/*` 포함
+- [x] **4. 전환 버튼** — `EXAM.other`로 만든다. 파일로 열었을 때는 주소 끝에 `index.html`을 붙인다. 빅분기 필기가 완성될 때까지 정처기 쪽에서는 숨긴다(`other: null`)
+- [x] **5. 목차 데이터** — 부록 A의 27페이지. 세세항목마다 `h2`와 한 문장 설명
+- [x] **6. 브라우저 테스트**(`tests/bigdata-e2e.js`)
   - 27페이지가 열리고 JS 오류가 없음
   - 빅분기에서 푼 기록이 `bigdata2027-study-v1`에만 저장되고 `ipe2027-study-v1`은 그대로임
   - 정처기에서 로그인한 뒤 로그인 전 기록이 있는 빅분기를 열면 합칠지 묻고, 합친 기록은 빅분기 문서에만 저장됨
   - 두 시험을 연 뒤 오프라인에서 둘 다 새로고침됨
   - 1280·390·320px에서 가로 넘침 없음, 어두운 화면 글자 대비 유지
-- [ ] **7.** `run-all.js`와 CI 브라우저 목록에 새 테스트를, CI 게시 확인 목록에 `bigdata/index.html`·`bigdata/sw.js`를 추가
-- [ ] **8. 확인·커밋** — `npm test`, `빅분기 화면과 공식 목차`
+- [x] **7.** `run-all.js`와 CI 브라우저 목록에 새 테스트를, CI 게시 확인 목록에 `bigdata/index.html`·`bigdata/sw.js`를 추가
+- [x] **8. 확인·커밋** — `npm test`, `빅분기 화면과 공식 목차`
 
 ## 작업 5. 필기 내용
 
