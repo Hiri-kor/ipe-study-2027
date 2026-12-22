@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 from sklearn import metrics
@@ -165,10 +166,13 @@ def main():
         err(f, '어느 문제도 쓰지 않는 파일')
 
     # 2)·3) 모범 코드 실행
+    # 문제마다 별도 프로세스라 서로 영향이 없으므로 몇 개씩 동시에 실행한다(시간 줄이기)
     outs, scores = {}, {}
-    for it in items:
-        with tempfile.TemporaryDirectory() as cwd:
-            out = run(it, cwd)
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        dirs = [os.path.join(tmp, str(i)) for i in range(len(items))]
+        for d in dirs:
+            os.mkdir(d)
+        for it, cwd, out in zip(items, dirs, pool.map(run, items, dirs)):
             if out is None:
                 continue
             if it['type'] == 'task':

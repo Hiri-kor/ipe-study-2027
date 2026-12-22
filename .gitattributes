@@ -1,1 +1,3 @@
 *.sh text eol=lf
+# 실기 데이터는 make_data.py가 만든 것과 바이트까지 비교하므로 Windows에서도 LF로 둔다
+bigdata/files/*.csv text eol=lf

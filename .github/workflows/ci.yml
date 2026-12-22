@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [e2e, sync-e2e, mine-e2e, bigdata-e2e, move-e2e, pwa, fonts]
+        test: [e2e, sync-e2e, mine-e2e, bigdata-e2e, bigdata-pmock-e2e, move-e2e, pwa, fonts]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -72,9 +72,26 @@ jobs:
           STRICT: '1'   # Java를 찾지 못하면 건너뛰지 않고 실패
           VERBOSE: '1'
 
+  practical:
+    name: 빅분기 실기 데이터·모범 코드 (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q --disable-pip-version-check -r tests/bigdata/requirements.txt
+      - run: python tests/bigdata/verify.py
+
   deploy:
     name: 사이트 게시
-    needs: [quick, browser, rules]
+    needs: [quick, browser, rules, practical]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

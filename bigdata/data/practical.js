@@ -52,7 +52,7 @@ print(df.describe())  # 숫자 열의 요약 통계
 <tr><td>결측값을 빼고 셀지 넣고 셀지</td><td><code>mean()</code>·<code>sum()</code>은 결측을 빼고 계산하고, <code>len()</code>·<code>shape</code>는 결측 행도 셉니다. <code>count()</code>는 결측을 뺀 개수입니다.</td></tr>
 <tr><td>사분위수 계산</td><td><code>quantile(0.25)</code>(선형 보간)을 기본으로 씁니다. 이상값은 Q1 − 1.5·IQR 미만 또는 Q3 + 1.5·IQR 초과입니다.</td></tr>
 <tr><td>학습·평가 데이터의 열이 다름</td><td>원-핫 인코딩은 두 데이터를 합친 뒤 하거나, 평가 데이터의 열을 학습 데이터에 맞춥니다.</td></tr>
-<tr><td>평가 데이터의 행을 지움</td><td>평가 데이터는 결측이 있어도 지우지 않고 채웁니다. 제출 행 수가 달라지면 0점입니다.</td></tr>
+<tr><td>평가 데이터의 행을 지움</td><td>평가 데이터는 결측이 있어도 지우지 않고 채웁니다. 제출한 행 수가 다르면 채점할 수 없습니다.</td></tr>
 <tr><td>제출 파일에 인덱스가 붙음</td><td><code>to_csv('result.csv', index=False)</code>로 저장합니다.</td></tr>
 <tr><td>검정 결과를 반대로 씀</td><td>p-value &lt; 유의수준이면 귀무가설 <b>기각</b>, 아니면 <b>채택</b>(기각하지 못함)입니다.</td></tr>
 </table>
@@ -656,7 +656,7 @@ print(round(p, 3))`,
           parts: [
             { q: '카이제곱 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['3.44'], tol: 0.001 },
             { q: 'p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.329'], tol: 0.001 },
-            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않음', '기각 못함', 'accept'] }
+            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않음', '기각하지 못함', '기각 못함', 'accept'] }
           ],
           model: R`from scipy import stats
 obs = df['age_group'].value_counts().sort_index()
@@ -683,7 +683,7 @@ print('기각' if r.pvalue < 0.05 else '채택')`,
           parts: [
             { q: '토양 요인 C(soil)의 F 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['17.183'], tol: 0.001 },
             { q: '상호작용 C(fertilizer):C(soil)의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.944'], tol: 0.001 },
-            { q: '상호작용 효과에 대한 귀무가설을 유의수준 0.05에서 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않음', '기각 못함', 'accept'] }
+            { q: '상호작용 효과에 대한 귀무가설을 유의수준 0.05에서 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않음', '기각하지 못함', '기각 못함', 'accept'] }
           ],
           model: R`from statsmodels.formula.api import ols
 from statsmodels.stats.anova import anova_lm
@@ -719,17 +719,19 @@ print(round(model.rsquared, 3))
 pv = model.pvalues.drop('Intercept')
 print(', '.join(pv[pv >= 0.05].index))`,
           e: 'rooms는 area와 상관이 커서(넓은 집일수록 방이 많음) area가 이미 설명한 몫을 빼면 따로 설명하는 것이 거의 없습니다. 다중공선성의 전형적인 예입니다.' },
-        { type: 'task', q: '앞 문제와 같은 다중선형회귀 모형(price ~ area + rooms + age + dist_station)으로 답하시오.', files: ['house.csv'],
+        { type: 'task', q: '아파트 가격을 설명하는 다중선형회귀 모형(statsmodels <code>ols</code>, <code>price ~ area + rooms + age + dist_station</code>)을 적합해 예측값과 신뢰구간을 구하시오.', files: ['house.csv'],
           parts: [
             { q: 'area 84.5, rooms 3, age 12, dist_station 0.6인 아파트의 예측 가격 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['436.18'], tol: 0.01 },
-            { q: 'age 회귀계수의 95% 신뢰구간 하한 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['-2.151'], tol: 0.001 }
+            { q: 'age 회귀계수의 95% 신뢰구간 하한 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['-2.151'], tol: 0.001 },
+            { q: '수정된 결정계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.944'], tol: 0.001 }
           ],
           model: R`from statsmodels.formula.api import ols
 model = ols('price ~ area + rooms + age + dist_station', data=df).fit()
 new = pd.DataFrame({'area': [84.5], 'rooms': [3], 'age': [12], 'dist_station': [0.6]})
 print(round(model.predict(new).iloc[0], 2))
-print(round(model.conf_int(alpha=0.05).loc['age', 0], 3))`,
-          e: 'predict에는 학습 때와 같은 열 이름의 DataFrame을 넣습니다. conf_int()는 열 0이 하한, 열 1이 상한입니다.' },
+print(round(model.conf_int(alpha=0.05).loc['age', 0], 3))
+print(round(model.rsquared_adj, 3))`,
+          e: 'predict에는 학습 때와 같은 열 이름의 DataFrame을 넣습니다. conf_int()는 열 0이 하한, 열 1이 상한입니다. 수정된 결정계수(rsquared_adj)는 설명변수의 수를 감안해 결정계수보다 조금 작습니다.' },
         { type: 'task', q: '대학원 지원 자료에서 합격 여부(<code>admit</code>)를 <code>gre</code>, <code>gpa</code>, <code>rank</code>(숫자 그대로)로 설명하는 로지스틱 회귀(statsmodels <code>logit</code>)를 적합하시오.', files: ['admit.csv'],
           parts: [
             { q: 'gpa의 회귀계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.91'], tol: 0.001 },
