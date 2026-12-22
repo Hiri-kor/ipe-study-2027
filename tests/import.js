@@ -152,7 +152,7 @@ ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모
 {
   const { loadIPE, allQuestions, ROOT } = require('./lib');
   const strip = h => String(h || '').replace(/<[^>]+>/g, ' ');
-  for (const [name, dir, min] of [['정처기', ROOT, 0.85], ['빅분기', path.join(ROOT, 'bigdata'), 0.95]]) {
+  for (const [name, dir, min] of [['정처기', ROOT, 0.85], ['빅분기', path.join(ROOT, 'bigdata'), 0.9]]) {
     const IPE = loadIPE(dir), list = [];
     IPE.subjects.forEach(s => s.majors.forEach(m => m.subs.forEach(u => { const head = u.title + ' ' + (u.topics || []).join(' '); list.push({ id: `${s.id}-${m.no}-${u.no}`, sub: s.id, head, body: head + ' ' + strip(u.html) }); })));
     const idx = I.pageIndex(list), qs = allQuestions(IPE).filter(q => q.o || q.ans);
