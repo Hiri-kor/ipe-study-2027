@@ -56,7 +56,8 @@ async function launch(opts = {}) {
 
 // 정적 파일 서버(서비스 워커·PWA 테스트용). port 0이면 빈 포트를 고른다.
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
-function serve(root = ROOT, port = 0) {
+// rewrite(경로, 글): 글을 바꿔 보낼 때만(예: 주소 설정을 로컬 서버로). undefined를 돌려주면 파일 그대로
+function serve(root = ROOT, port = 0, rewrite = null) {
   return new Promise(resolve => {
     const srv = http.createServer((req, res) => {
       let p = decodeURIComponent(req.url.split('?')[0]);
@@ -64,7 +65,8 @@ function serve(root = ROOT, port = 0) {
       const f = path.join(root, path.normalize(p).replace(/^([\\/])+/, ''));
       if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-      fs.createReadStream(f).pipe(res);
+      const changed = rewrite && rewrite(p, fs.readFileSync(f, 'utf8'));
+      if (changed !== undefined && changed !== null) res.end(changed); else fs.createReadStream(f).pipe(res);
     });
     srv.listen(port, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${srv.address().port}/`, close: () => new Promise(r => srv.close(r)) }));
   });

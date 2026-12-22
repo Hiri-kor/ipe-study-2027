@@ -158,6 +158,8 @@ ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모
 // 다른 시험 문제 알아보기(빅분기 설정의 other.detect)
 {
   const det = loadExam('bigdata/exam.js').other.detect;
+  const detI = loadExam().other.detect;
+  ok(detI.test('1과목 : 빅데이터 분석 기획\n1. 3V …') && detI.test('빅데이터분석기사 필기') && !detI.test('1과목 : 소프트웨어 설계\n1. UML …') && !detI.test('빅데이터 처리에 쓰는 하둡'), '정처기에서 빅분기 과목 이름이 있으면 빅분기 문제로 봄');
   ok(det.test('1과목 : 소프트웨어 설계\n1. UML …') && det.test('정보처리기사 2024년 2회') && !det.test('1과목 : 빅데이터 분석 기획\n1. 3V …') && !det.test('데이터베이스에 저장된 데이터를 탐색'), '빅분기에서 정처기 과목 이름이 있으면 정처기 문제로 봄');
 }
 

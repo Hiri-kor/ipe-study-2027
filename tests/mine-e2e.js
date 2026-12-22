@@ -52,7 +52,7 @@ const TEXT = `2024년 2회 필기
   ok(/1과목/.test(pv) && /2과목/.test(pv) && /정답 ④ 시퀀스/.test(pv), '미리 보기: 과목·정답');
   const pgs = await page.$$eval('#mPreview .mine-pg', ss => ss.map(s => s.value));
   ok(pgs.length === 2 && pgs[0] === 's1-1-1' && /^s2-/.test(pgs[1]), '미리 보기: 문제마다 세부항목 추천(과목 안에서) ' + pgs);
-  ok(!(await page.$('#mPreview .mine-other')), '정처기에서는 다른 시험 안내가 없음(other 없음)');
+  ok(!(await page.$('#mPreview .mine-other')), '정처기 문제를 정처기에 붙여 넣으면 다른 시험 안내가 없음');
   await page.select('#mPreview .mine-pg[data-i="1"]', '');
   await page.click('#mAdd'); await sleep(250);
   let S = await st();
@@ -270,6 +270,13 @@ const TEXT = `2024년 2회 필기
   ok(!page.url().includes('/bigdata/') && page.url().endsWith('#/mine'), '정처기 내 문제 화면으로 이동');
   ok((await page.$eval('#mText', e => e.value)) === TEXT && (await page.$eval('#mSet', e => e.value)) === '옮길 회차' && /2문제/.test(await text('#mPreview')), '붙여 넣은 내용과 회차 이름을 가져와 바로 읽음');
   ok(await page.evaluate(() => sessionStorage.getItem('mine-carry') === null), '가져온 뒤 임시 저장 지움');
+  // 반대로 정처기에서 빅분기 문제를 붙여 넣으면 빅분기로
+  const BD_TEXT = '1과목 : 빅데이터 분석 기획\n1. 빅데이터 3V가 아닌 것은?\n① Volume\n② Value\n정답: ②';
+  await page.$eval('#mText', (e, v) => { e.value = v; }, BD_TEXT);
+  await page.click('#mParseText'); await sleep(150);
+  ok(/빅분기 문제로 보입니다/.test(await text('#mPreview .mine-other')), '정처기에서 빅분기 문제를 붙여 넣으면 안내');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#mOther')]); await sleep(300);
+  ok(page.url().includes('/bigdata/') && (await page.$eval('#mText', e => e.value)) === BD_TEXT && /1문제/.test(await text('#mPreview')), '빅분기 내 문제 화면으로 내용을 가져가 바로 읽음');
 
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();

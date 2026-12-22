@@ -6,6 +6,9 @@
 var EXAM_KEYS = { ipe: 'ipe2027-study-v1', bigdata: 'bigdata2027-study-v1' };
 var EXAM_NAMES = { ipe: '정처기', bigdata: '빅분기' };
 var ALL_EXAMS = Object.keys(EXAM_NAMES).map(function (k) { return EXAM_NAMES[k]; }).join('·');   // '정처기·빅분기'
+// 사이트 주소. 옛 주소(old)에서 열면 새 주소(home)로 옮기라는 안내와 기록 옮기기를 보여 준다(assets/move.js).
+// tests/move-e2e.js는 이 줄을 로컬 서버 주소로 바꿔 보내 시험한다(줄 모양을 바꾸면 그 테스트도 고친다).
+var SITE = { home: 'https://gisa-note.web.app', old: ['https://ipe-study-2027.web.app', 'https://ipe-study-2027.firebaseapp.com'] };
 var R = String.raw;
 var IPE = {
   subjects: [],

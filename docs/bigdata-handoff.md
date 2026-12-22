@@ -12,7 +12,7 @@ npm install
 bash tests/run-par.sh      # 전체 테스트를 동시에 실행(약 1분). npm test는 차례로 실행
 ```
 
-Claude에게 보낼 첫 메시지: **"docs/bigdata-handoff.md와 docs/bigdata-plan.md 읽고 작업 6을 진행해줘"**
+Claude에게 보낼 첫 메시지: **"docs/bigdata-handoff.md와 docs/bigdata-plan.md 읽고 다음 할 일을 진행해줘"**
 
 필요한 것: Node 24, Chrome, Python, JDK. 없으면 건너뛰는 것이 있다.
 - 저장 규칙 테스트는 Java 25가 PATH에 있어야 한다(JRE 압축을 풀어 PATH에 넣기만 해도 된다).
@@ -30,7 +30,8 @@ Claude에게 보낼 첫 메시지: **"docs/bigdata-handoff.md와 docs/bigdata-pl
 | 새 주소 `gisa-note.web.app` | 이름만 확보, 비어 있음(404). 옮기는 작업은 계획서 작업 6 |
 | 작업 5 필기 네 과목 | 본문과 객관식 1과목 102문제·2과목 72문제·3과목 84문제·4과목 62문제 작성(2026-12-22). 계산 문제는 `tests/bigdata/calc.js`. 1과목 법령은 국가법령정보센터 현행 원문(2026-12-22 기준)으로 확인. `minMc: 50` |
 | 내 문제 올리기 개선 | 다른 시험 문제 안내·옮기기(`EXAM.other.detect`, sessionStorage `mine-carry`), 세부항목 추천·연결(`IPEImport.suggestPage`, 저장 필드 `pg`, JSON `page`), 저장 공간 중 올린 문제 몫. 저장 규칙 변경 없음. 정처기 쪽 `detect`와 올린 문제 옮기기 확인은 작업 6 |
-| **다음** | **작업 6: 필기 공개** |
+| 작업 6 필기 공개 준비 | 끝(2026-12-22). 시험 안내는 공식 자료로 확인된 것만(이전 기준과의 비교 자료는 못 찾음), 모의고사 테스트, 정처기 전환 버튼, 변경 내역 2026.12.22-5, 주소 옮기기(`assets/move.js`, `SITE`는 `assets/core.js`, 두 주소 게시) |
+| **다음** | **(사용자) 승인 도메인·API 키에 새 주소 추가 → 허락 → 2차 게시(main 푸시)** → 휴대폰·PC에서 두 주소 확인 → 작업 7 |
 
 `bigdata`를 푸시해도 게시되지 않는다. **`main`에 푸시하면 테스트 후 바로 게시된다.**
 

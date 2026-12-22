@@ -1544,6 +1544,7 @@
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));
     else if (h === 'privacy') renderPrivacy();
     else if (h === 'changes') renderChanges();
+    else if (h === 'move' && window.IPEMove) { IPEMove.render(main); renderSidebar(null); }
     else if (h === 'mine' || h.indexOf('mine/') === 0) renderMine(h.slice(5));
     else if (h === 'wrong/print' || h.indexOf('wrong/print/') === 0) renderWrongPrint(h.slice(12));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));

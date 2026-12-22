@@ -1,55 +1,110 @@
 {
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "firestore.rules",
-      "gha-creds-*.json",
-      "*.log",
-      "**/.*/**",
-      ".git/**",
-      "**/.*",
-      "**/node_modules/**",
-      "tests/**",
-      "docs/**",
-      "TODO.md",
-      "package.json",
-      "package-lock.json"
-    ],
-    "headers": [
-      {
-        "source": "/sw.js",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "**/*.@(html|js|css|webmanifest)",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "**",
-        "headers": [
-          {
-            "key": "X-Content-Type-Options",
-            "value": "nosniff"
-          },
-          {
-            "key": "Referrer-Policy",
-            "value": "strict-origin-when-cross-origin"
-          }
-        ]
-      }
-    ]
-  },
+  "hosting": [
+    {
+      "site": "gisa-note",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "firestore.rules",
+        "gha-creds-*.json",
+        "*.log",
+        "**/.*/**",
+        ".git/**",
+        "**/.*",
+        "**/node_modules/**",
+        "tests/**",
+        "docs/**",
+        "TODO.md",
+        "package.json",
+        "package-lock.json"
+      ],
+      "headers": [
+        {
+          "source": "/sw.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(html|js|css|webmanifest)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "site": "ipe-study-2027",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "firestore.rules",
+        "gha-creds-*.json",
+        "*.log",
+        "**/.*/**",
+        ".git/**",
+        "**/.*",
+        "**/node_modules/**",
+        "tests/**",
+        "docs/**",
+        "TODO.md",
+        "package.json",
+        "package-lock.json"
+      ],
+      "headers": [
+        {
+          "source": "/sw.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(html|js|css|webmanifest)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "firestore": {
     "rules": "firestore.rules"
   }

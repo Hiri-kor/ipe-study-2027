@@ -105,7 +105,7 @@ GitHub Pages나 개인 도메인에서 게시하려면 다음 위치에 그 도�
 
 ## 8. 배포한 뒤 확인할 것
 
-1. `https://ipe-study-2027.web.app`에서 로그인 → 문제 몇 개 풀기 → Firestore 콘솔의 `users` 컬렉션에 내 문서가 생겼는지 확인
+1. 새 주소 `https://gisa-note.web.app`에서 로그인 → 문제 몇 개 풀기 → Firestore 콘솔의 `users` 컬렉션에 내 문서가 생겼는지 확인
 2. 다른 기기(휴대폰)에서 같은 계정으로 로그인 → 기록이 이어지는지 확인
 3. 로그아웃 → 화면의 기록이 비워지는지, 다시 로그인하면 돌아오는지 확인
 4. (선택) API 키 사용처 제한 — 아래 9번
@@ -121,7 +121,8 @@ GitHub Pages나 개인 도메인에서 게시하려면 다음 위치에 그 도�
 1. <https://console.cloud.google.com/apis/credentials?project=ipe-study-2027> 에 접속합니다(프로젝트가 바로 선택됨). 다른 프로젝트의 키만 보이면 맨 위 프로젝트 선택에서 `ipe-study-2027`로 바꾸고, 목록에 없으면 Firebase를 만든 Google 계정으로 로그인했는지 확인합니다.
 2. **API 키** 목록에서 `Browser key (auto created by Firebase)`를 누릅니다. 키 값이 firebase-config.js의 apiKey와 같은지 확인합니다.
 3. **애플리케이션 제한사항 설정** → **웹사이트**를 고르고, **웹사이트 제한사항**에 아래를 하나씩 추가합니다.
-   - `https://ipe-study-2027.web.app/*`
+   - `https://gisa-note.web.app/*` (새 주소, 2026-12-22부터)
+   - `https://ipe-study-2027.web.app/*` (옛 주소. 안내와 기록 옮기기를 위해 계속 연다)
    - `https://ipe-study-2027.firebaseapp.com/*` (로그인 창이 이 주소를 씁니다. 빼면 로그인이 안 됩니다)
    - `http://localhost/*`, `http://127.0.0.1/*` (내 PC에서 시험할 때. 필요 없으면 생략)
 4. **API 제한사항**은 건드리지 않습니다. Firebase가 이미 Firebase용 API 목록(Identity Toolkit, Token Service, Cloud Firestore 등 25개 정도)으로 제한해 두었습니다. 이 목록에서 빼면 로그인이나 저장이 멈추고, "키 제한 안함"으로 바꾸면 보호가 약해집니다.
@@ -130,4 +131,4 @@ GitHub Pages나 개인 도메인에서 게시하려면 다음 위치에 그 도�
    - 안 되면 브라우저 개발자 도구(F12) 콘솔에 `API_KEY_HTTP_REFERRER_BLOCKED` 오류가 있는지 봅니다.
    - 그 오류가 있으면 3번의 주소에 빠진 것이 있는 경우입니다.
 
-나중에 다른 주소(개인 도메인 등)에서도 게시하면 그 주소를 3번 목록과 **Authentication → 설정 → 승인된 도메인**에 함께 추가해야 합니다.
+**새 주소 `gisa-note.web.app`을 게시하기 전에** 이 주소를 3번 목록과 **Authentication → 설정 → 승인된 도메인**에 추가합니다(빠지면 새 주소에서 로그인이 안 됩니다). 나중에 다른 주소(개인 도메인 등)에서도 게시하면 그 주소를 3번 목록과 **Authentication → 설정 → 승인된 도메인**에 함께 추가해야 합니다.

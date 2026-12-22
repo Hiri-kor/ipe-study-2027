@@ -65,5 +65,6 @@ window.EXAM = {
       '- 실기 단답형은 type: "short", ans: 인정 답 배열'
   },
   searchHint: '예: ERD, OSPF',
-  other: null   // 다른 시험으로 가는 버튼 { name, path, detect }. detect는 내 문제 올리기에서 다른 시험 문제를 알아보는 정규식(선택). 없으면 null
+  // 다른 시험으로 가는 버튼 { name, path, detect }. detect는 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지 알아보는 정규식(과목 이름·시험 이름)
+  other: { name: '빅분기', path: 'bigdata/', detect: /빅데이터\s*분석\s*기획|빅데이터\s*탐색|빅데이터\s*모델링|빅데이터\s*결과\s*해석|빅데이터\s*분석\s*기사/ }
 };

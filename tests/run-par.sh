@@ -3,7 +3,7 @@
 # 사용(Git Bash): bash tests/run-par.sh [테스트 이름...]   예: bash tests/run-par.sh check criteria bigdata-e2e
 cd "$(dirname "$0")/.." || exit 1
 export LOGS=$(mktemp -d)
-T=${@:-e2e:2 e2e:1 code sync-e2e fonts mine-e2e bigdata-e2e pwa check criteria sql bigdata/calc sync import rules}
+T=${@:-e2e:2 e2e:1 code sync-e2e fonts mine-e2e bigdata-e2e move-e2e pwa check criteria sql bigdata/calc sync import rules}
 run() {
   t0=$SECONDS; n=${1%:*}; case $1 in *:*) export E2E_PART=${1#*:} ;; esac
   L="$LOGS/${n//\//-}$E2E_PART.log"; node --no-warnings "tests/$n.js" > "$L" 2>&1; r=$?

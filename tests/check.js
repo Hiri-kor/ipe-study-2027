@@ -136,9 +136,14 @@ console.log(EXAM.name, '문제 수', total, JSON.stringify(stats));
 }
 
 // 6) 게시 폴더가 저장소 루트이므로, 자동 배포 중 생기는 인증 파일·로그가 사이트에 올라가지 않아야 함
+//    새 주소(gisa-note)와 옛 주소(ipe-study-2027)에 같은 설정으로 함께 게시한다(assets/core.js의 SITE와 맞춤)
 {
-  const ig = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase.json'), 'utf8')).hosting.ignore;
-  for (const p of ['gha-creds-*.json', '*.log', '**/.*', 'tests/**']) if (!ig.includes(p)) err('firebase.json ignore에 빠짐', p);
+  const hosting = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase.json'), 'utf8')).hosting;
+  const sites = Array.isArray(hosting) ? hosting : [hosting];
+  if (sites.map(h => h.site).sort().join() !== 'gisa-note,ipe-study-2027') err('firebase.json 게시 사이트가 새 주소·옛 주소 두 곳이 아님', sites.map(h => h.site));
+  const strip = h => JSON.stringify(Object.assign({}, h, { site: '' }));
+  if (sites.some(h => strip(h) !== strip(sites[0]))) err('firebase.json 두 사이트의 설정이 다름');
+  for (const h of sites) for (const p of ['gha-creds-*.json', '*.log', '**/.*', 'tests/**']) if (!(h.ignore || []).includes(p)) err('firebase.json ignore에 빠짐', h.site, p);
 }
 
 console.log(errors ? `[check] ${errors}개 오류` : '[check] 통과');

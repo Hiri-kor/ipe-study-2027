@@ -1,6 +1,6 @@
 # 자동 테스트·배포 (GitHub Actions)
 
-`main`에 푸시하면 GitHub가 테스트를 모두 돌리고, 전부 통과하면 사이트를 <https://ipe-study-2027.web.app> 에 게시합니다.
+`main`에 푸시하면 GitHub가 테스트를 모두 돌리고, 전부 통과하면 사이트를 새 주소 <https://gisa-note.web.app> 와 옛 주소 <https://ipe-study-2027.web.app> 에 함께 게시합니다(`firebase.json`의 두 사이트).
 하나라도 실패하면 게시하지 않고, GitHub가 메일로 알려 줍니다. 워크플로 파일은 `.github/workflows/ci.yml`입니다.
 
 **2026-12-22에 켰습니다.** 아래 두 단계는 처음 한 번만 하는 설정이라 다시 할 필요가 없습니다(저장소를 옮기거나 새로 연결할 때 참고).
