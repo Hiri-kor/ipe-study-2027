@@ -133,6 +133,38 @@ const written = pages.filter(p => p.id[0] === 's');
   }
   await page.close();
 
+  // 7-1) 필기 모의고사: 과목마다 20문항(80문항), 120분, 과목 40점 미만 과락, 평균 60점 이상 합격
+  {
+    const ansOf = {};
+    pages.forEach(p => (p.u.quiz || []).forEach((q, i) => { ansOf[p.id + '#' + i] = q.a; }));
+    page = await open(URL_BD + '#/mock');
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'load' }); await sleep(1200);
+    const secs = await page.$$eval('.quiz', ss => ss.map(s => ({ h: s.querySelector('h2').textContent, n: s.querySelectorAll('.q').length })));
+    ok(JSON.stringify(secs.map(s => s.n)) === '[20,20,20,20]' && secs.map(s => s.h).join() === IPE.subjects.filter(s => s.kind === 'written').map(s => s.no + '과목 ' + s.title).join(), '모의고사: 빅분기 네 과목에서 20문항씩 ' + JSON.stringify(secs));
+    const qids = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+    ok(qids.length === 80 && qids.every(q => q in ansOf) && new Set(qids).size === 80, '모의고사: 80문항 모두 빅분기 문제, 겹치지 않음');
+    ok(/^119:5\d$/.test(await text(page, '#timer')) && /제한시간 2시간/.test(await text(page, '.mock .lead')), '모의고사: 제한시간 120분');
+    const answer = plan => page.evaluate((ansOf, plan) => {
+      document.querySelectorAll('.quiz').forEach((sec, si) => sec.querySelectorAll('.q').forEach((q, k) => {
+        const a = ansOf[q.dataset.qid], n = q.querySelectorAll('.opts button').length;
+        q.querySelector(`.opts button[data-i="${k >= plan[si] ? (a + 1) % n : a}"]`).click();
+      }));
+    }, ansOf, plan);
+    await answer([20, 20, 20, 7]); await page.click('#submitMock'); await sleep(300);
+    const r1 = await text(page, '#mockResult');
+    ok(/불합격/.test(r1) && /35점/.test(r1) && (await page.$$('#mockResult td .fail')).length === 1, '과목 하나가 40점 미만이면 과락으로 불합격');
+    await page.click('#newMock'); await sleep(200);
+    await answer([16, 16, 8, 8]); await page.click('#submitMock'); await sleep(300);
+    const r2 = await text(page, '#mockResult');
+    ok(/평균 60점/.test(r2) && /합격/.test(r2) && !/불합격/.test(r2), '평균 60점·과락 없음이면 합격');
+    const rec = await get(page, KEY);
+    ok(rec.mocks.length === 2 && rec.mocks[1].pass && rec.mocks[1].s.join() === '80,80,40,40' && (await get(page, KEY_IPE)) === null, '모의고사 기록은 빅분기 저장 키에만');
+    await go(page, '#/');
+    ok(/모의고사 기록/.test(await text(page, '#main .stats')) && (await page.$$('#main .stats table')).length >= 2, '처음 화면 학습 통계에 모의고사 기록');
+    await page.close();
+  }
+
   // 8) 두 시험을 연 뒤 서버가 꺼져도(오프라인) 둘 다 열림
   page = await open(srv.url);
   await page.evaluate(() => navigator.serviceWorker.ready); await sleep(400);
