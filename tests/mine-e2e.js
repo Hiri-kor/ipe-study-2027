@@ -250,6 +250,13 @@ const TEXT = `2024년 2회 필기
   ok(!Object.keys(S.custom).length && (await text('#wrongCount')) === '0', '전체 지우기에 올린 문제도 포함');
   ok(S.prefs.examDate && /D-30/.test(await text('#dday')), '전체 지우기 후에도 시험일은 유지');
 
+  // 주소에 객체 기본 속성 이름(constructor 등)을 넣어도 멈추지 않고 "없음" 안내
+  for (const [h, msg] of [['p/constructor', '없는 페이지'], ['p/__proto__', '없는 페이지'], ['p/toString', '없는 페이지'], ['mine/edit/constructor', '없는 문제'], ['mine/edit/__proto__', '없는 문제']]) {
+    const n0 = errs.length;
+    await go('#/' + h);
+    ok(errs.length === n0 && (await text('#main')).includes(msg), `#/${h} → "${msg}" 안내`);
+  }
+
   // 12) 빅분기에서 정처기 문제를 붙여 넣으면 정처기에서 올리도록 안내하고 내용을 옮김
   await page.goto(fileUrl(path.join(require('./lib').ROOT, 'bigdata')) + '#/mine', { waitUntil: 'load' }); await sleep(200);
   await page.$eval('#mText', e => { e.value = '1과목 : 빅데이터 분석 기획\n1. 빅데이터 3V가 아닌 것은?\n① Volume\n② Value\n정답: ②'; });

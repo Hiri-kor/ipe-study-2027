@@ -78,8 +78,9 @@
   var pages = [];      // 학습 페이지 순서대로
   // 공식 세부항목 하나를 여러 페이지로 나눈 경우(of = 공식 번호, part = 나눈 순서) 번호를 '3.1.1 ①'처럼 보인다. 페이지 id는 no를 쓴다
   function partMark(sub, gap) { return sub.part ? gap + '①②③④⑤⑥⑦⑧⑨'[sub.part - 1] : ''; }
-  var pageById = {};
-  var qById = {};      // qid -> {page, item, index}
+  // 주소·저장된 글로 찾는 표는 Object.create(null): 'constructor' 같은 이름이 객체 기본 속성으로 잡히지 않게
+  var pageById = Object.create(null);
+  var qById = Object.create(null);      // qid -> {page, item, index}
   IPE.subjects.forEach(function (s) {
     s.majors.forEach(function (m) {
       m.subs.forEach(function (sub) {
@@ -95,7 +96,7 @@
   });
   pages.forEach(function (p) { p.text = (p.sub.title + ' ' + (p.sub.topics || []).join(' ') + ' ' + strip(p.sub.html)); });
   var writtenSubjects = IPE.subjects.filter(function (s) { return s.kind === 'written'; });
-  var subjectById = {};
+  var subjectById = Object.create(null);
   IPE.subjects.forEach(function (s) { subjectById[s.id] = s; });
 
   // ---------- 내가 올린 문제(다른 CBT 오답) ----------
@@ -1154,7 +1155,7 @@
   }
   // 세부항목 연결: 문제 글로 페이지를 추천하고(IPEImport.suggestPage), 사용자가 확인·변경한다
   var pageIdx = null;
-  function pageOf(id) { return id && Object.prototype.hasOwnProperty.call(pageById, id) ? pageById[id] : null; }   // 저장된 글로 찾으므로 'constructor' 같은 값을 거른다
+  function pageOf(id) { return (id && pageById[id]) || null; }
   function suggestFor(it) {
     if (!pageIdx) pageIdx = IPEImport.pageIndex(pages.map(function (p) { return { id: p.id, sub: p.subject.id, head: p.sub.title + ' ' + (p.sub.topics || []).join(' '), body: p.text }; }));
     return IPEImport.suggestPage(pageIdx, it);
@@ -1204,7 +1205,7 @@
   function renderMine(arg) {
     if (!window.IPEImport) { main.innerHTML = '<div class="empty">문제 해석기를 불러오지 못했습니다. 새로고침해 주세요.</div>'; return; }
     if (arg.indexOf('solve/') === 0) return renderMineSolve(arg.slice(6));
-    var editId = arg.indexOf('edit/') === 0 ? arg.slice(5) : '', edit = editId && state.custom[editId];
+    var editId = arg.indexOf('edit/') === 0 ? arg.slice(5) : '', edit = editId && Object.prototype.hasOwnProperty.call(state.custom, editId) && state.custom[editId];
     if (editId && !edit) { main.innerHTML = '<div class="empty">없는 문제입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
     if (edit) mineTab = 'form';
     var carry = null;
