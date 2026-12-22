@@ -129,4 +129,32 @@ ok(I.PROMPT.startsWith('빅분기 요청') && I.PROMPT.includes('"title": "T"') 
 r = I.parseText('3과목\n1. 가\n① a\n② b\n정답: 1\n5과목\n2. 나\n① a\n② b\n정답: 1');
 ok(eq(r.items.map(x => x.sub), ['s3', '']), 'old5가 꺼져 있으면 예전 5과목 체계로 바꾸지 않음 (' + r.items.map(x => x.sub) + ')');
 
+// ---------- 세부항목 연결 ----------
+ok(I.check({ q: 'x', o: ['a', 'b'], a: 1, page: 's1-2-3' }).item.pg === 's1-2-3' && !('pg' in I.check({ q: 'x', o: ['a', 'b'], a: 1 }).item) && !('pg' in I.check({ q: 'x', o: ['a', 'b'], a: 1, page: '<b>' }).item), 'JSON의 page는 id 모양일 때만 받고, 없으면 pg를 만들지 않음');
+const toy = I.pageIndex([
+  { id: 'a', sub: 's1', head: '정규화', body: '이행적 함수 종속을 없애면 제3정규형이다. 데이터' },
+  { id: 'b', sub: 's1', head: '트랜잭션', body: '원자성 일관성 고립성 지속성. 데이터' },
+  { id: 'c', sub: 's2', head: '정규화 연습', body: '정규화 문제. 데이터' }
+]);
+ok(I.suggestPage(toy, { sub: 's1', q: '이행적 함수 종속을 제거하는 정규화 단계는?', o: ['1NF', '3NF'] }) === 'a', '낱말이 가장 많이 겹치는 페이지를 추천(조사는 떼고 비교)');
+ok(I.suggestPage(toy, { sub: 's2', q: '이행적 함수 종속을 제거하는 정규화 단계는?' }) === '', '과목이 정해져 있으면 그 과목 페이지만 보고, 근거가 약하면 추천하지 않음');
+ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모든 페이지에 있는 낱말만 겹치면 추천하지 않음');
+// 사이트 문제로 잰 추천 정확도(과목을 알 때). 실제 CBT 문제는 이보다 낮을 수 있어 화면에서 확인·변경하게 한다
+{
+  const { loadIPE, allQuestions, ROOT } = require('./lib');
+  const strip = h => String(h || '').replace(/<[^>]+>/g, ' ');
+  for (const [name, dir, min] of [['정처기', ROOT, 0.8], ['빅분기', path.join(ROOT, 'bigdata'), 0.9]]) {
+    const IPE = loadIPE(dir), list = [];
+    IPE.subjects.forEach(s => s.majors.forEach(m => m.subs.forEach(u => { const head = u.title + ' ' + (u.topics || []).join(' '); list.push({ id: `${s.id}-${m.no}-${u.no}`, sub: s.id, head, body: head + ' ' + strip(u.html) }); })));
+    const idx = I.pageIndex(list), qs = allQuestions(IPE).filter(q => q.o || q.ans);
+    const hit = qs.filter(q => I.suggestPage(idx, { sub: q.sid, q: strip(q.q), o: (q.o || []).map(strip), ans: q.ans, e: strip(q.e) }) === q.pid).length;
+    ok(hit / qs.length >= min, `${name} 사이트 문제의 세부항목 추천 정확도 ${(hit / qs.length * 100).toFixed(1)}% (기준 ${min * 100}%)`);
+  }
+}
+// 다른 시험 문제 알아보기(빅분기 설정의 other.detect)
+{
+  const det = loadExam('bigdata/exam.js').other.detect;
+  ok(det.test('1과목 : 소프트웨어 설계\n1. UML …') && det.test('정보처리기사 2024년 2회') && !det.test('1과목 : 빅데이터 분석 기획\n1. 3V …') && !det.test('데이터베이스에 저장된 데이터를 탐색'), '빅분기에서 정처기 과목 이름이 있으면 정처기 문제로 봄');
+}
+
 T.done();

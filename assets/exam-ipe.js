@@ -65,5 +65,5 @@ window.EXAM = {
       '- 실기 단답형은 type: "short", ans: 인정 답 배열'
   },
   searchHint: '예: ERD, OSPF',
-  other: null   // 다른 시험으로 가는 버튼 { name, path }. 없으면 null
+  other: null   // 다른 시험으로 가는 버튼 { name, path, detect }. detect는 내 문제 올리기에서 다른 시험 문제를 알아보는 정규식(선택). 없으면 null
 };

@@ -2,6 +2,7 @@
 // - parseJSON: 정해진 JSON 형식(시험 설정의 importer.template)
 // - parseText: CBT 결과 화면을 복사해 붙여 넣은 글(이기적 CBT 등). 번호·보기·정답·내 답·해설을 찾아낸다.
 // - check: 직접 입력·JSON·글 모두 같은 규칙으로 검사해 저장용 문제로 만든다.
+// - pageIndex·suggestPage: 문제 글과 세부항목 페이지의 낱말을 맞춰 연결할 페이지를 추천한다.
 // 화면은 assets/app.js의 #/mine, 시험은 tests/import.js.
 (function (root) {
   'use strict';
@@ -43,6 +44,8 @@
     it.q = str(raw.q || raw.question);
     it.e = str(raw.e || raw.explain || raw.memo);
     it.code = str(raw.code);
+    var pg = str(raw.page || raw.pg);   // 연결한 세부항목 페이지 id(있을 때만 저장). 실제 있는 페이지인지는 화면에서 확인
+    if (/^[a-z0-9][a-z0-9-]{0,29}$/.test(pg)) it.pg = pg;
     if (!it.q) errs.push('문제가 비어 있음');
     if (it.q.length > LIMIT.q) errs.push('문제가 너무 김(' + LIMIT.q + '자까지)');
     if (it.e.length > LIMIT.e) errs.push('해설이 너무 김(' + LIMIT.e + '자까지)');
@@ -189,7 +192,50 @@
     return finish(list, defaults);
   }
 
-  var api = { setup: setup, parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, SUBJ_NAMES: { '': '과목 없음' }, TEMPLATE: '', PROMPT: '', LIMIT: LIMIT };
+  // ---------- 세부항목 추천 ----------
+  // 낱말: 한글 덩어리(끝의 조사·어미 하나를 뗌)와 영문 단어(소문자). 두 글자 이상만.
+  var TAIL = /(으로써|으로서|에서는|에서|에게|으로|이다|하는|한다|하여|하고|하면|된다|되는|되어|이며|이고|입니다|은|는|이|가|을|를|의|에|와|과|도|로|만)$/;
+  function words(t) {
+    var out = {}, re = /[가-힣]+|[A-Za-z][A-Za-z0-9]*/g, m;
+    t = String(t || '');
+    while ((m = re.exec(t))) {
+      var w = m[0];
+      if (/^[A-Za-z]/.test(w)) w = w.toLowerCase();
+      else if (w.length > 2) w = w.replace(TAIL, '') || w;
+      if (w.length >= 2) out[w] = 1;
+    }
+    return out;
+  }
+  // pages: [{ id, sub(과목 id), head(제목·세세항목), body(본문 글) }] → 추천에 쓰는 색인
+  function pageIndex(pages) {
+    var df = {}, list = pages.map(function (p) {
+      var head = words(p.head), body = words(p.head + ' ' + p.body);
+      Object.keys(body).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+      return { id: p.id, sub: p.sub, head: head, body: body };
+    });
+    return { pages: list, df: df, n: list.length };
+  }
+  // 문제 하나에 가장 잘 맞는 페이지 id. 과목이 정해져 있으면 그 과목 안에서만 찾고, 근거가 약하면 ''.
+  // 점수: 문제의 낱말마다 드문 정도(log(전체 페이지 / 그 낱말이 있는 페이지))를 더하고, 제목·세세항목에 있으면 3배.
+  var SUGGEST_MIN = 4;
+  function suggestPage(index, item) {
+    if (!index || !index.n) return '';
+    var ws = Object.keys(words([item.q, (item.o || []).join(' '), (item.ans || []).join(' '), item.e].join(' ')));
+    var best = '', top = 0;
+    index.pages.forEach(function (p) {
+      if (item.sub && p.sub !== item.sub) return;
+      var sc = 0;
+      ws.forEach(function (w) {
+        if (!p.body[w]) return;
+        var idf = Math.log(index.n / index.df[w]);
+        sc += p.head[w] ? 3 * idf : idf;
+      });
+      if (sc > top) { top = sc; best = p.id; }
+    });
+    return top >= SUGGEST_MIN ? best : '';
+  }
+
+  var api = { setup: setup, parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, pageIndex: pageIndex, suggestPage: suggestPage, SUBJ_NAMES: { '': '과목 없음' }, TEMPLATE: '', PROMPT: '', LIMIT: LIMIT };
   // cfg: { words: [[과목 id, 찾을 단어]], old5: 예전 5과목 시험을 바꿔 읽을지, template: JSON 양식, prompt: AI 요청 문구 }, subjects: [{ id, name }]
   function setup(cfg, subjects) {
     SUBJ_WORDS = cfg.words; OLD5 = !!cfg.old5;

@@ -50,9 +50,15 @@ const TEXT = `2024년 2회 필기
   const pv = await text('#mPreview');
   ok(/2문제/.test(pv) && /못 읽은 문제 1개/.test(pv) && /3번: 정답 번호를 찾지 못함/.test(pv), '미리 보기: 읽은 문제 수와 못 읽은 문제 이유');
   ok(/1과목/.test(pv) && /2과목/.test(pv) && /정답 ④ 시퀀스/.test(pv), '미리 보기: 과목·정답');
+  const pgs = await page.$$eval('#mPreview .mine-pg', ss => ss.map(s => s.value));
+  ok(pgs.length === 2 && pgs[0] === 's1-1-1' && /^s2-/.test(pgs[1]), '미리 보기: 문제마다 세부항목 추천(과목 안에서) ' + pgs);
+  ok(!(await page.$('#mPreview .mine-other')), '정처기에서는 다른 시험 안내가 없음(other 없음)');
+  await page.select('#mPreview .mine-pg[data-i="1"]', '');
   await page.click('#mAdd'); await sleep(250);
   let S = await st();
   const ids = Object.keys(S.custom);
+  ok(Object.values(S.custom).some(c => c.q.includes('UML') && c.pg === 's1-1-1') && Object.values(S.custom).some(c => c.q.includes('정규화') && !('pg' in c)), '고른 세부항목을 저장하고, "연결 안 함"이면 저장하지 않음');
+  ok(!!(await page.$('.mine-items a.tag[href="#/p/s1-1-1"]')), '올린 문제 목록에 연결한 세부항목');
   ok(ids.length === 2 && ids.every(id => S.wrong['c:' + id] && S.stats['c:' + id].w === 1), '추가하면 오답노트에 들어감');
   ok((await text('#wrongCount')) === '2' && /2문제를 추가했습니다/.test(await text('#toast')), '오답 수 배지와 안내');
   ok((await page.$eval('#mSet', e => e.value)) === '2024년 2회 필기', '추가 후에도 회차 이름 유지');
@@ -80,6 +86,8 @@ const TEXT = `2024년 2회 필기
   ok(/CBT에서 고른 답: 컴포넌트 다이어그램/.test(ex) && /연속 정답 1\/2/.test(ex), '풀면 해설에 CBT에서 고른 답과 연속 정답 표시');
   ok(!(await page.evaluate(() => window.__xss)) && /&lt;img/.test(ex) && !(await page.$('#main .explain img')), '올린 글의 HTML은 실행되지 않음(이스케이프)');
   ok(!!(await page.$('#main a[href^="#/mine/edit/"]')), '오답노트에 "문제 고치기" 링크');
+  ok(await page.evaluate(id => { const q = document.querySelector('.q[data-qid="c:' + id + '"]'); return !!q.querySelector('.wrong-bar a[href="#/p/s1-1-1"]'); }, umlId) &&
+    await page.evaluate(() => [...document.querySelectorAll('.q[data-qid^="c:"]')].some(q => !q.querySelector('.wrong-bar a[href^="#/p/"]'))), '세부항목을 연결한 문제만 오답노트에 "개념 다시 보기"');
 
   // 3) 회차 풀기에서 다시 맞히면 오답노트에서 빠짐
   await go('#/mine/solve/' + encodeURIComponent('2024년 2회 필기'));
@@ -105,6 +113,7 @@ const TEXT = `2024년 2회 필기
   await page.click('#mForm button[type=submit]'); await sleep(250);
   S = await st();
   let mc = Object.values(S.custom).find(c => c.set === '직접 입력 회차');
+  ok((await page.$eval('#mForm select[name=pg]', e => e.value)) === '*', '직접 입력: 세부항목은 기본이 자동 추천');
   ok(mc && mc.sub === 's3' && mc.a === 2 && mc.my === 1 && mc.code.includes('printf') && mc.o.length === 4 && mc.e === '시프트 연산', '직접 입력: 객관식 저장(과목·코드·정답·내 답·해설)');
   ok((await page.$eval('#mSet', e => e.value)) === '직접 입력 회차' && (await page.$eval('#mfSub', e => e.value)) === 's3', '직접 입력 후 회차·과목 유지(이어서 입력)');
   await page.click('#mForm input[name=type][value=short]');
@@ -127,9 +136,12 @@ const TEXT = `2024년 2회 필기
   // 5) 고치기
   await go('#/mine/edit/' + umlId);
   ok(/내 문제 고치기/.test(await text('#main h1')) && (await page.$eval('#mForm textarea[name=q]', e => e.value)).includes('UML'), '고치기 화면에 기존 내용');
+  ok((await page.$eval('#mForm select[name=pg]', e => e.value)) === 's1-1-1', '고치기 화면에 연결한 세부항목');
   await page.$eval('#mForm textarea[name=q]', e => { e.value = 'UML 정적 다이어그램이 아닌 것은? (고침)'; });
+  await page.select('#mForm select[name=pg]', 's1-1-2');
   await page.click('#mForm button[type=submit]'); await sleep(250);
   S = await st();
+  ok(S.custom[umlId].pg === 's1-1-2', '고치기에서 세부항목 바꾸기');
   ok(S.custom[umlId].q.includes('(고침)') && (await page.evaluate(() => location.hash)) === '#/mine', '고친 내용 저장 후 목록으로');
 
   // 6) 내보내기 → 다시 올리기
@@ -137,6 +149,7 @@ const TEXT = `2024년 2회 필기
   await page.click('#mExportAll'); await sleep(800);
   const files = fs.readdirSync(dl).filter(f => f.endsWith('.json'));
   const exported = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
+  ok(exported && exported.items.some(x => x.page === 's1-1-2'), '내보낸 JSON에 연결한 세부항목(page)');
   ok(exported && exported.items.length === 4 && exported.items.every(x => x.set) && exported.items.some(x => x.type === 'short') && exported.items.some(x => x.code), '전체 JSON 내보내기(' + (exported ? exported.items.length : 0) + '문제)');
   // 내보낸 파일을 지운 뒤 파일로 다시 올리기
   await page.evaluate(() => { const s = window.IPEStore.get(); Object.keys(s.custom).forEach(id => { delete s.custom[id]; delete s.wrong['c:' + id]; }); window.IPEStore.replace(s, s.owner); });
@@ -148,6 +161,7 @@ const TEXT = `2024년 2회 필기
   await page.click('#mAdd'); await sleep(250);
   S = await st();
   ok(Object.keys(S.custom).length === 4 && new Set(Object.values(S.custom).map(c => c.set)).size === 2, '내보낸 파일로 되살리기(회차 유지)');
+  ok(Object.values(S.custom).some(c => c.pg === 's1-1-2'), '되살릴 때 세부항목 연결도 유지(추천으로 덮지 않음)');
 
   // 양식 받기
   for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
@@ -194,6 +208,21 @@ const TEXT = `2024년 2회 필기
   ok(/D-30/.test(await text('#dday .dday-n')) && /실기 시험/.test(await text('#dday')) && /모의고사 기록이 없습니다/.test(await text('#dday')), 'D-day 표시(D-30, 실기)');
   ok((await st()).prefs.examDate.v === ymd, '시험일은 기록에 저장(동기화 포함)');
 
+  // 세부항목에 연결한 문제는 약한 세부항목에서 그 페이지로 센다
+  {
+    const keep0 = await page.evaluate(k => localStorage.getItem(k), KEY);
+    await page.evaluate(k => {
+      const s = JSON.parse(localStorage.getItem(k)), t = Date.now();
+      s.custom.wk = { q: '약점 확인', type: 'mc', o: ['a', 'b'], a: 1, set: '약점 회차', sub: 's2', pg: 's2-1-1', t };
+      s.stats['c:wk'] = { c: 0, w: 3, s: 0, t };
+      localStorage.setItem(k, JSON.stringify(s));
+    }, KEY);
+    await page.reload({ waitUntil: 'load' }); await go('#/');
+    const weak = await page.$$eval('#main .weak a', as => as.map(a => a.getAttribute('href')));
+    ok(weak.includes('#/p/s2-1-1') && !weak.some(h => h.includes(encodeURIComponent('약점 회차'))), '약한 세부항목: 연결한 문제는 회차가 아니라 페이지로 ' + weak);
+    await page.evaluate((k, v) => localStorage.setItem(k, v), KEY, keep0); await page.reload({ waitUntil: 'load' }); await sleep(200);
+  }
+
   // 저장 공간은 글자 수가 아니라 바이트로 잰다(서버 한도가 약 1MB이고 한글은 3바이트라서, 글자 수로 재면 저장이 거부될 때까지 모름)
   const keep = await page.evaluate(k => localStorage.getItem(k), KEY);
   await page.evaluate(k => {
@@ -202,6 +231,7 @@ const TEXT = `2024년 2회 필기
   }, KEY);
   await page.reload({ waitUntil: 'load' }); await go('#/mine');
   ok(/저장 공간 100% 사용/.test(await text('.mine')) || /저장 공간 100% 사용/.test(await text('#main')), '한글 29만 자(87만 바이트)면 저장 공간이 가득 찬 것으로 표시');
+  ok(/그중 올린 문제 \d+%/.test(await text('.mine-size')) && /공간이 얼마 남지 않았습니다/.test(await text('.mine-size')), '저장 공간 중 올린 문제 몫과 부족 안내');
   const nBefore = Object.keys((await st()).custom).length; dialogs.length = 0;
   await page.click('[data-tab="text"]').catch(() => {});
   await page.$eval('#mText', e => { e.value = '1. 용량 확인용 문제\n① a\n② b\n③ c\n④ d\n정답: ①'; });
@@ -215,6 +245,20 @@ const TEXT = `2024년 2회 필기
   S = await st();
   ok(!Object.keys(S.custom).length && (await text('#wrongCount')) === '0', '전체 지우기에 올린 문제도 포함');
   ok(S.prefs.examDate && /D-30/.test(await text('#dday')), '전체 지우기 후에도 시험일은 유지');
+
+  // 12) 빅분기에서 정처기 문제를 붙여 넣으면 정처기에서 올리도록 안내하고 내용을 옮김
+  await page.goto(fileUrl(path.join(require('./lib').ROOT, 'bigdata')) + '#/mine', { waitUntil: 'load' }); await sleep(200);
+  await page.$eval('#mText', e => { e.value = '1과목 : 빅데이터 분석 기획\n1. 빅데이터 3V가 아닌 것은?\n① Volume\n② Value\n정답: ②'; });
+  await page.click('#mParseText'); await sleep(150);
+  ok(!(await page.$('#mPreview .mine-other')), '빅분기 문제에는 안내가 없음');
+  await page.type('#mSet', '옮길 회차');
+  await page.$eval('#mText', (e, v) => { e.value = v; }, TEXT);
+  await page.click('#mParseText'); await sleep(150);
+  ok(/정처기 문제로 보입니다/.test(await text('#mPreview .mine-other')), '빅분기에서 정처기 문제를 붙여 넣으면 안내');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#mOther')]); await sleep(300);
+  ok(!page.url().includes('/bigdata/') && page.url().endsWith('#/mine'), '정처기 내 문제 화면으로 이동');
+  ok((await page.$eval('#mText', e => e.value)) === TEXT && (await page.$eval('#mSet', e => e.value)) === '옮길 회차' && /2문제/.test(await text('#mPreview')), '붙여 넣은 내용과 회차 이름을 가져와 바로 읽음');
+  ok(await page.evaluate(() => sessionStorage.getItem('mine-carry') === null), '가져온 뒤 임시 저장 지움');
 
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();

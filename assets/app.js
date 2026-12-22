@@ -7,7 +7,7 @@
   // state.stats  : { 문제id: { c: 맞힌 횟수, w: 틀린 횟수, s: 연속 정답, t: 마지막 풀이 시각 } }
   // state.mocks  : [ { t, avg, pass, s: [과목별 점수], used: 걸린 초 } ]  — 모의고사 기록(최근 50회)
   // state.del    : { '종류:키': 지운 시각 } — 지운 기록(기기 간 동기화 때 다른 기기에서 되살아나지 않게). 'mocks'는 그 시각 이전 모의고사 기록 전체 삭제
-  // state.custom : { 내문제id: { t, set, sub, type:'mc'|'short', q, o[], a, my, ans[], myText, e, code } } — 다른 CBT에서 틀려 직접 올린 문제(#/mine).
+  // state.custom : { 내문제id: { t, set, sub, pg, type:'mc'|'short', q, o[], a, my, ans[], myText, e, code } } (pg: 연결한 세부항목 페이지 id, 없을 수 있음) — 다른 CBT에서 틀려 직접 올린 문제(#/mine).
   //                 오답노트·통계에서는 문제id 'c:내문제id'로 쓴다.
   // state.prefs  : { 설정이름: { v: 값, t: 바꾼 시각 } } — 시험일(examDate) 등. 전체 지우기에서도 남긴다.
   // state.pmocks : [ { t, score, pass, right, n, used, pend: 채점 안 한 약술형 수, u: 고친 시각 } ] — 실기 모의고사 기록(최근 50회)
@@ -119,7 +119,7 @@
     Object.keys(qById).forEach(function (k) { if (k.indexOf('c:') === 0) delete qById[k]; });
     Object.keys(state.custom).forEach(function (id) {
       var c = state.custom[id];
-      if (c && c.q) qById['c:' + id] = { page: minePage(c), item: mineItem(c), index: c.t || 0, mine: id };
+      if (c && c.q) qById['c:' + id] = { page: minePage(c), item: mineItem(c), index: c.t || 0, mine: id, pg: c.pg && pageById[c.pg] ? c.pg : '' };
     });
   }
   rebuildMine();
@@ -359,14 +359,14 @@
         (acc === null ? '<span class="muted">-</span>' : '<span class="acc"><i style="width:' + acc + '%"></i></span> ' + acc + '%') + '</td></tr>';
     });
     // 내가 올린 문제: 따로 한 줄(사이트 문제 수와 섞지 않음)
-    var mineSt = { total: 0, tried: 0, c: 0, w: 0 }, mineBySet = {};
+    var mineSt = { total: 0, tried: 0, c: 0, w: 0 }, mineBySet = {}, mineByPage = {};   // 세부항목에 연결한 문제는 그 페이지로, 아니면 회차로 묶는다
     Object.keys(qById).forEach(function (k) {
       var x = qById[k]; if (!x.mine) return;
       mineSt.total++;
       var st = state.stats[k], set = x.page.sub.title;
       if (!st) return;
       mineSt.tried++; mineSt.c += st.c; mineSt.w += st.w; any = true;
-      var g = mineBySet[set] || (mineBySet[set] = { c: 0, w: 0 }); g.c += st.c; g.w += st.w;
+      var g = x.pg ? (mineByPage[x.pg] || (mineByPage[x.pg] = { c: 0, w: 0 })) : (mineBySet[set] || (mineBySet[set] = { c: 0, w: 0 })); g.c += st.c; g.w += st.w;
     });
     if (mineSt.total) {
       var macc = mineSt.c + mineSt.w ? Math.round(mineSt.c / (mineSt.c + mineSt.w) * 100) : null;
@@ -375,7 +375,7 @@
     }
     // 약한 세부항목: 3번 이상 풀어 본 페이지 중 정답률이 낮은 순
     var weak = pages.map(function (p) {
-      var c = 0, w = 0;
+      var mp = mineByPage[p.id] || { c: 0, w: 0 }, c = mp.c, w = mp.w;
       entriesOf(p).forEach(function (en) { var st = state.stats[en.qid]; if (st) { c += st.c; w += st.w; } });
       return { p: p, n: c + w, acc: c + w ? c / (c + w) : 1 };
     }).concat(Object.keys(mineBySet).map(function (set) {
@@ -594,7 +594,7 @@
         var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
         var bar = document.createElement('div');
         bar.className = 'wrong-bar';
-        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · 연속 정답 ' + st.s + '/' + STREAK_OUT + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
+        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · 연속 정답 ' + st.s + '/' + STREAK_OUT + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
         bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
         qEl.appendChild(bar);
       });
@@ -1152,6 +1152,31 @@
     save(); rebuildMine(); updateWrongCount();
     return { added: added, dup: dup };
   }
+  // 세부항목 연결: 문제 글로 페이지를 추천하고(IPEImport.suggestPage), 사용자가 확인·변경한다
+  var pageIdx = null;
+  function suggestFor(it) {
+    if (!pageIdx) pageIdx = IPEImport.pageIndex(pages.map(function (p) { return { id: p.id, sub: p.subject.id, head: p.sub.title + ' ' + (p.sub.topics || []).join(' '), body: p.text }; }));
+    return IPEImport.suggestPage(pageIdx, it);
+  }
+  // 없는 페이지는 지우고, auto면 비어 있을 때 추천하고, 과목이 비어 있으면 연결한 페이지의 과목으로
+  function fixPage(it, auto) {
+    if (it.pg && !pageById[it.pg]) delete it.pg;
+    if (auto && !it.pg) { var g = suggestFor(it); if (g) it.pg = g; }
+    if (it.pg && !it.sub) it.sub = pageById[it.pg].subject.id;
+    return it;
+  }
+  function pageOptions(sub, val, auto) {
+    var h = (auto ? '<option value="*"' + (val === '*' ? ' selected' : '') + '>자동 추천</option>' : '') + '<option value=""' + (val ? '' : ' selected') + '>세부항목 연결 안 함</option>';
+    IPE.subjects.forEach(function (s) {
+      if (sub && s.id !== sub) return;
+      var ps = subjectPages(s);
+      if (ps.length) h += '<optgroup label="' + esc(subjectName(s) + ' ' + s.title) + '">' + ps.map(function (p) { return '<option value="' + p.id + '"' + (p.id === val ? ' selected' : '') + '>' + esc(p.code + ' ' + p.sub.title) + '</option>'; }).join('') + '</optgroup>';
+    });
+    return h;
+  }
+  // 다른 시험 문제로 보이면 그 시험의 #/mine으로 붙여 넣은 내용을 옮긴다(같은 사이트라 sessionStorage를 함께 씀)
+  var CARRY = 'mine-carry';
+  function otherPath() { return EXAM.other.path + (/^https?:$/.test(location.protocol) ? '' : 'index.html') + '#/mine'; }
   function removeMine(id) { unsetItem('custom', id); unsetItem('wrong', 'c:' + id); unsetItem('stats', 'c:' + id); }
   function exportItem(c) {
     var o = { subject: /^s[1-4]$/.test(c.sub) ? +c.sub.charAt(1) : c.sub === 'p' ? '실기' : undefined, q: c.q };
@@ -1159,6 +1184,7 @@
     if (c.type === 'short') { o.type = 'short'; o.ans = c.ans; if (c.myText) o.my = c.myText; }
     else { o.o = c.o; o.a = c.a; if (c.my) o.my = c.my; }
     if (c.e) o.e = c.e;
+    if (c.pg) o.page = c.pg;
     return o;
   }
   function download(name, text) {
@@ -1180,6 +1206,12 @@
     var editId = arg.indexOf('edit/') === 0 ? arg.slice(5) : '', edit = editId && state.custom[editId];
     if (editId && !edit) { main.innerHTML = '<div class="empty">없는 문제입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
     if (edit) mineTab = 'form';
+    var carry = null;
+    if (!edit) {
+      try { carry = JSON.parse(sessionStorage.getItem(CARRY) || 'null'); sessionStorage.removeItem(CARRY); } catch (e) { carry = null; }
+      if (carry && (carry.tab === 'text' || carry.tab === 'json') && typeof carry.text === 'string') { mineTab = carry.tab; if (carry.set) mineLast.set = String(carry.set).slice(0, 60); }
+      else carry = null;
+    }
     var sets = mineSets(), total = 0;
     sets.forEach(function (x) { total += x.ids.length; });
     var subjSel = function (name, val) { return '<select name="' + name + '" id="' + (name === 'sub' ? 'mfSub' : 'mSubj') + '">' + SUBJ_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (val || '') ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
@@ -1220,6 +1252,7 @@
         '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
         '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
         '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
+        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (c.pg || '') : '*', true) + '</select></label>' +
         (edit ? '' : '<label class="check"><input type="checkbox" name="wrong" checked> 오답노트에 넣기</label>') +
         '<div class="mf-err" role="alert"></div>' +
         '<div class="actions">' + (edit ? '<a class="btn" href="#/mine">취소</a><button class="btn primary" type="submit">고친 내용 저장</button>' : '<button class="btn primary" type="submit">추가</button>') + '</div></form></div>' +
@@ -1233,13 +1266,14 @@
           '<span class="mine-set-btns"><a class="btn primary" href="#/mine/solve/' + encodeURIComponent(x.name) + '">풀기</a><button class="btn" type="button" data-export="' + si + '">JSON</button><button class="btn" type="button" data-delset="' + si + '">회차 삭제</button></span></div>' +
           '<details><summary>문제 목록</summary><ol class="mine-items">' + x.ids.map(function (id) {
             var it = state.custom[id];
-            return '<li><span class="tag">' + subjLabel(it.sub) + '</span><span class="qt">' + ev(it.q.split('\n')[0].slice(0, 80)) + '</span>' + (state.wrong['c:' + id] ? '<span class="tag bad">오답</span>' : '') +
+            return '<li><span class="tag">' + subjLabel(it.sub) + '</span>' + (pageById[it.pg] ? '<a class="tag" href="#/p/' + it.pg + '">' + esc(pageById[it.pg].code) + '</a>' : '') + '<span class="qt">' + ev(it.q.split('\n')[0].slice(0, 80)) + '</span>' + (state.wrong['c:' + id] ? '<span class="tag bad">오답</span>' : '') +
               '<span class="mine-item-btns"><a class="btn" href="#/mine/edit/' + id + '">고치기</a><button class="btn" type="button" data-del="' + id + '">삭제</button></span></li>';
           }).join('') + '</ol></details></div>';
       });
       if (sets.length) {
-        var pctUsed = Math.min(100, Math.round(stateSize() / SIZE_MAX * 100));
-        html += '<p class="tools"><button class="btn" type="button" id="mExportAll">전체 JSON 내보내기(백업)</button></p><p class="muted">저장 공간 ' + pctUsed + '% 사용 (로그인 동기화 한도 기준)</p>';
+        var pctUsed = Math.min(100, Math.round(stateSize() / SIZE_MAX * 100)), pctMine = Math.min(pctUsed, Math.round(byteLen(state.custom) / SIZE_MAX * 100));
+        html += '<p class="tools"><button class="btn" type="button" id="mExportAll">전체 JSON 내보내기(백업)</button></p><p class="muted mine-size"><span class="acc"><i style="width:' + pctUsed + '%"></i></span> 저장 공간 ' + pctUsed + '% 사용 · 그중 올린 문제 ' + pctMine + '% (로그인 동기화 한도 기준)' +
+          (pctUsed >= 80 ? '<br>공간이 얼마 남지 않았습니다. 오래된 회차를 JSON으로 내보낸 뒤 지우면 공간이 생깁니다.' : '') + '</p>';
       }
       html += '</section>';
     }
@@ -1267,28 +1301,42 @@
       };
     });
     // 미리 보기 → 추가
-    function showPreview(r) {
+    function showPreview(r, src) {
       var d = defaults();
       r.items.forEach(function (it) {
         if (!it.set) it.set = d.set || r.set || (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
         if (!it.sub) it.sub = d.subject;
+        fixPage(it, true);
       });
       minePreview = r;
       var h = '<div class="mine-preview" aria-live="polite">';
+      var o = EXAM.other;
+      if (o && o.detect && src && o.detect.test(src)) h += '<div class="note mine-other"><b>' + esc(o.name) + ' 문제로 보입니다.</b> 여기서 추가하면 이 시험의 오답노트에 들어갑니다. ' + esc(o.name) + ' 오답노트에 넣으려면 아래 버튼을 누르세요. 붙여 넣은 내용을 그대로 가져갑니다.' +
+        '<p><button class="btn" type="button" id="mOther">' + esc(o.name) + '에서 올리기</button></p></div>';
       h += '<p><b>' + r.items.length + '문제</b>를 읽었습니다.' + (r.errors.length ? ' <span class="bad-text">못 읽은 문제 ' + r.errors.filter(function (e) { return e.n; }).length + '개</span>' : '') + '</p>';
       if (r.errors.length) h += '<div class="note"><ul>' + r.errors.map(function (e) { return '<li>' + (e.n ? e.n + '번: ' : '') + esc(e.msg) + (e.q ? ' — ' + esc(e.q) : '') + '</li>'; }).join('') + '</ul>' + (r.items.length ? '읽은 문제만 추가하거나, ' : '') + '글을 고쳐 다시 읽어 오거나 직접 입력으로 넣으세요.</div>';
       if (r.items.length) {
-        h += '<ol class="mine-items">' + r.items.map(function (it) {
+        h += '<ol class="mine-items">' + r.items.map(function (it, i) {
           var ans = it.type === 'short' ? it.ans.join(' / ') : '①②③④⑤'[it.a - 1] + ' ' + it.o[it.a - 1];
-          return '<li><span class="tag">' + subjLabel(it.sub) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span></li>';
+          return '<li><span class="tag">' + subjLabel(it.sub) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span>' +
+            '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false) + '</select></li>';
         }).join('') + '</ol>';
-        h += '<p class="muted">회차: ' + esc(r.items[0].set) + '</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +
+        h += '<p class="muted">세부항목은 문제 글을 보고 추천했습니다. 다르면 바꾸세요. 연결하면 오답노트의 "개념 다시 보기"로 그 페이지에 가고, 학습 통계의 약한 세부항목에도 함께 셉니다.</p>';
+        h += '<p class="muted">회차: ' + esc(r.items[0].set) + ' · 추가하면 저장 공간 약 ' + Math.min(100, Math.round(stateSize(r.items) / SIZE_MAX * 100)) + '%</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +
           '<div class="actions"><button class="btn primary" type="button" id="mAdd">' + r.items.length + '문제 추가</button></div>';
       }
       preview.innerHTML = h + '</div>';
+      preview.querySelectorAll('.mine-pg').forEach(function (sel) {
+        sel.onchange = function () { var it = minePreview.items[+sel.getAttribute('data-i')]; if (sel.value) it.pg = sel.value; else delete it.pg; };
+      });
+      var mo = $('#mOther');
+      if (mo) mo.onclick = function () {
+        try { sessionStorage.setItem(CARRY, JSON.stringify({ tab: mineTab, text: src, set: setIn ? setIn.value.trim() : '' })); } catch (e) {}
+        location.href = otherPath();
+      };
       var add = $('#mAdd');
       if (add) add.onclick = function () {
-        var res = addMine(minePreview.items, $('#mToWrong').checked);
+        var res = addMine(minePreview.items.map(function (it) { return fixPage(it, false); }), $('#mToWrong').checked);
         if (!res) return;
         mineLast.set = minePreview.items.length ? minePreview.items[0].set : mineLast.set;
         minePreview = null;
@@ -1298,9 +1346,9 @@
       preview.scrollIntoView({ block: 'nearest' });
     }
     var pt = $('#mParseText');
-    if (pt) pt.onclick = function () { showPreview(IPEImport.parseText($('#mText').value, defaults())); };
+    if (pt) pt.onclick = function () { var v = $('#mText').value; showPreview(IPEImport.parseText(v, defaults()), v); };
     var pj = $('#mParseJson');
-    if (pj) pj.onclick = function () { showPreview(IPEImport.parseJSON($('#mJson').value)); };
+    if (pj) pj.onclick = function () { var v = $('#mJson').value; showPreview(IPEImport.parseJSON(v), v); };
     var tp = $('#mTemplate');
     if (tp) tp.onclick = function () { download('내문제-양식', IPEImport.TEMPLATE); };
     var pr = $('#mPrompt');
@@ -1311,7 +1359,7 @@
       if (!f) return;
       if (f.size > 2000000) { alert('파일이 너무 큽니다(2MB까지).'); return; }
       var rd = new FileReader();
-      rd.onload = function () { $('#mJson').value = String(rd.result); showPreview(IPEImport.parseJSON(rd.result)); };
+      rd.onload = function () { var v = String(rd.result); $('#mJson').value = v; showPreview(IPEImport.parseJSON(v), v); };
       rd.readAsText(f, 'utf-8');
     };
     // 직접 입력
@@ -1321,7 +1369,7 @@
     });
     form.onsubmit = function (e) {
       e.preventDefault();
-      var short = form.type.value === 'short', raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value };
+      var short = form.type.value === 'short', pgSel = form.pg.value, raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value, page: pgSel === '*' ? '' : pgSel };
       if (short) { raw.type = 'short'; raw.ans = form.ans.value.split('|'); raw.my = form.myText.value; }
       else {
         raw.o = [1, 2, 3, 4].map(function (i) { return form['o' + i].value; });
@@ -1332,6 +1380,7 @@
       var r = IPEImport.check(raw, edit ? { set: form.set.value } : defaults());
       if (!r.item.set) r.item.set = edit ? '' : (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
       if (r.errors.length) { form.querySelector('.mf-err').textContent = r.errors.join(', '); return; }
+      fixPage(r.item, pgSel === '*');
       if (edit) {
         r.item.t = Date.now();
         setItem('custom', editId, r.item); save(); rebuildMine();
@@ -1368,6 +1417,11 @@
       download('내문제-전체-' + new Date().toISOString().slice(0, 10), JSON.stringify({ title: '', items: sets.reduce(function (a, x) { return a.concat(x.ids.map(function (id) { var o = exportItem(state.custom[id]); o.set = x.name; return o; })); }, []) }, null, 2));
     };
     if (edit) form.q.focus();
+    if (carry) {
+      $(carry.tab === 'json' ? '#mJson' : '#mText').value = carry.text;
+      $(carry.tab === 'json' ? '#mParseJson' : '#mParseText').click();
+      toast('가져온 내용을 읽었습니다. 확인하고 추가하세요.');
+    }
   }
   function renderMineSolve(enc) {
     var name; try { name = decodeURIComponent(enc); } catch (e) { name = enc; }
