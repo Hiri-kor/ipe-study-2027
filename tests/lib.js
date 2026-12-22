@@ -19,6 +19,12 @@ function loadExam(file = 'assets/exam-ipe.js') {
   vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx, { filename: file });
   return ctx.window.EXAM;
 }
+// 서비스 워커(sw.js)가 startSW에 넘기는 설정 { prefix, version, core, skip }
+function loadSW(file = 'sw.js') {
+  let got; const ctx = { importScripts() {}, startSW(o) { got = o; } }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx, { filename: file });
+  return got;
+}
 // 앱(assets/app.js)이 IPEImport.setup에 넘기는 과목 목록과 같은 모양
 const subjectList = (IPE = loadIPE()) => IPE.subjects.map(s => ({ id: s.id, name: s.kind === 'written' ? `${s.no}과목 ${s.title}` : '실기' }));
 // 모든 문제를 { id, page, subject, ...문제 } 목록으로
@@ -75,4 +81,4 @@ function reporter(name) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileUrl = (root = ROOT) => 'file:///' + root.replace(/\\/g, '/') + '/index.html';
 
-module.exports = { ROOT, dataScripts, loadIPE, loadExam, subjectList, allQuestions, norm, chromePath, launch, serve, reporter, sleep, fileUrl };
+module.exports = { ROOT, dataScripts, loadIPE, loadExam, loadSW, subjectList, allQuestions, norm, chromePath, launch, serve, reporter, sleep, fileUrl };

@@ -1,5 +1,6 @@
 // 브라우저 전체 동작 테스트 (index.html을 파일로 연다)
 // 사용: node tests/e2e.js [스크린샷 폴더]
+// E2E_PART=1(학습·채점·오답노트) 또는 2(모의고사부터 끝까지)면 그 부분만 돌린다. 2부는 기록을 비우고 시작하므로 둘을 동시에 돌려도 된다.
 const fs = require('fs'), path = require('path');
 const { loadIPE, allQuestions, launch, reporter, sleep, fileUrl } = require('./lib');
 const shots = process.argv[2] || null;
@@ -26,6 +27,8 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await page.goto(fileUrl()); await sleep(400);
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(400);
 
+  const PART = process.env.E2E_PART || '';
+  if (PART !== '2') {
   // ---- 처음 화면
   ok(await page.$eval('.hero h1', e => !!e.textContent), '처음 화면 표시');
   ok((await page.$$('.subject-row')).length === 5, '과목 5개');
@@ -143,6 +146,8 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await page.click('.q .btn.ok'); await sleep(80);
   ok((await page.$$('.q')).length === wn - 1 && await badge() === wn - 1, '오답노트에서 빼기');
 
+  }
+  if (PART !== '1') {
   // ---- 모의고사: 저장·이어 풀기·나가기 확인·번호판·표시
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(300);
   await go('#/mock'); await sleep(1200);
@@ -472,6 +477,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('sidebar')).display === 'none' && getComputedStyle(document.querySelector('.topbar')).display === 'none'), '인쇄: 목차·상단바 숨김');
   await page.emulateMediaType('screen');
 
+  }
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();
   T.done();

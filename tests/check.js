@@ -1,7 +1,7 @@
 // 데이터·구조 검사: 문법, 페이지 구조(h2 = 세세항목 칩), 태그 짝, 링크, 문제 형식, 서비스 워커 파일 목록
 // 사용: node tests/check.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const { ROOT, dataScripts, loadIPE, loadExam } = require('./lib');
+const { ROOT, dataScripts, loadIPE, loadExam, loadSW } = require('./lib');
 let errors = 0;
 const err = (...a) => { errors++; console.log('ERR', ...a); };
 const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
@@ -98,8 +98,9 @@ for (const p of pages) {
 for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < 20) err('모의고사용 객관식이 20개 미만', s.id, stats[s.id].mc);
 
 // 4) 서비스 워커가 미리 저장하는 파일 = index.html이 쓰는 파일 + 아이콘·매니페스트, 그리고 모두 실제로 있어야 함
-const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-const core = JSON.parse('[' + sw.match(/var CORE = \[([\s\S]*?)\];/)[1].replace(/'/g, '"') + ']');
+const sw = loadSW('sw.js'), core = sw.core;
+if (!/^ipe2027-$/.test(sw.prefix) || !/^v\d+$/.test(sw.version)) err('sw.js 저장본 이름', sw.prefix, sw.version);
+if (!sw.skip || !sw.skip.test('/bigdata/') || !sw.skip.test('/bigdata') || sw.skip.test('/data/s1.js')) err('정처기 서비스 워커는 /bigdata/만 건너뛰어야 함');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const used = new Set([...dataScripts(), ...[...html.matchAll(/<link[^>]+href="([^"]+)"/g)].map(m => m[1]).filter(h => !/^https?:/.test(h))]);
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));

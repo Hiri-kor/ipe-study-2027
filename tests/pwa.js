@@ -36,9 +36,23 @@ const T = reporter('pwa'), ok = T.ok;
   for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets', 'data', 'icons']) fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
   const srv2 = await serve(tmp);
   const b2 = await launch(); const p2 = await b2.newPage();
+  // 다른 시험(빅분기)의 저장본과 예전 정처기 저장본을 미리 만들어 둔다
+  fs.mkdirSync(path.join(tmp, 'bigdata'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'bigdata', 'probe.html'), '<!DOCTYPE html><title>probe</title>');
+  await p2.goto(srv2.url + 'manifest.webmanifest', { waitUntil: 'load' });
+  await p2.evaluate(async () => { for (const n of ['bigdata2027-v1', 'ipe2027-v1']) await (await caches.open(n)).put('/x', new Response(n)); });
   await p2.goto(srv2.url, { waitUntil: 'load' });
   await p2.evaluate(() => navigator.serviceWorker.ready); await sleep(500);
+  const names = await p2.evaluate(() => caches.keys());
+  ok(names.includes('bigdata2027-v1'), '다른 시험의 오프라인 저장본은 지우지 않음 ' + JSON.stringify(names));
+  ok(!names.includes('ipe2027-v1') && names.filter(n => n.startsWith('ipe2027-')).length === 1, '예전 정처기 저장본은 지움');
   await p2.reload({ waitUntil: 'load' }); await sleep(800);
+  const probe = await p2.evaluate(async () => {
+    await fetch('/bigdata/probe.html'); await new Promise(r => setTimeout(r, 200));
+    const hit = []; for (const n of await caches.keys()) if (await (await caches.open(n)).match('/bigdata/probe.html')) hit.push(n);
+    return { controlled: !!navigator.serviceWorker.controller, hit };
+  });
+  ok(probe.controlled && !probe.hit.length, '정처기 서비스 워커는 /bigdata/ 요청을 저장하지 않음 ' + JSON.stringify(probe));
   ok(!(await p2.$('#toast.show')), '바뀐 게 없으면 새 버전 안내 없음');
   fs.appendFileSync(path.join(tmp, 'assets', 'app.js'), '\n// 새 버전\n');
   await p2.reload({ waitUntil: 'load' }); await sleep(1200);
