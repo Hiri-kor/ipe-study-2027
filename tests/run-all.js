@@ -7,6 +7,7 @@ const steps = [
   ['criteria', '공식 출제기준 대조'],
   ['code', '코드 문제 실행'],
   ['sql', 'SQL 문제 실행'],
+  ['bigdata/calc', '빅분기 계산 문제'],
   ['sync', '동기화 합치기 규칙'],
   ['import', '내 문제 해석기'],
   ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애'], ['sync-e2e', '로그인·동기화 화면'], ['mine-e2e', '내 문제 올리기 화면'], ['bigdata-e2e', '빅분기 화면'], ['rules', '저장 규칙(에뮬레이터)']])
