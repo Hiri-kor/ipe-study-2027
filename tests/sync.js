@@ -75,4 +75,22 @@ m = merge({ custom: { x: { t: 10, q: '옛 문제' }, y: { t: 10, q: 'y' } } }, {
 ok(m.custom.x.q === '고친 문제' && !m.custom.y, '올린 문제: 고친 내용 반영, 지운 문제 제외');
 ok(hasData({ custom: { x: { t: 1, q: 'q' } } }), '올린 문제만 있어도 기록 있음으로 판단');
 
+// 11) 실기 모의고사 기록: 합집합, 같은 회차는 나중에 고친 것(약술형 직접 채점), 전체 지우기 이전 기록 제외
+m = merge({ pmocks: [{ t: 1, score: 50, pend: 2, u: 10 }, { t: 3, score: 70 }] }, { pmocks: [{ t: 1, score: 60, pend: 0, u: 20 }, { t: 2, score: 40 }] }, NOW);
+ok(eq(m.pmocks.map(x => x.t), [1, 2, 3]) && m.pmocks[0].score === 60 && m.pmocks[0].pend === 0, '실기 모의고사: 합치기, 같은 회차는 나중에 고친 점수');
+m = merge({ pmocks: [{ t: 1, score: 60, u: 20 }] }, { pmocks: [{ t: 1, score: 50, u: 10 }] }, NOW);
+ok(m.pmocks[0].score === 60, '순서를 바꿔도 나중에 고친 점수');
+m = merge({ pmocks: [{ t: 1 }, { t: 5 }], mocks: [{ t: 1 }] }, { del: { pmocks: 3 } }, NOW);
+ok(eq(m.pmocks.map(x => x.t), [5]) && m.mocks.length === 1, '실기 기록 전체 지우기는 필기 기록과 따로');
+ok(hasData({ pmocks: [{ t: 1 }] }), '실기 모의고사 기록만 있어도 기록 있음');
+
+// 12) 풀던 모의고사(drafts): 필기·실기 따로 가장 최근 저장본, 다 풀면(지운 기록) 다른 기기에서도 사라짐
+m = merge({ drafts: { mock: { u: 10, left: 100 }, pmock: { u: 50, left: 9 } } }, { drafts: { mock: { u: 20, left: 80 } } }, NOW);
+ok(m.drafts.mock.left === 80 && m.drafts.pmock.left === 9, '풀던 모의고사: 종류별로 최근 저장본');
+m = merge({ drafts: { mock: { u: 10, left: 100 } } }, { del: { 'drafts:mock': 15 } }, NOW);
+ok(!m.drafts.mock, '다른 기기에서 채점한 모의고사는 이어 풀기 목록에서 사라짐');
+m = merge({ drafts: { mock: { u: 30, left: 100 } } }, { del: { 'drafts:mock': 15 } }, NOW);
+ok(m.drafts.mock && m.drafts.mock.u === 30, '그 뒤에 새로 시작한 모의고사는 남음');
+ok(!hasData({ drafts: { mock: { u: 1 } } }), '풀던 모의고사만으로는 합칠 기록으로 보지 않음');
+
 T.done();

@@ -95,6 +95,25 @@ used.add('manifest.webmanifest');
 for (const f of used) if (!core.includes(f)) err('sw.js CORE 목록에 빠짐', f);
 for (const f of core) if (f !== './' && !fs.existsSync(path.join(ROOT, f))) err('sw.js CORE 목록의 파일이 없음', f);
 
+// 5) 변경 내역(assets/changelog.js): 버전 형식, 최신이 맨 위, 항목 있음
+{
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/changelog.js'), 'utf8') + '\nthis.C = IPE_CHANGES;', ctx);
+  const C = ctx.C;
+  if (!Array.isArray(C) || !C.length) err('변경 내역이 비어 있음');
+  else C.forEach((c, i) => {
+    if (!/^\d{4}\.\d{2}\.\d{2}(-\d+)?$/.test(c.v)) err('변경 내역 버전 형식(YYYY.MM.DD)', c.v);
+    if (i && !(C[i - 1].v > c.v)) err('변경 내역은 최신 버전이 맨 위여야 함', C[i - 1].v, c.v);
+    if (!Array.isArray(c.items) || !c.items.length || c.items.some(t => typeof t !== 'string' || !t.trim())) err('변경 내역 항목', c.v);
+  });
+}
+
+// 6) 게시 폴더가 저장소 루트이므로, 자동 배포 중 생기는 인증 파일·로그가 사이트에 올라가지 않아야 함
+{
+  const ig = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase.json'), 'utf8')).hosting.ignore;
+  for (const p of ['gha-creds-*.json', '*.log', '**/.*', 'tests/**']) if (!ig.includes(p)) err('firebase.json ignore에 빠짐', p);
+}
+
 const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay, 0);
 console.log('문제 수', total, JSON.stringify(stats));
 console.log(errors ? `[check] ${errors}개 오류` : '[check] 통과');

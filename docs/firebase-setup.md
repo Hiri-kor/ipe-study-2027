@@ -43,6 +43,7 @@ firebase deploy               # 사이트(Hosting) + 저장 규칙(firestore.rul
 끝나면 `https://프로젝트ID.web.app` 주소가 나옵니다. 휴대폰과 PC에서 이 주소로 접속해 로그인하면 기록이 이어집니다.
 
 이후 사이트를 고친 뒤에는 `firebase deploy`만 다시 실행하면 됩니다.
+`main`에 푸시할 때 자동으로 게시하려면 [auto-deploy.md](auto-deploy.md)를 봅니다.
 
 - 규칙만 바꿨을 때: `firebase deploy --only firestore:rules`
 - 사이트만 바꿨을 때: `firebase deploy --only hosting`

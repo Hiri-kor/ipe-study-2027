@@ -1,0 +1,87 @@
+# main에 푸시하면 테스트를 모두 돌리고, 전부 통과하면 Firebase Hosting에 게시한다.
+# 처음 켜는 방법과 끄는 방법: docs/auto-deploy.md (저장소 변수 DEPLOY_ENABLED=true일 때만 게시)
+# 액션은 바뀌지 않도록 커밋 해시로 고정한다.
+name: 테스트·배포
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: 데이터·코드·동기화 규칙
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: node tests/run-all.js
+        env:
+          QUICK: '1'
+          STRICT: '1'   # C·Java·Python 중 하나라도 실행하지 못하면 실패
+
+  browser:
+    name: 브라우저 (${{ matrix.test }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [e2e, sync-e2e, mine-e2e, pwa, fonts]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: 한글 글꼴 설치
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: node tests/${{ matrix.test }}.js
+
+  deploy:
+    name: 사이트 게시
+    needs: [quick, browser]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write   # Google에 이 저장소의 요청임을 증명(비밀 키 없이 로그인)
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: projects/366445338860/locations/global/workloadIdentityPools/github/providers/ipe-study
+          service_account: github-deploy@ipe-study-2027.iam.gserviceaccount.com
+      # 인증 파일이 저장소 폴더에 생기는데 그 폴더가 곧 게시 폴더라서, 밖으로 옮긴다(firebase.json의 ignore에도 있음)
+      - name: 인증 파일을 게시 폴더 밖으로
+        run: |
+          mv "$GOOGLE_APPLICATION_CREDENTIALS" "$RUNNER_TEMP/gcp.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gcp.json" >> "$GITHUB_ENV"
+      - name: 게시
+        run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project ipe-study-2027 --non-interactive --message "$GITHUB_SHA"
+      - name: 게시된 파일이 이 커밋과 같은지 확인
+        run: |
+          for f in index.html sw.js assets/app.js assets/changelog.js; do
+            curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "https://ipe-study-2027.web.app/$f?v=$GITHUB_SHA" | cmp - "$f"
+          done
+          echo "게시 확인 완료"

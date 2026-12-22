@@ -15,11 +15,17 @@
   // ---------- 순수 함수 (tests/sync.js가 Node에서 직접 시험) ----------
   function norm(s) {
     s = s ? JSON.parse(JSON.stringify(s)) : {};
-    return { done: s.done || {}, wrong: s.wrong || {}, stats: s.stats || {}, mocks: s.mocks || [], del: s.del || {}, custom: s.custom || {}, prefs: s.prefs || {} };
+    return { done: s.done || {}, wrong: s.wrong || {}, stats: s.stats || {}, mocks: s.mocks || [], pmocks: s.pmocks || [], del: s.del || {}, custom: s.custom || {}, prefs: s.prefs || {}, drafts: s.drafts || {} };
+  }
+  // 모의고사 기록 목록 합치기: 시각(t)으로 같은 회차를 찾고, 같은 회차는 나중에 고친 것(u)을 따른다. cut 이전 기록(전체 지우기)은 뺀다.
+  function mergeList(a, b, cut) {
+    var by = {};
+    a.concat(b).forEach(function (m) { if (m && m.t > cut && (!by[m.t] || (m.u || 0) > (by[m.t].u || 0))) by[m.t] = m; });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return x.t - y.t; }).slice(-KEEP_MOCKS);
   }
   function merge(a, b, now) {
     a = norm(a); b = norm(b); now = now || Date.now();
-    var out = { done: {}, wrong: {}, stats: {}, mocks: [], del: {}, custom: {}, prefs: {} };
+    var out = { done: {}, wrong: {}, stats: {}, mocks: [], pmocks: [], del: {}, custom: {}, prefs: {}, drafts: {} };
     [a.del, b.del].forEach(function (d) {
       Object.keys(d).forEach(function (k) { if (now - d[k] < KEEP_DEL_MS && !(out.del[k] >= d[k])) out.del[k] = d[k]; });
     });
@@ -28,7 +34,8 @@
       wrong: function (v) { return (v && v.t) || 0; },
       stats: function (v) { return (v && v.t) || 0; },
       custom: function (v) { return (v && v.t) || 0; },   // 내가 올린 문제(고치면 t가 바뀜)
-      prefs: function (v) { return (v && v.t) || 0; }     // 시험일 등 설정
+      prefs: function (v) { return (v && v.t) || 0; },    // 시험일 등 설정
+      drafts: function (v) { return (v && v.u) || 0; }    // 풀던 모의고사: 가장 최근에 저장한 것 하나(필기·실기 따로)
     };
     Object.keys(stamp).forEach(function (name) {
       var ts = stamp[name], m = out[name];
@@ -41,16 +48,13 @@
       // 지운 시각이 값의 시각보다 늦으면 지운 상태가 이긴다(같으면 값이 이김)
       Object.keys(m).forEach(function (k) { var d = out.del[name + ':' + k]; if (d && d > ts(m[k])) delete m[k]; });
     });
-    var cut = out.del.mocks || 0, seen = {};
-    a.mocks.concat(b.mocks).sort(function (x, y) { return x.t - y.t; }).forEach(function (m) {
-      if (m.t > cut && !seen[m.t]) { seen[m.t] = 1; out.mocks.push(m); }
-    });
-    out.mocks = out.mocks.slice(-KEEP_MOCKS);
+    out.mocks = mergeList(a.mocks, b.mocks, out.del.mocks || 0);
+    out.pmocks = mergeList(a.pmocks, b.pmocks, out.del.pmocks || 0);
     return out;
   }
   function hasData(s) {
     s = norm(s);
-    return Object.keys(s.done).length + Object.keys(s.wrong).length + Object.keys(s.stats).length + Object.keys(s.custom).length + s.mocks.length > 0;
+    return Object.keys(s.done).length + Object.keys(s.wrong).length + Object.keys(s.stats).length + Object.keys(s.custom).length + s.mocks.length + s.pmocks.length > 0;
   }
   // 로그인했을 때 이 기기의 기록을 어떻게 할지
   //  same    : 내 기록 → 서버와 합친다
@@ -116,26 +120,37 @@
   function setStatus(s) { status = s; paint(); var el = document.getElementById('syncStatus'); if (el) el.textContent = s; }
 
   // 대화상자
+  // 초점: 열 때는 [autofocus] 버튼(없으면 대화상자 자체 — 꼭 골라야 하는 창에서 실수로 Enter를 눌러도 아무것도 고르지 않게),
+  // 닫으면 연 버튼으로 돌려보낸다. 제목은 aria-labelledby로 연결한다.
+  var dlgSeq = 0;
   function dialog(html, onReady, sticky) {
-    var d = document.createElement('dialog');
+    var d = document.createElement('dialog'), opener = document.activeElement;
     d.className = 'sync-dialog';
     d.innerHTML = html;
+    d.tabIndex = -1;
+    var h = d.querySelector('h2'); if (h) { h.id = 'dlgTitle' + (++dlgSeq); d.setAttribute('aria-labelledby', h.id); }
     document.body.appendChild(d);
-    d.addEventListener('close', function () { d.remove(); });
+    d.addEventListener('close', function () {
+      d.remove();
+      var back = opener && opener !== document.body && document.contains(opener) ? opener : btn;
+      if (back && back.focus) back.focus();
+    });
     if (sticky) d.addEventListener('cancel', function (e) { e.preventDefault(); });   // 꼭 골라야 하는 창은 Esc로 닫지 않음
     else d.addEventListener('click', function (e) { if (e.target === d) d.close(); });   // 바깥 누르면 닫기
     if (onReady) onReady(d);
     d.showModal();
+    var f = d.querySelector('[autofocus]');
+    (f || d).focus();
     return d;
   }
   var NOTICE = '<div class="privacy-note"><b>로그인하면 저장되는 정보</b><ul>' +
-    '<li>Google 계정의 이메일·이름</li><li>학습 기록(완료한 페이지, 오답노트, 문제별 정답 횟수, 모의고사 점수, 내가 올린 문제)</li></ul>' +
+    '<li>Google 계정의 이메일·이름</li><li>학습 기록(완료한 페이지, 오답노트, 문제별 정답 횟수, 필기·실기 모의고사 점수와 풀던 모의고사, 내가 올린 문제)</li></ul>' +
     '<p>여러 기기에서 기록을 이어 쓰는 데만 쓰며, ' + esc(cfg.operator || '사이트 운영자') + '이(가) 관리 화면에서 볼 수 있습니다. 다른 사용자는 볼 수 없고, 언제든 <b>내 기록 삭제</b>로 지울 수 있습니다. <a href="#/privacy" data-close>자세히</a></p></div>';
   function openLogin() {
     dialog('<h2>Google 계정으로 로그인</h2>' + NOTICE +
       (cfg.restricted ? '<p class="muted">이 사이트는 운영자가 허용한 계정만 기록을 저장할 수 있습니다.</p>' : '') +
       '<label class="shared"><input type="checkbox" id="sharedDevice"> 공용 기기입니다 (브라우저를 닫으면 자동으로 로그아웃되고 이 기기의 기록이 지워집니다)</label>' +
-      '<div class="actions"><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="button" id="googleLogin">Google로 로그인</button></div>', function (d) {
+      '<div class="actions"><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="button" id="googleLogin" autofocus>Google로 로그인</button></div>', function (d) {
       d.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
       d.querySelector('#googleLogin').onclick = function () {
         var shared = d.querySelector('#sharedDevice').checked;
@@ -152,7 +167,7 @@
     dialog('<h2>내 계정</h2><p><b>' + esc(user.email || '') + '</b>' + (user.name ? ' (' + esc(user.name) + ')' : '') + '</p>' +
       '<p class="muted" id="syncStatus">' + esc(status) + '</p>' +
       '<p class="muted">학습 기록이 이 계정에 저장되어 다른 기기에서도 이어서 쓸 수 있습니다. 로그아웃하면 이 기기에 남은 기록은 지워집니다(계정에는 남아 있음).</p>' +
-      '<div class="actions"><button class="btn" type="button" id="syncNow">지금 동기화</button><button class="btn primary" type="button" id="logout">로그아웃</button></div>' +
+      '<div class="actions"><button class="btn" type="button" id="syncNow" autofocus>지금 동기화</button><button class="btn primary" type="button" id="logout">로그아웃</button></div>' +
       '<div class="danger"><a href="#/privacy" data-close>개인정보 안내</a><button class="btn" type="button" id="deleteMe">내 기록 삭제</button></div>', function (d) {
       d.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
       d.querySelector('#syncNow').onclick = function () { push(true); };
@@ -184,7 +199,7 @@
       '<p>카카오톡·네이버·인스타그램처럼 앱 안에서 열린 화면에서는 Google이 로그인을 허용하지 않습니다. <b>Chrome이나 Safari 같은 기본 브라우저</b>로 열어서 로그인하세요.</p>' +
       '<p class="muted">로그인하지 않아도 학습 기록은 이 기기(이 앱)에 저장됩니다.</p>' +
       (isKakao || isAndroid ? '' : '<p class="muted">화면 아래나 위의 <b>···</b> 또는 공유 메뉴에서 <b>Safari로 열기</b>(또는 <b>다른 브라우저로 열기</b>)를 누르세요.</p>') +
-      '<div class="actions"><button class="btn" type="button" id="copyUrl">주소 복사</button>' +
+      '<div class="actions"><button class="btn" type="button" id="copyUrl" autofocus>주소 복사</button>' +
       (isKakao ? '<a class="btn primary" id="openExternal" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(here) + '">기본 브라우저로 열기</a>'
         : isAndroid ? '<a class="btn primary" id="openExternal" href="intent://' + esc(noHash) + '#Intent;scheme=https;package=com.android.chrome;end">Chrome으로 열기</a>' : '') +
       '</div>', function (d) {
@@ -233,6 +248,7 @@
     return busy;
   }
   function flush() { return push(true); }
+  store.syncNow = function () { push(true); };   // 모의고사를 열 때 계정에 풀던 것이 있는지 바로 확인
   store.onChange(function () { push(false); });
   document.addEventListener('visibilitychange', function () {
     if (!user || blocked) return;
@@ -266,7 +282,7 @@
     } else if (how === 'ask') {
       var n = Object.keys(st.wrong).length, m = Object.keys(st.stats).length;
       waiting = true;
-      dialog('<h2>이 기기의 기록을 합칠까요?</h2><p>로그인하기 전에 이 기기에 쌓인 기록이 있습니다(푼 문제 ' + m + '개, 오답 ' + n + '개, 모의고사 ' + st.mocks.length + '회' + (Object.keys(st.custom || {}).length ? ', 내가 올린 문제 ' + Object.keys(st.custom).length + '개' : '') + ').</p>' +
+      dialog('<h2>이 기기의 기록을 합칠까요?</h2><p>로그인하기 전에 이 기기에 쌓인 기록이 있습니다(푼 문제 ' + m + '개, 오답 ' + n + '개, 모의고사 ' + (st.mocks.length + (st.pmocks || []).length) + '회' + (Object.keys(st.custom || {}).length ? ', 내가 올린 문제 ' + Object.keys(st.custom).length + '개' : '') + ').</p>' +
         '<p class="muted">내가 쌓은 기록이면 합치고, 다른 사람이 이 기기로 푼 기록이면 버리세요.</p>' +
         '<div class="actions"><button class="btn" type="button" id="dropLocal">버리기</button><button class="btn primary" type="button" id="mergeLocal">내 계정에 합치기</button></div>', function (d) {
         function choose(keep) {

@@ -157,12 +157,13 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await page.click('#gridBtn'); await sleep(80);
   const g = await page.evaluate(() => ({ done: document.querySelectorAll('#mockGrid [data-go].g-done').length, flag: document.querySelectorAll('#mockGrid [data-go].g-flag').length, open: !document.getElementById('mockGrid').hidden }));
   ok(g.open && g.done === 3 && g.flag === 1, '번호판: 답함 3, 표시 1 ' + JSON.stringify(g));
+  ok(await page.$eval(`#mockGrid [data-go="${qids[0]}"]`, b => b.getAttribute('aria-label')) === '1번, 답함' && await page.$eval(`#mockGrid [data-go="${qids[5]}"]`, b => b.getAttribute('aria-label')) === '6번, 안 푼 문제, 다시 볼 문제', '번호판 칸: 색 말고 글로도 상태 설명');
   ok(await page.$eval('#answered', e => e.textContent) === '3 / 80 답함', '답한 수');
   await shot('04-mock-grid');
   await page.click(`#mockGrid [data-go="${qids[40]}"]`); await sleep(150);
   const gy = await page.evaluate(q => { const r = document.querySelector(`.q[data-qid="${q}"]`).getBoundingClientRect(); const h = document.getElementById('mockHead').getBoundingClientRect().bottom; return r.top - h; }, qids[40]);
   ok(gy >= 0 && gy < 40, '번호판 41번 → 그 문제로 이동 (머리 아래 ' + Math.round(gy) + 'px)');
-  const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('ipe2027-mock-draft')));
+  const draft = (await store()).drafts.mock;
   ok(draft && Object.keys(draft.picks).length === 3 && draft.flags[qids[5]] && draft.sets.length === 4, '풀던 답·표시 자동 저장');
   // 나가기 취소 → 그대로
   dialogMode = 'dismiss'; dialogs.length = 0;
@@ -187,7 +188,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
       q.querySelector(`.opts button[data-i="${k >= plan[si] ? (a + 1) % n : a}"]`).click();
     }));
   }, ansOf, plan);
-  const freshMock = async () => { await page.evaluate(() => localStorage.removeItem('ipe2027-mock-draft')); await go('#/'); await go('#/mock'); await sleep(150); };
+  const freshMock = async () => { await go('#/'); await page.evaluate(() => { delete IPEStore.get().drafts.mock; }); await go('#/mock'); await sleep(150); };
   await freshMock();
   await answerMock([20, 20, 20, 7]);
   ok(await page.$eval('#answered', e => e.textContent) === '80 / 80 답함', '답한 수 80');
@@ -197,7 +198,9 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(await badge() === 13, '틀린 13문제 → 오답노트');
   const gg = await page.evaluate(() => ({ ok: document.querySelectorAll('#mockGrid .g-ok').length, bad: document.querySelectorAll('#mockGrid .g-bad').length }));
   ok(gg.ok === 67 && gg.bad === 13, '채점 후 번호판 색 ' + JSON.stringify(gg));
-  ok(!(await page.evaluate(() => localStorage.getItem('ipe2027-mock-draft'))) && (await store()).mocks.length === 1, '채점하면 임시 저장 삭제·기록 저장');
+  const sg = await store();
+  ok(!sg.drafts.mock && sg.del['drafts:mock'] && sg.mocks.length === 1, '채점하면 임시 저장 삭제(지운 기록 남김)·기록 저장');
+  ok(await page.$eval('#mockGrid [data-go]', b => /^\d+번, (맞힘|틀림)$/.test(b.getAttribute('aria-label'))), '번호판 칸에 채점 결과 설명(aria-label)');
   await shot('05-mock-result');
   dialogs.length = 0;
   await go('#/'); ok(!dialogs.length, '채점 후에는 나가기 확인 없음');
@@ -210,12 +213,160 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await page.click('#newMock'); await sleep(200);
   ok((await page.$$('.q[data-pick]')).length === 0 && (await page.$$('.q')).length === 80, '새 모의고사 보기');
   // 시간 종료 → 자동 제출
-  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('ipe2027-mock-draft')); d.left = 1500; localStorage.setItem('ipe2027-mock-draft', JSON.stringify(d)); });
-  await go('#/'); await go('#/mock'); await sleep(2600);
+  await go('#/'); await page.evaluate(() => { IPEStore.get().drafts.mock.left = 1500; }); await go('#/mock'); await sleep(2600);
   ok((await page.$eval('#mockResult', e => e.textContent)).includes('시간이 끝나 자동으로 제출'), '시간 종료 → 자동 제출');
   await go('#/');
   ok(await page.$eval('.stats', e => e.textContent.includes('모의고사 기록') && e.querySelectorAll('tbody tr').length >= 5 + 4), '처음 화면에 모의고사 기록');
   await shot('06-home-stats');
+
+  // ---- 예전 버전에서 기기에만 저장하던 풀던 모의고사 → 기록 안으로 옮김
+  await go('#/');
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('ipe2027-study-v1')); delete s.drafts; localStorage.setItem('ipe2027-study-v1', JSON.stringify(s));
+    localStorage.setItem('ipe2027-mock-draft', JSON.stringify({ sets: [], orders: {}, picks: {}, flags: {}, left: 5000, started: 1 }));
+  });
+  await page.reload(); await sleep(300);
+  const mig = await page.evaluate(() => ({ old: localStorage.getItem('ipe2027-mock-draft'), d: (JSON.parse(localStorage.getItem('ipe2027-study-v1')).drafts || {}).mock }));
+  ok(!mig.old && mig.d && mig.d.left === 5000 && mig.d.u > 0, '예전 버전의 풀던 모의고사를 기록 안으로 옮김');
+
+  // ---- 실기 모의고사: 영역 비율, 저장·이어 풀기, 자동 채점·직접 채점, 점수 고치기, 기록
+  const QBY = Object.fromEntries(QS.map(q => [q.id, q]));
+  await go('#/pmock'); await sleep(300);
+  const pq = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+  const areaCount = re => pq.filter(x => re.test(x)).length;
+  ok(pq.length === 20 && new Set(pq).size === 20 && pq.every(x => x.startsWith('p-') && QBY[x].type), '실기 모의고사 20문제(단답·약술형만, 중복 없음)');
+  ok(areaCount(/^p-3-1#/) === 3 && areaCount(/^p-3-2#/) === 3 && areaCount(/^p-3-3#/) === 2 && areaCount(/^p-4-/) === 3 && areaCount(/^p-5-3#/) === 2, '영역 비율: C 3 · Java 3 · Python 2 · SQL 3 · 약술형 2');
+  await sleep(1100);
+  ok(/^149:5\d$/.test(await page.$eval('#timer', e => e.textContent)), '실기 타이머 2시간 30분(진행 중)');
+  ok(await page.$$eval('.q', qs => qs.every(q => q.querySelector('.pm-field input, .pm-field textarea'))), '문제마다 답칸');
+  // 답 쓰기 → 나갔다 오면 그대로
+  const firstShort = pq.find(x => QBY[x].type === 'short');
+  await page.type(`.q[data-qid="${firstShort}"] input`, 'abc'); await sleep(900);
+  ok((await store()).drafts.pmock.ans[firstShort] === 'abc', '쓴 답 자동 저장');
+  await page.keyboard.press('Enter'); await sleep(100);
+  ok(await page.evaluate(q => { const c = document.querySelector('.q.cur'); return c && c.previousElementSibling && c.previousElementSibling.dataset.qid === q; }, firstShort), '답칸에서 Enter → 다음 문제');
+  await go('#/'); await go('#/pmock'); await sleep(200);
+  ok(!!(await page.$('#restartMock')) && await page.$eval(`.q[data-qid="${firstShort}"] input`, e => e.value) === 'abc' && (await page.$$eval('.q', qs => qs.map(q => q.dataset.qid))).join() === pq.join(), '다시 들어오면 같은 문제·쓴 답으로 이어 풀기');
+  ok(await page.$eval('#answered', e => e.textContent) === '1 / 20 답함', '실기 답한 수');
+  // 단답 18문제 중 14개 정답, 4개 오답, 약술형 2개는 직접 채점 대기 → 70점
+  const shorts = pq.filter(x => QBY[x].type === 'short'), essays = pq.filter(x => QBY[x].type === 'essay');
+  const wrongOnes = shorts.slice(0, 4);
+  await page.evaluate((QA, wrongOnes) => {
+    document.querySelectorAll('.q').forEach(q => {
+      const f = q.querySelector('input, textarea'), a = QA[q.dataset.qid];
+      f.value = a === null ? '결합도는 낮추고 응집도는 높인다' : wrongOnes.includes(q.dataset.qid) ? 'zzz' : a;
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }, Object.fromEntries(pq.map(x => [x, QBY[x].type === 'essay' ? null : QBY[x].ans[0]])), wrongOnes);
+  const b0p = await badge();
+  dialogs.length = 0;
+  await page.click('#submitMock'); await sleep(400);
+  const pr1 = await page.$eval('#mockResult', e => e.textContent);
+  ok(!dialogs.length && pr1.includes('점수 70점') && pr1.includes('합격') && pr1.includes('약술형 2문제를 아직 채점하지 않았습니다'), '실기 채점: 70점 · 합격 · 약술형 직접 채점 안내');
+  ok(await badge() === b0p + 4, '틀린 단답 4문제 → 오답노트');
+  let ps = await store();
+  ok(ps.pmocks.length === 1 && ps.pmocks[0].score === 70 && ps.pmocks[0].pend === 2 && !ps.drafts.pmock && ps.del['drafts:pmock'], '실기 기록 저장·풀던 모의고사 삭제');
+  ok(await page.$eval(`.q[data-qid="${essays[0]}"] .explain`, e => !e.hidden && !!e.querySelector('.model') && e.querySelector('.verdict').textContent === '직접 채점'), '약술형: 모범 답안과 직접 채점 버튼');
+  await page.click(`.q[data-qid="${essays[0]}"] [data-self="1"]`); await sleep(100);
+  await page.click(`.q[data-qid="${essays[1]}"] [data-self="0"]`); await sleep(100);
+  await page.click(`.q[data-qid="${wrongOnes[0]}"] [data-self="1"]`); await sleep(100);
+  const pr2 = await page.$eval('#mockResult', e => e.textContent);
+  ps = await store();
+  ok(pr2.includes('점수 80점') && !pr2.includes('아직 채점하지') && ps.pmocks.length === 1 && ps.pmocks[0].score === 80 && ps.pmocks[0].pend === 0 && ps.pmocks[0].right === 16, '직접 채점·정정 → 점수와 기록이 함께 바뀜(80점) ' + JSON.stringify(ps.pmocks[0]));
+  ok(!ps.wrong[wrongOnes[0]] && ps.wrong[essays[1]] && ps.stats[wrongOnes[0]].w === 0, '정정한 문제는 오답노트에서 빠지고 틀렸음 고른 약술형은 들어감');
+  ok(await page.$eval(`.q[data-qid="${wrongOnes[0]}"] [data-self="1"]`, b => b.getAttribute('aria-pressed')) === 'true', '고른 채점 버튼 표시(aria-pressed)');
+  await shot('11-pmock-result');
+  // 전에 풀어 본 문제의 직접 채점을 여러 번 바꿔도 횟수가 쌓이지 않음 + 약술형을 채점하지 않고 떠날 때 확인
+  await page.click('#newMock'); await sleep(200);
+  const pq2 = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+  const again = pq2.find(x => QBY[x].type === 'short'), es2 = pq2.filter(x => QBY[x].type === 'essay');
+  await page.evaluate(q => { IPEStore.get().stats[q] = { c: 5, w: 0, s: 5, t: 1 }; }, again);
+  await page.type(`.q[data-qid="${es2[0]}"] textarea`, '답안');
+  await page.click('#submitMock'); await sleep(300);
+  for (const v of [1, 0, 1, 0]) { await page.click(`.q[data-qid="${again}"] [data-self="${v}"]`); await sleep(40); }
+  const ast = (await store()).stats[again];
+  ok(ast.c === 5 && ast.w === 1, '직접 채점을 여러 번 바꿔도 마지막 선택만 기록 ' + JSON.stringify(ast));
+  dialogMode = 'dismiss'; dialogs.length = 0;
+  await go('#/');
+  ok(dialogs.some(d => d.includes('약술형 1문제를 아직')) && await page.evaluate(() => location.hash) === '#/pmock' && !!(await page.$('#mockResult .result')), '약술형 채점이 남았으면 떠날 때 확인, 취소하면 채점 화면 유지');
+  dialogMode = 'accept';
+  await page.click(`.q[data-qid="${es2[0]}"] [data-self="0"]`); await sleep(60);
+  dialogs.length = 0; await go('#/');
+  ok(!dialogs.length && await page.evaluate(() => location.hash) === '#/', '모두 채점하면 확인 없이 이동');
+  await page.evaluate(() => { IPEStore.get().pmocks.pop(); });   // 아래 기록 수 확인에 섞이지 않게
+  // 열기만 한 새 모의고사는 저장하지 않고, 떠날 때도 묻지 않음
+  await go('#/pmock');
+  ok(!(await store()).drafts.pmock, '열기만 한 모의고사는 저장하지 않음');
+  dialogs.length = 0; await go('#/');
+  ok(!dialogs.length, '손대지 않은 모의고사는 확인 없이 나감');
+  // 시계가 빠른 기기에서 온 지운 기록이 있어도 새로 푸는 모의고사가 지워지지 않음
+  await page.evaluate(() => { IPEStore.get().del['drafts:pmock'] = Date.now() + 600000; });
+  await go('#/pmock'); await page.type('.q input', 'a'); await sleep(900);
+  ok(await page.evaluate(() => !!IPESync.merge(IPEStore.get(), { del: { 'drafts:pmock': Date.now() + 590000 } }).drafts.pmock), '기기 시계가 달라도 새 모의고사 유지');
+  // 시간 종료 → 자동 제출, 미응답은 0점
+  await go('#/'); await page.evaluate(() => { IPEStore.get().drafts.pmock.left = 1500; }); await go('#/pmock'); await sleep(2600);
+  const pr3 = await page.$eval('#mockResult', e => e.textContent);
+  ok(pr3.includes('시간이 끝나 자동으로 제출') && pr3.includes('점수 0점') && pr3.includes('불합격') && (await store()).pmocks.length === 2, '실기: 시간 종료 → 자동 제출, 미응답 0점');
+  await go('#/');
+  ok(await page.$eval('.stats', e => e.textContent.includes('실기 모의고사 기록') && e.textContent.includes('최고 80점')), '처음 화면에 실기 모의고사 기록');
+  // D-day를 실기로 정하면 실기 모의고사 추이
+  await page.click('#ddayEdit'); await page.select('#ddayForm select', '실기');
+  await page.$eval('#ddayForm input[type=date]', e => { e.value = '2027-07-01'; });
+  await page.click('#ddayForm button[type=submit]'); await sleep(150);
+  ok((await page.$eval('#dday', e => e.textContent)).includes('최근 실기 모의고사 2회 평균 40점'), 'D-day 실기: 실기 모의고사 추이 ' + (await page.$eval('#dday', e => e.textContent)).slice(0, 80));
+
+  // ---- 오늘 복습할 오답: 3일 넘게 안 푼 오답
+  const wAll = Object.keys((await store()).wrong);
+  ok(await page.$eval('#review', e => e.textContent.includes('오늘 복습할 오답이 없습니다')), '최근에 푼 오답뿐이면 복습할 문제 없음 안내');
+  const old3 = wAll.slice(0, 3);
+  await page.evaluate(ids => { const s = JSON.parse(localStorage.getItem('ipe2027-study-v1')); const t = Date.now() - 5 * 86400000; ids.forEach((k, i) => { s.wrong[k].t = t - i * 86400000; if (s.stats[k]) s.stats[k].t = t - i * 86400000; }); localStorage.setItem('ipe2027-study-v1', JSON.stringify(s)); }, old3);
+  await page.reload(); await sleep(300);
+  ok(await page.$eval('#review .review-n', e => e.textContent) === '3' && (await page.$eval('#review', e => e.textContent)).includes('7일 전'), '처음 화면: 복습할 오답 3개 · 가장 오래된 날');
+  await page.click('#review a.btn'); await sleep(200);
+  const dueIds = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+  ok(await page.evaluate(() => location.hash) === '#/wrong/due' && dueIds.join() === [...old3].reverse().join(), '바로 풀기 → 오래된 순서로 3문제 ' + JSON.stringify(dueIds));
+  ok(await page.$eval('.drill-areas a.on', a => a.textContent.includes('오늘 복습')), '오답노트에 "오늘 복습" 칩');
+
+  // ---- 오답노트 인쇄·PDF
+  await go('#/wrong');
+  const wN = (await page.$$('.q')).length;
+  await page.click('a[href="#/wrong/print"]'); await sleep(200);
+  ok((await page.$$('.ps-item')).length === wN && await page.$$eval('.ps-item', els => els.every(e => getComputedStyle(e.querySelector('.ps-ans')).display !== 'none')), `인쇄 화면: 오답 ${wN}문제, 정답·해설 펼침`);
+  ok(await page.$$eval('.ps-item', els => els.filter(e => e.querySelector('.ps-opts')).every(e => e.querySelectorAll('.ps-correct').length === 1)), '객관식은 정답 보기 표시');
+  await page.click('#printSep'); await sleep(80);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('.ps-ans')).display === 'none' && getComputedStyle(document.querySelector('.ps-key')).display !== 'none' && document.querySelectorAll('.ps-key li').length === document.querySelectorAll('.ps-item').length), '문제지 모드: 정답은 맨 뒤 정답표로');
+  await page.click('#themeBtn'); await sleep(50);
+  await page.emulateMediaType('print');
+  const pv = await page.evaluate(() => ({ dark: ['--hl', '--bad-soft', '--ok-soft', '--blue-soft', '--code-bg'].filter(v => { const h = getComputedStyle(document.documentElement).getPropertyValue(v).trim(); return parseInt(h.slice(1, 3), 16) < 0x80; }).length, tools: getComputedStyle(document.querySelector('.print-tools')).display, top: getComputedStyle(document.querySelector('.topbar')).display, foot: getComputedStyle(document.getElementById('siteFoot')).display, bg: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.querySelector('.ps-q')).color }));
+  ok(pv.tools === 'none' && pv.top === 'none' && pv.foot === 'none' && pv.bg === 'rgb(255, 255, 255)' && pv.ink === 'rgb(0, 0, 0)' && pv.dark === 0, '인쇄: 도구·상단바·아래쪽 숨김, 어두운 모드여도 흰 바탕 ' + JSON.stringify(pv));
+  await page.emulateMediaType('screen');
+  await page.click('#themeBtn'); await sleep(50);
+  await page.click('#printSep'); await sleep(50);
+  await go('#/wrong/print/s1');
+  ok(await page.$$eval('.ps-src', es => es.length > 0 && es.every(e => /^1\./.test(e.textContent))) && (await page.$eval('.print-sheet h1', e => e.textContent)) === '오답노트 · 1과목', '과목별 인쇄 ' );
+  await shot('12-wrong-print');
+
+  // ---- 버전·변경 내역
+  const ver = await page.evaluate(() => IPE_CHANGES[0].v);
+  ok((await page.$eval('#siteFoot', e => e.textContent)).includes('버전 ' + ver), '화면 아래 버전 표시 ' + ver);
+  await page.click('#siteFoot a[href="#/changes"]'); await sleep(150);
+  ok((await page.$$('.changes h2')).length === await page.evaluate(() => IPE_CHANGES.length), '변경 내역 화면');
+  await page.evaluate(() => localStorage.setItem('ipe2027-seen-version', '2000.01.01')); await page.reload(); await sleep(300);
+  ok((await page.$eval('#toast', e => e.textContent)).includes('새 버전(' + ver + ')') && await page.evaluate(() => localStorage.getItem('ipe2027-seen-version')) === ver, '새 버전으로 처음 열면 한 번 알림');
+  await page.click('#toast .toast-btn'); await sleep(150);
+  ok(await page.evaluate(() => location.hash) === '#/changes', '알림의 "바뀐 내용" → 변경 내역');
+  await page.reload(); await sleep(300);
+  ok(!(await page.$eval('#toast', e => e.classList.contains('show')).catch(() => false)), '같은 버전이면 다시 알리지 않음');
+
+  // ---- 접근성: 내 문제 탭 키보드 이동
+  await go('#/mine');
+  await page.focus('#mtab-text'); await page.keyboard.press('ArrowRight'); await sleep(50);
+  const tb = await page.evaluate(() => ({ f: document.activeElement.id, sel: document.getElementById('mtab-json').getAttribute('aria-selected'), pane: !document.getElementById('mpane-json').hidden, ti: [...document.querySelectorAll('.mine-tab')].map(t => t.tabIndex).join(), ctl: document.getElementById('mtab-json').getAttribute('aria-controls') }));
+  ok(tb.f === 'mtab-json' && tb.sel === 'true' && tb.pane && tb.ti === '-1,0,-1' && tb.ctl === 'mpane-json', '내 문제 탭: → 키로 다음 탭, aria-controls·tabindex ' + JSON.stringify(tb));
+  await page.keyboard.press('End'); await sleep(50);
+  await page.keyboard.press('ArrowRight'); await sleep(50);
+  ok(await page.evaluate(() => document.activeElement.id === 'mtab-text' && !document.getElementById('mpane-text').hidden), 'End → 마지막, → 다시 처음으로');
+  ok(await page.$eval('#mpane-text', e => e.getAttribute('role') === 'tabpanel' && e.getAttribute('aria-labelledby') === 'mtab-text'), '탭 내용에 role·이름 연결');
 
   // ---- 실기 영역별
   await go('#/drill');
@@ -258,6 +409,32 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   });
   ok(contrast.primary >= 3 && contrast.body >= 7 && contrast.badge >= 3, '다크 모드 글자 대비 ' + JSON.stringify(contrast));
   await shot('07-dark-page');
+  // 새로 넣은 요소(D-day·복습 숫자, 다시 볼 문제 표시, 직접 채점 표시, 안내 버튼)의 글자 대비: 밝은·어두운 화면 모두 4.5:1 이상
+  const newContrast = async () => { await go('#/'); return page.evaluate(() => {
+    const L = c => { const v = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(x => { x = x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const r = (fg, bg) => { const a = L(fg), b = L(bg); return Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 10) / 10; };
+    const surf = getComputedStyle(document.querySelector('.review')).backgroundColor;
+    const tmp = document.createElement('div'); tmp.innerHTML = '<button class="flag" aria-pressed="true">x</button><span class="explain"><span class="verdict pend">x</span></span>'; tmp.style.background = surf; document.getElementById('main').appendChild(tmp);
+    const t = document.getElementById('toast') || (() => { const x = document.createElement('div'); x.id = 'toast'; x.innerHTML = '<button class="toast-btn">x</button>'; document.body.appendChild(x); return x; })();
+    const tb = t.querySelector('.toast-btn') || (() => { const b = document.createElement('button'); b.className = 'toast-btn'; t.appendChild(b); return b; })();
+    const out = {
+      dday: r(getComputedStyle(document.querySelector('.dday-n')).color, getComputedStyle(document.querySelector('.dday')).backgroundColor),
+      review: r(getComputedStyle(document.querySelector('.review-n')).color, surf),
+      flag: r(getComputedStyle(tmp.querySelector('.flag')).color, getComputedStyle(tmp.querySelector('.flag')).backgroundColor),
+      pend: r(getComputedStyle(tmp.querySelector('.verdict')).color, surf),
+      toast: r(getComputedStyle(t).color, getComputedStyle(t).backgroundColor),
+      toastBtn: r(getComputedStyle(tb).color, getComputedStyle(tb).backgroundColor),
+      foot: r(getComputedStyle(document.querySelector('#siteFoot a')).color, getComputedStyle(document.body).backgroundColor)
+    };
+    tmp.remove();
+    return out;
+  }); };
+  const cd = await newContrast();
+  ok(Object.values(cd).every(x => x >= 4.5), '어두운 화면: 새 요소 글자 대비 ' + JSON.stringify(cd));
+  await page.click('#themeBtn'); await sleep(50);
+  const cl = await newContrast();
+  ok(Object.values(cl).every(x => x >= 4.5), '밝은 화면: 새 요소 글자 대비 ' + JSON.stringify(cl));
+  await page.click('#themeBtn'); await sleep(50);
   await go('#/p/s1-1-1'); await page.evaluate(() => document.querySelector('.quiz').scrollIntoView()); await sleep(100); await shot('08-dark-quiz');
   await page.click('#themeBtn'); await sleep(50);
 
@@ -279,7 +456,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   const ov = [];
   for (const w of [390, 320]) {
     await page.setViewport({ width: w, height: 800 });
-    for (const h of ['#/', '#/mock', '#/wrong', '#/drill', ...pageInfo.map(p => '#/p/' + p.id)]) {
+    for (const h of ['#/', '#/mock', '#/pmock', '#/wrong', '#/wrong/due', '#/wrong/print', '#/changes', '#/drill', ...pageInfo.map(p => '#/p/' + p.id)]) {
       await go(h);
       if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) ov.push(w + ' ' + h);
     }

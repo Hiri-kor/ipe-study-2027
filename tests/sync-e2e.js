@@ -70,8 +70,13 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   const loginText = await text(page, 'dialog[open]');
   ok(/저장되는 정보/.test(loginText) && /테스트 운영자/.test(loginText) && /내 기록 삭제/.test(loginText) && await page.$('dialog[open] a[href="#/privacy"]'), '로그인 창에 개인정보 요약과 안내 링크');
   ok(!!(await page.$('dialog[open] #sharedDevice')) && /공용 기기/.test(loginText), '공용 기기 선택 표시');
+  ok(await page.evaluate(() => { const d = document.querySelector('dialog[open]'), h = document.getElementById(d.getAttribute('aria-labelledby')); return document.activeElement.id === 'googleLogin' && !!h && h.tagName === 'H2'; }), '로그인 창: 제목 연결, 초점은 로그인 버튼');
+  await page.keyboard.press('Escape'); await sleep(100);
+  ok(await page.evaluate(() => !document.querySelector('dialog[open]') && document.activeElement.id === 'accountBtn'), '창을 닫으면 초점이 계정 버튼으로 돌아옴');
+  await page.click('#accountBtn'); await sleep(100);
   await page.click('#googleLogin'); await sleep(150);
   ok(!!(await page.$('dialog[open] #mergeLocal')) && /푼 문제 1개, 오답 1개/.test(await text(page, 'dialog[open]')), '로그인 전 기록이 있으면 합칠지 물어봄');
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.tagName === 'DIALOG'), '꼭 골라야 하는 창은 버튼이 아닌 창 자체에 초점(실수로 Enter를 눌러도 고르지 않음)');
   await page.keyboard.press('Escape'); await sleep(100);
   ok(!!(await page.$('dialog[open] #mergeLocal')) && !(await server(page)).uidA.done['s1-1-1'], '합칠지 묻는 창은 Esc로 닫히지 않고, 고르기 전엔 아무것도 보내지 않음');
   await page.click('#mergeLocal'); await sleep(400);
@@ -104,10 +109,38 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   ok(await page.evaluate(() => !!window.IPEStore.get().done['s4-1-1']), '다른 탭의 기록 변경이 이 탭에 반영');
   await tab2.close(); await sleep(300);
 
+  // 3-1) 풀던 모의고사가 계정에 저장되고, 다른 기기에서 더 나중에 푼 것을 받아 이어 풀며, 채점하면 서버에서도 사라짐
+  await page.evaluate(() => { location.hash = '#/mock'; }); await sleep(300);
+  const mq = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+  await page.click(`.q[data-qid="${mq[0]}"] .opts button`); await sleep(450);
+  Sv = await server(page);
+  ok(Sv.uidA.drafts && Sv.uidA.drafts.mock && Object.keys(Sv.uidA.drafts.mock.picks).length === 1, '풀던 모의고사(고른 답)가 계정에 저장');
+  // 다른 기기에서 두 문제를 더 풀고 남은 시간이 줄어든 상태를 흉내
+  await page.evaluate(q => { const s = JSON.parse(localStorage.getItem('fake-server')), d = s.uidA.drafts.mock; d.picks[q[1]] = 0; d.picks[q[2]] = 1; d.left = 3000000; d.u = Date.now() + 60000; localStorage.setItem('fake-server', JSON.stringify(s)); }, mq);
+  await page.evaluate(() => { location.hash = '#/'; }); await sleep(450);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(400);
+  await page.evaluate(() => { location.hash = '#/mock'; }); await sleep(300);
+  ok((await page.$$('.q[data-pick]')).length === 3 && (await page.$eval('#timer', e => e.textContent)) <= '50:00', '다른 기기에서 이어 푼 모의고사를 받아 이어 풀기');
+  // 이 기기가 아직 받지 못한 상태에서 모의고사를 열어도 다른 기기에서 풀던 것을 덮어쓰지 않고 불러옴
+  await page.evaluate(() => { location.hash = '#/'; }); await sleep(450);
+  await page.evaluate(() => { IPEStore.get().drafts = {}; location.hash = '#/mock'; }); await sleep(500);
+  Sv = await server(page);
+  ok(Object.keys(Sv.uidA.drafts.mock.picks).length === 3 && (await page.$$('.q[data-pick]')).length === 3, '아직 못 받은 기기에서 열어도 풀던 답을 덮어쓰지 않고 이어 풀기');
+  await page.click('#submitMock'); await sleep(600);
+  Sv = await server(page);
+  ok(!(Sv.uidA.drafts || {}).mock && Sv.uidA.del['drafts:mock'] && !(await local(page)).drafts.mock, '채점하면 계정의 풀던 모의고사도 지움');
+  ok(Sv.uidA.mocks.length === 2, '채점한 모의고사 기록이 계정에 저장');
+  await page.evaluate(() => { location.hash = '#/'; }); await sleep(150);
+
   // 4) 로그아웃 → 기기 기록 삭제, 서버에는 남음
   await page.click('#accountBtn'); await sleep(100);
   ok(/a@example\.com/.test(await text(page, 'dialog[open]')), '계정 메뉴에 이메일 표시');
+  // 모의고사를 풀다가 로그아웃하면 그 답이 이 기기에 남지 않음
+  await page.evaluate(() => { document.querySelector('dialog[open]').close(); location.hash = '#/mock'; }); await sleep(300);
+  await page.click('.q .opts button'); await sleep(300);
+  await page.click('#accountBtn'); await sleep(100);
   await page.click('#logout'); await sleep(300);
+  ok(await page.evaluate(() => location.hash === '#/' && !Object.keys(IPEStore.get().drafts).length && !IPEStore.isBusy()), '모의고사 도중 로그아웃 → 풀던 답도 기기에서 삭제');
   L = await local(page);
   ok(!L.owner && !Object.keys(L.done).length && !Object.keys(L.wrong).length && !L.mocks.length, '로그아웃하면 이 기기의 기록 삭제');
   ok(/로그아웃되어/.test(await text(page, '#toast')), '로그아웃 안내 표시');
@@ -129,11 +162,12 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
 
   // 6) 기기에 B의 기록이 남은 채 A로 로그인된 경우(세션이 바뀐 경우) → 합치지 않고 버림
   await page.evaluate(u => { localStorage.setItem('fake-user', JSON.stringify(u)); }, A);
-  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.wrong['s3-1-1#0'] = { t: Date.now() }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  // 표시용 문제는 실기 약술형(p-5-3)으로 고른다. 3-1)에서 A가 푼 필기 모의고사 오답과 겹치지 않도록.
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.wrong['p-5-3#1'] = { t: Date.now() }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
   await page.reload({ waitUntil: 'load' }); await sleep(400);
   L = await local(page); Sv = await server(page);
-  ok(L.owner === 'uidA' && !L.done['s2-1-1'] && !L.wrong['s3-1-1#0'] && L.done['s1-1-1'], '다른 계정의 기기 기록은 버리고 내 계정 기록을 불러옴');
-  ok(!Sv.uidA.wrong['s3-1-1#0'] && !Sv.uidA.done['s2-1-1'], '다른 계정의 기록이 내 계정 서버로 새지 않음');
+  ok(L.owner === 'uidA' && !L.done['s2-1-1'] && !L.wrong['p-5-3#1'] && L.done['s1-1-1'], '다른 계정의 기기 기록은 버리고 내 계정 기록을 불러옴');
+  ok(!Sv.uidA.wrong['p-5-3#1'] && !Sv.uidA.done['s2-1-1'], '다른 계정의 기록이 내 계정 서버로 새지 않음');
 
   // 7) 저장 권한이 없는 계정(허용 목록 밖)
   await page.evaluate(() => localStorage.setItem('fake-deny', '1'));

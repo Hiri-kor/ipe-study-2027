@@ -4,6 +4,8 @@
     "ignore": [
       "firebase.json",
       "firestore.rules",
+      "gha-creds-*.json",
+      "*.log",
       "**/.*/**",
       ".git/**",
       "**/.*",
