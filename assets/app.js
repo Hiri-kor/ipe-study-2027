@@ -72,6 +72,25 @@
   // 제2유형 체크리스트: 점수 합과 맞힌 문제로 기록할 기준(60%)
   function projTotal(it) { return it.checks.reduce(function (n, c) { return n + c.pts; }, 0); }
   function projPass(it) { return Math.ceil(projTotal(it) * 0.6); }
+  function modelHTML(it) { return it.model ? '<div class="model"><b>모범 코드</b>' + codeBlock(it.model) + '</div>' : ''; }
+  // 체크리스트와 점수 기록 버튼(연습·오답노트·실기 모의고사). bindChecks는 기록을 누르면 onRecord(점수)를 부른다
+  function checksHTML(it) {
+    return '<fieldset class="checks"><legend>체크리스트 · 내 코드가 해낸 것을 고르세요</legend>' + it.checks.map(function (c) {
+        return '<label class="chk-item"><input type="checkbox" data-pts="' + c.pts + '"> <span>' + c.t + '</span> <span class="pts">' + c.pts + '점</span></label>';
+      }).join('') + '</fieldset>' +
+      '<p class="muted">실제 시험은 제출한 파일의 평가지표로 채점합니다. 이 체크리스트는 연습용 기준입니다.</p>' +
+      '<div class="self"><b class="proj-score">0 / ' + projTotal(it) + '점</b> <button type="button" class="btn primary proj-rec">점수 기록</button></div><div class="proj-note"></div>';
+  }
+  function bindChecks(root, it, onRecord) {
+    var boxes = root.querySelectorAll('.checks input');
+    var sum = function () { return Array.prototype.reduce.call(boxes, function (n, b) { return n + (b.checked ? +b.getAttribute('data-pts') : 0); }, 0); };
+    boxes.forEach(function (b) { b.onchange = function () { root.querySelector('.proj-score').textContent = sum() + ' / ' + projTotal(it) + '점'; }; });
+    root.querySelector('.proj-rec').onclick = function () { onRecord(sum()); };
+  }
+  function bindColab(root, it) {
+    var b = root.querySelector('.colab');
+    if (b) b.onclick = function () { copyText(colabCode(it.files), '복사했습니다. Colab의 코드 칸에 붙여 넣고 실행하세요.'); };
+  }
   function shuffle(a) {
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -274,8 +293,7 @@
       var qid = qEl.getAttribute('data-qid');
       var it = qById[qid].item;
       var ex = qEl.querySelector('.explain');
-      var colab = qEl.querySelector('.colab');
-      if (colab) colab.onclick = function () { copyText(colabCode(it.files), '복사했습니다. Colab의 코드 칸에 붙여 넣고 실행하세요.'); };
+      bindColab(qEl, it);
       // 스스로 채점 버튼: before가 있으면 자동 채점 기록을 되돌리고 다시 기록한다.
       var selfButtons = function (before) {
         ex.querySelectorAll('[data-self]').forEach(function (b) {
@@ -347,7 +365,7 @@
                 (p.tol ? ' <span class="muted">(±' + p.tol + '까지 인정)</span>' : '') +
                 (r === true ? ' · 맞음' : r === false ? ' · 내 답 ' + (mine ? esc(mine) : '(빈칸)') : '') + '</li>';
             }).join('') + '</ul>' +
-            (it.model ? '<div class="model"><b>모범 코드</b>' + codeBlock(it.model) + '</div>' : '') +
+            modelHTML(it) +
             (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + (note || '') +
             (verdict === true ? '' : '<div class="self">' + (verdict === null ? '내 답과 비교해 직접 채점하세요.' : '채점 결과가 실제와 다르면 직접 고르세요.') +
               ' <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>');
@@ -367,27 +385,18 @@
         tform.querySelector('.reveal').onclick = function () { tshow(null, null); selfButtons(null); };
       } else if (it.type === 'project') {
         // 체크리스트에서 내 코드가 해낸 것을 골라 점수를 매긴다. 점수 기록을 다시 누르면 앞의 기록을 되돌리고 새로 기록한다.
-        var pform = qEl.querySelector('form'), pbefore = null, pass = projPass(it), total = projTotal(it);
+        var pform = qEl.querySelector('form'), pbefore = null, pass = projPass(it);
         pform.onsubmit = function (e) {
           e.preventDefault();
           if (!ex.hidden) return;
           ex.hidden = false;
-          ex.innerHTML = (it.model ? '<div class="model"><b>모범 코드</b>' + codeBlock(it.model) + '</div>' : '') +
-            (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') +
-            '<fieldset class="checks"><legend>체크리스트 · 내 코드가 해낸 것을 고르세요</legend>' + it.checks.map(function (c) {
-              return '<label class="chk-item"><input type="checkbox" data-pts="' + c.pts + '"> <span>' + c.t + '</span> <span class="pts">' + c.pts + '점</span></label>';
-            }).join('') + '</fieldset>' +
-            '<p class="muted">실제 시험은 제출한 파일의 평가지표로 채점합니다. 이 체크리스트는 연습용 기준입니다.</p>' +
-            '<div class="self"><b class="proj-score">0 / ' + total + '점</b> <button type="button" class="btn primary proj-rec">점수 기록</button></div><div class="proj-note"></div>';
-          var boxes = ex.querySelectorAll('.checks input');
-          var sum = function () { return Array.prototype.reduce.call(boxes, function (n, b) { return n + (b.checked ? +b.getAttribute('data-pts') : 0); }, 0); };
-          boxes.forEach(function (b) { b.onchange = function () { ex.querySelector('.proj-score').textContent = sum() + ' / ' + total + '점'; }; });
-          ex.querySelector('.proj-rec').onclick = function () {
-            var got = sum(), ok = got >= pass;
+          ex.innerHTML = modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + checksHTML(it);
+          bindChecks(ex, it, function (got) {
+            var ok = got >= pass;
             if (pbefore) restore(qid, pbefore); else pbefore = snapshot(qid);
             var removed = record(qid, ok);
             ex.querySelector('.proj-note').innerHTML = '<p>' + got + '점으로 ' + (ok ? '맞힌' : '틀린') + ' 문제로 기록했습니다(' + pass + '점 이상이면 맞힘).</p>' + wrongNote(qid, ok, removed);
-          };
+          });
         };
       } else {
         var btns = qEl.querySelectorAll('.opts button');
@@ -936,7 +945,7 @@
       var on = a.id === area.id;
       return '<li><a href="#/drill/' + a.id + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + a.name + ' <span class="n">' + drillPool(a).length + '</span></a></li>';
     }).join('') + '</ul></nav>';
-    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역의 문제(' + pool.length + '문제)에서 무작위로 뽑습니다. 단답형은 띄어쓰기·대소문자를 무시하고 채점하며, 채점이 실제와 다르면 직접 맞음/틀림을 고를 수 있습니다. 약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다.</p>' +
+    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역의 문제(' + pool.length + '문제)에서 무작위로 뽑습니다. ' + EXAM.drillLead + '</p>' +
       chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
     bindQuiz(main, { instant: true });
     $('#again').onclick = function () { renderDrill(area.id); window.scrollTo(0, 0); };
@@ -946,13 +955,15 @@
   // ---------- 실기 모의고사 ----------
   // 문제 수·점수·시간은 EXAM.pmock에서 정하고, 100점 만점에 60점 이상이면 합격이다.
   // 제출하면 단답·코드는 자동 채점(직접 고칠 수 있음), 약술형은 모범 답안과 비교해 직접 채점한다. 고치면 점수와 기록도 바뀐다.
+  // 빅분기: 작업형(task)은 소문항마다 채점해 부분 점수를 주고(고치기도 소문항마다), 제2유형(project)은 체크리스트 점수를 직접 매긴다.
+  // 쓴 답 draft.ans[qid]: 단답·약술형은 글, task는 소문항 답의 배열, project는 예측 파일을 만들었으면 '1'
   var PMOCK_PLAN = EXAM.pmock ? EXAM.pmock.plan : [];
   var PMOCK_N = PMOCK_PLAN.reduce(function (n, pl) { return n + pl[1]; }, 0);
   // 문제의 배점: 그 문제가 속한 영역의 점수
   function pmPts(qid) { var a = areaOf(qid).id, pl = PMOCK_PLAN.filter(function (x) { return x[0] === a; })[0] || PMOCK_PLAN[0]; return pl[2]; }
-  var pmTypeTimer = null, pmPend = 0;   // pmPend: 채점 결과 화면에서 아직 직접 채점하지 않은 약술형 수
-  function pendMsg() { return '약술형 ' + pmPend + '문제를 아직 직접 채점하지 않았습니다. 이 화면을 떠나면 나중에 채점할 수 없고 0점으로 남습니다.\n\n그래도 떠날까요?'; }
-  function pmPool(area) { return drillPool(area).filter(function (en) { return en.item.type; /* 단답·약술형만(객관식 제외) */ }); }
+  var pmTypeTimer = null, pmPend = 0, pmPendName = '';   // pmPend: 채점 결과 화면에서 아직 직접 채점하지 않은 문제(약술형·제2유형) 수
+  function pendMsg() { return pmPendName + ' ' + pmPend + '문제를 아직 직접 채점하지 않았습니다. 이 화면을 떠나면 나중에 채점할 수 없고 0점으로 남습니다.\n\n그래도 떠날까요?'; }
+  function pmPool(area) { return drillPool(area).filter(function (en) { return en.item.type; /* 객관식 제외 */ }); }
   function newPDraft() {
     var used = {}, qids = [];
     var take = function (en) { if (qids.length < PMOCK_N && !used[en.qid]) { used[en.qid] = 1; qids.push(en.qid); return true; } return false; };
@@ -969,7 +980,7 @@
     draft.ans = draft.ans || {}; draft.flags = draft.flags || {};
     var list = draft.qids.map(function (k) { return { qid: k, item: qById[k].item, page: qById[k].page }; });
     var html = '<article class="page mock pmock" style="max-width:860px"><h1>실기 모의고사</h1><p class="lead">' + EXAM.pmock.lead.replace('{n}', list.length) +
-      '쓰던 답과 남은 시간은 자동 저장되어 이어서 풀 수 있습니다. 답칸에서 Enter를 누르면 다음 문제로 갑니다.</p>' +
+      '쓰던 답과 남은 시간은 자동 저장되어 이어서 풀 수 있습니다. 답칸에서 Enter를 누르면 다음 ' + (list.some(function (en) { return en.item.type === 'task'; }) ? '답칸으' : '문제') + '로 갑니다.</p>' +
       (resumed ? '<div class="note resume">이전에 풀던 실기 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
       '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
       '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid">문항 번호판</button>' +
@@ -979,16 +990,25 @@
       '</div></div><p class="grid-legend"><i class="g-done"></i>답함 <i class="g-flag"></i>다시 볼 문제 <i class="g-none"></i>안 푼 문제</p></div></div><div id="mockResult"></div>' +
       '<section class="quiz" style="margin-top:28px">' + list.map(function (en, k) {
         var it = en.item, val = draft.ans[en.qid] || '', a = areaOf(en.qid);
-        var field = it.type === 'essay'
+        var field = it.type === 'task' ? it.parts.map(function (p, j) {
+            return '<label class="part"><span class="part-q"><b>(' + (j + 1) + ')</b> ' + p.q + '</span><input type="text" aria-label="' + (k + 1) + '번 (' + (j + 1) + ') 답" placeholder="' + (p.kind === 'num' ? '숫자로 입력' : '답을 입력하세요') + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((val && val[j]) || '') + '"></label>';
+          }).join('')
+          : it.type === 'project' ? '<label class="pm-done"><input type="checkbox"' + (val ? ' checked' : '') + '> <span>예측 파일을 만들어 저장했습니다(제출한 뒤 정답 파일·체크리스트로 채점)</span></label>'
+          : it.type === 'essay'
           ? '<textarea rows="4" aria-label="' + (k + 1) + '번 답안" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요">' + esc(val) + '</textarea>'
           : '<input type="text" aria-label="' + (k + 1) + '번 답" placeholder="답을 입력하세요" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '">';
         return '<div class="q" tabindex="-1" data-qid="' + en.qid + '"><div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div><span class="tag">' + esc(a.tag || a.name) + ' · ' + pmPts(en.qid) + '점</span></div>' +
-          codeBlock(it.code) + '<div class="pm-field">' + field + '</div><div class="explain" hidden></div></div>';
+          codeBlock(it.code) + filesHTML(it) + '<div class="pm-field">' + field + '</div><div class="explain" hidden></div></div>';
       }).join('') + '</section></article>';
     main.innerHTML = html;
-    var graded = false, res = {}, before = {}, rec = null;
+    var graded = false, res = {}, pts = {}, parts = {}, before = {}, rec = null;   // pts: 얻은 점수, parts: task의 소문항별 맞음·틀림
     var qEl = function (qid) { return main.querySelector('.q[data-qid="' + qid + '"]'); };
-    var answered = function (qid) { return !!String(draft.ans[qid] || '').trim(); };
+    // 답함: 작업형은 소문항을 모두 썼을 때
+    var filled = function (v) { return !!String(v || '').trim(); };
+    var answered = function (qid) {
+      var v = draft.ans[qid], it = qById[qid].item;
+      return it.type === 'task' ? it.parts.every(function (p, j) { return filled(v && v[j]); }) : filled(v);
+    };
     function refresh() {
       if (graded) return;
       $('#answered').textContent = list.filter(function (en) { return answered(en.qid); }).length + ' / ' + list.length + ' 답함';
@@ -1001,16 +1021,20 @@
       f.onclick = function () { if (graded) return; if (draft.flags[qid]) delete draft.flags[qid]; else draft.flags[qid] = 1; putDraft('pmock', draft, true); paint(); refresh(); };
       paint();
       el.insertBefore(f, el.querySelector('.explain'));
-      var inp = el.querySelector('input, textarea');
-      inp.addEventListener('input', function () {
-        if (graded) return;
-        draft.ans[qid] = inp.value; if (live) live.touched = true; refresh();
-        clearTimeout(pmTypeTimer); pmTypeTimer = setTimeout(function () { if (mockLive === 'pmock') putDraft('pmock', draft, true); }, 800);
-      });
-      if (inp.tagName === 'INPUT') inp.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || e.isComposing) return;
-        e.preventDefault();
-        var nx = el.nextElementSibling; if (nx) scrollToQ(nx);
+      bindColab(el, qById[qid].item);
+      var type = qById[qid].item.type, ins = el.querySelectorAll('.pm-field input, .pm-field textarea');
+      ins.forEach(function (inp, j) {
+        inp.addEventListener('input', function () {
+          if (graded) return;
+          draft.ans[qid] = type === 'task' ? Array.prototype.map.call(ins, function (x) { return x.value; }) : type === 'project' ? (inp.checked ? '1' : '') : inp.value; if (live) live.touched = true; refresh();
+          clearTimeout(pmTypeTimer); pmTypeTimer = setTimeout(function () { if (mockLive === 'pmock') putDraft('pmock', draft, true); }, 800);
+        });
+        if (inp.tagName === 'INPUT') inp.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' || e.isComposing) return;
+          e.preventDefault();
+          if (ins[j + 1]) { ins[j + 1].focus(); return; }
+          var nx = el.nextElementSibling; if (nx) scrollToQ(nx);
+        });
       });
     });
     refresh();
@@ -1034,8 +1058,11 @@
 
     // 채점 결과 표시(문제마다). 직접 채점 버튼으로 언제든 바꿀 수 있다.
     function paintQ(en) {
-      var el = qEl(en.qid), it = en.item, mine = String(draft.ans[en.qid] || '').trim(), r = res[en.qid], ex = el.querySelector('.explain');
-      var inp = el.querySelector('input, textarea');
+      var el = qEl(en.qid), it = en.item, r = res[en.qid], ex = el.querySelector('.explain');
+      gridResult($('#mockGrid [data-go="' + en.qid + '"]'), r);
+      if (it.type === 'task') { paintTask(en, el, ex); return; }
+      if (it.type === 'project') { paintProject(en, el, ex); return; }
+      var mine = String(draft.ans[en.qid] || '').trim(), inp = el.querySelector('input, textarea');
       if (inp.tagName === 'INPUT') inp.className = r === true ? 'correct' : r === false ? 'wrong' : '';
       var h = r === null ? '<span class="verdict pend">직접 채점</span>' : '<span class="verdict ' + (r ? 'ok">정답 · ' + pmPts(en.qid) + '점' : 'bad">' + (mine ? '오답' : '미응답') + ' · 0점') + '</span>';
       if (it.type === 'essay') {
@@ -1059,19 +1086,57 @@
         b.onclick = function () {
           var ok = b.getAttribute('data-self') === '1';
           if (res[en.qid] === ok) return;
-          restore(en.qid, before[en.qid]); record(en.qid, ok); res[en.qid] = ok;
+          setRes(en, ok, ok ? pmPts(en.qid) : 0);
           paintQ(en); score(false);
         };
       });
-      gridResult($('#mockGrid [data-go="' + en.qid + '"]'), r);
+    }
+    // 채점 결과를 정하고 학습 기록에 남긴다. 고칠 때는 앞의 기록을 되돌리고 새로 기록한다
+    function setRes(en, ok, p) { restore(en.qid, before[en.qid]); record(en.qid, ok); res[en.qid] = ok; pts[en.qid] = p; }
+    function setParts(en) {
+      var ps = parts[en.qid], n = ps.filter(Boolean).length;
+      setRes(en, n === ps.length, pmPts(en.qid) * n / ps.length);
+    }
+    function paintTask(en, el, ex) {
+      var it = en.item, ps = parts[en.qid], v = draft.ans[en.qid] || [], p = pts[en.qid];
+      el.querySelectorAll('.pm-field input').forEach(function (x, j) { x.className = ps[j] ? 'correct' : 'wrong'; });
+      ex.hidden = false;
+      ex.innerHTML = '<span class="verdict ' + (res[en.qid] ? 'ok">정답' : 'bad">' + (p ? '부분 점수' : v.some(filled) ? '오답' : '미응답')) + ' · ' + p + '점</span>' +
+        '<ul class="part-ans">' + it.parts.map(function (q, j) {
+          return '<li class="' + (ps[j] ? 'hit' : 'miss') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(q.ans[0]) + (q.tol ? ' <span class="muted">(±' + q.tol + '까지 인정)</span>' : '') +
+            ' · ' + (ps[j] ? '맞음' : '틀림') + ' · 내 답 ' + (filled(v[j]) ? esc(v[j].trim()) : '(빈칸)') +
+            ' <button type="button" class="btn fix" data-fix="' + j + '" aria-label="(' + (j + 1) + ') ' + (ps[j] ? '틀림' : '맞음') + '으로 고치기">' + (ps[j] ? '틀림' : '맞음') + '으로 고치기</button></li>';
+        }).join('') + '</ul>' + modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '');
+      ex.querySelectorAll('[data-fix]').forEach(function (b) {
+        b.onclick = function () {
+          var j = +b.getAttribute('data-fix');
+          ps[j] = !ps[j]; setParts(en); paintQ(en); score(false);
+          ex.querySelector('[data-fix="' + j + '"]').focus({ preventScroll: true });
+        };
+      });
+    }
+    // 제2유형: 체크리스트를 고르고 점수를 기록한다. 기록한 뒤에는 고른 것을 그대로 두고 판정만 바꾼다
+    function paintProject(en, el, ex) {
+      var it = en.item, r = res[en.qid], head = r === null ? '<span class="verdict pend">직접 채점</span>'
+        : '<span class="verdict ' + (r ? 'ok">정답' : 'bad">' + (pts[en.qid] ? '부분 점수' : answered(en.qid) ? '오답' : '미응답')) + ' · ' + pts[en.qid] + '점</span>';
+      if (!ex.hidden) { ex.querySelector('.proj-head').innerHTML = head; return; }
+      ex.hidden = false;
+      ex.innerHTML = '<div class="proj-head">' + head + '</div><p>정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>과 내 예측 파일을 비교해 평가지표를 계산한 뒤 체크리스트로 채점하세요.</p>' +
+        modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + checksHTML(it);
+      bindChecks(ex, it, function (got) {
+        setRes(en, got >= projPass(it), Math.round(pmPts(en.qid) * got / projTotal(it)));
+        paintQ(en); score(false);
+        ex.querySelector('.proj-note').innerHTML = '<p>' + pts[en.qid] + '점으로 기록했습니다. 고른 것을 바꾸고 다시 누르면 점수가 바뀝니다.</p>';
+      });
     }
     function score(first) {
       var right = 0, pend = 0, got = 0, total = 0, byArea = [], idx = {};
+      pmPendName = '약술형';
       list.forEach(function (en) {
-        var a = areaOf(en.qid), g = idx[a.id], pts = pmPts(en.qid);
+        var a = areaOf(en.qid), g = idx[a.id], full = pmPts(en.qid);
         if (!g) { g = idx[a.id] = { name: a.name, n: 0, r: 0, got: 0, total: 0 }; byArea.push(g); }
-        g.n++; g.total += pts; total += pts;
-        if (res[en.qid] === true) { right++; g.r++; g.got += pts; got += pts; } else if (res[en.qid] === null) pend++;
+        g.n++; g.total += full; total += full; g.got += pts[en.qid]; got += pts[en.qid];
+        if (res[en.qid] === true) { right++; g.r++; } else if (res[en.qid] === null) { pend++; if (en.item.type === 'project') pmPendName = '제2유형'; }
       });
       var sc = Math.round(got / total * 100), pass = sc >= 60;
       pmPend = pend;
@@ -1086,7 +1151,7 @@
         '<div style="font-size:20px">점수 <b>' + sc + '점</b> · <span class="' + (pass ? 'pass">합격' : 'fail">불합격') + '</span></div>' +
         '<p class="muted" style="margin:4px 0 0;font-size:14px">맞힌 문제 ' + right + ' / ' + list.length + ' · 걸린 시간 ' + Math.floor(rec.used / 60) + '분 ' + (rec.used % 60) + '초' +
         (prev ? ' · 지난번 ' + prev.score + '점 (' + (sc - prev.score >= 0 ? '+' : '') + (sc - prev.score) + ')' : '') + '</p>' +
-        (pend ? '<p class="note">약술형 ' + pend + '문제를 아직 채점하지 않았습니다. 문제 아래에서 직접 채점하면 점수에 들어갑니다(채점 전에는 0점).</p>' : '') +
+        (pend ? '<p class="note">' + pmPendName + ' ' + pend + '문제를 아직 채점하지 않았습니다. 문제 아래에서 직접 채점하면 점수에 들어갑니다(채점 전에는 0점).</p>' : '') +
         '<table><thead><tr><th>영역</th><th>맞힌 수</th><th>점수</th></tr></thead><tbody>' + byArea.map(function (g) {
           return '<tr><td>' + esc(g.name) + '</td><td>' + g.r + ' / ' + g.n + '</td><td>' + Math.round(g.got / total * 100) + ' / ' + Math.round(g.total / total * 100) + '점</td></tr>';
         }).join('') + '</tbody></table>' +
@@ -1098,11 +1163,15 @@
     function grade(timeUp) {
       if (graded) return; graded = true; mockLive = false; live = null; clearInterval(timerId); clearTimeout(pmTypeTimer);
       list.forEach(function (en) {
-        var it = en.item, mine = String(draft.ans[en.qid] || '').trim();
+        var it = en.item, self = it.type === 'essay' || it.type === 'project';
         before[en.qid] = snapshot(en.qid);
-        qEl(en.qid).querySelector('input, textarea').readOnly = true;
-        if (it.type === 'essay' && mine) res[en.qid] = null;   // 직접 채점 대기
-        else { var ok = !!mine && it.type !== 'essay' && it.ans.map(norm).indexOf(norm(mine)) >= 0; record(en.qid, ok); res[en.qid] = ok; }
+        qEl(en.qid).querySelectorAll('.pm-field input, .pm-field textarea').forEach(function (x) { if (x.type === 'checkbox') x.disabled = true; else x.readOnly = true; });
+        if (it.type === 'task') {
+          var v = draft.ans[en.qid] || [];
+          parts[en.qid] = it.parts.map(function (p, j) { return IPEGrade.part(p, v[j]); });
+          setParts(en);
+        } else if (self && answered(en.qid)) { res[en.qid] = null; pts[en.qid] = 0; }   // 직접 채점 대기
+        else { var ok = !self && answered(en.qid) && it.ans.map(norm).indexOf(norm(draft.ans[en.qid])) >= 0; setRes(en, ok, ok ? pmPts(en.qid) : 0); }
       });
       rec = { t: Date.now(), used: Math.round((PMOCK_MS - draft.left) / 1000), timeUp: timeUp || undefined };
       dropDraft('pmock');

@@ -372,6 +372,13 @@ a.btn { display: inline-block; text-decoration: none; }
 /* 실기 모의고사 답칸 */
 .pm-field input, .pm-field textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; line-height: 1.6; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .pm-field textarea { resize: vertical; }
+.pm-field { display: grid; gap: 10px; }
+.pm-field .part { display: grid; gap: 4px; }
+.pm-field .part-q { line-height: 1.6; }
+.pm-field .part input { max-width: 360px; }
+.pm-done { display: flex; gap: 8px; align-items: baseline; font-size: 14.5px; line-height: 1.6; }
+.pm-field .pm-done input { width: auto; flex: none; }
+.part-ans .fix { font-size: 13px; padding: 2px 8px; margin-left: 4px; }
 .pm-field input.correct { border-color: var(--ok); background: var(--ok-soft); }
 .pm-field input.wrong { border-color: var(--bad); background: var(--bad-soft); }
 .pm-field input[readonly], .pm-field textarea[readonly] { cursor: default; }

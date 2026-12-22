@@ -46,16 +46,10 @@ const written = pages.filter(p => p.id[0] === 's');
   ok((await text(page, '.crumb .code')) === '3.1.2 ①' && /3\.1\.1 ③/.test(await text(page, '.pager')) && /3\.1\.2 ②/.test(await text(page, '.pager')), '나눈 페이지는 공식 번호와 순서로 표시 ' + (await text(page, '.crumb .code')));
   ok(/심화 분석기법 ①/.test(await text(page, '#sidebar a.active')), '목차에도 순서 표시');
 
-  // 3) 실기 메뉴는 준비될 때까지 숨김
-  const side = await text(page, '#sidebar');
-  if (!EXAM.pmock) {
-    ok(!/실기 모의고사|실기 랜덤/.test(side) && /필기 모의고사/.test(side), '실기 모의고사·랜덤 메뉴 숨김');
-    await go(page, '#/pmock'); const a = !!(await page.$('.hero')); await go(page, '#/drill/all');
-    ok(a && !!(await page.$('.hero')), '실기 주소로 들어오면 처음 화면');
-    await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || '{}'); s.prefs = { examDate: { v: '2027-06-26', kind: '실기', t: 1 } }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
-    await page.reload({ waitUntil: 'load' }); await go(page, '#/');
-    ok(!!(await page.$('#dday .dday-n')) && !(await page.$('#dday a[href="#/pmock"]')), 'D-day를 실기로 정해도 없는 화면으로 연결하지 않음');
-  }
+  // 3) 실기 시험일을 정하면 실기 모의고사로 연결(실기 모의고사 자체는 bigdata-pmock-e2e.js)
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || '{}'); s.prefs = { examDate: { v: '2027-06-26', kind: '실기', t: 1 } }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await page.reload({ waitUntil: 'load' }); await go(page, '#/');
+  ok(!!(await page.$('#dday .dday-n')) && !!(await page.$('#dday a[href="#/pmock"]')), 'D-day를 실기로 정하면 실기 모의고사로 연결');
 
   // 4) 시험 전환 버튼
   ok(await seen(page, '.topbar .exam-switch') && !(await seen(page, '#sidebar .exam-switch')), '넓은 화면: 전환 버튼은 상단바에');

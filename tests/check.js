@@ -160,6 +160,22 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('
   });
 }
 
+// 실기 모의고사: 영역이 있고 문제가 모자라지 않으며 총점이 100점. 작업형은 소문항마다 점수가 나누어떨어지고, 제2유형은 체크리스트 합이 배점과 같아야 한다
+if (EXAM.pmock) {
+  const plan = EXAM.pmock.plan;
+  if (plan.reduce((n, x) => n + x[1] * x[2], 0) !== 100) err('실기 모의고사 총점이 100점이 아님');
+  for (const [aid, n, pts] of plan) {
+    const area = EXAM.drillAreas.find(a => a.id === aid);
+    if (!area) { err('실기 모의고사 영역이 drillAreas에 없음', aid); continue; }
+    const pool = pages.filter(p => area.pre.some(x => x.endsWith('-') ? p.id.startsWith(x) : p.id === x)).flatMap(p => (p.sub.quiz || []).map((q, i) => ({ qid: p.id + '#' + i, q }))).filter(x => x.q.type);
+    if (pool.length < n) err('실기 모의고사 영역의 문제가 모자람', aid, pool.length, n);
+    for (const { qid, q } of pool) {
+      if (q.type === 'task' && pts % q.parts.length) err('배점이 소문항 수로 나누어떨어지지 않음', qid, pts, q.parts.length);
+      if (q.type === 'project' && q.checks.reduce((k, c) => k + c.pts, 0) !== pts) err('제2유형 배점과 체크리스트 합이 다름', qid);
+    }
+  }
+}
+
 const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay + s.task + s.project, 0);
 console.log(EXAM.name, '문제 수', total, JSON.stringify(stats));
 }
