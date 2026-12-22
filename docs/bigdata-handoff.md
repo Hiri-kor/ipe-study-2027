@@ -12,7 +12,7 @@ npm install
 bash tests/run-par.sh      # 전체 테스트를 동시에 실행(약 1분). npm test는 차례로 실행
 ```
 
-Claude에게 보낼 첫 메시지: **"docs/bigdata-handoff.md와 docs/bigdata-plan.md 읽고 작업 5를 2과목부터 진행해줘"**
+Claude에게 보낼 첫 메시지: **"docs/bigdata-handoff.md와 docs/bigdata-plan.md 읽고 작업 6을 진행해줘"**
 
 필요한 것: Node 24, Chrome, Python, JDK. 없으면 건너뛰는 것이 있다.
 - 저장 규칙 테스트는 Java 25가 PATH에 있어야 한다(JRE 압축을 풀어 PATH에 넣기만 해도 된다).
@@ -28,8 +28,8 @@ Claude에게 보낼 첫 메시지: **"docs/bigdata-handoff.md와 docs/bigdata-pl
 | 저장 규칙 | 배포됨(`users/{uid}`, `users/{uid}/exams/bigdata`) |
 | 작업 4(빅분기 화면, 목차 27페이지) | 끝. `bigdata` 브랜치에만 있고 **게시 전**. 페이지마다 제목별 한 문장뿐이고 문제는 0개 |
 | 새 주소 `gisa-note.web.app` | 이름만 확보, 비어 있음(404). 옮기는 작업은 계획서 작업 6 |
-| 작업 5 2·3·4과목 | 본문과 객관식 2과목 72문제·3과목 84문제·4과목 62문제 작성(2026-12-22). 계산 문제는 `tests/bigdata/calc.js` |
-| **다음** | **작업 5: 1과목** |
+| 작업 5 필기 네 과목 | 본문과 객관식 1과목 102문제·2과목 72문제·3과목 84문제·4과목 62문제 작성(2026-12-22). 계산 문제는 `tests/bigdata/calc.js`. 1과목 법령은 국가법령정보센터 현행 원문(2026-12-22 기준)으로 확인. `minMc: 50` |
+| **다음** | **작업 6: 필기 공개** |
 
 `bigdata`를 푸시해도 게시되지 않는다. **`main`에 푸시하면 테스트 후 바로 게시된다.**
 

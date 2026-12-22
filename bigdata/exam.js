@@ -15,7 +15,7 @@ window.EXAM = {
     note: '시험 일정과 출제기준 원문은 데이터자격검정(dataq.or.kr)의 공고로 최종 확인하세요.'
   },
   mock: { minutes: 120, per: 20 },
-  minMc: 0,       // 네 과목 문제를 모두 채우면 50으로 올린다
+  minMc: 50,      // 과목마다 객관식이 이만큼 있어야 검사를 통과한다
   pmock: null,    // 실기 문제를 만들 때 정한다
   drillAreas: [{ id: 'all', name: '전체', group: true, pre: ['p-'] }],
   importer: {
