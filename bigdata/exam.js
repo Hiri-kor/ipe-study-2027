@@ -21,6 +21,7 @@ window.EXAM = {
   mock: { minutes: 120, per: 20 },
   minMc: 50,      // 과목마다 객관식이 이만큼 있어야 검사를 통과한다
   pmock: null,    // 실기 문제를 만들 때 정한다
+  files: 'https://gisa-note.web.app/bigdata/files/',   // 실기 데이터의 공개 주소(Colab용 코드 복사, assets/core.js의 SITE.home 기준). 받기 링크는 상대 주소 files/를 쓴다
   drillAreas: [{ id: 'all', name: '전체', group: true, pre: ['p-'] }],
   importer: {
     words: [

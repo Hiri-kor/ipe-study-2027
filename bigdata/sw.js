@@ -3,7 +3,7 @@
 importScripts('../assets/sw-common.js');
 startSW({
   prefix: 'bigdata2027-',
-  version: 'v2',
+  version: 'v3',
   core: [
     './',
     'index.html',
@@ -24,6 +24,7 @@ startSW({
     '../assets/app.js',
     '../assets/firebase-config.js',
     '../assets/import.js',
+    '../assets/grade.js',
     '../assets/sync.js',
     '../assets/sync-firebase.js',
     '../assets/move.js'

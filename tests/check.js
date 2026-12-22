@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { ROOT, dataScripts, loadIPE, loadExam, loadSW } = require('./lib');
 let errors = 0, label = '';   // label: 지금 검사하는 시험
+const GRADE = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/grade.js'), 'utf8'), c); return c.IPEGrade; })();
 const err = (...a) => { errors++; console.log('ERR', ...(label ? [label] : []), ...a); };
 const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
 
@@ -44,6 +45,8 @@ if (EXAM.id !== site.id) err('시험 설정의 id', EXAM.id);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/core.js'), 'utf8'), ctx);
   if (ctx.EXAM_KEYS[EXAM.id] !== EXAM.keys.study) err('EXAM_KEYS와 시험 설정의 저장 키가 다름', EXAM.id);
   if (site.study !== EXAM.keys.study) err('저장 키는 바꾸면 안 됨(쓰던 기록이 사라짐)', EXAM.id);
+  // Colab용 코드가 읽는 실기 데이터 주소 = 대표 주소의 그 시험 폴더/files/
+  if (EXAM.files && EXAM.files !== ctx.SITE.home + '/' + site.dir + '/files/') err('EXAM.files 주소가 SITE.home과 다름', EXAM.files);
 }
 
 // 2) 페이지 구조
@@ -84,11 +87,34 @@ for (const p of pages) {
   if (stray) err('본문에 날 < (&lt; 로 써야 함)', id, stray.length);
   for (const l of body.matchAll(/href="#\/p\/([^"]+)"/g)) if (!ids.has(l[1])) err('없는 페이지 링크', id, '->', l[1]);
   // 3) 문제 형식
-  const st = stats[p.s.id] = stats[p.s.id] || { mc: 0, short: 0, essay: 0 };
+  const st = stats[p.s.id] = stats[p.s.id] || { mc: 0, short: 0, essay: 0, task: 0, project: 0 };
+  const str = x => typeof x === 'string' && !!x.trim();
+  // 실기 작업형의 데이터 파일은 그 시험 폴더의 files/에 있어야 한다
+  const filesOk = (q, qid) => {
+    if (!Array.isArray(q.files) || !q.files.length || !q.files.every(str)) return err('작업형 files 형식', qid);
+    for (const f of q.files) if (!/^[\w.-]+$/.test(f) || !fs.existsSync(path.join(DIR, 'files', f))) err('작업형 데이터 파일이 없음', qid, f);
+  };
   (sub.quiz || []).forEach((q, i) => {
     const qid = id + '#' + i;
     if (!q.q) err('문제 글 없음', qid);
-    if (q.type === 'essay') {
+    if (q.type === 'task') {
+      st.task++;
+      filesOk(q, qid);
+      if (!Array.isArray(q.parts) || !q.parts.length) err('작업형 소문항 없음', qid);
+      else q.parts.forEach((pt, j) => {
+        if (!str(pt.q) || !['num', 'text'].includes(pt.kind) || !Array.isArray(pt.ans) || !pt.ans.length || !pt.ans.every(str)) err('작업형 소문항 형식', qid, j);
+        else if (pt.kind === 'num' && pt.ans.some(a => isNaN(GRADE.num(a)))) err('작업형 숫자 답을 숫자로 읽지 못함', qid, j, pt.ans);
+        else if (!pt.ans.every(a => GRADE.part(pt, a))) err('작업형 정답이 자기 채점을 통과하지 못함', qid, j);
+        if (pt.tol != null && !(typeof pt.tol === 'number' && pt.tol >= 0)) err('작업형 tol 형식', qid, j);
+      });
+      if (!str(q.model)) err('작업형 모범 코드 없음', qid);
+    } else if (q.type === 'project') {
+      st.project++;
+      filesOk(q, qid);
+      if (!str(q.answer) || !str(q.model)) err('제2유형 제출 파일·모범 코드 없음', qid);
+      if (!Array.isArray(q.checks) || !q.checks.length || q.checks.some(c => !str(c.t) || !Number.isInteger(c.pts) || c.pts <= 0)) err('제2유형 체크리스트 형식', qid);
+      else if (q.checks.reduce((n, c) => n + c.pts, 0) !== 40) err('제2유형 체크리스트 점수 합이 40이 아님', qid);
+    } else if (q.type === 'essay') {
       st.essay++;
       if (!q.model || !Array.isArray(q.keys) || !q.keys.length || q.keys.some(k => typeof k !== 'string' || !k.trim())) err('약술형 형식', qid);
     } else if (q.type === 'short') {
@@ -131,7 +157,7 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('
   });
 }
 
-const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay, 0);
+const total = Object.values(stats).reduce((a, s) => a + s.mc + s.short + s.essay + s.task + s.project, 0);
 console.log(EXAM.name, '문제 수', total, JSON.stringify(stats));
 }
 
