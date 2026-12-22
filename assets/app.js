@@ -1470,7 +1470,8 @@
   function renderFoot() {
     var f = $('#siteFoot'); if (!f) return;
     f.innerHTML = '<span>' + esc(EXAM.title) + (VERSION ? ' · 버전 ' + esc(VERSION) : '') + '</span><a href="#/changes">변경 내역</a><a href="#/privacy">개인정보 안내</a>' +
-      '<span class="muted">시험 일정·출제기준은 ' + esc(EXAM.source) + ' 공고로 확인하세요.</span>';
+      '<span class="muted">시험 일정·출제기준은 ' + esc(EXAM.source) + ' 공고로 확인하세요.</span>' +
+      '<span class="muted">학습 내용 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a> · 코드 MIT · 글꼴 Pretendard(OFL)</span>';
   }
   function announceVersion() {
     if (!VERSION) return;
