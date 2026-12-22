@@ -111,7 +111,10 @@ for (const p of pages) {
     } else if (q.type === 'project') {
       st.project++;
       filesOk(q, qid);
-      if (!str(q.answer) || !str(q.model)) err('제2유형 제출 파일·모범 코드 없음', qid);
+      if (!str(q.answer) || !str(q.model)) err('제2유형 정답 파일·모범 코드 없음', qid);
+      else if (!/^[\w.-]+$/.test(q.answer) || !fs.existsSync(path.join(DIR, 'files', q.answer))) err('제2유형 정답 파일이 없음', qid, q.answer);
+      // goal: 모범 코드가 넘어야 하는 성능(tests/bigdata/verify.py가 정답 파일로 확인)
+      if (!q.goal || !['roc_auc', 'f1', 'f1_macro', 'accuracy', 'rmse', 'mae', 'r2'].includes(q.goal.metric) || typeof q.goal.min !== 'number' && typeof q.goal.max !== 'number') err('제2유형 goal 형식', qid);
       if (!Array.isArray(q.checks) || !q.checks.length || q.checks.some(c => !str(c.t) || !Number.isInteger(c.pts) || c.pts <= 0)) err('제2유형 체크리스트 형식', qid);
       else if (q.checks.reduce((n, c) => n + c.pts, 0) !== 40) err('제2유형 체크리스트 점수 합이 40이 아님', qid);
     } else if (q.type === 'essay') {

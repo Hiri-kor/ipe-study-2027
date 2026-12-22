@@ -255,7 +255,7 @@
         }).join('') + '<div class="task-btns"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></div></form>';
       } else if (it.type === 'project') {
         // 제2유형: 모형을 만들어 예측 파일을 내는 문제. 모범 코드와 체크리스트로 직접 채점한다
-        body = filesHTML(it) + '<form class="project"><p class="muted">제출 파일: <code>' + esc(it.answer) + '</code> · 체크리스트 ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상이면 맞힌 문제로 기록합니다.</p>' +
+        body = filesHTML(it) + '<form class="project"><p class="muted">정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>: 예측 파일을 만든 뒤 이 파일과 비교해 평가지표를 계산해 보세요. 체크리스트 ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상이면 맞힌 문제로 기록합니다.</p>' +
           '<div><button class="btn primary" type="submit">모범 코드·체크리스트로 채점</button></div></form>';
       } else {
         // 데이터의 정답 위치가 한쪽에 몰리지 않도록 보기 순서를 화면에서 섞는다.
@@ -711,7 +711,7 @@
       var body = it.o ? '<ol class="ps-opts">' + it.o.map(function (o, i) { return '<li' + (i === it.a ? ' class="ps-correct"' : '') + '><span class="on">' + '①②③④⑤'[i] + '</span> ' + o + '</li>'; }).join('') + '</ol>'
         : it.type === 'task' ? it.parts.map(function (p, j) { return '<div class="ps-blank">(' + (j + 1) + ') ' + p.q + '<br>답:</div>'; }).join('')
         : '<div class="ps-blank">' + (it.type === 'essay' ? '답안:' : it.type === 'project' ? '답안 코드:' : '답:') + '</div>';
-      var files = it.files && it.files.length ? '<p class="ps-src">데이터: ' + esc(it.files.join(', ')) + (it.answer ? ' · 제출 파일: ' + esc(it.answer) : '') + '</p>' : '';
+      var files = it.files && it.files.length ? '<p class="ps-src">데이터: ' + esc(it.files.join(', ')) + (it.answer ? ' · 정답 파일: ' + esc(it.answer) : '') + '</p>' : '';
       var more = (it.type === 'project' ? '<ul class="ps-checks">' + it.checks.map(function (c) { return '<li>' + c.t + ' (' + c.pts + '점)</li>'; }).join('') + '</ul>' : '') +
         ((it.type === 'task' || it.type === 'project') && it.model ? '<div class="ps-ex"><b>모범 코드</b>' + codeBlock(it.model) + '</div>' : '');
       return '<li class="ps-item"><div class="ps-head"><b>' + (n + 1) + '.</b> <span class="ps-src">' + esc(x.page.code + ' ' + x.page.sub.title) + ' · 틀린 횟수 ' + Math.max(1, st.w) + '</span></div>' +

@@ -165,18 +165,18 @@ const written = pages.filter(p => p.id[0] === 's');
     await page.close();
   }
 
-  // 7-2) 실기 작업형(task·project): 실기 문제를 만들기 전이므로 시험용 문제를 data/s4.js 끝에 붙여 확인한다
+  // 7-2) 실기 작업형(task·project): 정해진 값으로 확인하려고 시험용 과목(x)을 data/s4.js 끝에 붙인다
   {
     const FIX = `
-IPE.add({ id: 'p', no: 0, kind: 'practical', title: '실기 시험용', desc: '', majors: [{ no: 1, title: '작업형', subs: [{ no: 1, title: '시험용', topics: ['시험용'], html: '<h2>시험용</h2><p>내용</p>', quiz: [
+IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: '', majors: [{ no: 1, title: '작업형', subs: [{ no: 1, title: '시험용', topics: ['시험용'], html: '<h2>시험용</h2><p>내용</p>', quiz: [
   { type: 'task', q: '두 값을 구하시오', files: ['sales.csv'], parts: [{ q: '평균 변화량', kind: 'num', ans: ['-0.5'] }, { q: '검정 결과', kind: 'text', ans: ['기각'] }, { q: '상관계수', kind: 'num', ans: ['0.85'], tol: 0.01 }], model: 'print(df.x.mean())', e: '해설 하나' },
-  { type: 'project', q: '예측 파일을 만드시오', files: ['train.csv', 'test.csv'], answer: 'result.csv', checks: [{ t: '결측값 처리', pts: 10 }, { t: '범주형 인코딩', pts: 10 }, { t: '검증 점수 확인', pts: 10 }, { t: '제출 형식', pts: 10 }], model: 'model.fit(X, y)', e: '해설 둘' }
+  { type: 'project', q: '예측 파일을 만드시오', files: ['train.csv', 'test.csv'], answer: 'result_answer.csv', checks: [{ t: '결측값 처리', pts: 10 }, { t: '범주형 인코딩', pts: 10 }, { t: '검증 점수 확인', pts: 10 }, { t: '제출 형식', pts: 10 }], model: 'model.fit(X, y)', e: '해설 둘' }
 ] }] }] });`;
     const srv2 = await serve(ROOT, 0, p => p === '/bigdata/data/s4.js' ? require('fs').readFileSync(path.join(ROOT, 'bigdata/data/s4.js'), 'utf8') + FIX : null);
     page = await open(srv2.url + 'bigdata/', () => { navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; });
     await page.setViewport({ width: 1280, height: 900 });
-    await go(page, '#/p/p-1-1', 80);
-    const q0 = '.q[data-qid="p-1-1#0"]', q1 = '.q[data-qid="p-1-1#1"]';
+    await go(page, '#/p/x-1-1', 80);
+    const q0 = '.q[data-qid="x-1-1#0"]', q1 = '.q[data-qid="x-1-1#1"]';
     ok((await page.$$(q0 + ' .task input')).length === 3 && /sales\.csv/.test(await text(page, q0 + ' .files')), 'task: 소문항마다 답칸, 데이터 파일 표시');
     await page.click(q0 + ' .colab'); await sleep(50);
     ok((await page.evaluate(() => window.__copied)) === "import pandas as pd\ndf = pd.read_csv('https://gisa-note.web.app/bigdata/files/sales.csv')\n", 'Colab용 코드 복사(파일 하나는 df)');
@@ -187,16 +187,16 @@ IPE.add({ id: 'p', no: 0, kind: 'practical', title: '실기 시험용', desc: ''
     ok((await page.evaluate(() => document.activeElement.getAttribute('data-j'))) === '1' && !(await seen(page, q0 + ' .explain')), 'task: Enter는 다음 답칸으로(채점 안 함)');
     await ins[1].type(' 기각 '); await ins[2].type('0.86'); await ins[2].press('Enter'); await sleep(50);
     let st = await get(page, KEY);
-    ok(/오답/.test(await text(page, q0 + ' .explain .verdict')) && st.wrong['p-1-1#0'] && st.stats['p-1-1#0'].w === 1, 'task: 부호가 틀린 소문항이 있으면 틀린 문제로 기록 (0.5 ≠ -0.5)');
+    ok(/오답/.test(await text(page, q0 + ' .explain .verdict')) && st.wrong['x-1-1#0'] && st.stats['x-1-1#0'].w === 1, 'task: 부호가 틀린 소문항이 있으면 틀린 문제로 기록 (0.5 ≠ -0.5)');
     ok((await page.$$eval(q0 + ' .task input', a => a.map(x => x.className).join())) === 'wrong,correct,correct' && /-0\.5/.test(await text(page, q0 + ' .part-ans')) && /±0\.01/.test(await text(page, q0 + ' .part-ans')), 'task: 소문항별 맞음/틀림, 정답과 허용 오차 표시');
     ok(/print\(df\.x\.mean\(\)\)/.test(await text(page, q0 + ' .model')) && !!(await page.$(q0 + ' [data-self="1"]')), 'task: 모범 코드와 직접 채점 버튼');
     await page.click(q0 + ' [data-self="1"]'); await sleep(30);
     st = await get(page, KEY);
-    ok(!st.wrong['p-1-1#0'] && st.stats['p-1-1#0'].w === 0 && st.stats['p-1-1#0'].c === 1, 'task: 직접 채점으로 고치면 자동 채점 기록을 되돌림');
+    ok(!st.wrong['x-1-1#0'] && st.stats['x-1-1#0'].w === 0 && st.stats['x-1-1#0'].c === 1, 'task: 직접 채점으로 고치면 자동 채점 기록을 되돌림');
     await ins[0].click({ clickCount: 3 }); await ins[0].type('-0.50'); await page.click(q0 + ' .task button[type="submit"]'); await sleep(30);
     ok(/정답/.test(await text(page, q0 + ' .explain .verdict')) && !(await page.$(q0 + ' [data-self]')), 'task: 모두 맞히면 정답');
     // project: 체크리스트 점수 24점(60%) 이상이면 맞힘
-    ok(/result\.csv/.test(await text(page, q1 + ' .project')) && /24점 이상/.test(await text(page, q1 + ' .project')), 'project: 제출 파일과 기준 점수 안내');
+    ok((await page.$eval(q1 + ' .project a', a => a.getAttribute('href'))) === 'files/result_answer.csv' && /24점 이상/.test(await text(page, q1 + ' .project')), 'project: 정답 파일 링크와 기준 점수 안내');
     await page.click(q1 + ' .project button[type="submit"]'); await sleep(30);
     const boxes = await page.$$(q1 + ' .checks input');
     ok(boxes.length === 4 && /model\.fit/.test(await text(page, q1 + ' .model')), 'project: 모범 코드와 체크리스트');
@@ -204,19 +204,19 @@ IPE.add({ id: 'p', no: 0, kind: 'practical', title: '실기 시험용', desc: ''
     ok((await text(page, q1 + ' .proj-score')) === '20 / 40점', 'project: 고른 항목의 점수 합');
     await page.click(q1 + ' .proj-rec'); await sleep(30);
     st = await get(page, KEY);
-    ok(st.wrong['p-1-1#1'] && /20점으로 틀린/.test(await text(page, q1 + ' .proj-note')), 'project: 24점 미만이면 틀린 문제');
+    ok(st.wrong['x-1-1#1'] && /20점으로 틀린/.test(await text(page, q1 + ' .proj-note')), 'project: 24점 미만이면 틀린 문제');
     await boxes[2].click(); await page.click(q1 + ' .proj-rec'); await sleep(30);
     st = await get(page, KEY);
-    ok(!st.wrong['p-1-1#1'] && st.stats['p-1-1#1'].w === 0 && st.stats['p-1-1#1'].c === 1 && /30점으로 맞힌/.test(await text(page, q1 + ' .proj-note')), 'project: 다시 기록하면 앞 기록을 되돌리고 맞힌 문제로');
+    ok(!st.wrong['x-1-1#1'] && st.stats['x-1-1#1'].w === 0 && st.stats['x-1-1#1'].c === 1 && /30점으로 맞힌/.test(await text(page, q1 + ' .proj-note')), 'project: 다시 기록하면 앞 기록을 되돌리고 맞힌 문제로');
     // 오답노트와 인쇄
-    await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.wrong['p-1-1#0'] = { t: Date.now() }; s.wrong['p-1-1#1'] = { t: Date.now() }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+    await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.wrong['x-1-1#0'] = { t: Date.now() }; s.wrong['x-1-1#1'] = { t: Date.now() }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
     await page.reload({ waitUntil: 'load' }); await go(page, '#/wrong', 80);
     ok(!!(await page.$('#main .q .task')) && !!(await page.$('#main .q .project')), '오답노트에 두 형식 표시');
     await go(page, '#/wrong/print', 80);
     const pr = await text(page, '#printSheet');
     ok(/\(1\) -0\.5 · \(2\) 기각 · \(3\) 0\.85/.test(pr) && /40점 중 24점 이상/.test(pr) && /sales\.csv/.test(pr) && /model\.fit/.test(pr) && /결측값 처리 \(10점\)/.test(pr), '오답 인쇄: 소문항 정답, 체크리스트, 데이터 파일, 모범 코드');
     for (const w of [390, 320]) {
-      await page.setViewport({ width: w, height: 800 }); await go(page, '#/p/p-1-1', 60);
+      await page.setViewport({ width: w, height: 800 }); await go(page, '#/p/x-1-1', 60);
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `작업형 문제 ${w}px 가로 넘침 없음`);
     }
     await page.close(); await srv2.close();
