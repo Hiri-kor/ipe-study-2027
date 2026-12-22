@@ -483,7 +483,55 @@ int main() {
     } while (i < 10);
     printf("%d", s);
     return 0;
-}`, ans: ["37"], e: "1~10 중 3의 배수(3, 6, 9)는 continue로 건너뜁니다: 55 − 18 = 37." }
+}`, ans: ["37"], e: "1~10 중 3의 배수(3, 6, 9)는 continue로 건너뜁니다: 55 − 18 = 37." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int n = 29, c = 0;
+    while (n) {
+        c += n & 1;
+        n >>= 1;
+    }
+    printf("%d", c);
+    return 0;
+}`, ans: ["4"], e: "n을 오른쪽으로 한 비트씩 밀면서 1의 개수를 셉니다. 29 = 11101(2) → 4개." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int cnt = 0;
+void hanoi(int n, int from, int to, int via) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to);
+    cnt++;
+    hanoi(n - 1, via, to, from);
+}
+int main() {
+    hanoi(4, 1, 3, 2);
+    printf("%d", cnt);
+    return 0;
+}`, ans: ["15"], e: "하노이 탑의 이동 횟수는 T(n) = 2T(n−1) + 1 = 2ⁿ − 1 → 2⁴ − 1 = 15." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+struct item { int price; int qty; };
+int total(struct item *p, int n) {
+    int s = 0;
+    for (int i = 0; i < n; i++)
+        s += (p + i)->price * (p + i)->qty;
+    return s;
+}
+int main() {
+    struct item a[3] = {{100, 2}, {50, 3}, {30, 5}};
+    printf("%d %d", total(a, 3), total(a + 1, 2));
+    return 0;
+}`, ans: ["500 300"], e: "total(a, 3) = 200 + 150 + 150 = 500. a + 1부터 2개면 150 + 150 = 300." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    char *p = "COMPUTER";
+    printf("%c ", *p + 2);
+    printf("%c ", *(p + 2));
+    printf("%s", p + 5);
+    return 0;
+}`, ans: ["E M TER"], e: "*p + 2는 'C'에 2를 더한 'E', *(p + 2)는 세 번째 문자 'M', p + 5는 여섯 번째 문자부터 끝까지 \"TER\"." }
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -811,7 +859,61 @@ public class Main {
         }
         for (int v : a) System.out.print(v);
     }
-}`, ans: ["9731"], e: "선택 정렬(내림차순): 매 단계 남은 값 중 가장 큰 값을 앞으로 → 9 7 3 1." }
+}`, ans: ["9731"], e: "선택 정렬(내림차순): 매 단계 남은 값 중 가장 큰 값을 앞으로 → 9 7 3 1." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+interface Op { int apply(int a, int b); }
+public class Main {
+    static int run(Op op, int a, int b) { return op.apply(a, b); }
+    public static void main(String[] args) {
+        Op add = (a, b) -> a + b;
+        System.out.print(run(add, 3, 4) + run((a, b) -> a * b, 3, 4));
+    }
+}`, ans: ["19"], e: "람다식으로 인터페이스의 메소드를 구현했습니다. 3 + 4 = 7, 3 × 4 = 12 → 정수 덧셈 19." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class A {
+    int x = 1;
+    A() { init(); }
+    void init() { x = 2; }
+}
+class B extends A {
+    int y = 5;
+    void init() { x = 3; y = 10; }
+}
+public class Main {
+    public static void main(String[] args) {
+        B b = new B();
+        System.out.print(b.x + " " + b.y);
+    }
+}`, ans: ["3 5"], e: "A의 필드 초기화(x = 1) → A 생성자가 재정의된 B의 init() 호출(x = 3, y = 10) → 그 뒤 B의 필드 초기화로 y = 5가 됩니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static int div(int a, int b) {
+        try {
+            return a / b;
+        } catch (ArithmeticException e) {
+            System.out.print("E");
+            return -1;
+        } finally {
+            System.out.print("F");
+        }
+    }
+    public static void main(String[] args) {
+        System.out.print(div(6, 3));
+        System.out.print(div(1, 0));
+    }
+}`, ans: ["F2EF-1"], e: "finally는 return 값이 돌아가기 전에 실행됩니다. div(6, 3): F 출력 후 2 / div(1, 0): E, F 출력 후 −1." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        Deque<Integer> s = new ArrayDeque<>();
+        for (int v : new int[]{3, 1, 4, 2, 5}) {
+            while (!s.isEmpty() && s.peek() > v) s.pop();
+            s.push(v);
+        }
+        System.out.print(s.size() + " " + s.peek());
+    }
+}`, ans: ["3 5"], e: "자기보다 큰 값을 꺼낸 뒤 넣습니다(아래→위). [3] → [1] → [1, 4] → [1, 2] → [1, 2, 5]. 크기 3, 맨 위 값 5." }
       ] },
     { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
       lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',
@@ -968,7 +1070,41 @@ print(words[0], words[-1], '-'.join(w[0] for w in words))`, ans: ["fig banana f-
 scores = {'kim': 80, 'lee': 95, 'park': 70}
 best = max(scores, key=scores.get)
 passed = {k: v for k, v in scores.items() if v >= 80}
-print(best, len(passed), sum(passed.values()))`, ans: ["lee 2 175"], e: "max(…, key=scores.get)은 값이 가장 큰 키 lee. 80점 이상은 kim, lee → 2명, 합 175." }
+print(best, len(passed), sum(passed.values()))`, ans: ["lee 2 175"], e: "max(…, key=scores.get)은 값이 가장 큰 키 lee. 80점 이상은 kim, lee → 2명, 합 175." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def add(x, lst=[]):
+    lst.append(x)
+    return len(lst)
+
+print(add(1), add(2), add(3, []))`, ans: ["1 2 1"], e: "기본값 리스트는 함수를 정의할 때 한 번만 만들어져 호출 사이에 공유됩니다. 세 번째 호출은 새 리스트를 넘겨 길이가 1입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def f(x):
+    try:
+        r = 10 // x
+    except ZeroDivisionError:
+        return 'Z'
+    else:
+        return str(r)
+    finally:
+        print('F', end='')
+
+print(f(5) + f(0))`, ans: ["FF2Z"], e: "f(5)와 f(0)을 먼저 계산하면서 finally의 F가 두 번 출력되고, 마지막에 \"2\" + \"Z\"가 출력됩니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+names = ['a', 'b', 'c']
+vals = [3, 1, 2]
+s = 0
+for i, (n, v) in enumerate(zip(names, vals), 1):
+    if n != 'b':
+        s += i * v
+print(s)`, ans: ["9"], e: "enumerate의 시작 번호가 1입니다. a: 1 × 3 = 3, b는 건너뜀, c: 3 × 2 = 6 → 9." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def g(n):
+    a = 1
+    while a < n:
+        yield a
+        a *= 3
+
+print(list(g(30)), sum(g(10)))`, ans: ["[1, 3, 9, 27] 13", "[1,3,9,27] 13"], e: "yield는 값을 하나씩 내보내는 제너레이터를 만듭니다. g(30)은 1, 3, 9, 27, g(10)은 1, 3, 9로 합이 13입니다." }
       ] }
   ] },
   // ============================================================ 4. SQL 작성
@@ -1067,7 +1203,12 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: 'short', q: "학생 테이블의 이름 칼럼에 인덱스 <code>idx_name</code>을 만드는 SQL을 쓰시오.", ans: ["CREATE INDEX idx_name ON 학생(이름);", "CREATE INDEX idx_name ON 학생(이름)", "CREATE INDEX idx_name ON 학생 (이름);"], e: "CREATE [UNIQUE] INDEX 인덱스명 ON 테이블(칼럼);" },
         { type: 'short', q: "학과별 학생 수를 구해 3명 이상인 학과만 출력하는 SQL의 빈칸을 채우시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 (  ①  ) COUNT(*) &gt;= 3;</code>", ans: ["HAVING"], e: "그룹에 대한 조건은 HAVING, 개별 행에 대한 조건은 WHERE." },
         { type: 'short', q: "사용자 hong에게서 학생 테이블의 UPDATE 권한을 회수하는 SQL을 쓰시오.", ans: ["REVOKE UPDATE ON 학생 FROM hong;", "REVOKE UPDATE ON 학생 FROM hong"], e: "GRANT 권한 ON 테이블 TO 사용자; / REVOKE 권한 ON 테이블 FROM 사용자;" },
-        { type: 'short', q: "학과 테이블을 삭제하면서 이를 참조하는 제약 조건·뷰까지 함께 삭제하도록 빈칸을 채우시오.<br><code>DROP TABLE 학과 (  ①  );</code>", ans: ["CASCADE"], e: "CASCADE는 참조하는 객체까지 함께 삭제, RESTRICT는 참조하는 객체가 있으면 삭제를 거부합니다." }
+        { type: 'short', q: "학과 테이블을 삭제하면서 이를 참조하는 제약 조건·뷰까지 함께 삭제하도록 빈칸을 채우시오.<br><code>DROP TABLE 학과 (  ①  );</code>", ans: ["CASCADE"], e: "CASCADE는 참조하는 객체까지 함께 삭제, RESTRICT는 참조하는 객체가 있으면 삭제를 거부합니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT SUM(CASE WHEN 점수 &gt;= 85 THEN 1 ELSE 0 END) FROM 학생;</code>", ans: ["3", "3명", "3개"], e: "85점 이상은 김가(85), 이나(90), 정마(95) → 3. 점수가 NULL인 최라는 조건이 참이 아니므로 ELSE의 0이 됩니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 \"건물 개수\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT d.건물, COUNT(*) FROM 학생 s JOIN 학과 d ON s.학과 = d.학과 GROUP BY d.건물 ORDER BY COUNT(*) DESC;</code>", ans: ["공학관 3, IT관 2", "공학관 3 IT관 2"], e: "컴퓨터 학생 3명은 공학관, 전자 학생 2명은 IT관입니다. 기계 학과는 학생이 없어 조인 결과에 없습니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 s WHERE 점수 = (SELECT MAX(점수) FROM 학생 WHERE 학과 = s.학과) ORDER BY 학번;</code>", ans: ["이나, 정마", "이나 정마"], e: "학과별 최고점 학생을 구하는 상관 서브쿼리입니다. 전자 90(이나), 컴퓨터 95(정마)." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오.<br><code>SELECT 이름 FROM 학생 WHERE 학번 NOT IN (SELECT 학번 FROM 수강);</code>", ans: ["최라"], e: "수강 테이블에 있는 학번은 1, 2, 3, 5 → 없는 학번 4의 최라." },
+        { type: 'short', q: "수강 테이블에서 과목이 'OS'인 행의 학점을 모두 4.0으로 바꾸는 SQL을 쓰시오.", ans: ["UPDATE 수강 SET 학점 = 4.0 WHERE 과목 = 'OS';", "UPDATE 수강 SET 학점 = 4 WHERE 과목 = 'OS';"], e: "UPDATE 테이블 SET 컬럼 = 값 WHERE 조건; WHERE를 빼면 모든 행이 바뀝니다." }
       ] },
     { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술'],
       lead: '관계대수 기호, 정규화 단계, 이상 현상을 실기 단답형으로 연습합니다.',
@@ -1138,7 +1279,10 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: 'short', q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어는? (영문 약어)', ans: ['MOM'], e: 'MOM(Message Oriented Middleware).' },
         { type: 'short', q: 'EAI 구축 유형 중 애플리케이션 사이에 미들웨어(버스)를 두어 처리하는 방식은?', ans: ['Message Bus', '메시지 버스', 'ESB', 'Message Bus 방식'], e: 'Message Bus(ESB 방식).' },
         { type: 'short', q: '제어 흐름 그래프에서 노드 8개, 간선 11개일 때 맥케이브 순환 복잡도는?', ans: ['5'], e: 'V(G) = E − N + 2 = 11 − 8 + 2 = 5.' },
-        { type: 'short', q: '유스케이스 다이어그램에서 기본 유스케이스 수행 시 특정 조건을 만족할 때만 실행되는 관계는? (영문)', ans: ['extend', '확장', 'Extend', '<<extend>>'], e: '확장(extend). 포함(include)은 반드시 실행.' }
+        { type: 'short', q: '유스케이스 다이어그램에서 기본 유스케이스 수행 시 특정 조건을 만족할 때만 실행되는 관계는? (영문)', ans: ['extend', '확장', 'Extend', '<<extend>>'], e: '확장(extend). 포함(include)은 반드시 실행.' },
+        { type: 'short', q: "이미 개발된 소프트웨어를 분석해 설계 정보나 명세를 다시 찾아내는 작업은?", ans: ["역공학", "Reverse Engineering", "리버스 엔지니어링"], e: "역공학(Reverse Engineering)입니다. 재공학(Re-engineering)은 기존 시스템을 분석해 구조를 개선하고 다시 만드는 전체 활동으로, 역공학을 포함합니다." },
+        { type: 'short', q: "프로그램의 모든 명령문을 적어도 한 번씩 실행하도록 테스트 케이스를 설계하는 화이트박스 테스트 커버리지는?", ans: ["구문 커버리지", "문장 커버리지", "Statement Coverage", "구문(문장) 커버리지", "문장 검증 기준", "구문"], e: "구문(문장) 커버리지입니다. 결정(분기) 커버리지는 결정문의 전체 조건식이 참과 거짓을 각각 한 번 이상 갖도록 합니다." },
+        { type: 'short', q: "구현부에서 추상층을 분리해, 서로 독립적으로 확장할 수 있게 하는 구조 디자인 패턴은?", ans: ["Bridge", "브리지", "브릿지", "Bridge 패턴", "브리지 패턴", "브릿지 패턴"], e: "Bridge 패턴입니다. 비슷해 보이는 Adapter는 이미 있는 인터페이스를 맞추기 위해 변환하는 패턴입니다." }
       ] },
     { no: 2, title: '보안·네트워크·신기술', topics: ['핵심 키워드 정리'],
       lead: '공격 기법, 보안 솔루션, 암호 알고리즘, 네트워크 프로토콜, 신기술 약어를 단답형으로 연습합니다.',
@@ -1170,7 +1314,10 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: 'short', q: '리눅스에서 성공한 로그인·로그아웃 기록을 저장하며 last 명령으로 확인하는 로그 파일은?', ans: ['wtmp', '/var/log/wtmp'], e: 'wtmp.' },
         { type: 'short', q: '마이크로소프트가 기존 SDLC를 개선한 보안 개발 방법론의 영문 약어는?', ans: ['SDL'], e: 'SDL(Security Development Lifecycle).' },
         { type: 'short', q: '내부 정보가 외부로 유출되는 것을 방지하는 보안 솔루션의 영문 약어는?', ans: ['DLP'], e: 'DLP(Data Loss Prevention).' },
-        { type: 'short', q: '목표 조직이 자주 방문하는 웹 사이트를 감염시켜 방문자를 공격하는 기법은?', ans: ['워터링 홀', '워터링홀', 'Watering Hole'], e: '워터링 홀.' }
+        { type: 'short', q: '목표 조직이 자주 방문하는 웹 사이트를 감염시켜 방문자를 공격하는 기법은?', ans: ['워터링 홀', '워터링홀', 'Watering Hole'], e: '워터링 홀.' },
+        { type: 'short', q: "사람의 신뢰나 심리를 이용해 사용자를 속여 비밀번호 같은 비밀 정보를 얻어 내는, 비기술적인 공격 방법은?", ans: ["사회공학", "사회 공학", "Social Engineering", "사회공학 기법", "사회공학적 공격", "사회공학 공격"], e: "사회공학(Social Engineering)입니다. 전화로 관리자를 사칭해 비밀번호를 묻는 것이 예입니다." },
+        { type: 'short', q: "IPv6의 주소 유형 3가지는 유니캐스트, 멀티캐스트와 무엇인가? 같은 주소를 가진 여러 인터페이스 중 가장 가까운 곳으로 전달한다.", ans: ["애니캐스트", "Anycast"], e: "애니캐스트(Anycast)입니다. IPv4에 있던 브로드캐스트는 IPv6에서 없어지고 멀티캐스트가 그 역할을 합니다." },
+        { type: 'short', q: "MIT에서 개발한 대칭키 암호 기반의 티켓 인증 프로토콜로, 인증 서버(AS)와 티켓 발급 서버(TGS)를 사용하는 것은?", ans: ["커버로스", "Kerberos", "케르베로스"], e: "커버로스(Kerberos)입니다. 한 번 인증받으면 티켓으로 여러 서비스를 이용할 수 있어 SSO에 쓰입니다." }
       ] },
     { no: 3, title: '약술형 서술 연습', topics: ['약술형 답안 작성 요령', '자주 나오는 약술 주제'],
       lead: '실기에는 개념을 2~3문장으로 쓰는 약술형 문제가 나옵니다. 답을 직접 써 본 뒤 모범 답안·핵심 키워드와 비교해 스스로 채점하세요.',
@@ -1219,7 +1366,9 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: "essay", q: "클라우드 서비스 유형 IaaS, PaaS, SaaS의 차이를 서술하시오.", keys: ["인프라|서버", "플랫폼|개발 환경", "소프트웨어|애플리케이션"], model: "IaaS는 서버·스토리지·네트워크 같은 인프라를, PaaS는 애플리케이션 개발·실행에 필요한 플랫폼(개발 환경)을, SaaS는 완성된 소프트웨어(애플리케이션)를 서비스로 제공한다." },
         { type: "essay", q: "제로 트러스트(Zero Trust) 보안 모델을 서술하시오.", keys: ["신뢰하지|신뢰 없음", "검증", "내부", "최소 권한"], model: "\"절대 신뢰하지 말고 항상 검증하라\"는 원칙으로, 내부망에 있더라도 사용자와 기기를 기본적으로 신뢰하지 않고 접근할 때마다 인증·검증하며 최소 권한만 부여하는 보안 모델이다." },
         { type: "essay", q: "침입 탐지 시스템(IDS)의 오용 탐지와 이상 탐지를 비교해 서술하시오.", keys: ["시그니처|패턴", "알려진 공격", "정상", "새로운 공격|알려지지 않은"], model: "오용 탐지는 이미 알려진 공격 패턴(시그니처)과 일치하면 침입으로 판단해 오탐이 적지만 새로운 공격은 탐지하기 어렵다. 이상 탐지는 정상 행위 기준에서 벗어나는 행위를 침입으로 판단해 알려지지 않은 새로운 공격도 탐지할 수 있지만 오탐이 많을 수 있다." },
-        { type: "essay", q: "2단계 커밋(2PC, Two-Phase Commit)을 서술하시오.", keys: ["분산", "준비|Prepare", "커밋|Commit", "코디네이터|조정자"], model: "분산 트랜잭션의 원자성을 보장하는 프로토콜이다. 1단계(준비)에서 코디네이터가 모든 참여 노드에 커밋할 수 있는지 묻고, 2단계(커밋)에서 모두 준비 완료라고 응답하면 커밋을, 하나라도 실패하면 모두 롤백하도록 지시한다." }
+        { type: "essay", q: "2단계 커밋(2PC, Two-Phase Commit)을 서술하시오.", keys: ["분산", "준비|Prepare", "커밋|Commit", "코디네이터|조정자"], model: "분산 트랜잭션의 원자성을 보장하는 프로토콜이다. 1단계(준비)에서 코디네이터가 모든 참여 노드에 커밋할 수 있는지 묻고, 2단계(커밋)에서 모두 준비 완료라고 응답하면 커밋을, 하나라도 실패하면 모두 롤백하도록 지시한다." },
+        { type: "essay", q: "프로세스와 스레드의 차이를 자원 사용 관점에서 서술하시오.", keys: ["실행 중인 프로그램", "실행 단위|실행 흐름", "공유", "독립|별도"], model: "프로세스는 실행 중인 프로그램으로, 운영체제로부터 독립된 메모리 공간과 자원을 할당받는다. 스레드는 프로세스 안의 실행 단위로, 같은 프로세스의 스레드끼리 코드·데이터·힙 영역과 자원을 공유하고 스택과 레지스터만 별도로 가진다. 그래서 스레드는 생성과 문맥 교환 비용이 적지만 공유 자원에 대한 동기화가 필요하다." },
+        { type: "essay", q: "가상 머신(VM)과 컨테이너의 차이를 운영체제 관점에서 서술하시오.", keys: ["하이퍼바이저", "게스트 운영체제|게스트 OS", "커널", "공유", "가볍|빠르|빠른"], model: "가상 머신은 하이퍼바이저 위에서 게스트 운영체제 전체를 실행해 격리 수준이 높지만 무겁고 시작이 느리다. 컨테이너는 호스트 운영체제의 커널을 공유하면서 애플리케이션과 필요한 라이브러리만 격리해 실행하므로 가볍고 시작이 빠르다." }
       ] }
   ] }
   ]

@@ -6,11 +6,17 @@ name: 테스트·배포
 on:
   push:
     branches: [main]
+    paths-ignore: ['TODO.md', 'docs/**']   # 사이트와 테스트에 영향이 없는 기록만 바뀌면 돌리지 않는다
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# 잇달아 푸시하면 앞의 실행을 멈추고 최신 커밋만 게시한다(옛 커밋이 나중에 게시되는 것을 막음)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quick:
@@ -72,9 +78,6 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write   # Google에 이 저장소의 요청임을 증명(비밀 키 없이 로그인)
