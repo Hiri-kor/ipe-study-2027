@@ -14,6 +14,7 @@ startSW({
     'data/s2.js',
     'data/s3.js',
     'data/s4.js',
+    'data/practical.js',
     'icons/icon.svg',
     'icons/icon-192.png',
     'icons/icon-512.png',

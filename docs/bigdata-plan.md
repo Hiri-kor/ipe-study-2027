@@ -370,6 +370,9 @@ IPEGrade.part(part, input) // → true | false
 - [ ] **4.** CI에 Python 검증 작업을 추가하고 게시 조건(`needs`)에 넣음
 - [ ] **5. 확인·커밋** — `실기 작업형 문제와 데이터`
 
+**2026-12-22 중간 상태(다른 PC에서 이어서):** 1·2·3 거의 끝. `make_data.py`(데이터 13종, CSV 23개, 모두 100KB 이하), `verify.py`(재생성 비교·모범 코드 실행·정답/성능 확인·일부러 틀린 값 잡기, 통과), `dump-practical.js`, `requirements.txt`, `bigdata/data/practical.js`(p-1-1 안내, p-2-1 제1유형 20, p-3-1 제2유형 5, p-4-1 제3유형 12 — 정답은 모범 코드 출력으로 채움). 남은 것: ① 4번 CI Python 작업 추가와 deploy `needs` ② 전체 `npm test`·`run-par.sh` ③ 내용 한 번 더 읽기(문구, 제2유형 기준값: ROC-AUC 0.75·F1 0.6·macro F1 0.65·RMSE 200·MAE 25, 모범 코드 점수는 0.771·0.638·0.687·163·16.1) ④ 문서(TODO·handoff) 갱신.
+가상환경: 저장소 밖에 `python -m venv <폴더>` → `pip install -r tests/bigdata/requirements.txt`(Python 3.11). Windows에서는 `PYTHONIOENCODING=utf-8`을 붙여 실행
+
 ## 작업 9. 실기 모의고사와 공개
 
 - [ ] **1. 설정** — `pmock: { minutes: 180, plan: [['t1', 3, 10], ['t2', 1, 40], ['t3', 2, 15]] }`. 영역은 `t1: p-2-`, `t2: p-3-`, `t3: p-4-`

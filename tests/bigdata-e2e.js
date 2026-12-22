@@ -49,7 +49,7 @@ const written = pages.filter(p => p.id[0] === 's');
   // 3) 실기 메뉴는 준비될 때까지 숨김
   const side = await text(page, '#sidebar');
   if (!EXAM.pmock) {
-    ok(!/실기/.test(side) && /필기 모의고사/.test(side), '실기 모의고사·랜덤 메뉴 숨김');
+    ok(!/실기 모의고사|실기 랜덤/.test(side) && /필기 모의고사/.test(side), '실기 모의고사·랜덤 메뉴 숨김');
     await go(page, '#/pmock'); const a = !!(await page.$('.hero')); await go(page, '#/drill/all');
     ok(a && !!(await page.$('.hero')), '실기 주소로 들어오면 처음 화면');
     await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k) || '{}'); s.prefs = { examDate: { v: '2027-06-26', kind: '실기', t: 1 } }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
