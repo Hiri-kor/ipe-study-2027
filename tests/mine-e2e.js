@@ -29,7 +29,8 @@ const TEXT = `2024년 2회 필기
   const page = await browser.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
-  page.on('dialog', d => d.accept());
+  const dialogs = [];
+  page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
   const cdp = await page.createCDPSession();
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
   await page.setViewport({ width: 1280, height: 900 });
@@ -192,6 +193,21 @@ const TEXT = `2024년 2회 필기
   await page.click('#ddayForm button[type=submit]'); await sleep(150);
   ok(/D-30/.test(await text('#dday .dday-n')) && /실기 시험/.test(await text('#dday')) && /모의고사 기록이 없습니다/.test(await text('#dday')), 'D-day 표시(D-30, 실기)');
   ok((await st()).prefs.examDate.v === ymd, '시험일은 기록에 저장(동기화 포함)');
+
+  // 저장 공간은 글자 수가 아니라 바이트로 잰다(서버 한도가 약 1MB이고 한글은 3바이트라서, 글자 수로 재면 저장이 거부될 때까지 모름)
+  const keep = await page.evaluate(k => localStorage.getItem(k), KEY);
+  await page.evaluate(k => {
+    const s = JSON.parse(localStorage.getItem(k)); s.custom.big = { q: '가'.repeat(290000), type: 'short', ans: ['x'], set: '큰 회차', sub: '', t: Date.now() };
+    localStorage.setItem(k, JSON.stringify(s));
+  }, KEY);
+  await page.reload({ waitUntil: 'load' }); await go('#/mine');
+  ok(/저장 공간 100% 사용/.test(await text('.mine')) || /저장 공간 100% 사용/.test(await text('#main')), '한글 29만 자(87만 바이트)면 저장 공간이 가득 찬 것으로 표시');
+  const nBefore = Object.keys((await st()).custom).length; dialogs.length = 0;
+  await page.click('[data-tab="text"]').catch(() => {});
+  await page.$eval('#mText', e => { e.value = '1. 용량 확인용 문제\n① a\n② b\n③ c\n④ d\n정답: ①'; });
+  await page.click('#mParseText'); await sleep(200); await page.click('#mAdd'); await sleep(200);
+  ok(dialogs.some(d => d.includes('저장 공간이 부족합니다')) && Object.keys((await st()).custom).length === nBefore, '가득 차면 안내하고 추가하지 않음');
+  await page.evaluate((k, v) => localStorage.setItem(k, v), KEY, keep); await page.reload({ waitUntil: 'load' }); await sleep(200);
 
   // 11) 전체 지우기에 포함
   await go('#/');

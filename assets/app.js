@@ -1130,8 +1130,10 @@
   }
   function newMineId(i) { return Date.now().toString(36) + '-' + ('00' + (mineSeq++ % 1000)).slice(-3) + Math.random().toString(36).slice(2, 5) + (i || ''); }
   function sameKey(c) { return (c.set || '') + '\n' + c.q + '\n' + (c.o || c.ans || []).join('\n'); }
-  function stateSize(extra) { return JSON.stringify(state).length + (extra ? JSON.stringify(extra).length : 0); }
-  var SIZE_MAX = 850000;   // 계정 동기화 한 문서(firestore.rules 900000자) 안에 들어가도록
+  // 바이트 수(UTF-8). 서버 문서 한도가 약 1MB(바이트)이고 한글은 한 글자가 3바이트라서 글자 수로 재면 안 된다
+  function byteLen(v) { return new Blob([JSON.stringify(v)]).size; }
+  function stateSize(extra) { return byteLen(state) + (extra ? byteLen(extra) : 0); }
+  var SIZE_MAX = 850000;   // 계정 동기화 한 문서(Firestore 약 1,048,000바이트, firestore.rules 900000자) 안에 들어가도록
   function addMine(items, toWrong) {
     var have = {}, now = Date.now(), added = 0, dup = 0;
     Object.keys(state.custom).forEach(function (id) { if (state.custom[id]) have[sameKey(state.custom[id])] = 1; });

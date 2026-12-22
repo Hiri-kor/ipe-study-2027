@@ -1,5 +1,5 @@
 // 모든 테스트를 차례로 실행하고 요약한다.  사용: npm test  (또는 node tests/run-all.js)
-// 브라우저 테스트(e2e·pwa·fonts)는 puppeteer-core와 Chrome이 필요하다. QUICK=1이면 브라우저 테스트를 건너뛴다.
+// 브라우저 테스트(e2e·pwa·fonts)는 puppeteer-core와 Chrome이, 저장 규칙 테스트는 Java 25가 필요하다. QUICK=1이면 둘 다 건너뛴다.
 const { spawnSync } = require('child_process');
 const path = require('path');
 const steps = [
@@ -9,7 +9,7 @@ const steps = [
   ['sql', 'SQL 문제 실행'],
   ['sync', '동기화 합치기 규칙'],
   ['import', '내 문제 해석기'],
-  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애'], ['sync-e2e', '로그인·동기화 화면'], ['mine-e2e', '내 문제 올리기 화면']])
+  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애'], ['sync-e2e', '로그인·동기화 화면'], ['mine-e2e', '내 문제 올리기 화면'], ['rules', '저장 규칙(에뮬레이터)']])
 ];
 const results = [];
 for (const [name, label] of steps) {

@@ -49,9 +49,26 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - run: node tests/${{ matrix.test }}.js
 
+  rules:
+    name: 저장 규칙 (Firestore 에뮬레이터)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      # 에뮬레이터는 Java 25가 필요하다. 러너에 이미 들어 있는 것을 쓴다(기본값은 17)
+      - run: PATH="$JAVA_HOME_25_X64/bin:$PATH" node tests/rules.js
+        env:
+          STRICT: '1'   # Java를 찾지 못하면 건너뛰지 않고 실패
+          VERBOSE: '1'
+
   deploy:
     name: 사이트 게시
-    needs: [quick, browser]
+    needs: [quick, browser, rules]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
