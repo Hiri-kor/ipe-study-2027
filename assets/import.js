@@ -195,47 +195,61 @@
   // ---------- 세부항목 추천 ----------
   // 낱말: 한글 덩어리(끝의 조사·어미 하나를 뗌)와 영문 단어(소문자). 두 글자 이상만.
   var TAIL = /(으로써|으로서|에서는|에서|에게|으로|이다|하는|한다|하여|하고|하면|된다|되는|되어|이며|이고|입니다|은|는|이|가|을|를|의|에|와|과|도|로|만)$/;
+  // 시험 문제마다 붙는 말(어느 페이지와도 상관없음). 이것만 겹쳐서 엉뚱한 페이지를 추천하지 않게 뺀다
+  var STOP = Object.create(null);
+  ('다음 옳은 옳지 않은 아닌 대한 관한 설명 해당 용어 무엇 무엇인가 쓰시오 고르시오 답하시오 보기 아래 그림 가장 적절 적절한 거리 같은 다른 여러 ' +
+    '있는 않는 위해 서로 내용 경우 것은 것을 것이 것으로').split(' ').forEach(function (w) { STOP[w] = 1; });
+  // 낱말 → 나온 횟수. 'constructor' 같은 낱말이 객체 기본 속성과 겹치지 않게 Object.create(null)
   function words(t) {
-    var out = Object.create(null), re = /[가-힣]+|[A-Za-z][A-Za-z0-9]*/g, m;   // 'constructor' 같은 낱말이 객체 기본 속성과 겹치지 않게
+    var out = Object.create(null), re = /[가-힣]+|[A-Za-z][A-Za-z0-9]*/g, m;
     t = String(t || '');
     while ((m = re.exec(t))) {
       var w = m[0];
       if (/^[A-Za-z]/.test(w)) w = w.toLowerCase();
       else if (w.length > 2) w = w.replace(TAIL, '') || w;
-      if (w.length >= 2) out[w] = 1;
+      if (w.length >= 2 && !STOP[w]) out[w] = (out[w] || 0) + 1;
     }
     return out;
   }
   // pages: [{ id, sub(과목 id), head(제목·세세항목), body(본문 글) }] → 추천에 쓰는 색인
   function pageIndex(pages) {
-    var df = Object.create(null), list = pages.map(function (p) {
-      var head = words(p.head), body = words(p.head + ' ' + p.body);
-      Object.keys(body).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
-      return { id: p.id, sub: p.sub, head: head, body: body };
+    var df = Object.create(null), total = 0, list = pages.map(function (p) {
+      var head = words(p.head), body = words(p.head + ' ' + p.body), len = 0;
+      Object.keys(body).forEach(function (w) { df[w] = (df[w] || 0) + 1; len += body[w]; });
+      total += len;
+      return { id: p.id, sub: p.sub, head: head, body: body, len: len };
     });
-    return { pages: list, df: df, n: list.length };
+    return { pages: list, df: df, n: list.length, avg: list.length ? total / list.length : 0 };
   }
-  // 문제 하나에 가장 잘 맞는 페이지 id. 과목이 정해져 있으면 그 과목 안에서만 찾고, 근거가 약하면 ''.
-  // 점수: 문제의 낱말마다 드문 정도(log(전체 페이지 / 그 낱말이 있는 페이지))를 더하고, 제목·세세항목에 있으면 3배.
-  var SUGGEST_MIN = 4;
-  function suggestPage(index, item) {
-    if (!index || !index.n) return '';
-    var ws = Object.keys(words([item.q, (item.o || []).join(' '), (item.ans || []).join(' '), item.e].join(' ')));
-    var best = '', top = 0;
+  // 문제 하나에 대해 페이지마다 점수(높은 순). 과목이 정해져 있으면 그 과목 페이지만.
+  // 점수: 문제의 낱말마다 드문 정도(log(전체 페이지 / 그 낱말이 있는 페이지)) × 그 페이지에 나온 정도(BM25: 많이 나올수록 크되 긴 페이지는 덜),
+  // 제목·세세항목에 있으면 3배. 사이트 문제로 재면 나온 횟수를 보지 않을 때보다 정처기 정확도가 약 2.5%p 높다.
+  var K1 = 1.2, B = 0.75;
+  function rankPages(index, item) {
+    if (!index || !index.n) return [];
+    var ws = Object.keys(words([item.q, item.code, (item.o || []).join(' '), (item.ans || []).join(' '), item.e].join(' ')));
+    var out = [];
     index.pages.forEach(function (p) {
       if (item.sub && p.sub !== item.sub) return;
-      var sc = 0;
+      var sc = 0, norm = K1 * (1 - B + B * p.len / (index.avg || 1));
       ws.forEach(function (w) {
-        if (!p.body[w]) return;
+        var f = p.body[w];
+        if (!f) return;
         var idf = Math.log(index.n / index.df[w]);
-        sc += p.head[w] ? 3 * idf : idf;
+        sc += (p.head[w] ? 3 : 1) * idf * f * (K1 + 1) / (f + norm);
       });
-      if (sc > top) { top = sc; best = p.id; }
+      if (sc > 0) out.push({ id: p.id, score: sc });
     });
-    return top >= SUGGEST_MIN ? best : '';
+    return out.sort(function (a, b) { return b.score - a.score; });
+  }
+  // 가장 잘 맞는 페이지 id. 근거가 약하면 ''.
+  var SUGGEST_MIN = 4;
+  function suggestPage(index, item) {
+    var r = rankPages(index, item);
+    return r.length && r[0].score >= SUGGEST_MIN ? r[0].id : '';
   }
 
-  var api = { setup: setup, parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, pageIndex: pageIndex, suggestPage: suggestPage, SUBJ_NAMES: { '': '과목 없음' }, TEMPLATE: '', PROMPT: '', LIMIT: LIMIT };
+  var api = { setup: setup, parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, pageIndex: pageIndex, suggestPage: suggestPage, rankPages: rankPages, SUBJ_NAMES: { '': '과목 없음' }, TEMPLATE: '', PROMPT: '', LIMIT: LIMIT };
   // cfg: { words: [[과목 id, 찾을 단어]], old5: 예전 5과목 시험을 바꿔 읽을지, template: JSON 양식, prompt: AI 요청 문구 }, subjects: [{ id, name }]
   function setup(cfg, subjects) {
     SUBJ_WORDS = cfg.words; OLD5 = !!cfg.old5;

@@ -1156,10 +1156,13 @@
   // 세부항목 연결: 문제 글로 페이지를 추천하고(IPEImport.suggestPage), 사용자가 확인·변경한다
   var pageIdx = null;
   function pageOf(id) { return (id && pageById[id]) || null; }
-  function suggestFor(it) {
+  function pageIndex() {
     if (!pageIdx) pageIdx = IPEImport.pageIndex(pages.map(function (p) { return { id: p.id, sub: p.subject.id, head: p.sub.title + ' ' + (p.sub.topics || []).join(' '), body: p.text }; }));
-    return IPEImport.suggestPage(pageIdx, it);
+    return pageIdx;
   }
+  function suggestFor(it) { return IPEImport.suggestPage(pageIndex(), it); }
+  // 점수가 높은 세부항목 3개(선택 목록 맨 위 "비슷한 세부항목"). 첫 추천이 틀려도 정답이 대개 이 안에 있다
+  function nearFor(it) { return IPEImport.rankPages(pageIndex(), it).slice(0, 3).map(function (r) { return r.id; }).filter(pageOf); }
   // 없는 페이지는 지우고, auto면 비어 있을 때 추천하고, 과목이 비어 있으면 연결한 페이지의 과목으로
   function fixPage(it, auto) {
     if (it.pg && !pageOf(it.pg)) delete it.pg;
@@ -1167,12 +1170,16 @@
     if (it.pg && !it.sub) it.sub = pageOf(it.pg).subject.id;
     return it;
   }
-  function pageOptions(sub, val, auto) {
+  // near: 맨 위에 따로 보여 줄 페이지 id들(같은 페이지가 아래 과목 목록에도 있지만, 고른 표시는 위쪽에만)
+  function pageOptions(sub, val, auto, near) {
+    near = near || [];
+    var opt = function (p, sel) { return '<option value="' + p.id + '"' + (sel ? ' selected' : '') + '>' + esc(p.code + ' ' + p.sub.title) + '</option>'; };
     var h = (auto ? '<option value="*"' + (val === '*' ? ' selected' : '') + '>자동 추천</option>' : '') + '<option value=""' + (val ? '' : ' selected') + '>세부항목 연결 안 함</option>';
+    if (near.length) h += '<optgroup label="비슷한 세부항목">' + near.map(function (id) { return opt(pageOf(id), id === val); }).join('') + '</optgroup>';
     IPE.subjects.forEach(function (s) {
       if (sub && s.id !== sub) return;
       var ps = subjectPages(s);
-      if (ps.length) h += '<optgroup label="' + esc(subjectName(s) + ' ' + s.title) + '">' + ps.map(function (p) { return '<option value="' + p.id + '"' + (p.id === val ? ' selected' : '') + '>' + esc(p.code + ' ' + p.sub.title) + '</option>'; }).join('') + '</optgroup>';
+      if (ps.length) h += '<optgroup label="' + esc(subjectName(s) + ' ' + s.title) + '">' + ps.map(function (p) { return opt(p, p.id === val && near.indexOf(p.id) < 0); }).join('') + '</optgroup>';
     });
     return h;
   }
@@ -1254,7 +1261,7 @@
         '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
         '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
         '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
-        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (pageOf(c.pg) ? c.pg : '') : '*', true) + '</select></label>' +
+        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (pageOf(c.pg) ? c.pg : '') : '*', true, edit ? nearFor(c) : null) + '</select></label>' +
         (edit ? '' : '<label class="check"><input type="checkbox" name="wrong" checked> 오답노트에 넣기</label>') +
         '<div class="mf-err" role="alert"></div>' +
         '<div class="actions">' + (edit ? '<a class="btn" href="#/mine">취소</a><button class="btn primary" type="submit">고친 내용 저장</button>' : '<button class="btn primary" type="submit">추가</button>') + '</div></form></div>' +
@@ -1321,7 +1328,7 @@
         h += '<ol class="mine-items">' + r.items.map(function (it, i) {
           var ans = it.type === 'short' ? it.ans.join(' / ') : '①②③④⑤'[it.a - 1] + ' ' + it.o[it.a - 1];
           return '<li><span class="tag">' + subjLabel(it.sub) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span>' +
-            '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false) + '</select></li>';
+            '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false, nearFor(it)) + '</select></li>';
         }).join('') + '</ol>';
         h += '<p class="muted">세부항목은 문제 글을 보고 추천했습니다. 다르면 바꾸세요. 연결하면 오답노트의 "개념 다시 보기"로 그 페이지에 가고, 학습 통계의 약한 세부항목에도 함께 셉니다.</p>';
         h += '<p class="muted">회차: ' + esc(r.items[0].set) + ' · 추가하면 저장 공간 약 ' + Math.min(100, Math.round(stateSize(r.items) / SIZE_MAX * 100)) + '%</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +

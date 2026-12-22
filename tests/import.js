@@ -142,16 +142,21 @@ ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모
 {
   const cx = I.pageIndex([{ id: 'j', sub: 's4', head: '생성자', body: 'Java constructor 생성자 클래스' }, { id: 'k', sub: 's4', head: '반복문', body: 'for while' }, { id: 'l', sub: 's4', head: '배열', body: 'array' }]);
   ok(I.suggestPage(cx, { sub: 's4', q: 'Java에서 constructor(생성자)에 대한 설명은?' }) === 'j', "'constructor' 같은 낱말이 있어도 추천(객체 기본 속성과 겹치지 않음)");
+  const ck = I.rankPages(cx, { sub: 's4', q: '출력 결과는?', code: 'while (i < 3) { i++; }' });
+  ok(ck.length === 1 && ck[0].id === 'k', '코드 문제는 코드(code)의 낱말도 본다');
+  const rk = I.rankPages(toy, { sub: '', q: '트랜잭션 원자성과 정규화' }), rk2 = I.rankPages(toy, { sub: '', q: '트랜잭션 원자성' });
+  ok(rk.length === 3 && rk[0].id === 'b' && rk.every((r, i) => !i || rk[i - 1].score >= r.score) && rk2.length === 1 && rk2[0].id === 'b', 'rankPages: 점수 높은 순, 겹치는 낱말이 없는 페이지는 뺌');
+  ok(['다음 중 옳은 것은?', '다음 설명에 해당하는 용어를 쓰시오', '아래 그림을 보고 답하시오'].every(q => I.rankPages(toy, { sub: '', q }).length === 0), '"다음 중 옳은 것은?" 같은 시험 문구만으로는 추천하지 않음');
 }
 // 사이트 문제로 잰 추천 정확도(과목을 알 때). 실제 CBT 문제는 이보다 낮을 수 있어 화면에서 확인·변경하게 한다
 {
   const { loadIPE, allQuestions, ROOT } = require('./lib');
   const strip = h => String(h || '').replace(/<[^>]+>/g, ' ');
-  for (const [name, dir, min] of [['정처기', ROOT, 0.8], ['빅분기', path.join(ROOT, 'bigdata'), 0.9]]) {
+  for (const [name, dir, min] of [['정처기', ROOT, 0.85], ['빅분기', path.join(ROOT, 'bigdata'), 0.95]]) {
     const IPE = loadIPE(dir), list = [];
     IPE.subjects.forEach(s => s.majors.forEach(m => m.subs.forEach(u => { const head = u.title + ' ' + (u.topics || []).join(' '); list.push({ id: `${s.id}-${m.no}-${u.no}`, sub: s.id, head, body: head + ' ' + strip(u.html) }); })));
     const idx = I.pageIndex(list), qs = allQuestions(IPE).filter(q => q.o || q.ans);
-    const hit = qs.filter(q => I.suggestPage(idx, { sub: q.sid, q: strip(q.q), o: (q.o || []).map(strip), ans: q.ans, e: strip(q.e) }) === q.pid).length;
+    const hit = qs.filter(q => I.suggestPage(idx, { sub: q.sid, q: strip(q.q), code: q.code, o: (q.o || []).map(strip), ans: q.ans, e: strip(q.e) }) === q.pid).length;
     ok(hit / qs.length >= min, `${name} 사이트 문제의 세부항목 추천 정확도 ${(hit / qs.length * 100).toFixed(1)}% (기준 ${min * 100}%)`);
   }
 }

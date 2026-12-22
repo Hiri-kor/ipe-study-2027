@@ -52,6 +52,8 @@ const TEXT = `2024년 2회 필기
   ok(/1과목/.test(pv) && /2과목/.test(pv) && /정답 ④ 시퀀스/.test(pv), '미리 보기: 과목·정답');
   const pgs = await page.$$eval('#mPreview .mine-pg', ss => ss.map(s => s.value));
   ok(pgs.length === 2 && pgs[0] === 's1-1-1' && /^s2-/.test(pgs[1]), '미리 보기: 문제마다 세부항목 추천(과목 안에서) ' + pgs);
+  const near = await page.$eval('#mPreview .mine-pg', s => { const g = s.querySelector('optgroup'); return { label: g && g.label, ids: g ? [...g.querySelectorAll('option')].map(o => o.value) : [], sel: [...s.querySelectorAll('option')].filter(o => o.selected).map(o => o.parentNode.label) }; });
+  ok(near.label === '비슷한 세부항목' && near.ids.length >= 1 && near.ids.length <= 3 && near.ids[0] === pgs[0] && near.sel.length === 1 && near.sel[0] === '비슷한 세부항목', '미리 보기: 목록 맨 위에 비슷한 세부항목(최대 3개), 고른 표시는 한 곳만 ' + JSON.stringify(near));
   ok(!(await page.$('#mPreview .mine-other')), '정처기 문제를 정처기에 붙여 넣으면 다른 시험 안내가 없음');
   await page.select('#mPreview .mine-pg[data-i="1"]', '');
   await page.click('#mAdd'); await sleep(250);
