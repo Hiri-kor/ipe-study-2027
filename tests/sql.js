@@ -3,9 +3,9 @@
 // - SQL 페이지(p-4-*) 문제 중 "결과"를 묻고 SELECT 문이 있는 문제를 실행한다.
 //   SQL은 문제 글의 <code>…</code> 또는 문제의 code 블록에서 가져온다. 여러 문장이면 앞 문장을 실행한 뒤 마지막 SELECT 결과를 본다.
 // - "결과 행 수"를 묻는 문제는 행 개수를 비교한다.
-// - 결과 형식: 한 행은 값을 공백으로, 여러 행은 ", "로 잇는다(예: "컴퓨터 3, 전자 2"). 채점 규칙(norm)으로 비교한다.
+// - 결과 형식: 한 행은 값을 공백으로, 여러 행은 ", "로 잇는다(예: "컴퓨터 3, 전자 2"). 채점 규칙(IPEGrade.short)으로 비교한다.
 // 사용: node tests/sql.js
-const { loadIPE, allQuestions, norm } = require('./lib');
+const { loadIPE, allQuestions, GRADE } = require('./lib');
 let DatabaseSync;
 try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { console.log('[sql] 이 Node에는 sqlite가 없어 건너뜀 (Node 22.5 이상 필요)'); process.exit(0); }
 
@@ -43,7 +43,7 @@ for (const q of allQuestions(IPE).filter(q => q.pid.startsWith('p-4-') && q.type
     out = /행\s*수/.test(q.q) ? String(rows.length) : rows.map(r => Object.values(r).map(fmt).join(' ')).join(', ');
   } catch (e) { out = 'ERROR ' + e.message; }
   db.close(); ran++;
-  const okv = q.ans.some(a => norm(a) === norm(out));
+  const okv = GRADE.short(q, out);
   if (!okv) { bad++; console.log('DIFF ' + q.id.padEnd(10) + JSON.stringify(out) + '  정답 ' + JSON.stringify(q.ans) + '\n     ' + stmts.join('; ')); }
   else if (process.env.VERBOSE) console.log('OK   ' + q.id + '  ' + out);
 }

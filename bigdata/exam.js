@@ -59,6 +59,14 @@ window.EXAM = {
       '- q: 문제, o: 보기 배열, a: 정답 번호(1부터), my: 내가 고른 번호(모르면 생략), e: 해설, code: 코드가 있으면 코드만 따로\n' +
       '- 보기가 없는 문제는 type: "short", ans: 인정 답 배열'
   },
+  synonyms: [
+    ['결측값', '결측치', 'Missing Value'], ['이상값', '이상치', 'Outlier'], ['과대적합', '과적합', '오버피팅', 'Overfitting'], ['과소적합', '언더피팅', 'Underfitting'],
+    ['의사결정나무', '의사결정트리', 'Decision Tree'], ['랜덤 포레스트', 'Random Forest'], ['과대표집', '오버샘플링', 'Over-sampling'], ['과소표집', '언더샘플링', 'Under-sampling'],
+    ['k-평균', 'k-means'], ['주성분분석', 'PCA'], ['F1 점수', 'F1 스코어', 'F1-score'], ['t-검정', 't 검정', 't-test'], ['분산분석', 'ANOVA'], ['카이제곱', 'chi-square'],
+    ['교차 검증', 'Cross Validation'], ['앙상블', 'Ensemble'], ['배깅', 'Bagging'], ['부스팅', 'Boosting'], ['원-핫', 'One-Hot'], ['정규화', 'Normalization'], ['표준화', 'Standardization'],
+    ['유의확률', 'p-value', 'p값'], ['맵리듀스', 'MapReduce'], ['하둡', 'Hadoop'], ['스파크', 'Spark'], ['경사하강법', 'Gradient Descent'], ['혼동행렬', 'Confusion Matrix'],
+    ['재현율', 'Recall', '민감도'], ['정밀도', 'Precision'], ['정확도', 'Accuracy'], ['다중공선성', 'Multicollinearity'], ['로지스틱 회귀', 'Logistic Regression'], ['군집', '클러스터링', 'Clustering']
+  ],
   searchHint: '예: PCA, SVM',
   // detect: 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지(과목 이름·시험 이름). 맞으면 그 시험에서 올리라고 안내한다
   other: { name: '정처기', path: '../', detect: /정보처리\s*기사|소프트웨어\s*설계|소프트웨어\s*개발|데이터베이스\s*구축|프로그래밍\s*언어\s*활용|정보\s*시스템\s*구축\s*관리/ }

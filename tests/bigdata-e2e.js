@@ -221,6 +221,19 @@ IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: ''
     await page.close(); await srv2.close();
   }
 
+  // 자주 쓰는 다른 말로도 검색된다
+  page = await open(URL_BD);
+  for (const [w, mark] of [['결측치', /결측값/], ['이상치', /이상값/], ['오버피팅', /과적합|과대적합/], ['랜덤포레스트', /랜덤 포레스트/], ['의사결정트리', /의사결정나무/], ['t-검정', /t.?검정/i]]) {
+    await go(page, '#/search/' + encodeURIComponent(w), 80);
+    const marks = await page.$$eval('.search-hit mark.hl', ms => ms.map(m => m.textContent));
+    ok(marks.some(m => mark.test(m)), `검색 "${w}" ` + JSON.stringify(marks.slice(0, 3)));
+  }
+  ok(/검색.*빅데이터분석기사 2027 학습노트$/.test(await page.title()), '빅분기 화면 제목');
+  await page.setViewport({ width: 390, height: 800 }); await go(page, '#/p/p-2-1', 80);
+  const wraps = await page.$$eval('.table-wrap', ts => ts.filter(t => t.offsetParent).map(t => [t.scrollWidth > t.clientWidth, t.tabIndex === 0 && t.getAttribute('role') === 'group' && !!t.getAttribute('aria-label')]));
+  ok(wraps.some(t => t[0]) && wraps.every(t => t[0] === t[1]), '넘치는 표만 초점을 받음 ' + wraps.filter(t => t[0]).length + '/' + wraps.length);
+  await page.close();
+
   // 8) 두 시험을 연 뒤 서버가 꺼져도(오프라인) 둘 다 열림
   page = await open(srv.url);
   await page.evaluate(() => navigator.serviceWorker.ready); await sleep(400);

@@ -476,14 +476,59 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await go('#/drill/nope');
   ok(await page.$eval('.drill-areas a.on', a => a.getAttribute('href')) === '#/drill/all', '없는 영역 → 전체');
 
+  // ---- 단답 채점: 소수점·부호가 다르면 오답, 용어 뒤에 갈래 이름을 붙여도 정답
+  const short = async (qid, v) => { await page.$eval(`.q[data-qid="${qid}"] input`, (e, v) => { e.value = v; }, v); await page.click(`.q[data-qid="${qid}"] button[type=submit]`); await sleep(60); return page.$eval(`.q[data-qid="${qid}"] .verdict`, e => e.textContent); };
+  await go('#/p/p-3-2');
+  ok(await short('p-3-2#5', '190') === '오답' && await short('p-3-2#5', '19.0') === '정답', '단답: 19.0의 소수점을 빼면 오답');
+  ok(await short('p-3-2#23', '10 2 6 odd') === '오답' && await short('p-3-2#23', '10 2 -6 odd') === '정답', '단답: 음수 부호를 빼면 오답');
+  ok(/띄어쓰기까지/.test(await page.$eval('.q[data-qid="p-3-2#5"] input', e => e.placeholder)), '코드 출력 문제는 띄어쓰기까지 쓰라고 안내');
+  await go('#/p/p-5-1');
+  ok(!/띄어쓰기/.test(await page.$eval('.q[data-qid="p-5-1#1"] input', e => e.placeholder)), '용어 문제의 안내는 그대로');
+  for (const [qid, vs] of [['p-5-1#1', ['싱글톤 패턴', '싱글턴']], ['p-5-1#0', ['옵저버 패턴', '옵서버']], ['p-5-1#5', ['경곗값 분석']]]) for (const v of vs) ok(await short(qid, v) === '정답', `단답: "${v}" 인정`);
+  await go('#/p/p-5-2');
+  for (const [qid, v] of [['p-5-2#0', '랜드 공격'], ['p-5-2#17', '워터링 홀 공격'], ['p-5-2#11', '네트워크층']]) ok(await short(qid, v) === '정답', `단답: "${v}" 인정`);
+
   // ---- 검색
   await page.type('#searchInput', '응집도'); await page.keyboard.press('Enter'); await sleep(150);
   const hits = (await page.$$('.search-hit')).length, hl = (await page.$$('.search-hit mark.hl')).length;
   ok(hits > 0 && hl >= hits, `검색 "응집도" ${hits}건`);
   await go('#/search/' + encodeURIComponent('없는단어xyz'));
   ok(!!(await page.$('.empty')), '검색 결과 없음 안내');
+  // 띄어쓰기·같은 뜻의 다른 말·문제에만 나오는 말도 찾는다
+  const find = async w => { await go('#/search/' + encodeURIComponent(w)); return page.$$eval('.search-hit', hs => hs.map(h => ({ href: h.getAttribute('href'), mark: [...h.querySelectorAll('mark.hl')].map(m => m.textContent), t: h.textContent }))); };
+  for (const [w, id, mark] of [['회귀테스트', 's1-8-1', /회귀 테스트/], ['SQL 인젝션', 's4-2-1', /삽입|Injection/i], ['스머프', 's4-3-1', /Smurf/i], ['벨-라파둘라', 's2-2-2', /라파듈라/], ['라운드로빈', 's3-3-1', /라운드 로빈/]]) {
+    const r = await find(w), h = r.find(x => x.mark.some(m => mark.test(m)));
+    ok(r.length && h, `검색 "${w}" ${r.length}건, 찾은 말 강조 ` + JSON.stringify((r[0] || {}).mark));
+  }
+  const norm1 = await find('정규화');
+  ok(norm1.length > 1 && /정규화/.test(norm1[0].t), '검색 "정규화" ' + norm1.length + '건');
+  const dp = await find('객체지향 설계');
+  ok(dp[0] && dp[0].href === '#/p/s1-3-2', '제목이 맞는 페이지가 맨 위 ' + JSON.stringify(dp.slice(0, 2).map(x => x.href)));
+  const only = await find('kpaBSDlicense없음'); ok(!only.length, '없는 말은 0건');
+  const qonly = await find('감성공학 접근 방법 중');
+  ok(qonly.some(x => x.href === '#/p/s1-2-2' && /연습문제 \d+개/.test(x.t)), '문제에만 나오는 글은 연습문제로 표시 ' + JSON.stringify(qonly.map(x => x.t.slice(0, 80))));
+  ok(!(await find('-')).length && !(await find(' ')).length, '기호나 빈칸만 찾으면 0건');
   await go('#/search/%E0%A4%A');
   ok(!!(await page.$('.page h1')), '깨진 검색 주소도 오류 없이 표시');
+
+  // ---- 화면마다 다른 제목, 옆으로 넘치는 코드 상자는 키보드로 밀 수 있음
+  const titles = [];
+  for (const h of ['#/', '#/p/s1-3-2', '#/wrong', '#/practice', '#/changes', '#/search/ERD']) { await go(h); titles.push(await page.title()); }
+  ok(titles[0] === '정보처리기사 2027 학습노트' && /1\.3\.2 객체지향 설계/.test(titles[1]) && /오답노트/.test(titles[2]) && /ERD/.test(titles[5]) && titles.every(t => /정보처리기사 2027 학습노트$/.test(t)) && new Set(titles).size === titles.length, '화면마다 다른 제목 ' + JSON.stringify(titles));
+  await page.setViewport({ width: 390, height: 800 }); await go('#/p/p-3-2');
+  const pres = await page.$$eval('pre.code', ps => ps.filter(p => p.offsetParent).map(p => [p.scrollWidth > p.clientWidth, p.tabIndex === 0 && !!p.getAttribute('aria-label')]));
+  ok(pres.some(p => p[0]) && pres.every(p => p[0] === p[1]), '넘치는 코드 상자만 초점을 받음 ' + pres.filter(p => p[0]).length + '/' + pres.length);
+  await page.setViewport({ width: 1280, height: 900 });
+
+  // ---- 숫자 보기는 크기순, 인쇄 화면의 번호도 같음
+  await go('#/p/s3-2-1');
+  const numOpts = await page.$eval('.q[data-qid="s3-2-1#5"]', q => [...q.querySelectorAll('.opts button')].map(b => +b.lastElementChild.textContent));
+  ok(numOpts.length === 4 && numOpts.every((v, i) => !i || v > numOpts[i - 1]), '숫자 보기는 크기순 ' + numOpts);
+  await page.evaluate(() => { const s = IPEStore.get(); s.wrong['s3-2-1#5'] = { t: Date.now() }; });
+  await go('#/wrong/print');
+  const pOpts = await page.$$eval('.ps-item', is => is.filter(i => /정점이 6개인 무방향/.test(i.textContent)).map(i => ({ o: [...i.querySelectorAll('.ps-opts li')].map(l => +l.lastChild.textContent), a: i.querySelector('.ps-ans').textContent.slice(0, 8) }))[0]);
+  ok(pOpts && pOpts.o.join() === numOpts.join() && pOpts.a.includes('①②③④'[numOpts.indexOf(15)] + ' 15'), '인쇄 화면의 숫자 보기 번호가 화면과 같음 ' + JSON.stringify(pOpts));
+  await page.evaluate(() => { delete IPEStore.get().wrong['s3-2-1#5']; });
 
   // ---- 다크 모드
   await go('#/p/p-3-1');

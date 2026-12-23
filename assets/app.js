@@ -91,17 +91,19 @@
     var b = root.querySelector('.colab');
     if (b) b.onclick = function () { copyText(colabCode(it.files), '복사했습니다. Colab의 코드 칸에 붙여 넣고 실행하세요.'); };
   }
+  function shortHint(it) { return IPEGrade.isOutput(it) ? '출력된 그대로, 띄어쓰기까지 입력' : '답을 입력하세요'; }
   function shuffle(a) {
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
-  function optionOrder(o) {
-    var idx = o.map(function (_, i) { return i; });
-    var numeric = o.every(function (t) { return /^\s*-?\d[\d,.]*\s*[%a-zA-Z가-힣]{0,3}\s*$/.test(String(t).replace(/<[^>]+>/g, '')); });
-    return numeric ? idx : shuffle(idx);
+  // 보기를 보여 줄 순서. 숫자 보기는 크기순(assets/grade.js), 나머지는 섞는다. 내가 올린 문제의 숫자 보기는 적은 순서 그대로(it.mine)
+  function fixedOrder(it) {
+    var od = IPEGrade.order(it.o);
+    return od && it.mine ? it.o.map(function (_, i) { return i; }) : od;
   }
-  function norm(s) { return String(s).toLowerCase().replace(/[\s.,·()\[\]{}'"`\-_/;:→]/g, ''); }
+  function optionOrder(it) { return fixedOrder(it) || shuffle(it.o.map(function (_, i) { return i; })); }
+  var norm = IPEGrade.norm;   // 약술형 키워드 비교용. 단답 채점은 IPEGrade.short
   function strip(html) { return prep(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' '); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function mmss(ms) { var m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return pad2(m) + ':' + pad2(s); }
@@ -147,7 +149,7 @@
       return { type: 'short', q: brText(c.q), ans: c.ans, code: c.code,
         e: (c.myText ? '<p class="muted">CBT에서 쓴 답: ' + esc(c.myText) + '</p>' : '') + brText(c.e) };
     }
-    return { q: brText(c.q), o: c.o.map(esc), a: c.a - 1, code: c.code,
+    return { mine: true, q: brText(c.q), o: c.o.map(esc), a: c.a - 1, code: c.code,
       e: (c.my ? '<p class="muted">CBT에서 고른 답: ' + esc(c.o[c.my - 1]) + '</p>' : '') + brText(c.e) };
   }
   function rebuildMine() {
@@ -274,7 +276,7 @@
       var head = '<div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div>' + tag + '</div>' + codeBlock(it.code);
       var body, order = '';
       if (it.type === 'short') {
-        body = '<form class="short"><input type="text" aria-label="답 입력" placeholder="답을 입력하세요" autocomplete="off"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></form>';
+        body = '<form class="short"><input type="text" aria-label="답 입력" placeholder="' + shortHint(it) + '" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></form>';
       } else if (it.type === 'essay') {
         body = '<form class="essay"><textarea rows="4" aria-label="답안 입력" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요"></textarea>' +
           '<div><button class="btn primary" type="submit">모범 답안과 비교</button></div></form>';
@@ -289,8 +291,8 @@
           '<div><button class="btn primary" type="submit">모범 코드·체크리스트로 채점</button></div></form>';
       } else {
         // 데이터의 정답 위치가 한쪽에 몰리지 않도록 보기 순서를 화면에서 섞는다.
-        // data-i는 원래 인덱스(채점용), 번호(①②…)는 화면 위치. 숫자만 있는 보기는 오름차순 그대로 둔다.
-        var idx = (opts.orders && opts.orders[en.qid]) || optionOrder(it.o);
+        // data-i는 원래 인덱스(채점용), 번호(①②…)는 화면 위치. 숫자만 있는 보기는 섞지 않고 크기순으로 둔다.
+        var idx = (opts.orders && opts.orders[en.qid]) || optionOrder(it);
         order = ' data-order="' + idx.join(',') + '"';
         body = '<ul class="opts">' + idx.map(function (i, pos) {
           return '<li><button type="button" data-i="' + i + '"><span class="on">' + '①②③④⑤'[pos] + '</span><span>' + it.o[i] + '</span></button></li>';
@@ -320,7 +322,6 @@
       };
       if (it.type === 'short') {
         var form = qEl.querySelector('form'), input = form.querySelector('input');
-        var accepted = it.ans.map(norm);
         var show = function (verdict, note) {
           ex.hidden = false;
           ex.innerHTML = (verdict === null ? '' : '<span class="verdict ' + (verdict ? 'ok">정답' : 'bad">오답') + '</span>') +
@@ -332,7 +333,7 @@
         form.onsubmit = function (e) {
           e.preventDefault();
           if (!input.value.trim()) { input.focus(); return; }
-          var ok = accepted.indexOf(norm(input.value)) >= 0;
+          var ok = IPEGrade.short(it, input.value);
           input.className = ok ? 'correct' : 'wrong';
           last = snapshot(qid);
           var how = record(qid, ok);
@@ -616,7 +617,7 @@
       '<div class="subject-list">';
     writtenSubjects.concat(practical).forEach(function (s) {
       var list = subjectPages(s), p = pct(list);
-      html += '<a class="subject-row" href="#/p/' + list[0].id + '"><span class="no">' + (s.kind === 'written' ? s.no : '실') + '</span><div><h3>' + esc(s.title) + '</h3><p>' + esc(s.desc || '') + '</p></div>' +
+      html += '<a class="subject-row" href="#/p/' + list[0].id + '"><span class="no">' + (s.kind === 'written' ? s.no : '실') + '</span><div><h2>' + esc(s.title) + '</h2><p>' + esc(s.desc || '') + '</p></div>' +
         '<div><div class="meter" role="img" aria-label="진도 ' + p + '%"><i style="width:' + p + '%"></i></div><div class="meter-label">' + list.filter(function (x) { return state.done[x.id]; }).length + ' / ' + list.length + ' 페이지 완료</div></div></a>';
     });
     html += '</div>' + statsHTML() + '<section class="home-sec content">' + EXAM.home.changes +
@@ -653,7 +654,7 @@
       html += '<section class="quiz"><h2>연습문제</h2><p>' + entries.length + '문제. 선택하면 바로 채점되고 틀린 문제는 오답노트에 모입니다. ' + KBD_HINT + '</p>' + quizHTML(entries, { instant: true }) + '</section>';
     }
     html += '<div class="done-bar"><span>' + (state.done[id] ? '이 페이지를 다 봤다고 표시했습니다.' : '다 읽었으면 완료로 표시하세요.') + '</span><button class="btn ' + (state.done[id] ? '' : 'primary') + '" id="doneBtn" type="button">' + (state.done[id] ? '완료 취소' : '학습 완료') + '</button></div>' +
-      '<nav class="pager">' + (prev ? '<a href="#/p/' + prev.id + '"><small>이전</small>' + esc(prev.code + ' ' + prev.sub.title) + '</a>' : '<span></span>') +
+      '<nav class="pager" aria-label="이전·다음 페이지">' + (prev ? '<a href="#/p/' + prev.id + '"><small>이전</small>' + esc(prev.code + ' ' + prev.sub.title) + '</a>' : '<span></span>') +
       (next ? '<a href="#/p/' + next.id + '" style="text-align:right"><small>다음</small>' + esc(next.code + ' ' + next.sub.title) + '</a>' : '') + '</nav></article>';
     main.innerHTML = html;
     var heads = main.querySelectorAll('.content > h2');
@@ -736,16 +737,17 @@
   var printSep = false;
   function renderWrongPrint(filter) {
     var ids = wrongIds(filter), title = '오답노트' + (wrongTitle(filter) ? ' · ' + wrongTitle(filter) : '');
+    var printOrder = function (it) { return fixedOrder(it) || it.o.map(function (_, i) { return i; }); };   // 화면의 숫자 보기와 번호가 같게
     var ansOf = function (it) {
       if (it.type === 'short') return esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '');
       if (it.type === 'essay') return '<span class="muted">모범 답안</span> ' + prep(it.model);
       if (it.type === 'task') return it.parts.map(function (p, j) { return '(' + (j + 1) + ') ' + esc(p.ans[0]) + (p.tol ? ' <span class="muted">(±' + p.tol + ')</span>' : ''); }).join(' · ');
       if (it.type === 'project') return '<span class="muted">체크리스트</span> ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상';
-      return '①②③④⑤'[it.a] + ' ' + it.o[it.a];
+      return '①②③④⑤'[printOrder(it).indexOf(it.a)] + ' ' + it.o[it.a];
     };
     var items = ids.map(function (k, n) {
       var x = qById[k], it = x.item, st = state.stats[k] || { w: 1 };
-      var body = it.o ? '<ol class="ps-opts">' + it.o.map(function (o, i) { return '<li' + (i === it.a ? ' class="ps-correct"' : '') + '><span class="on">' + '①②③④⑤'[i] + '</span> ' + o + '</li>'; }).join('') + '</ol>'
+      var body = it.o ? '<ol class="ps-opts">' + printOrder(it).map(function (i, pos) { return '<li' + (i === it.a ? ' class="ps-correct"' : '') + '><span class="on">' + '①②③④⑤'[pos] + '</span> ' + it.o[i] + '</li>'; }).join('') + '</ol>'
         : it.type === 'task' ? it.parts.map(function (p, j) { return '<div class="ps-blank">(' + (j + 1) + ') ' + p.q + '<br>답:</div>'; }).join('')
         : '<div class="ps-blank">' + (it.type === 'essay' ? '답안:' : it.type === 'project' ? '답안 코드:' : '답:') + '</div>';
       var files = it.files && it.files.length ? '<p class="ps-src">데이터: ' + esc(it.files.join(', ')) + (it.answer ? ' · 정답 파일: ' + esc(it.answer) : '') + '</p>' : '';
@@ -844,7 +846,7 @@
       var pool = [];
       subjectPages(s).forEach(function (p) { entriesOf(p).forEach(function (en) { if (en.item.o) pool.push(en); /* 객관식만 */ }); });
       var list = pickSpread(pool, EXAM.mock.per, majorOf);
-      list.forEach(function (en) { d.orders[en.qid] = optionOrder(en.item.o); });
+      list.forEach(function (en) { d.orders[en.qid] = optionOrder(en.item); });
       d.sets.push({ sid: s.id, qids: list.map(function (en) { return en.qid; }) });
     });
     return d;
@@ -1069,7 +1071,7 @@
           : it.type === 'project' ? '<label class="pm-done"><input type="checkbox"' + (val ? ' checked' : '') + '> <span>예측 파일을 만들어 저장했습니다(제출한 뒤 정답 파일·체크리스트로 채점)</span></label>'
           : it.type === 'essay'
           ? '<textarea rows="4" aria-label="' + (k + 1) + '번 답안" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요">' + esc(val) + '</textarea>'
-          : '<input type="text" aria-label="' + (k + 1) + '번 답" placeholder="답을 입력하세요" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '">';
+          : '<input type="text" aria-label="' + (k + 1) + '번 답" placeholder="' + shortHint(it) + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '">';
         return '<div class="q" tabindex="-1" data-qid="' + en.qid + '"><div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div><span class="tag">' + esc(a.tag || a.name) + ' · ' + pmPts(en.qid) + '점</span></div>' +
           codeBlock(it.code) + filesHTML(it) + '<div class="pm-field">' + field + '</div><div class="explain" hidden></div></div>';
       }).join('') + '</section></article>';
@@ -1244,7 +1246,7 @@
           parts[en.qid] = it.parts.map(function (p, j) { return IPEGrade.part(p, v[j]); });
           setParts(en);
         } else if (self && answered(en.qid)) { res[en.qid] = null; pts[en.qid] = 0; }   // 직접 채점 대기
-        else { var ok = !self && answered(en.qid) && it.ans.map(norm).indexOf(norm(draft.ans[en.qid])) >= 0; setRes(en, ok, ok ? pmPts(en.qid) : 0); }
+        else { var ok = !self && answered(en.qid) && IPEGrade.short(it, draft.ans[en.qid]); setRes(en, ok, ok ? pmPts(en.qid) : 0); }
       });
       rec = { t: Date.now(), used: Math.round((PMOCK_MS - draft.left) / 1000), timeUp: timeUp || undefined };
       dropDraft('pmock');
@@ -1257,21 +1259,71 @@
     renderSidebar(null);
   }
 
+  // 띄어쓰기와 -·을 뺀 글로 비교한다. at[i]는 뺀 글의 i번째 글자가 원래 글의 어디인지(강조 표시용)
+  function squash(t) {
+    var s = '', at = [];
+    for (var i = 0; i < t.length; i++) { var c = t.charAt(i); if (/[\s\-‐–·]/.test(c)) continue; s += c.toLowerCase().charAt(0); at.push(i); }
+    return { t: t, s: s, at: at };
+  }
+  // 같은 뜻의 다른 말(EXAM.synonyms, 예: 결측치 = 결측값). 낱말 안에 들어 있어도 바꿔 본다
+  var synonyms = (EXAM.synonyms || []).map(function (g) { return g.map(function (w) { return squash(w).s; }); });
+  function sameWords(w) {
+    var out = [w];
+    synonyms.forEach(function (g) {
+      g.forEach(function (m) { if (w.indexOf(m) >= 0) g.forEach(function (o) { var x = w.replace(m, o); if (out.indexOf(x) < 0) out.push(x); }); });
+    });
+    return out;
+  }
+  function anyIn(s, list) { return list.some(function (w) { return s.indexOf(w) >= 0; }); }
+  // 2 전체가 붙어서 나옴 · 1 낱말이 모두 나옴 · 0 없음
+  function matchOf(sq, f) { return anyIn(sq.s, f.whole) ? 2 : f.words.every(function (w) { return anyIn(sq.s, w); }) ? 1 : 0; }
+  // 찾은 말을 <mark>로 감싼 앞뒤 글
+  function snippet(sq, f) {
+    var terms = anyIn(sq.s, f.whole) ? f.whole : [].concat.apply([], f.words), first = -1, on = {};
+    terms.forEach(function (w) {
+      for (var i = sq.s.indexOf(w); i >= 0; i = sq.s.indexOf(w, i + w.length)) {
+        if (first < 0 || i < first) first = i;
+        for (var k = sq.at[i]; k <= sq.at[i + w.length - 1]; k++) on[k] = true;
+      }
+    });
+    var from = Math.max(0, (first < 0 ? 0 : sq.at[first]) - 50), to = Math.min(sq.t.length, from + 140), html = '', open = false;
+    for (var j = from; j < to; j++) {
+      if (!!on[j] !== open) { html += open ? '</mark>' : '<mark class="hl">'; open = !open; }
+      html += esc(sq.t.charAt(j));
+    }
+    return (from ? '…' : '') + html + (open ? '</mark>' : '') + (to < sq.t.length ? '…' : '');
+  }
+  // 페이지마다 제목·세세항목·본문·문제를 찾기 좋게 바꿔 둔다(처음 검색할 때 한 번)
+  function searchIndex(p) {
+    if (!p.idx) p.idx = {
+      title: squash(p.sub.title), topics: squash((p.sub.topics || []).join(' ')), body: squash(p.text),
+      quiz: (p.sub.quiz || []).map(function (it) {
+        var q = strip(it.q);
+        return { q: squash(q), all: squash([q, it.code || '', strip([].concat(it.o || [], (it.parts || []).map(function (x) { return x.q; }), it.e || '').join(' ')), (it.ans || []).join(' ')].join(' ')) };
+      })
+    };
+    return p.idx;
+  }
   function renderSearch(q) {
-    var words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    var hits = pages.filter(function (p) { var t = p.text.toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
-    var mineHits = Object.keys(state.custom).filter(function (id) {
-      var c = state.custom[id]; if (!c || !c.q) return false;
-      var t = [c.q, c.code, c.e].concat(c.o || [], c.ans || []).join(' ').toLowerCase();
-      return words.every(function (w) { return t.indexOf(w) >= 0; });
+    var words = q.trim().split(/\s+/).map(function (w) { return squash(w).s; }).filter(Boolean);
+    var f = { words: words.map(sameWords), whole: sameWords(squash(q).s) }, hits = [];
+    if (words.length) pages.forEach(function (p, i) {
+      var x = searchIndex(p), body = matchOf(x.body, f), qs = x.quiz.filter(function (z) { return matchOf(z.all, f); });
+      if (!body && !qs.length) return;
+      hits.push({ p: p, i: i, body: body, qs: qs, score: matchOf(x.title, f) * 100 + matchOf(x.topics, f) * 10 + body * 2 + (qs.length ? 1 : 0) });
+    });
+    hits.sort(function (a, b) { return b.score - a.score || a.i - b.i; });   // 제목 → 세세항목 → 본문 → 문제, 같으면 출제기준 순서
+    var mineHits = !words.length ? [] : Object.keys(state.custom).filter(function (id) {
+      var c = state.custom[id];
+      return c && c.q && matchOf(squash([c.q, c.code, c.e].concat(c.o || [], c.ans || []).join(' ')), f);
     });
     var html = '<article class="page"><h1>검색: ' + esc(q) + '</h1><p class="lead">' + hits.length + '개 페이지' + (mineHits.length ? ', 내가 올린 문제 ' + mineHits.length + '개' : '') + '에서 찾았습니다.</p>';
     if (!hits.length && !mineHits.length) html += '<div class="empty">찾는 용어가 없습니다. 더 짧게, 또는 영문 약어(' + EXAM.searchHint + ')로 찾아보세요.</div>';
-    hits.forEach(function (p) {
-      var t = p.text, i = t.toLowerCase().indexOf(words[0]);
-      var snip = t.slice(Math.max(0, i - 50), i + 90);
-      snip = esc(snip).replace(new RegExp(words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'gi'), function (m) { return '<mark class="hl">' + m + '</mark>'; });
-      html += '<a class="search-hit" href="#/p/' + p.id + '"><small>' + esc(p.code + ' · ' + p.subject.title + ' › ' + p.major.title) + '</small><b>' + esc(p.sub.title) + '</b><p>…' + snip + '…</p></a>';
+    hits.forEach(function (h) {
+      // 문제에만 나오면 문제 글을 보여 준다. 정답이 드러나지 않게 보기·해설은 보여 주지 않는다
+      var p = h.p, inQ = h.qs.filter(function (z) { return matchOf(z.q, f); })[0];
+      html += '<a class="search-hit" href="#/p/' + p.id + '"><small>' + esc(p.code + ' · ' + p.subject.title + ' › ' + p.major.title) + '</small><b>' + esc(p.sub.title) + '</b>' +
+        '<p>' + (h.body ? snippet(p.idx.body, f) : '연습문제 ' + h.qs.length + '개에 나옵니다' + (inQ ? ': ' + snippet(inQ.q, f) : '(보기나 해설)')) + '</p></a>';
     });
     if (mineHits.length) html += '<h2 class="search-sub">내가 올린 문제</h2>';
     mineHits.slice(0, 50).forEach(function (id) {
@@ -1814,7 +1866,21 @@
     else if (EXAM.pmock && (h === 'drill' || h.indexOf('drill/') === 0)) renderDrill(h.slice(6) || 'all');
     else if (h.indexOf('search/') === 0) { var q; try { q = decodeURIComponent(h.slice(7)); } catch (e) { q = h.slice(7); } renderSearch(q); }
     else renderHome();
+    // 화면마다 다른 탭 제목(방문 기록·즐겨찾기에서 구분). 페이지는 번호까지
+    var h1 = h === '' ? null : $('h1', main), pg = h.indexOf('p/') === 0 && pageById[h.slice(2)];
+    document.title = (h1 && !$('.hero', main) ? (pg ? pg.code + ' ' : '') + h1.textContent + ' · ' : '') + EXAM.title;
+    focusWide();
   }
+  // 옆으로 넘치는 코드 상자와 표는 키보드(←/→)로도 밀 수 있게 초점을 받는다
+  function focusWide() {
+    main.querySelectorAll('pre.code, .table-wrap').forEach(function (p) {
+      if (p.scrollWidth > p.clientWidth) { p.tabIndex = 0; p.setAttribute('role', 'group'); p.setAttribute('aria-label', (p.tagName === 'PRE' ? '코드' : '표') + '(옆으로 밀어 보기)'); }
+      else { p.removeAttribute('tabindex'); p.removeAttribute('role'); p.removeAttribute('aria-label'); }
+    });
+  }
+  ['click', 'submit'].forEach(function (t) { main.addEventListener(t, function () { setTimeout(focusWide, 0); }); });   // 해설 속 코드
+  window.addEventListener('resize', function () { clearTimeout(wideTimer); wideTimer = setTimeout(focusWide, 200); });
+  var wideTimer = null;
   // 다른 기기의 기록을 받아 왔을 때: 문제를 풀던 화면은 그대로 두고, 목록 화면만 다시 그린다.
   function softRefresh() {
     rebuildMine();

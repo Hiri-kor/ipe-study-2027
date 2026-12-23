@@ -36,8 +36,8 @@ function allQuestions(IPE) {
   }
   return out;
 }
-// 앱의 단답 채점 정규화와 같아야 한다(assets/app.js norm)
-const norm = s => String(s).toLowerCase().replace(/[\s.,·()\[\]{}'"`\-_/;:→]/g, '');
+// 채점 규칙(assets/grade.js). 화면과 같은 코드로 확인한다
+const GRADE = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/grade.js'), 'utf8'), c); return c.IPEGrade; })();
 
 // Chrome 경로: CHROME_PATH 환경변수 → 흔한 설치 위치
 function chromePath() {
@@ -83,4 +83,4 @@ function reporter(name) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileUrl = (root = ROOT) => 'file:///' + root.replace(/\\/g, '/') + '/index.html';
 
-module.exports = { ROOT, dataScripts, loadIPE, loadExam, loadSW, subjectList, allQuestions, norm, chromePath, launch, serve, reporter, sleep, fileUrl };
+module.exports = { ROOT, dataScripts, loadIPE, loadExam, loadSW, subjectList, allQuestions, GRADE, chromePath, launch, serve, reporter, sleep, fileUrl };

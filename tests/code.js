@@ -5,7 +5,7 @@
 // 컴파일러가 없는 언어는 건너뛰고 알려 준다(STRICT=1이면 실패로 처리).
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync, spawnSync } = require('child_process');
-const { loadIPE, allQuestions, norm } = require('./lib');
+const { loadIPE, allQuestions, GRADE } = require('./lib');
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ipe-code-'));
 const has = (cmd, args) => { try { return spawnSync(cmd, args, { stdio: 'ignore', shell: false }).status === 0; } catch (e) { return false; } };
@@ -47,8 +47,8 @@ for (const q of allQuestions(loadIPE()).filter(q => q.code)) {
   ran++;
   out = out.replace(/\r/g, '').replace(/\n$/, '');
   const expected = q.type === 'short' ? q.ans : [q.o[q.a]];
-  // 첫 번째 정답(화면에 "정답"으로 보이는 값)은 실제 출력과 글자 그대로 같아야 하고, 나머지는 채점 규칙(norm)으로 같으면 된다.
-  const exact = expected[0] === out, loose = expected.some(a => norm(a) === norm(out));
+  // 첫 번째 정답(화면에 "정답"으로 보이는 값)은 실제 출력과 글자 그대로 같아야 하고, 나머지는 채점 규칙(IPEGrade.short)으로 같으면 된다.
+  const exact = expected[0] === out, loose = GRADE.short({ q: q.q, code, ans: expected }, out);
   if (!exact) { bad++; console.log('DIFF ' + lang.padEnd(5) + q.id.padEnd(12) + JSON.stringify(out) + '  정답 ' + JSON.stringify(expected) + (loose ? '  (채점은 통과)' : '')); }
   else if (process.env.VERBOSE) console.log('OK   ' + lang.padEnd(5) + q.id);
 }

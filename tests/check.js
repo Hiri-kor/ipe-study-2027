@@ -1,9 +1,8 @@
 // 데이터·구조 검사: 문법, 페이지 구조(h2 = 세세항목 칩), 태그 짝, 링크, 문제 형식, 서비스 워커 파일 목록
 // 사용: node tests/check.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const { ROOT, dataScripts, loadIPE, loadExam, loadSW } = require('./lib');
+const { ROOT, dataScripts, loadIPE, loadExam, loadSW, GRADE } = require('./lib');
 let errors = 0, label = '';   // label: 지금 검사하는 시험
-const GRADE = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/grade.js'), 'utf8'), c); return c.IPEGrade; })();
 const plain = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const err = (...a) => { errors++; console.log('ERR', ...(label ? [label] : []), ...a); };
 const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
@@ -124,6 +123,7 @@ for (const p of pages) {
     } else if (q.type === 'short') {
       st.short++;
       if (!Array.isArray(q.ans) || !q.ans.length || q.ans.some(a => typeof a !== 'string' || !a.trim())) err('단답 정답 형식', qid);
+      else if (!q.ans.every(a => GRADE.short(q, a))) err('단답 정답이 자기 채점을 통과하지 못함', qid, q.ans);
     } else {
       st.mc++;
       if (!Array.isArray(q.o) || q.o.length < 2 || q.o.length > 5) err('보기 수', qid, q.o && q.o.length);
@@ -142,6 +142,13 @@ for (const p of pages) {
       if (len[q.a] >= 10 && len[q.a] >= rest * 1.4) err('정답 보기만 유난히 김(다른 보기와 길이를 맞추기)', qid, len.join('/'));
     }
   });
+}
+// 숫자 보기는 섞지 않고 크기순으로 보여 준다(IPEGrade.order). 정답이 가운데 번호에 몰리면 몰라도 고를 수 있으므로 고르게 둔다
+{
+  const at = [0, 0, 0, 0];
+  for (const p of pages) for (const q of p.sub.quiz || []) if (Array.isArray(q.o) && q.o.length === 4) { const od = GRADE.order(q.o); if (od) at[od.indexOf(q.a)]++; }
+  const all = at.reduce((x, y) => x + y, 0);
+  if (all >= 20 && (Math.max(...at) > all * 0.32 || Math.min(...at) < all * 0.18)) err('숫자 보기의 정답 위치가 고르지 않음(①②③④)', at.join('·'));
 }
 for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < EXAM.minMc) err(`모의고사용 객관식이 ${EXAM.minMc}개 미만`, s.id, stats[s.id].mc);
 

@@ -45,5 +45,40 @@ t(text(['기각', '귀무가설 기각']), '귀무가설 기각', true);
 // 숫자 읽기
 if (G.num('1,234.5') !== 1234.5 || !isNaN(G.num('85%')) || !isNaN(G.num(''))) { fail++; console.log('FAIL num()'); }
 n++;
+// ---- 단답 채점(IPEGrade.short): 정처기 실기 단답·코드 출력, 내가 올린 단답
+function sh(item, input, want) {
+  n++;
+  const got = G.short ? G.short(typeof item === 'string' ? { q: '', ans: [item] } : item, input) : 'short 없음';
+  if (got !== want) { fail++; console.log('FAIL short', JSON.stringify(item), JSON.stringify(input), '기대', want, '결과', got); }
+}
+const out = (...ans) => ({ q: '다음 코드의 출력 결과는?', code: 'x', ans });
+// 코드 출력: 소수점·부호·띄어쓰기가 다르면 다른 답
+sh(out('19.0'), '19.0', true); sh(out('19.0'), '190', false); sh(out('19.0'), '19', false);
+sh(out('10 2 -6 odd'), '10 2 -6 odd', true); sh(out('10 2 -6 odd'), '10 2 6 odd', false); sh(out('10 2 -6 odd'), '10  2 −6  ODD ', true);
+sh(out('21 40 50'), '214050', false); sh(out('21 40 50'), '21, 40, 50', true);
+sh(out('F2EF-1'), 'F2EF1', false); sh(out('F2EF-1'), 'f2ef-1', true);
+sh(out('4 A-B--C'), '4 A-B-C', false); sh(out('4 A-B--C'), '4 A-B--C', true);
+sh(out('E M TER'), 'EMTER', false); sh(out('true false true'), 'truefalsetrue', false);
+sh(out('5 2 [1, 2]'), '5 2 [1,2]', true); sh(out('[1, 16, 49]'), '[1,16,49]', true); sh(out('[1, 16, 49]'), '[11649]', false);
+sh(out('DCBA'), '"DCBA"', true); sh(out('３'), '3', true); sh(out('3.0 3.5 b98'), '30 35 b98', false);
+// 용어·계산: 띄어쓰기·대소문자·기호는 봐주고, 숫자는 값이 같아야 한다
+sh('4.5', '45', false); sh('4.5', '4.5', true); sh('4.5', '4.50', true); sh('4.5초', '4.5 초', true); sh('0.5', '.5', true); sh('90', '90.0', true);
+sh('-3', '3', false); sh('-3', '- 3', false); sh('-3', '−3', true); sh('3', '-3', false);
+sh('5 20', '5, 20', true); sh('5 20', '520', false); sh('1 3.75, 3 4.5, 5 3.5', '1 3.75 3 4.5 5 3.5', true); sh('1 3.75, 3 4.5, 5 3.5', '1 375, 3 45, 5 35', false);
+sh('1234', '1,234', true); sh('500 300', '500,300', true); sh('1,500', '1500', true);
+sh('192.168.10.159', '192.168.10.159', true); sh('192.168.10.159', '192.168.101.59', false);
+sh('4D 프린팅', '4d프린팅', true); sh('Zero-Day', 'zeroday', true); sh('Zero-Day', 'zero day', true); sh('SHA-256', 'sha256', true); sh('CSMA/CD', 'csma cd', true); sh('제4정규형', '제 4 정규형', true); sh('IPv6', 'IP v6', true);
+sh('GRANT SELECT ON 학생 TO hong;', 'grant select on 학생 to hong', true);
+sh("INSERT INTO 수강 VALUES (4, 'DB', 4.0)", "insert into 수강 values(4,'DB',4)", true); sh("INSERT INTO 수강 VALUES (4, 'DB', 4.0)", "insert into 수강 values(4,'DB',40)", false);
+// 뒤에 붙인 갈래 이름은 봐준다. 정답에 있는 말이 빠진 것은 봐주지 않는다
+sh('싱글톤', '싱글톤 패턴', true); sh('LAND', 'LAND 공격', true); sh('워터링 홀', '워터링홀 공격', true); sh('ARP', 'ARP 프로토콜', true); sh('RSA', 'RSA 알고리즘', true); sh('전송 계층', '전송', false);
+sh('싱글톤', '패턴', false); sh('싱글톤', '옵저버 패턴', false); sh('알파 테스트', '베타 테스트', false);
+// 빈칸, 기호만 있는 답
+sh('SET', '', false); sh('SET', '  ', false); sh('SET', null, false); sh('.', ',', false); sh('.', '.', true); sh('σ', 'σ', true); sh('SET', '-', false);
+// 숫자 보기를 화면에 보여 줄 순서(IPEGrade.order): 값이 작은 것부터. 숫자 보기가 아니면 null
+function od(o, want) { n++; const got = G.order ? JSON.stringify(G.order(o)) : 'order 없음'; if (got !== JSON.stringify(want)) { fail++; console.log('FAIL order', JSON.stringify(o), want, got); } }
+od(['21', '15', '30', '36'], [1, 0, 2, 3]); od(['96%', '98%', '49%', '2%'], [3, 2, 0, 1]); od(['1,500', '900', '10,000'], [1, 0, 2]); od(['-1', '0', '-2'], [2, 0, 1]);
+od(['192.168.0.1', '172.32.0.1', '10.0.0.1', '172.16.0.1'], [2, 3, 1, 0]); od(['0.5', '0.25', '0.125'], [2, 1, 0]); od(['<b>3</b>', '2'], [1, 0]);
+od(['1TB', '500GB'], [0, 1]); od(['ARP', 'RIP'], null); od(['1', '2', '알 수 없음'], null);
 console.log(fail ? `[grade] ${fail}/${n} 실패` : `[grade] ${n}개 통과`);
 if (fail) process.exitCode = 1;
