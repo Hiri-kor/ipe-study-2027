@@ -36,7 +36,7 @@
 ## 실행과 테스트
 
 ```sh
-npm install          # 처음 한 번(브라우저 테스트용 puppeteer-core)
+npm install          # 처음 한 번(브라우저 테스트용 puppeteer-core, Node 22.12 이상)
 npm run serve        # http://127.0.0.1:8080
 npm test             # 전체 테스트
 ```

@@ -186,6 +186,7 @@ const TEXT = `2024년 2회 필기
   // 8) 좁은 화면
   for (const w of [390, 320]) {
     await page.setViewport({ width: w, height: 800 });
+    await page.waitForFunction(() => document.querySelector('#sidebar').getBoundingClientRect().right <= 0);   // 좁아지면 목차가 옆으로 미끄러져 나간다(0.2초)
     for (const t of ['text', 'json', 'form']) {
       await page.click('[data-tab=' + t + ']'); await sleep(80);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

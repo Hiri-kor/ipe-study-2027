@@ -8,6 +8,6 @@
     "serve": "node -e \"require('./tests/lib').serve(undefined, 8080).then(s => console.log('열기: ' + s.url))\""
   },
   "devDependencies": {
-    "puppeteer-core": "^23.11.1"
+    "puppeteer-core": "^26.3.0"
   }
 }
