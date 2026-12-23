@@ -294,12 +294,14 @@
       var it = qById[qid].item;
       var ex = qEl.querySelector('.explain');
       bindColab(qEl, it);
-      // 스스로 채점 버튼: before가 있으면 자동 채점 기록을 되돌리고 다시 기록한다.
-      var selfButtons = function (before) {
+      // 스스로 채점 버튼: 이번에 이미 기록했으면(자동 채점이나 앞의 직접 채점) 되돌리고 다시 기록한다.
+      // last: 이번 기록을 하기 전의 상태. '정답 보기'를 눌러도 남겨 두어 한 번 푼 것이 두 번 기록되지 않게 한다
+      var last = null;
+      var selfButtons = function () {
         ex.querySelectorAll('[data-self]').forEach(function (b) {
           b.onclick = function () {
             var self = b.getAttribute('data-self') === '1';
-            if (before) restore(qid, before);
+            if (last) restore(qid, last); else last = snapshot(qid);
             var removed = record(qid, self);
             b.parentNode.innerHTML = (self ? '맞힌 문제로 기록했습니다.' : '틀린 문제로 기록했습니다.') + wrongNote(qid, self, removed);
           };
@@ -321,12 +323,12 @@
           if (!input.value.trim()) { input.focus(); return; }
           var ok = accepted.indexOf(norm(input.value)) >= 0;
           input.className = ok ? 'correct' : 'wrong';
-          var before = snapshot(qid);
+          last = snapshot(qid);
           var removed = record(qid, ok);
           show(ok, wrongNote(qid, ok, removed));
-          selfButtons(before);
+          selfButtons();
         };
-        form.querySelector('.reveal').onclick = function () { show(null); selfButtons(null); };
+        form.querySelector('.reveal').onclick = function () { show(null); selfButtons(); };
       } else if (it.type === 'essay') {
         // 약술형: 자동 채점은 하지 않고, 핵심 키워드 포함 여부를 보여준 뒤 스스로 채점한다.
         // keys 항목의 '|'는 같은 뜻의 다른 표기(예: '원자성|Atomicity').
@@ -344,7 +346,7 @@
             '<div class="model"><b>모범 답안</b><p>' + prep(it.model) + '</p></div>' +
             (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') +
             '<div class="self">키워드와 문장을 비교해 직접 채점하세요. <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>';
-          selfButtons(null);
+          last = null; selfButtons();   // 답안을 다시 비교하면 새로 푼 것으로 본다
         };
       } else if (it.type === 'task') {
         // 소문항을 모두 맞혀야 맞힌 문제로 기록한다. 답칸에서 Enter를 누르면 다음 답칸으로, 마지막 칸이면 채점한다.
@@ -377,12 +379,12 @@
           var results = it.parts.map(function (p, j) { return IPEGrade.part(p, ins[j].value); });
           ins.forEach(function (inp, j) { inp.className = results[j] ? 'correct' : 'wrong'; });
           var ok = results.every(Boolean);
-          var before = snapshot(qid);
+          last = snapshot(qid);
           var removed = record(qid, ok);
           tshow(results, ok, wrongNote(qid, ok, removed));
-          selfButtons(before);
+          selfButtons();
         };
-        tform.querySelector('.reveal').onclick = function () { tshow(null, null); selfButtons(null); };
+        tform.querySelector('.reveal').onclick = function () { tshow(null, null); selfButtons(); };
       } else if (it.type === 'project') {
         // 체크리스트에서 내 코드가 해낸 것을 골라 점수를 매긴다. 점수 기록을 다시 누르면 앞의 기록을 되돌리고 새로 기록한다.
         var pform = qEl.querySelector('form'), pbefore = null, pass = projPass(it);

@@ -93,6 +93,14 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(!sst.wrong[sq.id] && sst.stats[sq.id].w === 0 && sst.stats[sq.id].c === 2, '직접 채점 "맞혔음" → 자동 채점 기록을 정정 ' + JSON.stringify(sst.stats[sq.id]));
   await page.click(ssel + ' .reveal'); await sleep(50);
   ok(await page.$eval(ssel + ' .explain', e => !e.hidden && e.textContent.includes('정답') && !!e.querySelector('[data-self]')), '정답 보기 → 정답과 직접 채점 버튼');
+  {
+    // 틀린 뒤 '정답 보기'를 눌렀다가 직접 채점해도 한 번 푼 것으로만 기록
+    const qid = await page.$eval(ssel, e => e.dataset.qid), b = (await store()).stats[qid] || { c: 0, w: 0 };
+    await page.$eval(ssel + ' input', e => { e.value = ''; }); await page.type(ssel + ' input', 'zzz틀림'); await page.click(ssel + ' button[type=submit]'); await sleep(50);
+    await page.click(ssel + ' .reveal'); await sleep(50); await page.click(ssel + ' [data-self="1"]'); await sleep(50);
+    const n = (await store()).stats[qid];
+    ok(n.w === b.w && n.c === b.c + 1, '단답형: 채점 → 정답 보기 → 직접 채점은 앞 기록을 되돌림 ' + JSON.stringify([b, n]));
+  }
 
   // ---- 약술형
   await go('#/p/p-5-3');

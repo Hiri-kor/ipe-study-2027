@@ -127,6 +127,8 @@ for (const p of pages) {
       st.mc++;
       if (!Array.isArray(q.o) || q.o.length < 2 || q.o.length > 5) err('보기 수', qid, q.o && q.o.length);
       else if (new Set(q.o).size !== q.o.length) err('보기 중복', qid);
+      // 보기는 화면에서 섞이므로(숫자 보기만 그대로) 해설에서 "2번은…"처럼 번호로 가리키면 엉뚱한 보기가 된다
+      if (/[①-⑤]|(?<![\d.])[1-5](\s*[·~,]\s*[1-5])*번(은|과|이|도|만| 보기| 설명)/.test(q.e || '')) err('해설이 보기를 번호로 가리킴(내용으로 쓰기)', qid, q.e);
       if (!Number.isInteger(q.a) || q.a < 0 || !q.o || q.a >= q.o.length) err('정답 번호', qid, q.a);
     }
     if (q.code && typeof q.code !== 'string') err('code 형식', qid);

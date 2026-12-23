@@ -148,6 +148,11 @@ ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모
   ok(rk.length === 3 && rk[0].id === 'b' && rk.every((r, i) => !i || rk[i - 1].score >= r.score) && rk2.length === 1 && rk2[0].id === 'b', 'rankPages: 점수 높은 순, 겹치는 낱말이 없는 페이지는 뺌');
   ok(['다음 중 옳은 것은?', '다음 설명에 해당하는 용어를 쓰시오', '아래 그림을 보고 답하시오'].every(q => I.rankPages(toy, { sub: '', q }).length === 0), '"다음 중 옳은 것은?" 같은 시험 문구만으로는 추천하지 않음');
 }
+{
+  const gx = I.pageIndex([{ id: 'g', sub: 's3', head: '군집분석', body: '두 점 사이의 거리를 재서 가까운 것끼리 묶는다' }, { id: 'h', sub: 's3', head: '회귀분석', body: '직선을 맞춘다' }]);
+  ok(I.rankPages(gx, { sub: '', q: '두 점 사이의 거리를 구하시오' }).map(r => r.id).join() === 'g' && I.rankPages(gx, { sub: '', q: '거리 기반 방법은?' }).length === 1, "'거리'는 추천에 쓰는 낱말");
+  ok(!I.rankPages(gx, { sub: '', q: '다음 중 거리가 먼 것은?' }).length && !I.rankPages(gx, { sub: '', q: '설명으로 거리가 가장 먼 것은?' }).length, '"거리가 먼 것은"은 시험 문구라 빼고 봄');
+}
 // 사이트 문제로 잰 추천 정확도(과목을 알 때). 실제 CBT 문제는 이보다 낮을 수 있어 화면에서 확인·변경하게 한다
 {
   const { loadIPE, allQuestions, ROOT } = require('./lib');

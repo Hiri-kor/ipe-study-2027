@@ -187,6 +187,11 @@ IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: ''
     await page.click(q0 + ' [data-self="1"]'); await sleep(30);
     st = await get(page, KEY);
     ok(!st.wrong['x-1-1#0'] && st.stats['x-1-1#0'].w === 0 && st.stats['x-1-1#0'].c === 1, 'task: 직접 채점으로 고치면 자동 채점 기록을 되돌림');
+    // 틀린 뒤 '정답 보기'를 눌렀다가 직접 채점해도 한 번 푼 것으로만 기록
+    await ins[0].click({ clickCount: 3 }); await ins[0].type('0.5'); await page.click(q0 + ' .task button[type="submit"]'); await sleep(30);
+    await page.click(q0 + ' .reveal'); await sleep(30); await page.click(q0 + ' [data-self="1"]'); await sleep(30);
+    st = await get(page, KEY);
+    ok(!st.wrong['x-1-1#0'] && st.stats['x-1-1#0'].w === 0 && st.stats['x-1-1#0'].c === 2, 'task: 채점 → 정답 보기 → 직접 채점은 앞 기록을 되돌림 ' + JSON.stringify(st.stats['x-1-1#0']));
     await ins[0].click({ clickCount: 3 }); await ins[0].type('-0.50'); await page.click(q0 + ' .task button[type="submit"]'); await sleep(30);
     ok(/정답/.test(await text(page, q0 + ' .explain .verdict')) && !(await page.$(q0 + ' [data-self]')), 'task: 모두 맞히면 정답');
     // project: 체크리스트 점수 24점(60%) 이상이면 맞힘
