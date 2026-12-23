@@ -390,6 +390,7 @@ a.btn { display: inline-block; text-decoration: none; }
 
 /* 화면 아래 버전·변경 내역 */
 .site-foot { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 16px 48px 28px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.site-foot:empty { display: none; }   /* 스크립트가 채우기 전에 빈 채로 그려졌다가 아래로 밀려나는 것을 막는다 */
 .site-foot a { color: var(--muted); }
 .site-foot a:hover { color: var(--ink); }
 .changes h2 { font-size: 18px; }

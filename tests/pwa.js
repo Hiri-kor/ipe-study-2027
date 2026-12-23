@@ -62,5 +62,21 @@ const T = reporter('pwa'), ok = T.ok;
   const fresh = await p2.evaluate(async () => (await (await fetch('assets/app.js')).text()).includes('// 새 버전'));
   ok(fresh && !(await p2.$('#toast.show')), '새로고침하면 새 버전 적용');
   await b2.close(); await srv2.close(); fs.rmSync(tmp, { recursive: true, force: true });
+
+  // 느린 연결의 첫 방문: 스크립트가 늦게 와도 화면이 크게 밀리지 않아야 한다(빈 바닥글이 위에 그려졌다가 내려가던 문제)
+  const srv3 = await serve(), b3 = await launch();
+  for (const dir of ['', 'bigdata/']) {
+    const ctx = await b3.createBrowserContext(), p3 = await ctx.newPage();
+    await p3.setViewport({ width: 390, height: 844, isMobile: true });
+    await p3.setRequestInterception(true);
+    p3.on('request', r => { if (r.url().startsWith(srv3.url)) setTimeout(() => r.continue().catch(() => {}), r.resourceType() === 'script' ? 600 : 0); else r.abort().catch(() => {}); });
+    await p3.evaluateOnNewDocument(() => { window.SHIFT = []; new PerformanceObserver(l => l.getEntries().forEach(e => SHIFT.push([+e.value.toFixed(3)].concat(e.sources.map(s => s.node && (s.node.id || s.node.className || s.node.nodeName)))))).observe({ type: 'layout-shift', buffered: true }); });
+    await p3.goto(srv3.url + dir, { waitUntil: 'load' }); await p3.waitForSelector('.hero h1'); await sleep(500);
+    const shift = await p3.evaluate(() => SHIFT), sum = shift.reduce((n, x) => n + x[0], 0);
+    ok(sum < 0.1, `첫 화면 밀림이 0.1 미만 /${dir} ` + sum.toFixed(3) + ' ' + JSON.stringify(shift));
+    ok(await p3.$eval('#siteFoot', f => f.offsetHeight > 0), `바닥글은 불러온 뒤 보임 /${dir}`);
+    await ctx.close();
+  }
+  await b3.close(); await srv3.close();
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
