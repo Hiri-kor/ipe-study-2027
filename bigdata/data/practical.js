@@ -249,7 +249,61 @@ print(round(df.groupby(season)['pm10'].mean().max(), 2))`,
           parts: [{ q: '이동평균 최댓값', kind: 'num', ans: ['28.87'], tol: 0.01 }],
           model: R`n = df[df['station'] == 'North'].sort_values('date')
 print(round(n['temp'].rolling(7).mean().max(), 2))`,
-          e: 'rolling(7)은 처음 6개가 결측이고, max()는 결측을 빼고 계산합니다.' }
+          e: 'rolling(7)은 처음 6개가 결측이고, max()는 결측을 빼고 계산합니다.' },
+        { type: 'task', q: '<code>discount</code>(할인율, %)가 결측인 주문을 빼고, 카테고리(<code>category</code>)별로 할인을 받은(<code>discount</code>가 0보다 큰) 주문의 비율을 구하시오. 가장 높은 비율은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
+          parts: [{ q: '가장 높은 비율', kind: 'num', ans: ['0.63'], tol: 0.01 }],
+          model: R`d = df.dropna(subset=['discount'])
+print(round((d['discount'] > 0).groupby(d['category']).mean().max(), 2))`,
+          e: '참·거짓의 평균은 참인 비율입니다. 결측을 빼지 않으면 결측이 0보다 크지 않은 것(거짓)으로 세어져 비율이 실제보다 낮아집니다.' },
+        { type: 'task', q: '매출액 = <code>price</code> × <code>qty</code>로 월별 매출액 합계를 구하고, 전월 대비 증가율을 계산하시오. 증가율이 가장 큰 달은? (1~12의 숫자)', files: ['shop.csv'],
+          parts: [{ q: '월(숫자만)', kind: 'num', ans: ['2'] }],
+          model: R`month = pd.to_datetime(df['order_date']).dt.month
+s = (df['price'] * df['qty']).groupby(month).sum()
+print(s.pct_change().idxmax())`,
+          e: 'pct_change()는 (이번 값 − 앞 값) / 앞 값을 계산합니다. 첫 달은 앞 달이 없어 결측이고 idxmax()가 알아서 건너뜁니다.' },
+        { type: 'task', q: '지역(<code>region</code>)과 카테고리(<code>category</code>)의 조합마다 매출액(<code>price</code> × <code>qty</code>) 합계를 구할 때, 가장 큰 조합의 매출액 합계는? (정수)', files: ['shop.csv'],
+          parts: [{ q: '매출액 합계', kind: 'num', ans: ['16480900'] }],
+          model: R`df['amount'] = df['price'] * df['qty']
+print(df.groupby(['region', 'category'])['amount'].sum().max())`,
+          e: 'groupby에 열 이름을 목록으로 주면 조합마다 묶습니다. 어느 조합인지 알고 싶으면 max() 대신 idxmax()를 씁니다.' },
+        { type: 'task', q: '<code>age</code>가 결측이거나 100 이상인 주문을 빼고 연령대(10대, 20대 … 10년 단위)를 만드시오. 주문이 50건 이상인 연령대 가운데 <code>qty</code> 평균이 가장 높은 연령대의 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
+          parts: [{ q: '가장 높은 qty 평균', kind: 'num', ans: ['2.07'], tol: 0.01 }],
+          model: R`d = df[df['age'] < 100]
+g = d.groupby(d['age'] // 10 * 10)['qty'].agg(['mean', 'count'])
+print(round(g.loc[g['count'] >= 50, 'mean'].max(), 2))`,
+          e: '나이를 10으로 나눈 몫에 10을 곱하면 연령대가 됩니다. 결측은 100보다 작다는 비교가 거짓이라 함께 빠집니다. 건수가 적은 연령대는 평균이 흔들리므로 조건을 자주 겁니다.' },
+        { type: 'task', q: '반(<code>class</code>)마다 <code>math</code> 점수가 가장 높은 학생(동점이면 모두)을 뽑을 때, 뽑힌 학생들의 <code>english</code> 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
+          parts: [{ q: 'english 평균', kind: 'num', ans: ['64.5'], tol: 0.01 }],
+          model: R`top = df.groupby('class')['math'].transform('max')
+print(round(df.loc[df['math'] == top, 'english'].mean(), 2))`,
+          e: 'transform(\'max\')는 원래 행 수를 그대로 두고 자기 반의 최댓값을 붙여 주어, 동점인 학생도 모두 뽑을 수 있습니다. idxmax()는 반마다 한 명만 돌려줍니다.' },
+        { type: 'task', q: '<code>math</code>가 상위 25%(0.75 분위수 이상)인 학생과 하위 25%(0.25 분위수 이하)인 학생의 <code>study_hours</code> 평균 차이(상위 − 하위)는? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
+          parts: [{ q: '평균 차이', kind: 'num', ans: ['2.01'], tol: 0.01 }],
+          model: R`hi, lo = df['math'].quantile(0.75), df['math'].quantile(0.25)
+a = df.loc[df['math'] >= hi, 'study_hours'].mean()
+b = df.loc[df['math'] <= lo, 'study_hours'].mean()
+print(round(a - b, 2))`,
+          e: '문제에 적힌 이상·이하를 그대로 옮기는 것이 중요합니다. 분위수와 점수가 같은 학생이 있으면 등호를 빠뜨렸을 때 답이 달라집니다.' },
+        { type: 'task', q: '<code>sleep_hours</code>를 6시간 이하, 6시간 초과 7시간 이하, 7시간 초과 8시간 이하, 8시간 초과의 네 구간으로 나누시오. 구간별 <code>english</code> 평균 중 가장 높은 값은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
+          parts: [{ q: '가장 높은 english 평균', kind: 'num', ans: ['63.48'], tol: 0.01 }],
+          model: R`g = pd.cut(df['sleep_hours'], bins=[0, 6, 7, 8, 24])
+print(round(df.groupby(g, observed=True)['english'].mean().max(), 2))`,
+          e: 'pd.cut은 기본으로 구간의 오른쪽 끝을 포함합니다(6 초과 7 이하). 왼쪽 끝을 포함하는 이상·미만 구간이라면 right=False를 줍니다.' },
+        { type: 'task', q: '같은 날짜의 두 측정소(<code>station</code>) <code>pm10</code> 차이의 절댓값을 구할 때, 가장 큰 차이는? (한쪽이라도 결측인 날은 빼고, 소수 첫째 자리까지)', files: ['air.csv'],
+          parts: [{ q: '가장 큰 차이', kind: 'num', ans: ['43.5'], tol: 0.01 }],
+          model: R`w = df.pivot(index='date', columns='station', values='pm10')
+print(round((w['North'] - w['South']).abs().max(), 1))`,
+          e: 'pivot으로 측정소를 열로 펼치면 같은 날짜의 값을 바로 뺄 수 있습니다. 한쪽이 결측이면 뺄셈 결과도 결측이 되어 max()에서 빠집니다.' },
+        { type: 'task', q: 'South 측정소에서 <code>pm10</code>이 결측인 날을 빼고 구한 <code>pm10</code>과 <code>temp</code>의 피어슨 상관계수는? (소수 넷째 자리에서 반올림해 셋째 자리까지)', files: ['air.csv'],
+          parts: [{ q: '상관계수', kind: 'num', ans: ['-0.645'], tol: 0.001 }],
+          model: R`s = df[df['station'] == 'South'].dropna(subset=['pm10'])
+print(round(s['pm10'].corr(s['temp']), 3))`,
+          e: 'Series의 corr()은 기본이 피어슨 상관계수입니다. 음수이므로 기온이 높은 날일수록 미세먼지가 적은 경향이 있습니다. 스피어만은 method="spearman"을 줍니다.' },
+        { type: 'task', q: 'North 측정소를 날짜 순으로 놓았을 때 <code>pm25</code>가 전날보다 10 이상 오른 날의 수는? (그날이나 전날의 값이 결측이면 세지 않는다)', files: ['air.csv'],
+          parts: [{ q: '날의 수', kind: 'num', ans: ['32'] }],
+          model: R`n = df[df['station'] == 'North'].sort_values('date')
+print((n['pm25'].diff() >= 10).sum())`,
+          e: 'diff()는 바로 앞 행과의 차이입니다. 측정소를 먼저 고르고 날짜로 정렬하지 않으면 다른 측정소의 값과 빼게 됩니다. 결측과의 차이는 결측이라 조건이 거짓이 됩니다.' }
       ] }
   ]},
   // ============================================================ 3. 제2유형
@@ -616,7 +670,77 @@ print('검증 정확도:', round(accuracy_score(y_val, model.predict(X_val)), 4)
 
 model.fit(X, y)
 pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
-          e: '학습 데이터로만 LabelEncoder를 맞추면 처음 보는 H6에서 오류가 납니다. 두 데이터를 합쳐서 get_dummies를 쓰거나, OneHotEncoder(handle_unknown=\'ignore\')를 쓰면 됩니다. 정확도로 채점하므로 확률이 아니라 predict의 0·1 값을 냅니다.' }
+          e: '학습 데이터로만 LabelEncoder를 맞추면 처음 보는 H6에서 오류가 납니다. 두 데이터를 합쳐서 get_dummies를 쓰거나, OneHotEncoder(handle_unknown=\'ignore\')를 쓰면 됩니다. 정확도로 채점하므로 확률이 아니라 predict의 0·1 값을 냅니다.' },
+        { type: 'project', q: '건강 설문 자료다. <code>sleep_train.csv</code>(1,900명)로 수면 상태(<code>sleep_state</code>: Good·Fair·Poor)를 예측하는 모형을 만들고, <code>sleep_test.csv</code>(700명)의 수면 상태를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>, 값은 상태 이름)로 저장하시오. 평가지표는 macro F1이다.',
+          files: ['sleep_train.csv', 'sleep_test.csv'], answer: 'sleep_answer.csv', goal: { metric: 'f1_macro', min: 0.7 },
+          checks: [
+            { t: 'id 열(person_id)을 특성에서 빼고 X와 y(sleep_state)를 나눴다', pts: 5 },
+            { t: 'value_counts로 클래스 비율을 확인하고 적은 클래스(Poor)를 고려했다(class_weight, stratify 등)', pts: 5 },
+            { t: '결측값(steps)을 학습 데이터로 구한 값으로 채우고 범주형 열(gender, job)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 macro F1을 계산해 봤다(f1_score의 average=\'macro\')', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, Good·Fair·Poor 중 하나, 인덱스 없이 저장', pts: 10 },
+            { t: '정답 파일과 비교한 macro F1이 0.7 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+y = sleep_train['sleep_state']
+print(y.value_counts(normalize=True))   # Poor가 가장 적다
+X = sleep_train.drop(columns=['person_id', 'sleep_state'])
+X_test = sleep_test.drop(columns=['person_id'])
+
+med = X['steps'].median()
+X['steps'] = X['steps'].fillna(med)
+X_test['steps'] = X_test['steps'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['gender', 'job'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=3, class_weight='balanced', random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 macro F1:', round(f1_score(y_val, model.predict(X_val), average='macro'), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: 'macro F1은 클래스마다 F1을 구해 똑같은 비중으로 평균하므로, 적은 클래스를 버리면 점수가 크게 떨어집니다. class_weight=\'balanced\'는 적은 클래스를 틀렸을 때 더 큰 벌점을 주어 이를 막습니다.' },
+        { type: 'project', q: '보험 자료다. <code>insure_train.csv</code>(1,600건)로 청구액(<code>claim</code>, 만 원)을 예측하는 모형을 만들고, <code>insure_test.csv</code>(600건)의 청구액을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 RMSE다.',
+          files: ['insure_train.csv', 'insure_test.csv'], answer: 'insure_answer.csv', goal: { metric: 'rmse', max: 70 },
+          checks: [
+            { t: 'id 열(policy_id)을 특성에서 빼고 X와 y(claim)를 나눴다', pts: 5 },
+            { t: 'describe로 살펴 bmi의 입력 오류(0)를 찾고, 0을 뺀 중앙값 등으로 바꿨다(학습·평가 데이터 모두)', pts: 10 },
+            { t: '범주형 열(gender, smoker, plan, region)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 RMSE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 600행, 청구액 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 RMSE가 70 이하', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+print(insure_train.describe())   # bmi의 최솟값이 0이다
+
+y = insure_train['claim']
+X = insure_train.drop(columns=['policy_id', 'claim'])
+X_test = insure_test.drop(columns=['policy_id'])
+
+# bmi 0은 있을 수 없는 값이라 결측으로 보고, 0을 뺀 중앙값으로 바꾼다
+med = X.loc[X['bmi'] > 0, 'bmi'].median()
+X['bmi'] = X['bmi'].replace(0, med)
+X_test['bmi'] = X_test['bmi'].replace(0, med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['gender', 'smoker', 'plan', 'region'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 RMSE:', round(mean_squared_error(y_val, model.predict(X_val)) ** 0.5, 2))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: 'isna()로는 0처럼 숫자로 적힌 입력 오류가 보이지 않으므로 describe()로 최솟값과 최댓값을 꼭 봅니다. 흡연자는 bmi가 높을수록 청구액이 훨씬 빨리 커지는데, 이런 상호작용은 단순한 선형회귀보다 나무를 쓰는 모형이 잘 잡습니다.' }
       ]
     }
   ]},
@@ -858,7 +982,171 @@ model = logit('admit ~ gre + gpa + rank', data=df).fit(disp=0)
 print(round(model.params['gpa'], 3))
 print(round(np.exp(model.params['gpa']), 3))
 print(round(-2 * model.llf, 2))`,
-          e: '오즈비 = e<sup>계수</sup>입니다. gpa가 1 오르면 합격 오즈가 오즈비만큼 곱해집니다. fit(disp=0)은 반복 계산 메시지를 숨깁니다.' }
+          e: '오즈비 = e<sup>계수</sup>입니다. gpa가 1 오르면 합격 오즈가 오즈비만큼 곱해집니다. fit(disp=0)은 반복 계산 메시지를 숨깁니다.' },
+        { type: 'task', q: '대학원 지원 자료 300명으로 합격 여부(<code>admit</code>)를 <code>gre</code>, <code>gpa</code>, <code>rank</code>(숫자 그대로)로 설명하는 로지스틱 회귀(statsmodels <code>logit</code>)를 적합하고 결과를 해석하시오.', files: ['admit.csv'],
+          parts: [
+            { q: 'gre 회귀계수의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.003'], tol: 0.001 },
+            { q: '다른 변수가 같고 gre가 100점 오를 때의 오즈비 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['1.546'], tol: 0.001 },
+            { q: 'gre 600, gpa 3.5, rank 2인 지원자의 예측 합격 확률 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.309'], tol: 0.001 }
+          ],
+          model: R`import numpy as np
+from statsmodels.formula.api import logit
+model = logit('admit ~ gre + gpa + rank', data=df).fit(disp=0)
+print(round(model.pvalues['gre'], 3))
+print(round(np.exp(100 * model.params['gre']), 3))
+new = pd.DataFrame({'gre': [600], 'gpa': [3.5], 'rank': [2]})
+print(round(model.predict(new).iloc[0], 3))`,
+          e: 'x가 k만큼 오르면 오즈는 e<sup>k × 계수</sup>배가 됩니다. 1점 오를 때의 오즈비에 100을 곱하면 안 되고, 계수에 100을 곱한 뒤 지수를 취합니다. logit의 predict는 확률을 돌려줍니다.' },
+        { type: 'task', q: '대학원 지원 자료를 행 순서대로 앞 200명은 학습용, 뒤 100명은 평가용으로 나누시오. 학습용으로 <code>admit ~ gre + gpa + rank</code> 로지스틱 회귀(statsmodels <code>logit</code>)를 적합하시오.', files: ['admit.csv'],
+          parts: [
+            { q: '유의수준 0.05에서 유의하지 않은 설명변수의 이름', kind: 'text', ans: ['gpa'] },
+            { q: '학습용 모형의 잔차 이탈도(−2 × 로그우도) (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['187.61'], tol: 0.01 },
+            { q: '예측 확률 0.5 이상을 합격(1)으로 볼 때 평가용의 정확도 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['0.73'], tol: 0.01 }
+          ],
+          model: R`from statsmodels.formula.api import logit
+train, test = df.iloc[:200], df.iloc[200:]
+model = logit('admit ~ gre + gpa + rank', data=train).fit(disp=0)
+pv = model.pvalues.drop('Intercept')
+print(', '.join(pv[pv >= 0.05].index))
+print(round(-2 * model.llf, 2))
+pred = (model.predict(test) >= 0.5).astype(int)
+print(round((pred == test['admit']).mean(), 2))`,
+          e: '나누는 방법이 문제에 적혀 있으면 무작위로 섞지 말고 그대로 자릅니다. 정확도는 예측과 실제가 같은 비율이라 == 비교의 평균으로 구할 수 있고, 오분류율은 1 − 정확도입니다.' },
+        { type: 'task', q: '통신사 고객 자료에서 이탈 여부(<code>churn</code>)를 가입 개월 수(<code>tenure</code>), 월 요금(<code>monthly_fee</code>), 상담 횟수(<code>support_calls</code>)로 설명하는 로지스틱 회귀(statsmodels <code>logit</code>)를 적합하시오.', files: ['churn_train.csv'],
+          parts: [
+            { q: 'support_calls의 오즈비 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['1.417'], tol: 0.001 },
+            { q: 'tenure의 회귀계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['-0.039'], tol: 0.001 },
+            { q: 'tenure 12, monthly_fee 70, support_calls 2인 고객의 예측 이탈 확률 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.543'], tol: 0.001 }
+          ],
+          model: R`import numpy as np
+from statsmodels.formula.api import logit
+model = logit('churn ~ tenure + monthly_fee + support_calls', data=df).fit(disp=0)
+print(round(np.exp(model.params['support_calls']), 3))
+print(round(model.params['tenure'], 3))
+new = pd.DataFrame({'tenure': [12], 'monthly_fee': [70], 'support_calls': [2]})
+print(round(model.predict(new).iloc[0], 3))`,
+          e: '상담을 한 번 더 할 때마다 이탈 오즈가 약 1.4배가 됩니다. tenure의 계수는 음수이므로 오래 가입한 고객일수록 이탈할 오즈가 작습니다. 오즈비가 1보다 작은 것과 같은 뜻입니다.' },
+        { type: 'task', q: '학생 자료에서 <code>math</code>를 <code>study_hours</code>, <code>sleep_hours</code>, <code>absences</code>로 설명하는 다중선형회귀(statsmodels <code>ols</code>)를 적합하시오.', files: ['students.csv'],
+          parts: [
+            { q: '결정계수(R²) (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.472'], tol: 0.001 },
+            { q: 'study_hours의 회귀계수 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['7.53'], tol: 0.01 },
+            { q: '유의수준 0.05에서 유의한 설명변수의 이름', kind: 'text', ans: ['study_hours'] }
+          ],
+          model: R`from statsmodels.formula.api import ols
+model = ols('math ~ study_hours + sleep_hours + absences', data=df).fit()
+print(round(model.rsquared, 3))
+print(round(model.params['study_hours'], 2))
+pv = model.pvalues.drop('Intercept')
+print(', '.join(pv[pv < 0.05].index))`,
+          e: '다른 변수가 같을 때 공부 시간이 1시간 늘면 수학 점수가 평균 7.53점 높습니다. 절편의 p-value는 설명변수가 아니므로 빼고 봅니다.' },
+        { type: 'task', q: '학생 자료에서 <code>english</code>를 <code>study_hours</code>와 범주형 변수 <code>club</code>(N·Y), <code>gender</code>(F·M)로 설명하는 선형회귀(statsmodels <code>ols(\'english ~ study_hours + C(club) + C(gender)\')</code>)를 적합하시오.', files: ['students.csv'],
+          parts: [
+            { q: '다른 변수가 같을 때 남학생(M)과 여학생(F)의 english 차이를 나타내는 회귀계수 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['-3.22'], tol: 0.01 },
+            { q: '그 회귀계수의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.014'], tol: 0.001 },
+            { q: 'study_hours 5, club Y, gender F인 학생의 예측 english (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['73.03'], tol: 0.01 }
+          ],
+          model: R`from statsmodels.formula.api import ols
+model = ols('english ~ study_hours + C(club) + C(gender)', data=df).fit()
+print(round(model.params['C(gender)[T.M]'], 2))
+print(round(model.pvalues['C(gender)[T.M]'], 3))
+new = pd.DataFrame({'study_hours': [5], 'club': ['Y'], 'gender': ['F']})
+print(round(model.predict(new).iloc[0], 2))`,
+          e: 'C()로 감싸면 범주형 변수가 더미변수로 바뀌고, 알파벳 순서로 첫 범주(F)가 기준이 됩니다. C(gender)[T.M]은 기준인 F보다 M이 평균 몇 점 높은지를 뜻하므로 음수면 남학생이 낮습니다.' },
+        { type: 'task', q: '출신 대학 등급(<code>rank</code>: 1~4)과 합격 여부(<code>admit</code>)가 서로 관련이 있는지 카이제곱 독립성 검정으로 확인하시오.', files: ['admit.csv'],
+          parts: [
+            { q: '카이제곱 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['30.784'], tol: 0.001 },
+            { q: '자유도', kind: 'num', ans: ['3'] },
+            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['기각', '귀무가설 기각', 'reject'] }
+          ],
+          model: R`from scipy import stats
+ct = pd.crosstab(df['rank'], df['admit'])
+chi2, p, dof, expected = stats.chi2_contingency(ct)
+print(round(chi2, 3))
+print(dof)
+print('기각' if p < 0.05 else '채택')`,
+          e: '숫자로 적힌 등급도 범주로 보고 교차표를 만듭니다. 교차표가 4×2이므로 자유도는 (4 − 1) × (2 − 1) = 3입니다. 귀무가설(서로 독립)을 기각하므로 등급과 합격은 관련이 있습니다.' },
+        { type: 'task', q: '쇼핑몰은 주문의 카테고리(<code>category</code>) 비율을 Food 30%, Fashion 25%, Beauty 15%, Electronics 15%, Sports 15%로 예상했다. 실제 주문이 예상과 맞는지 카이제곱 적합도 검정으로 확인하시오.', files: ['shop.csv'],
+          parts: [
+            { q: '카이제곱 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['2.109'], tol: 0.001 },
+            { q: 'p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.716'], tol: 0.001 },
+            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않음', '기각하지 못함', '기각 못함', 'accept'] }
+          ],
+          model: R`from scipy import stats
+ratio = pd.Series({'Food': 0.30, 'Fashion': 0.25, 'Beauty': 0.15, 'Electronics': 0.15, 'Sports': 0.15})
+obs = df['category'].value_counts().reindex(ratio.index)
+r = stats.chisquare(obs, f_exp=ratio * len(df))
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: 'value_counts()는 많은 순서로 정렬하므로 reindex로 예상 비율과 순서를 맞춰야 합니다. f_exp에는 비율이 아니라 기대빈도(비율 × 전체 건수)를 넣습니다. 채택이면 예상 비율과 다르다고 볼 근거가 없습니다.' },
+        { type: 'task', q: '반(<code>class</code>: A·B·C·D)에 따라 <code>math</code> 평균이 다른지 일원분산분석으로 확인하시오.', files: ['students.csv'],
+          parts: [
+            { q: '검정 통계량 F (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['5.173'], tol: 0.001 },
+            { q: 'p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.002'], tol: 0.001 },
+            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['기각', '귀무가설 기각', 'reject'] }
+          ],
+          model: R`from scipy import stats
+groups = [g['math'] for _, g in df.groupby('class')]
+r = stats.f_oneway(*groups)
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: '귀무가설은 네 반의 평균이 모두 같다는 것입니다. 기각하면 적어도 한 반의 평균이 다르다는 뜻일 뿐, 어느 반이 다른지는 투키 같은 사후검정으로 확인합니다.' },
+        { type: 'task', q: '비료(<code>fertilizer</code>: A·B·C)에 따른 수확량(<code>harvest</code>) 차이를 투키(Tukey) 사후검정(statsmodels <code>pairwise_tukeyhsd</code>, 유의수준 0.05)으로 확인하시오.', files: ['crop.csv'],
+          parts: [
+            { q: '평균 차이가 유의한 비료 쌍의 수', kind: 'num', ans: ['2'] },
+            { q: 'A와 C의 평균 차이(C − A) (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['5.323'], tol: 0.001 },
+            { q: 'A와 B를 비교한 보정된 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.441'], tol: 0.001 }
+          ],
+          model: R`from statsmodels.stats.multicomp import pairwise_tukeyhsd
+r = pairwise_tukeyhsd(df['harvest'], df['fertilizer'], alpha=0.05)   # 쌍의 순서: A-B, A-C, B-C
+print(int(r.reject.sum()))
+print(round(r.meandiffs[1], 3))
+print(round(r.pvalues[0], 3))`,
+          e: '사후검정은 분산분석에서 차이가 있다고 나온 뒤 어느 쌍이 다른지 봅니다. t검정을 여러 번 하면 제1종 오류가 커지므로 보정한 p-value를 씁니다. print(r)로 표를 보면 쌍의 순서를 확인할 수 있습니다.' },
+        { type: 'task', q: '혈압 변화량(<code>after</code> − <code>before</code>)을 그룹(<code>group</code>)과 성별(<code>sex</code>)의 상호작용을 포함한 이원분산분석(statsmodels <code>ols</code>, <code>anova_lm(typ=2)</code>)으로 분석하시오.', files: ['bp.csv'],
+          parts: [
+            { q: 'group의 검정 통계량 F (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['22.458'], tol: 0.001 },
+            { q: '상호작용(group:sex)의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.6'], tol: 0.001 },
+            { q: '유의수준 0.05에서 주효과가 유의한 요인의 이름', kind: 'text', ans: ['group', 'C(group)'] }
+          ],
+          model: R`from statsmodels.formula.api import ols
+from statsmodels.stats.anova import anova_lm
+df['change'] = df['after'] - df['before']
+table = anova_lm(ols('change ~ C(group) * C(sex)', data=df).fit(), typ=2)
+print(round(table.loc['C(group)', 'F'], 3))
+print(round(table.loc['C(group):C(sex)', 'PR(>F)'], 3))
+main = table.loc[['C(group)', 'C(sex)'], 'PR(>F)']
+print(', '.join(main[main < 0.05].index))`,
+          e: '상호작용이 유의하지 않으므로 약의 효과가 성별에 따라 다르다고 볼 근거가 없습니다. 이럴 때는 주효과를 그대로 해석할 수 있고, 그룹(약·위약)에 따라 혈압 변화량이 다릅니다.' },
+        { type: 'task', q: '설문 자료에서 이용 경로(<code>channel</code>: app·store·web)에 따라 만족도 점수(<code>score</code>)가 다른지, 정규분포를 가정하지 않는 크루스칼-월리스 검정으로 확인하시오.', files: ['survey.csv'],
+          parts: [
+            { q: '검정 통계량 H (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['9.495'], tol: 0.001 },
+            { q: 'p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.009'], tol: 0.001 },
+            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['기각', '귀무가설 기각', 'reject'] }
+          ],
+          model: R`from scipy import stats
+groups = [g['score'] for _, g in df.groupby('channel')]
+r = stats.kruskal(*groups)
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: '크루스칼-월리스 검정은 일원분산분석의 비모수 방법으로 값 대신 순위를 씁니다. 두 집단이면 mannwhitneyu, 같은 대상의 전후 비교면 wilcoxon을 씁니다.' },
+        { type: 'task', q: '동아리에 든 학생(<code>club</code> Y)과 들지 않은 학생(N)의 <code>math</code> 평균이 다른지 확인하시오. 먼저 레빈(Levene) 검정으로 등분산을 확인하고, 등분산이면 등분산을 가정한 독립표본 t검정(양측)을 하시오.', files: ['students.csv'],
+          parts: [
+            { q: '레빈 검정의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.92'], tol: 0.001 },
+            { q: 't 통계량 (Y − N 기준) (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['-0.059'], tol: 0.001 },
+            { q: 't검정의 결론: 유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않음', '기각하지 못함', '기각 못함', 'accept'] }
+          ],
+          model: R`from scipy import stats
+y = df.loc[df['club'] == 'Y', 'math']
+n = df.loc[df['club'] == 'N', 'math']
+lev = stats.levene(y, n)
+print(round(lev.pvalue, 3))
+r = stats.ttest_ind(y, n, equal_var=lev.pvalue >= 0.05)
+print(round(r.statistic, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: '레빈 검정의 귀무가설은 두 집단의 분산이 같다는 것이므로 p-value가 0.05보다 크면 등분산으로 봅니다. 등분산이 아니면 equal_var=False로 웰치(Welch) t검정을 합니다.' }
       ]
     }
   ]}

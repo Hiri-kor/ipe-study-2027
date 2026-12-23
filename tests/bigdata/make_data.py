@@ -339,10 +339,52 @@ def parcel(rng):
     return train, test, ans
 
 
+def sleep(rng):
+    """수면 상태(다중 분류: Good·Fair·Poor, 평가는 macro F1). Poor가 적어 다수 클래스만 맞히면 점수가 낮다."""
+    n = 2600
+    age = rng.integers(20, 70, n)
+    job = rng.choice(['office', 'shift', 'student', 'home'], n, p=[.45, .2, .2, .15])
+    steps = np.round(np.clip(rng.normal(7000, 2600, n), 300, 18000), -2).astype(int)
+    screen = np.round(np.clip(rng.gamma(4, 18, n), 0, 240)).astype(int)
+    caffeine = rng.poisson(1.6, n)
+    stress = rng.integers(1, 11, n)
+    s = (0.32 * stress + 0.011 * screen + 0.38 * caffeine - 0.00013 * steps + (job == 'shift') * 1.3
+         + 0.008 * (age - 45) + rng.normal(0, 0.5, n))
+    q = np.where(s > 3.75, 'Poor', np.where(s > 2.2, 'Fair', 'Good'))
+    df = pd.DataFrame({
+        'person_id': ['S%04d' % (i + 1) for i in range(n)],
+        'age': age, 'gender': rng.choice(['M', 'F'], n), 'job': job, 'steps': na(rng, steps, .06),
+        'screen_min': screen, 'caffeine_cups': caffeine, 'stress': stress, 'sleep_state': q,
+    })
+    return split(df, 'sleep_state', 700, rng, 'person_id')
+
+
+def insure(rng):
+    """보험 청구액(회귀, 평가는 RMSE). bmi에 입력 오류(0)가 섞여 있고, 흡연과 bmi를 함께 봐야 잘 맞는다."""
+    n = 2200
+    age = rng.integers(19, 66, n)
+    bmi = np.round(np.clip(rng.normal(25, 4, n), 16, 42), 1)
+    smoker = rng.choice(['yes', 'no'], n, p=[.22, .78])
+    children = np.clip(rng.poisson(0.9, n), 0, 5)
+    plan = rng.choice(['basic', 'standard', 'premium'], n, p=[.45, .35, .2])
+    smk = smoker == 'yes'
+    claim = (60 + 5.2 * (age - 19) + 18 * children + 6 * np.clip(bmi - 23, 0, None) + smk * (420 + 45 * np.clip(bmi - 25, 0, None))
+             + pd.Series(plan).map({'basic': 0, 'standard': 40, 'premium': 110}).to_numpy())
+    claim = np.round(np.clip(claim + rng.normal(0, 55, n), 10, None)).astype(int)
+    bmi[rng.choice(n, 60, replace=False)] = 0   # 입력 오류
+    df = pd.DataFrame({
+        'policy_id': ['I%04d' % (i + 1) for i in range(n)],
+        'age': age, 'gender': rng.choice(['M', 'F'], n), 'bmi': bmi, 'children': children, 'smoker': smoker,
+        'plan': plan, 'region': rng.choice(['east', 'west', 'south', 'north'], n), 'claim': claim,
+    })
+    return split(df, 'claim', 600, rng, 'policy_id')
+
+
 SINGLE = [('shop', shop), ('students', students), ('air', air), ('bp', bp), ('survey', survey),
           ('crop', crop), ('house', house), ('admit', admit)]
 TRIPLE = [('churn', churn), ('loan', loan), ('tier', tier), ('usedcar', usedcar), ('bike', bike),
-          ('noshow', noshow), ('energy', energy), ('parcel', parcel)]
+          ('noshow', noshow), ('energy', energy), ('parcel', parcel),
+          ('sleep', sleep), ('insure', insure)]
 
 
 def build():
