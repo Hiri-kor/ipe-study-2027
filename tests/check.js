@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const { ROOT, dataScripts, loadIPE, loadExam, loadSW } = require('./lib');
 let errors = 0, label = '';   // label: 지금 검사하는 시험
 const GRADE = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/grade.js'), 'utf8'), c); return c.IPEGrade; })();
+const plain = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const err = (...a) => { errors++; console.log('ERR', ...(label ? [label] : []), ...a); };
 const warn = (...a) => { if (process.env.VERBOSE) console.log('WARN', ...a); };
 
@@ -133,6 +134,13 @@ for (const p of pages) {
     }
     if (q.code && typeof q.code !== 'string') err('code 형식', qid);
     if (!q.e && q.type !== 'essay') warn('해설 없음', qid);
+    // "Adapter."처럼 정답만 되풀이하는 해설 금지: 왜 맞는지, 다른 보기는 왜 아닌지 알 수 있어야 한다
+    if (q.e && plain(q.e).length < 20) err('해설이 너무 짧음(20자 이상으로 쓰기)', qid, q.e);
+    // 정답만 유난히 길면 내용을 몰라도 고를 수 있다(빅분기는 0개로 맞춰 두었다)
+    if (site.id === 'bigdata' && Array.isArray(q.o)) {
+      const len = q.o.map(o => plain(o).length), rest = Math.max(...len.filter((_, k) => k !== q.a));
+      if (len[q.a] >= 10 && len[q.a] >= rest * 1.4) err('정답 보기만 유난히 김(다른 보기와 길이를 맞추기)', qid, len.join('/'));
+    }
   });
 }
 for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < EXAM.minMc) err(`모의고사용 객관식이 ${EXAM.minMc}개 미만`, s.id, stats[s.id].mc);
@@ -191,6 +199,23 @@ console.log(EXAM.name, '문제 수', total, JSON.stringify(stats));
   const strip = h => JSON.stringify(Object.assign({}, h, { site: '' }));
   if (sites.some(h => strip(h) !== strip(sites[0]))) err('firebase.json 두 사이트의 설정이 다름');
   for (const h of sites) for (const p of ['gha-creds-*.json', '*.log', '**/.*', 'tests/**']) if (!(h.ignore || []).includes(p)) err('firebase.json ignore에 빠짐', h.site, p);
+  // '/'로 끝나는 주소는 *.html 규칙에 걸리지 않는다. 따로 적지 않으면 1시간 동안 옛 화면이 나온다
+  for (const h of sites) for (const src of ['/', '/bigdata/']) {
+    const r = (h.headers || []).find(x => x.source === src);
+    if (!r || !r.headers.some(x => x.key === 'Cache-Control' && x.value === 'no-cache')) err('firebase.json에 no-cache가 빠짐', h.site, src);
+  }
+}
+
+// 7) 검색 엔진용 파일과 없는 주소 화면
+{
+  const read = f => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { err('파일이 없음', f); return ''; } };
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(read('assets/core.js'), ctx);
+  const home = ctx.SITE.home + '/';
+  const robots = read('robots.txt'), map = read('sitemap.xml'), nf = read('404.html');
+  if (robots && (!robots.includes('Sitemap: ' + home + 'sitemap.xml') || /^Disallow: *\/\s*$/m.test(robots))) err('robots.txt 내용');
+  if (map && [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]).join() !== [home, home + 'bigdata/'].join()) err('sitemap.xml 주소');
+  // 404 화면은 어느 깊이의 주소에서나 나오므로 상대 경로를 쓰면 깨진다
+  if (nf && (!/<html lang="ko">/.test(nf) || !/name="robots" content="noindex"/.test(nf) || !nf.includes('href="/"') || !nf.includes('href="/bigdata/"') || /(?:href|src)="(?!\/|https:)/.test(nf))) err('404.html 내용');
 }
 
 console.log(errors ? `[check] ${errors}개 오류` : '[check] 통과');

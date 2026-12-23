@@ -175,7 +175,7 @@ print(df.loc[d.dt.day_of_week >= 5, 'qty'].sum())`,
           parts: [{ q: '비율', kind: 'num', ans: ['0.43'], tol: 0.01 }],
           model: R`top = df[df['price'] >= df['price'].quantile(0.9)]
 print(round((top['member'] == 'Y').mean(), 2))`,
-          e: '참·거짓의 평균은 참인 비율입니다.' },
+          e: '먼저 상위 10%만 고른 다음 <code>member == \'Y\'</code>의 평균을 구합니다. 참은 1, 거짓은 0으로 계산되므로 참·거짓의 평균이 곧 참인 비율입니다.' },
         { type: 'task', q: '<code>age</code>가 100 이상인 값은 입력 오류다. 이 값을 결측으로 바꾼 뒤, age의 결측값을 성별(<code>gender</code>)별 age 평균으로 채우시오. age 전체 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
           parts: [{ q: 'age 평균', kind: 'num', ans: ['38.07'], tol: 0.01 }],
           model: R`df.loc[df['age'] >= 100, 'age'] = None

@@ -96,7 +96,7 @@ IPE.add({
       quiz: [
         { type: 'short', q: '현행 시스템 파악 절차 중 1단계에서 파악하는 3가지 현황은? (구성·기능·○○○○○ 현황)', ans: ['인터페이스', '시스템 인터페이스', '인터페이스 현황'], e: '1단계: 시스템 구성 현황, 기능 현황, 인터페이스 현황.' },
         { type: 'short', q: '운영체제·DBMS 선정 시 구축 비용 측면에서 고려하는, 하드웨어·소프트웨어 도입부터 유지보수까지 드는 전체 비용을 뜻하는 영문 약어는?', ans: ['TCO'], e: 'TCO(Total Cost of Ownership, 총 소유 비용).' },
-        { q: '오픈소스 라이선스 중 수정·배포 시 파생 저작물의 소스 코드도 같은 라이선스로 공개해야 하는 것은?', o: ['MIT', 'BSD', 'GPL', 'Apache'], a: 2, e: 'GPL(카피레프트).' },
+        { q: '오픈소스 라이선스 중 수정·배포 시 파생 저작물의 소스 코드도 같은 라이선스로 공개해야 하는 것은?', o: ['MIT', 'BSD', 'GPL', 'Apache'], a: 2, e: '파생 저작물의 소스까지 공개해야 하는 카피레프트 라이선스는 GPL입니다. MIT, BSD, Apache는 저작권 표시 등만 지키면 소스를 공개하지 않고도 배포할 수 있습니다.' },
         { q: '현행 시스템 파악 3단계에서 파악하는 것은?', o: ['시스템 기능 현황', '소프트웨어 구성 현황', '하드웨어·네트워크 구성 현황', '아키텍처 구성 현황'], a: 2, e: '3단계: 하드웨어 구성, 네트워크 구성.' }
       ] },
     { no: 2, title: '데이터 입출력 구현', topics: ['논리·물리 데이터 저장소', '데이터 조작 프로시저 작성', '데이터 조작 프로시저 최적화'],
@@ -168,9 +168,9 @@ rs.close(); ps.close(); conn.close();
 `,
       quiz: [
         { type: 'short', q: '객체지향 프로그래밍의 객체와 관계형 데이터베이스의 데이터를 연결(Mapping)하는 기술은? (영문 약어)', ans: ['ORM'], e: 'ORM(Object-Relational Mapping): JPA, Hibernate 등.' },
-        { type: 'short', q: 'JDBC로 DB에 접속하는 작업을 쉽게 지원하며 SQL을 XML로 분리하는 SQL Mapping 기반 오픈소스 접속 프레임워크는?', ans: ['MyBatis', '마이바티스', 'mybatis'], e: 'MyBatis.' },
-        { type: 'short', q: 'SQL 트레이스 파일을 사람이 읽기 쉬운 형태로 변환해 주는 Oracle 성능 분석 도구는?', ans: ['TKPROF', 'tkprof'], e: 'TKPROF.' },
-        { q: 'Java 언어로 다양한 데이터베이스에 접속하고 SQL을 수행하는 표준 API는?', o: ['ODBC', 'JDBC', 'ORM', 'JPA'], a: 1, e: 'JDBC.' }
+        { type: 'short', q: 'JDBC로 DB에 접속하는 작업을 쉽게 지원하며 SQL을 XML로 분리하는 SQL Mapping 기반 오픈소스 접속 프레임워크는?', ans: ['MyBatis', '마이바티스', 'mybatis'], e: 'SQL을 XML 파일로 분리해 객체와 연결하는 SQL Mapping 프레임워크는 MyBatis입니다. SQL을 직접 쓴다는 점이 SQL을 자동으로 만들어 주는 ORM(Hibernate 등)과 다릅니다.' },
+        { type: 'short', q: 'SQL 트레이스 파일을 사람이 읽기 쉬운 형태로 변환해 주는 Oracle 성능 분석 도구는?', ans: ['TKPROF', 'tkprof'], e: 'SQL 트레이스 파일은 그대로 읽기 어려우므로 TKPROF로 변환해 실행 횟수, 처리 시간, 읽은 블록 수 등을 확인합니다. EXPLAIN PLAN은 실행하지 않고 실행 계획만 보여주는 명령이라 구분합니다.' },
+        { q: 'Java 언어로 다양한 데이터베이스에 접속하고 SQL을 수행하는 표준 API는?', o: ['ODBC', 'JDBC', 'ORM', 'JPA'], a: 1, e: 'Java에서 DB에 접속하는 표준 API는 JDBC입니다. ODBC는 언어에 관계없이 쓰는 마이크로소프트의 표준, ORM은 객체와 테이블을 연결하는 기술, JPA는 Java의 ORM 표준입니다.' }
       ] }
   ] },
   // ============================================================ 3. 코드 추적
@@ -262,7 +262,7 @@ int main() {
         if (str[i] == 'R') cnt++;
     printf("%d %d", cnt, (int)strlen(str));
     return 0;
-}`, ans: ['2 7'], e: 'R은 2개, 길이는 7.' },
+}`, ans: ['2 7'], e: 'PROGRAM에는 R이 두 번 나오므로 cnt는 2이고, strlen은 끝의 널 문자를 세지 않으므로 길이는 7입니다. 서식 사이의 빈칸까지 2 7로 출력됩니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 int main() {
@@ -296,7 +296,7 @@ int main() {
     }
     printf("%d", sum);
     return 0;
-}`, ans: ['25'], e: '홀수 1+3+5+7+9 = 25.' },
+}`, ans: ['25'], e: 'i가 짝수이면 continue 때문에 더하지 않고 다음 반복으로 넘어가므로 홀수만 더합니다. 1 + 3 + 5 + 7 + 9 = 25입니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 void swap1(int x, int y) { int t = x; x = y; y = t; }
@@ -316,7 +316,7 @@ int main() {
     while (n > 0) { bin[i++] = n % 2; n /= 2; }
     for (int j = i - 1; j >= 0; j--) printf("%d", bin[j]);
     return 0;
-}`, ans: ['1101'], e: '13을 2진수로: 1101.' },
+}`, ans: ['1101'], e: '2로 나눈 나머지가 1, 0, 1, 1 순서로 bin에 저장되고, 두 번째 반복문이 뒤에서부터 출력하므로 13의 2진수인 1101이 나옵니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 int main() {
@@ -675,7 +675,7 @@ public class Main {
         }
         System.out.print(max - min);
     }
-}`, ans: ['8'], e: '최댓값 9 − 최솟값 1 = 8.' },
+}`, ans: ['8'], e: '반복문이 끝나면 max는 9, min은 1이므로 9 − 1 = 8이 출력됩니다. max와 min을 첫 값인 3으로 시작해도 배열 전체를 비교하므로 결과는 같습니다.' },
         { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
 public class Main {
     public static void main(String[] args) {
@@ -975,7 +975,7 @@ class Account:
 
 acc = Account(1000)
 acc.add().add()
-print(int(acc.money))`, ans: ['1210'], e: '1000 → 1100 → 1210.' },
+print(int(acc.money))`, ans: ['1210'], e: 'add()가 self를 돌려주므로 이어서 호출할 수 있습니다. 10%씩 두 번 늘어 1000 → 1100 → 1210이 되고, int()로 정수로 바꿔 출력합니다.' },
         { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
 nums = [5, 3, 8, 1]
 print(sorted(nums, reverse=True)[1], list(map(lambda x: x * 2, nums))[2])`, ans: ['5 16'], e: '내림차순 [8,5,3,1]의 [1] = 5, 두 배 [10,6,16,2]의 [2] = 16.' },
@@ -989,7 +989,7 @@ r = 0
 while n > 0:
     n, d = divmod(n, 10)
     r = r * 10 + d
-print(r)`, ans: ['4321'], e: '숫자 뒤집기: 4321.' },
+print(r)`, ans: ['4321'], e: 'divmod(n, 10)은 몫과 나머지를 함께 돌려줍니다. 끝자리 4, 3, 2, 1이 차례로 d에 들어가고 r에 10을 곱해 가며 더하므로 4321이 됩니다.' },
         { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
 a = [10, 20, 30, 40, 50]
 a.insert(1, 15)
@@ -1061,7 +1061,7 @@ def f(n):
     if n <= 1:
         return n
     return f(n - 1) + f(n - 2)
-print([f(i) for i in range(8)])`, ans: ["[0, 1, 1, 2, 3, 5, 8, 13]"], e: "피보나치 수열 f(0)~f(7)." },
+print([f(i) for i in range(8)])`, ans: ["[0, 1, 1, 2, 3, 5, 8, 13]"], e: "f(n)은 앞의 두 값을 더하는 피보나치 수열이고 f(0) = 0, f(1) = 1입니다. range(8)은 0부터 7까지이므로 값 8개가 리스트로 출력됩니다." },
         { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
 words = "kiwi apple fig banana".split()
 words.sort(key=len)
@@ -1169,14 +1169,14 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
 [[/code]]
 `,
       quiz: [
-        { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 학과 = \'컴퓨터\' AND 점수 &gt;= 80;</code>', ans: ['2', '2개', '2명'], e: '김가(85), 정마(95) → 2.' },
+        { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 학과 = \'컴퓨터\' AND 점수 &gt;= 80;</code>', ans: ['2', '2개', '2명'], e: '학과가 컴퓨터이면서 점수가 80 이상인 학생은 김가(85)와 정마(95) 두 명입니다. COUNT(*)는 조건에 맞는 행의 수를 세므로 2가 나옵니다.' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(점수) FROM 학생;</code>의 결과 값은?', ans: ['4', '4개'], e: 'COUNT(컬럼)은 NULL을 제외 → 4.' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT AVG(점수) FROM 학생 WHERE 학과 = \'전자\';</code>의 결과 값은?', ans: ['90', '90.0'], e: '최라의 NULL은 제외되어 이나(90)만 평균 → 90.' },
         { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과를 "학과 개수" 형식으로 쓰시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 HAVING COUNT(*) &gt;= 3;</code>', ans: ['컴퓨터 3'], e: '컴퓨터 3명, 전자 2명 → 컴퓨터 3만 출력.' },
-        { type: 'short', q: '예제 학생(5행)과 학과(3행) 테이블을 조건 없이 CROSS JOIN 하면 결과 행 수는?', ans: ['15', '15행', '15개'], e: '5 × 3 = 15.' },
-        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT DISTINCT 학과 FROM 학생;</code>의 결과 행 수는?', ans: ['2', '2행', '2개'], e: '컴퓨터, 전자 → 2행.' },
+        { type: 'short', q: '예제 학생(5행)과 학과(3행) 테이블을 조건 없이 CROSS JOIN 하면 결과 행 수는?', ans: ['15', '15행', '15개'], e: '조건 없이 CROSS JOIN 하면 학생 한 행마다 학과의 모든 행이 붙으므로 5 × 3 = 15행입니다. 두 행 수를 더하는 것이 아닙니다.' },
+        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT DISTINCT 학과 FROM 학생;</code>의 결과 행 수는?', ans: ['2', '2행', '2개'], e: 'DISTINCT는 중복된 값을 한 번만 남깁니다. 학생 테이블의 학과 값은 컴퓨터와 전자 두 가지이므로 2행입니다.' },
         { type: 'short', q: '3학년 학생의 점수를 5점씩 올리는 SQL의 빈칸을 채우시오.<br><code>UPDATE 학생 (  ①  ) 점수 = 점수 + 5 WHERE 학년 = 3;</code>', ans: ['SET'], e: 'UPDATE 테이블 SET 컬럼 = 값 WHERE 조건;' },
-        { type: 'short', q: '이름이 "김"으로 시작하는 학생을 조회하는 조건의 빈칸을 채우시오.<br><code>SELECT * FROM 학생 WHERE 이름 (  ①  );</code>', ans: ["LIKE '김%'", 'LIKE "김%"', 'LIKE 김%'], e: "LIKE '김%'." },
+        { type: 'short', q: '이름이 "김"으로 시작하는 학생을 조회하는 조건의 빈칸을 채우시오.<br><code>SELECT * FROM 학생 WHERE 이름 (  ①  );</code>', ans: ["LIKE '김%'", 'LIKE "김%"', 'LIKE 김%'], e: "LIKE '김%'에서 %는 0글자 이상의 아무 문자열을 뜻합니다. 정확히 한 글자를 뜻하는 _를 쓰면 '김_'은 두 글자 이름만 찾고, 등호(=)로 쓰면 %를 글자 그대로 비교합니다." },
         { type: 'short', q: '학생 테이블에 VARCHAR(20) 타입의 "주소" 컬럼을 추가하는 SQL을 쓰시오.', ans: ['ALTER TABLE 학생 ADD 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD 주소 VARCHAR(20)', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20)'], e: 'ALTER TABLE 학생 ADD 주소 VARCHAR(20);' },
         { type: 'short', q: '사용자 hong에게 학생 테이블의 SELECT 권한을 부여하는 SQL을 쓰시오.', ans: ['GRANT SELECT ON 학생 TO hong;', 'GRANT SELECT ON 학생 TO hong'], e: 'GRANT 권한 ON 테이블 TO 사용자;' },
         { type: 'short', q: '학생 테이블에서 점수가 높은 순으로, 점수가 같으면 이름 오름차순으로 정렬하는 ORDER BY 절을 쓰시오.', ans: ['ORDER BY 점수 DESC, 이름 ASC', 'ORDER BY 점수 DESC, 이름', 'ORDER BY 점수 DESC, 이름 ASC;', 'ORDER BY 점수 DESC, 이름;'], e: 'ORDER BY 점수 DESC, 이름 ASC' },
@@ -1236,11 +1236,11 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
 <p>자세한 설명은 <a href="#/p/s2-3-1">2.3.1</a>, <a href="#/p/s2-3-2">2.3.2</a>.</p>
 `,
       quiz: [
-        { type: 'short', q: '관계대수에서 릴레이션의 조건을 만족하는 튜플(행)을 선택하는 연산의 기호는?', ans: ['σ', '시그마'], e: 'σ(Select).' },
-        { type: 'short', q: '관계대수에서 릴레이션의 특정 속성(열)만 추출하는 연산의 영문 이름은?', ans: ['Project', 'PROJECT', '프로젝트'], e: 'Project(π).' },
-        { type: 'short', q: '1NF를 만족하면서 기본키가 아닌 모든 속성이 기본키에 완전 함수적 종속을 만족하도록 부분 함수적 종속을 제거한 정규형은?', ans: ['2NF', '제2정규형', '2정규형'], e: '2NF.' },
+        { type: 'short', q: '관계대수에서 릴레이션의 조건을 만족하는 튜플(행)을 선택하는 연산의 기호는?', ans: ['σ', '시그마'], e: '조건에 맞는 행을 고르는 Select 연산의 기호는 σ(시그마)입니다. 열을 고르는 Project는 π, 두 릴레이션을 잇는 Join은 ⋈, Division은 ÷를 씁니다.' },
+        { type: 'short', q: '관계대수에서 릴레이션의 특정 속성(열)만 추출하는 연산의 영문 이름은?', ans: ['Project', 'PROJECT', '프로젝트'], e: '열만 뽑아내는 연산은 Project이고 기호는 π입니다. 행을 고르는 Select(σ)가 수평 연산인 것과 달리 Project는 수직 연산이며, 결과에서 중복은 제거됩니다.' },
+        { type: 'short', q: '1NF를 만족하면서 기본키가 아닌 모든 속성이 기본키에 완전 함수적 종속을 만족하도록 부분 함수적 종속을 제거한 정규형은?', ans: ['2NF', '제2정규형', '2정규형'], e: '기본키의 일부에만 종속되는 부분 함수적 종속을 없애 완전 함수적 종속으로 만들면 2NF입니다. 1NF는 원자값, 3NF는 이행적 함수적 종속 제거가 조건입니다.' },
         { type: 'short', q: '튜플의 일부 속성만 갱신되어 데이터 불일치가 발생하는 이상 현상은?', ans: ['갱신 이상', '갱신이상', '수정 이상'], e: '갱신 이상(Update Anomaly).' },
-        { type: 'short', q: 'A → B, B → C일 때 A → C가 성립하는 종속을 제거하는 정규형은?', ans: ['3NF', '제3정규형', '3정규형'], e: '이행적 함수 종속 제거 = 3NF.' },
+        { type: 'short', q: 'A → B, B → C일 때 A → C가 성립하는 종속을 제거하는 정규형은?', ans: ['3NF', '제3정규형', '3정규형'], e: 'A가 B를 거쳐 C를 결정하는 이행적 함수적 종속을 제거하면 3NF입니다. 2NF는 부분 함수적 종속 제거, BCNF는 모든 결정자를 후보키로 만드는 것이 조건입니다.' },
         { type: 'short', q: "릴레이션 R(차수 3, 카디널리티 4)과 S(차수 2, 카디널리티 5)를 카티션 프로덕트한 결과의 차수와 카디널리티를 \"차수 카디널리티\" 형식으로 쓰시오.", ans: ["5 20", "5, 20"], e: "카티션 프로덕트: 차수는 더하고(3 + 2 = 5), 카디널리티는 곱합니다(4 × 5 = 20)." },
         { type: 'short', q: "관계대수에서 두 릴레이션에 공통으로 존재하는 튜플만 구하는 연산의 기호를 쓰시오.", ans: ["∩", "교집합", "INTERSECTION", "Intersection"], e: "합집합 ∪, 교집합 ∩, 차집합 −, 카티션 프로덕트 ×." },
         { type: 'short', q: "다치 종속(MVD)을 제거하는 정규형은?", ans: ["4NF", "제4정규형", "4정규형"], e: "1NF 원자값 → 2NF 부분 함수 종속 제거 → 3NF 이행적 종속 제거 → BCNF 결정자가 후보키 → 4NF 다치 종속 제거 → 5NF 조인 종속 제거." },
@@ -1265,15 +1265,15 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
 </ul>
 `,
       quiz: [
-        { type: 'short', q: '하나의 객체 상태가 바뀌면 그 객체에 의존하는 다른 객체들에게 연락이 가고 자동으로 내용이 갱신되는 일대다 의존성을 갖는 디자인 패턴은?', ans: ['Observer', '옵저버', 'observer', 'Observer 패턴'], e: 'Observer 패턴(행위).' },
-        { type: 'short', q: '클래스의 인스턴스가 오직 하나만 생성되도록 보장하는 생성 패턴은?', ans: ['Singleton', '싱글톤', 'singleton', 'Singleton 패턴'], e: 'Singleton.' },
-        { type: 'short', q: '기존 클래스를 감싸 호환되지 않는 인터페이스를 원하는 인터페이스로 변환하는 구조 패턴은?', ans: ['Adapter', '어댑터', 'adapter', 'Adapter 패턴'], e: 'Adapter.' },
-        { type: 'short', q: '모듈 간 인터페이스로 배열이나 레코드 등의 자료 구조가 전달되는 결합도는?', ans: ['스탬프 결합도', 'Stamp Coupling', '스탬프결합도', '스탬프'], e: '스탬프 결합도.' },
-        { type: 'short', q: '모듈 내부의 모든 기능 요소들이 단일 문제와 연관되어 수행되는, 가장 바람직한 응집도는?', ans: ['기능적 응집도', '기능 응집도', 'Functional Cohesion', '기능적'], e: '기능적 응집도.' },
-        { type: 'short', q: '입력 조건의 중간값보다 경계값에서 오류가 발생할 확률이 높다는 점을 이용한 블랙박스 테스트 기법은?', ans: ['경계값 분석', '경계값분석', 'Boundary Value Analysis', '경계값 분석 테스트'], e: '경계값 분석.' },
-        { type: 'short', q: '테스트 결과가 참인지 거짓인지 판단하기 위해 사전에 정의된 참값을 입력해 비교하는 기법은?', ans: ['테스트 오라클', '테스트오라클', 'Test Oracle', '오라클'], e: '테스트 오라클.' },
-        { type: 'short', q: '통합 테스트에서 상위 모듈 없이 하위 모듈을 테스트하기 위해 임시로 작성하는 상위 모듈은?', ans: ['테스트 드라이버', '드라이버', 'Test Driver', 'Driver'], e: '테스트 드라이버(상향식).' },
-        { type: 'short', q: '개발자의 장소에서 사용자가 개발자 앞에서 수행하는 인수 테스트는?', ans: ['알파 테스트', '알파테스트', 'Alpha Test', '알파'], e: '알파 테스트.' },
+        { type: 'short', q: '하나의 객체 상태가 바뀌면 그 객체에 의존하는 다른 객체들에게 연락이 가고 자동으로 내용이 갱신되는 일대다 의존성을 갖는 디자인 패턴은?', ans: ['Observer', '옵저버', 'observer', 'Observer 패턴'], e: '한 객체가 바뀌면 의존하는 객체들에 자동으로 알려 주는 행위 패턴이 Observer입니다. 뉴스 구독처럼 하나의 변화가 여러 곳에 전달되는 구조입니다.' },
+        { type: 'short', q: '클래스의 인스턴스가 오직 하나만 생성되도록 보장하는 생성 패턴은?', ans: ['Singleton', '싱글톤', 'singleton', 'Singleton 패턴'], e: '인스턴스를 하나만 만들고 어디서나 그것을 쓰게 하는 패턴이 Singleton입니다. 생성자를 private로 막고 getInstance() 같은 메소드로 같은 객체를 돌려줍니다.' },
+        { type: 'short', q: '기존 클래스를 감싸 호환되지 않는 인터페이스를 원하는 인터페이스로 변환하는 구조 패턴은?', ans: ['Adapter', '어댑터', 'adapter', 'Adapter 패턴'], e: '맞지 않는 인터페이스를 감싸서 바꿔 주는 패턴이 Adapter입니다. 같은 구조 패턴인 Decorator는 감싸서 기능을 덧붙이고, Facade는 복잡한 서브시스템 앞에 단순한 창구를 둡니다.' },
+        { type: 'short', q: '모듈 간 인터페이스로 배열이나 레코드 등의 자료 구조가 전달되는 결합도는?', ans: ['스탬프 결합도', 'Stamp Coupling', '스탬프결합도', '스탬프'], e: '배열이나 레코드 같은 자료 구조를 넘기면 스탬프 결합도입니다. 단순한 값만 넘기면 자료 결합도, 다른 모듈의 동작을 정하는 신호를 넘기면 제어 결합도입니다.' },
+        { type: 'short', q: '모듈 내부의 모든 기능 요소들이 단일 문제와 연관되어 수행되는, 가장 바람직한 응집도는?', ans: ['기능적 응집도', '기능 응집도', 'Functional Cohesion', '기능적'], e: '모든 요소가 한 가지 일만을 위해 모인 기능적 응집도가 가장 강하고 바람직합니다. 반대로 서로 관련 없는 요소가 모인 우연적 응집도가 가장 약합니다.' },
+        { type: 'short', q: '입력 조건의 중간값보다 경계값에서 오류가 발생할 확률이 높다는 점을 이용한 블랙박스 테스트 기법은?', ans: ['경계값 분석', '경계값분석', 'Boundary Value Analysis', '경계값 분석 테스트'], e: '범위가 0~100이면 -1, 0, 100, 101처럼 경계의 값을 넣어 보는 경계값 분석입니다. 동치 분할은 같은 결과가 나오는 그룹마다 대표값을 고른다는 점이 다릅니다.' },
+        { type: 'short', q: '테스트 결과가 참인지 거짓인지 판단하기 위해 사전에 정의된 참값을 입력해 비교하는 기법은?', ans: ['테스트 오라클', '테스트오라클', 'Test Oracle', '오라클'], e: '결과가 맞는지 판단하는 기준이 테스트 오라클입니다. 모든 입력에 답을 주는 참, 일부에만 주는 샘플링, 나머지는 추정하는 휴리스틱, 변경 전후를 비교하는 일관성 검사 오라클이 있습니다.' },
+        { type: 'short', q: '통합 테스트에서 상위 모듈 없이 하위 모듈을 테스트하기 위해 임시로 작성하는 상위 모듈은?', ans: ['테스트 드라이버', '드라이버', 'Test Driver', 'Driver'], e: '상향식 통합에서 아직 없는 상위 모듈을 대신해 하위 모듈을 호출하는 것이 테스트 드라이버입니다. 하향식에서 하위 모듈을 대신하는 것은 스텁입니다.' },
+        { type: 'short', q: '개발자의 장소에서 사용자가 개발자 앞에서 수행하는 인수 테스트는?', ans: ['알파 테스트', '알파테스트', 'Alpha Test', '알파'], e: '개발자의 장소에서 개발자와 함께 하면 알파 테스트입니다. 베타 테스트는 여러 사용자가 자신의 환경에서 개발자 없이 직접 써 보는 것입니다.' },
         { type: 'short', q: '소프트웨어 형상 관리 절차 4단계를 순서대로 쓰시오. (식별 → ○○ → ○○ → 기록)', ans: ['식별 통제 감사 기록', '식별-통제-감사-기록', '식별, 통제, 감사, 기록', '통제 감사', '통제, 감사'], e: '형상 식별 → 형상 통제 → 형상 감사 → 형상 기록.' },
         { type: 'short', q: 'UI 설계 원칙 4가지 중 "누구나 쉽게 이해하고 사용할 수 있어야 한다"는 원칙은?', ans: ['직관성'], e: '직관성. 나머지: 유효성, 학습성, 유연성.' },
         { type: 'short', q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어는? (영문 약어)', ans: ['MOM'], e: 'MOM(Message Oriented Middleware).' },
@@ -1297,24 +1297,24 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
 </ul>
 `,
       quiz: [
-        { type: 'short', q: '공격자가 송신 IP와 수신 IP를 모두 공격 대상 IP로 설정해 보내는 서비스 거부 공격은?', ans: ['LAND Attack', 'LAND', '랜드 어택', 'Land Attack'], e: 'LAND Attack.' },
-        { type: 'short', q: '특정 호스트의 MAC 주소를 자신의 MAC 주소로 위조한 응답을 보내 상대의 캐시 테이블을 변경하는 공격은?', ans: ['ARP 스푸핑', 'ARP Spoofing', 'ARP스푸핑'], e: 'ARP 스푸핑.' },
-        { type: 'short', q: '네트워크 중간에서 남의 패킷 정보를 도청하는 수동적 공격은?', ans: ['스니핑', 'Sniffing', 'sniffing'], e: '스니핑.' },
-        { type: 'short', q: '침입을 실시간으로 탐지할 뿐 아니라 차단까지 수행하는 보안 시스템은? (영문 약어)', ans: ['IPS'], e: 'IPS.' },
-        { type: 'short', q: '미국 NIST가 DES를 대체하기 위해 선정한, 블록 크기 128비트의 대칭키 암호 알고리즘은?', ans: ['AES'], e: 'AES.' },
-        { type: 'short', q: '1978년 MIT의 라이베스트, 샤미르, 애들먼이 만든 소인수분해 기반 공개키 알고리즘은?', ans: ['RSA'], e: 'RSA.' },
+        { type: 'short', q: '공격자가 송신 IP와 수신 IP를 모두 공격 대상 IP로 설정해 보내는 서비스 거부 공격은?', ans: ['LAND Attack', 'LAND', '랜드 어택', 'Land Attack'], e: '송신 IP와 수신 IP를 같게 만들어 대상이 자기 자신에게 계속 응답하게 하는 LAND Attack입니다. 스머핑은 송신 IP만 공격 대상으로 속이고 브로드캐스트 주소로 보낸다는 점이 다릅니다.' },
+        { type: 'short', q: '특정 호스트의 MAC 주소를 자신의 MAC 주소로 위조한 응답을 보내 상대의 캐시 테이블을 변경하는 공격은?', ans: ['ARP 스푸핑', 'ARP Spoofing', 'ARP스푸핑'], e: 'IP 주소에 짝지어진 MAC 주소를 속여 패킷을 자기에게 오게 하는 ARP 스푸핑입니다. IP 스푸핑은 IP 주소를, DNS 스푸핑은 도메인의 IP 주소를 속입니다.' },
+        { type: 'short', q: '네트워크 중간에서 남의 패킷 정보를 도청하는 수동적 공격은?', ans: ['스니핑', 'Sniffing', 'sniffing'], e: '지나가는 패킷을 엿보기만 하는 수동적 공격은 스니핑(Sniffing)입니다. 스푸핑은 주소 등을 속여 접근하는 공격으로, 단순히 엿보는 스니핑과 구분합니다.' },
+        { type: 'short', q: '침입을 실시간으로 탐지할 뿐 아니라 차단까지 수행하는 보안 시스템은? (영문 약어)', ans: ['IPS'], e: '차단까지 하면 IPS(침입 방지 시스템)입니다. IDS(침입 탐지 시스템)는 탐지해서 알리기만 하므로 \'차단\'이 있는지 보고 구분합니다.' },
+        { type: 'short', q: '미국 NIST가 DES를 대체하기 위해 선정한, 블록 크기 128비트의 대칭키 암호 알고리즘은?', ans: ['AES'], e: 'DES를 대체한 미국 표준은 AES입니다. 블록은 128비트이고 키는 128·192·256비트를 쓸 수 있습니다. DES는 블록 64비트, 키 56비트입니다.' },
+        { type: 'short', q: '1978년 MIT의 라이베스트, 샤미르, 애들먼이 만든 소인수분해 기반 공개키 알고리즘은?', ans: ['RSA'], e: '세 사람(Rivest, Shamir, Adleman)의 앞 글자를 딴 RSA입니다. 큰 수의 소인수분해가 어렵다는 점을 이용하며 암호화와 전자서명에 모두 씁니다.' },
         { type: 'short', q: '웹 페이지에 악의적인 스크립트를 삽입해 방문자의 쿠키나 세션을 탈취하는 공격은? (영문 약어)', ans: ['XSS'], e: 'XSS(Cross Site Scripting).' },
-        { type: 'short', q: 'TCP/IP 기반 IoT용 발행-구독 방식의 경량 메시지 프로토콜은?', ans: ['MQTT'], e: 'MQTT.' },
-        { type: 'short', q: '네트워크를 소프트웨어로 제어·관리하며 제어부와 전달부를 분리하는 기술의 영문 약어는?', ans: ['SDN'], e: 'SDN.' },
-        { type: 'short', q: 'IP 주소를 MAC 주소로 변환하는 프로토콜은?', ans: ['ARP', 'Address Resolution Protocol'], e: 'ARP. 반대는 RARP.' },
-        { type: 'short', q: '거리 벡터 알고리즘을 사용하며 최대 홉 수가 15로 제한되는 내부 라우팅 프로토콜은?', ans: ['RIP', 'Routing Information Protocol'], e: 'RIP.' },
-        { type: 'short', q: 'OSI 7계층 중 경로 설정(라우팅)을 담당하는 계층은?', ans: ['네트워크 계층', '네트워크', 'Network Layer', '3계층'], e: '네트워크 계층(3계층).' },
-        { type: 'short', q: '소프트웨어 개발에 필요한 플랫폼을 서비스로 제공하는 클라우드 서비스 유형은? (영문 약어)', ans: ['PaaS'], e: 'PaaS.' },
+        { type: 'short', q: 'TCP/IP 기반 IoT용 발행-구독 방식의 경량 메시지 프로토콜은?', ans: ['MQTT'], e: '브로커를 사이에 두고 발행자와 구독자가 메시지를 주고받는 가벼운 프로토콜은 MQTT입니다. 저전력·저대역폭 환경에 알맞아 IoT에서 많이 씁니다.' },
+        { type: 'short', q: '네트워크를 소프트웨어로 제어·관리하며 제어부와 전달부를 분리하는 기술의 영문 약어는?', ans: ['SDN'], e: '제어부와 전달부를 나눠 네트워크를 소프트웨어로 관리하면 SDN(Software Defined Networking)입니다. SDS는 저장 장치, SDDC는 데이터 센터 전체를 소프트웨어로 관리하는 것입니다.' },
+        { type: 'short', q: 'IP 주소를 MAC 주소로 변환하는 프로토콜은?', ans: ['ARP', 'Address Resolution Protocol'], e: 'IP 주소로 MAC 주소를 알아내면 ARP입니다. 반대로 MAC 주소로 IP 주소를 알아내는 것은 RARP이고, DNS는 도메인 이름을 IP 주소로 바꿉니다.' },
+        { type: 'short', q: '거리 벡터 알고리즘을 사용하며 최대 홉 수가 15로 제한되는 내부 라우팅 프로토콜은?', ans: ['RIP', 'Routing Information Protocol'], e: '거리 벡터 방식이고 최대 홉 수가 15이면 RIP입니다. OSPF는 홉 수 제한이 없는 링크 상태 방식의 내부 라우팅 프로토콜이고, BGP는 자율 시스템 사이에 쓰는 외부 라우팅 프로토콜입니다.' },
+        { type: 'short', q: 'OSI 7계층 중 경로 설정(라우팅)을 담당하는 계층은?', ans: ['네트워크 계층', '네트워크', 'Network Layer', '3계층'], e: 'IP 주소로 경로를 정하는 것은 3계층인 네트워크 계층입니다. 2계층인 데이터 링크 계층은 이웃한 장비 사이의 전송, 4계층인 전송 계층은 종단 간 전송을 맡습니다.' },
+        { type: 'short', q: '소프트웨어 개발에 필요한 플랫폼을 서비스로 제공하는 클라우드 서비스 유형은? (영문 약어)', ans: ['PaaS'], e: '개발 플랫폼을 제공하면 PaaS입니다. IaaS는 서버·저장 장치 같은 인프라, SaaS는 완성된 소프트웨어를 서비스로 제공합니다.' },
         { type: 'short', q: '사용자의 역할에 따라 접근 권한을 부여하는 접근 통제 정책은? (영문 약어)', ans: ['RBAC'], e: 'RBAC(Role Based Access Control).' },
-        { type: 'short', q: '리눅스에서 성공한 로그인·로그아웃 기록을 저장하며 last 명령으로 확인하는 로그 파일은?', ans: ['wtmp', '/var/log/wtmp'], e: 'wtmp.' },
+        { type: 'short', q: '리눅스에서 성공한 로그인·로그아웃 기록을 저장하며 last 명령으로 확인하는 로그 파일은?', ans: ['wtmp', '/var/log/wtmp'], e: '성공한 로그인·로그아웃 기록은 wtmp에 남고 last로 봅니다. 실패한 로그인은 btmp(lastb), 현재 로그인한 사용자는 utmp(who, w)로 확인합니다.' },
         { type: 'short', q: '마이크로소프트가 기존 SDLC를 개선한 보안 개발 방법론의 영문 약어는?', ans: ['SDL'], e: 'SDL(Security Development Lifecycle).' },
         { type: 'short', q: '내부 정보가 외부로 유출되는 것을 방지하는 보안 솔루션의 영문 약어는?', ans: ['DLP'], e: 'DLP(Data Loss Prevention).' },
-        { type: 'short', q: '목표 조직이 자주 방문하는 웹 사이트를 감염시켜 방문자를 공격하는 기법은?', ans: ['워터링 홀', '워터링홀', 'Watering Hole'], e: '워터링 홀.' },
+        { type: 'short', q: '목표 조직이 자주 방문하는 웹 사이트를 감염시켜 방문자를 공격하는 기법은?', ans: ['워터링 홀', '워터링홀', 'Watering Hole'], e: '먹이가 물가에 오기를 기다리는 사자처럼 대상이 자주 가는 사이트에 숨어 기다리는 워터링 홀입니다. 스피어 피싱은 특정 대상에게 속이는 메일을 직접 보낸다는 점이 다릅니다.' },
         { type: 'short', q: "사람의 신뢰나 심리를 이용해 사용자를 속여 비밀번호 같은 비밀 정보를 얻어 내는, 비기술적인 공격 방법은?", ans: ["사회공학", "사회 공학", "Social Engineering", "사회공학 기법", "사회공학적 공격", "사회공학 공격"], e: "사회공학(Social Engineering)입니다. 전화로 관리자를 사칭해 비밀번호를 묻는 것이 예입니다." },
         { type: 'short', q: "IPv6의 주소 유형 3가지는 유니캐스트, 멀티캐스트와 무엇인가? 같은 주소를 가진 여러 인터페이스 중 가장 가까운 곳으로 전달한다.", ans: ["애니캐스트", "Anycast"], e: "애니캐스트(Anycast)입니다. IPv4에 있던 브로드캐스트는 IPv6에서 없어지고 멀티캐스트가 그 역할을 합니다." },
         { type: 'short', q: "MIT에서 개발한 대칭키 암호 기반의 티켓 인증 프로토콜로, 인증 서버(AS)와 티켓 발급 서버(TGS)를 사용하는 것은?", ans: ["커버로스", "Kerberos", "케르베로스"], e: "커버로스(Kerberos)입니다. 한 번 인증받으면 티켓으로 여러 서비스를 이용할 수 있어 SSO에 쓰입니다." }
