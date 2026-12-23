@@ -26,7 +26,7 @@ async function run(browser, mode) {
   const bad = [];
   for (const w of [1280, 390, 320]) {
     await page.setViewport({ width: w, height: 800 });
-    for (const h of ['#/', '#/mock', '#/wrong', '#/drill', ...ids]) {
+    for (const h of ['#/', '#/mock', '#/wrong', '#/drill', '#/practice', ...ids]) {
       await page.evaluate(h => { location.hash = h; }, h); await sleep(30);
       if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) bad.push(w + ' ' + h);
     }

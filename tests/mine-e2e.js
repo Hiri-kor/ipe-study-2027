@@ -85,7 +85,7 @@ const TEXT = `2024년 2회 필기
   }, qid, right);
   const umlId = ids.find(id => S.custom[id].q.includes('UML'));
   let ex = await pick('c:' + umlId, true);
-  ok(/CBT에서 고른 답: 컴포넌트 다이어그램/.test(ex) && /연속 정답 1\/2/.test(ex), '풀면 해설에 CBT에서 고른 답과 연속 정답 표시');
+  ok(/CBT에서 고른 답: 컴포넌트 다이어그램/.test(ex) && /오늘 이미 푼 문제라 .*연속 정답 0\/3/.test(ex), '풀면 해설에 CBT에서 고른 답과 연속 정답 표시(오늘 올린 오답은 오늘 맞혀도 세지 않음)');
   ok(!(await page.evaluate(() => window.__xss)) && /&lt;img/.test(ex) && !(await page.$('#main .explain img')), '올린 글의 HTML은 실행되지 않음(이스케이프)');
   ok(!!(await page.$('#main a[href^="#/mine/edit/"]')), '오답노트에 "문제 고치기" 링크');
   ok(await page.evaluate(id => { const q = document.querySelector('.q[data-qid="c:' + id + '"]'); return !!q.querySelector('.wrong-bar a[href="#/p/s1-1-1"]'); }, umlId) &&
@@ -94,8 +94,10 @@ const TEXT = `2024년 2회 필기
   // 3) 회차 풀기에서 다시 맞히면 오답노트에서 빠짐
   await go('#/mine/solve/' + encodeURIComponent('2024년 2회 필기'));
   ok((await page.$$('#main .q')).length === 2 && /2024년 2회 필기/.test(await text('#main h1')), '회차 풀기 화면');
+  // 서로 다른 날에 연속 3번: 2번 맞힌 것으로 두고 7일 전으로 바꾼 뒤 한 번 더
+  await page.evaluate(q => { const s = window.IPEStore.get(); s.stats[q].s = 2; s.stats[q].t -= 7 * 86400000; }, 'c:' + umlId);
   ex = await pick('c:' + umlId, true);
-  ok(/오답노트에서 뺐습니다/.test(ex) && !(await st()).wrong['c:' + umlId] && (await text('#wrongCount')) === '1', '연속 2번 맞히면 오답노트에서 빠짐');
+  ok(/오답노트에서 뺐습니다/.test(ex) && !(await st()).wrong['c:' + umlId] && (await text('#wrongCount')) === '1', '다른 날에 연속 3번 맞히면 오답노트에서 빠짐');
   ok(!!(await st()).custom[umlId], '오답노트에서 빠져도 문제는 남음');
 
   // 4) 직접 입력: 객관식·단답형

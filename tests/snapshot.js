@@ -34,7 +34,7 @@ function used(kind) {
   });
   return s;
 }
-const ROUTES = ['', ...pageIds.map(id => 'p/' + id), 'mock', 'pmock',
+const ROUTES = ['', ...pageIds.map(id => 'p/' + id), 'mock', 'pmock', 'practice', 'practice/s2', 'practice/weak',
   ...['all', 'code', 'c', 'java', 'py', 'sql', 'key', 'essay'].map(a => 'drill/' + a),
   'wrong', 'wrong/due', 'wrong/mine', ...IPE.subjects.map(s => 'wrong/' + s.id), 'wrong/print', 'mine', 'mine/edit/m0', 'mine/solve/1%ED%9A%8C',
   'changes', 'privacy', 'search/ERD', 'search/' + encodeURIComponent('없는말')];

@@ -1,6 +1,6 @@
 // 브라우저 전체 동작 테스트 (index.html을 파일로 연다)
 // 사용: node tests/e2e.js [스크린샷 폴더]
-// E2E_PART=1(학습·채점·오답노트) 또는 2(모의고사부터 끝까지)면 그 부분만 돌린다. 2부는 기록을 비우고 시작하므로 둘을 동시에 돌려도 된다.
+// E2E_PART=1(학습·채점·오답노트), 2(모의고사), 3(복습·출제·랜덤 풀기부터 끝까지)이면 그 부분만 돌린다. 부분마다 기록을 비우고 시작하므로 동시에 돌려도 된다.
 const fs = require('fs'), path = require('path');
 const { loadIPE, allQuestions, launch, reporter, sleep, fileUrl } = require('./lib');
 const shots = process.argv[2] || null;
@@ -23,12 +23,14 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await sleep(120); };
   const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('ipe2027-study-v1') || '{}'));
   const badge = async () => +(await page.$eval('#wrongCount', e => e.textContent));
+  // 그 문제를 n일 전에 푼 것으로 바꾼다(복습 간격 확인용)
+  const ago = (qid, n) => page.evaluate((q, n) => { const s = IPEStore.get(), t = Date.now() - n * 86400000; if (s.stats[q]) s.stats[q].t = t; if (s.wrong[q]) s.wrong[q].t = t; }, qid, n);
 
   await page.goto(fileUrl()); await sleep(400);
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(400);
 
   const PART = process.env.E2E_PART || '';
-  if (PART !== '2') {
+  if (!PART || PART === '1') {
   // ---- 처음 화면
   ok(await page.$eval('.hero h1', e => !!e.textContent), '처음 화면 표시');
   ok((await page.$$('.subject-row')).length === 5, '과목 5개');
@@ -71,12 +73,20 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(await badge() === 1, '오답 배지 1');
   const correctBtn = await page.$eval(`.q[data-qid="${q0}"] .correct`, e => e.dataset.i);
   ok(+correctBtn === a0, '보기 섞여도 정답 위치 표시가 정확');
-  await go('#/'); await go('#/p/s1-1-1'); await pickMC(q0, a0);
-  ok(await badge() === 1 && (await page.$eval(`.q[data-qid="${q0}"] .explain`, e => e.textContent)).includes('연속 정답 1/2'), '1번 맞힘 → 오답노트에 남고 1/2 안내');
-  await go('#/'); await go('#/p/s1-1-1'); await pickMC(q0, a0);
-  ok(await badge() === 0 && (await page.$eval(`.q[data-qid="${q0}"] .explain`, e => e.textContent)).includes('2번 연속 맞혀서'), '2번 연속 맞힘 → 자동으로 빠짐');
+  // 서로 다른 날에 연속 3번 맞혀야 빠지고, 맞힐수록 다음 복습이 1일 → 3일 → 7일 뒤로 늘어난다
+  const solve = async i => { await go('#/'); await go('#/p/s1-1-1'); await pickMC(q0, i); return page.$eval(`.q[data-qid="${q0}"] .explain`, e => e.textContent); };
+  let nt = await solve(a0);
+  ok(await badge() === 1 && nt.includes('오늘 이미 푼 문제') && nt.includes('연속 정답 0/3') && nt.includes('다음 복습 내일'), '틀린 날 바로 맞히면 연속 정답으로 세지 않음 ' + nt.slice(-70));
+  await ago(q0, 1); nt = await solve(a0);
+  ok(await badge() === 1 && nt.includes('연속 정답 1/3') && nt.includes('다음 복습 3일 뒤'), '다음 날 맞힘 → 1/3, 3일 뒤 ' + nt.slice(-60));
+  nt = await solve(a0);
+  ok((await store()).stats[q0].s === 1 && nt.includes('오늘 이미 푼 문제'), '같은 날 또 맞혀도 1/3 그대로');
+  await ago(q0, 3); nt = await solve(a0);
+  ok(await badge() === 1 && nt.includes('연속 정답 2/3') && nt.includes('다음 복습 7일 뒤'), '3일 뒤 맞힘 → 2/3, 7일 뒤');
+  await ago(q0, 7); nt = await solve(a0);
+  ok(await badge() === 0 && nt.includes('3번 연속 맞혀서'), '7일 뒤 맞힘 → 자동으로 빠짐');
   const st0 = (await store()).stats[q0];
-  ok(st0 && st0.c === 2 && st0.w === 1 && st0.s === 2, '풀이 통계 기록 ' + JSON.stringify(st0));
+  ok(st0 && st0.c === 5 && st0.w === 1 && st0.s === 3, '풀이 통계 기록 ' + JSON.stringify(st0));
   await page.evaluate(() => document.querySelector('.quiz').scrollIntoView()); await shot('02-quiz');
 
   // ---- 단답형: 다른 표기 인정, 오답, 직접 채점 정정, 정답 보기
@@ -144,7 +154,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   const sid = sub1.split('/').pop();
   ok(await page.$$eval('.q', (qs, sid) => qs.length > 0 && qs.every(q => q.dataset.qid.startsWith(sid + '-')), sid), '과목 필터 ' + sid);
   await go('#/wrong');
-  ok(await page.$eval('.wrong-bar', e => /틀린 횟수 \d+회 · 연속 정답 \d\/2/.test(e.textContent)), '문제마다 틀린 횟수·연속 정답');
+  ok(await page.$eval('.wrong-bar', e => /틀린 횟수 \d+회 · 연속 정답 \d\/3 · 다음 복습 (오늘|내일|\d일 뒤)/.test(e.textContent)), '문제마다 틀린 횟수·연속 정답');
   await page.select('#wrongSort', 'shuffle'); await sleep(80);
   ok(!!(await page.$('#wrongReshuffle')) && (await page.$$('.q')).length === wn, '섞어서 풀기 전환');
   await page.select('#wrongSort', 'many'); await sleep(80);
@@ -155,7 +165,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok((await page.$$('.q')).length === wn - 1 && await badge() === wn - 1, '오답노트에서 빼기');
 
   }
-  if (PART !== '1') {
+  if (!PART || PART === '2') {
   // ---- 모의고사: 저장·이어 풀기·나가기 확인·번호판·표시
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(300);
   await go('#/mock'); await sleep(1200);
@@ -328,9 +338,18 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await page.click('#ddayForm button[type=submit]'); await sleep(150);
   ok((await page.$eval('#dday', e => e.textContent)).includes('최근 실기 모의고사 2회 평균 40점'), 'D-day 실기: 실기 모의고사 추이 ' + (await page.$eval('#dday', e => e.textContent)).slice(0, 80));
 
-  // ---- 오늘 복습할 오답: 3일 넘게 안 푼 오답
+  }
+  if (!PART || PART === '3') {
+  await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(300);
+  await page.evaluate(() => { IPEStore.get().prefs.examDate = { v: '2027-07-01', kind: '실기', t: Date.now() }; });
+  for (const pid of ['s1-1-1', 's2-1-1']) {   // 시험일과 오답 6개를 만들고 시작
+    await go('#/p/' + pid);
+    await page.evaluate(ans => [...document.querySelectorAll('.q')].filter(q => q.querySelector('.opts button')).slice(0, 3).forEach(q => [...q.querySelectorAll('.opts button')].find(b => +b.dataset.i !== ans[q.dataset.qid]).click()), ansOf);
+  }
+  await go('#/');
+  // ---- 오늘 복습할 오답: 연속 정답 0·1·2번이면 마지막으로 푼 날부터 1·3·7일 뒤
   const wAll = Object.keys((await store()).wrong);
-  ok(await page.$eval('#review', e => e.textContent.includes('오늘 복습할 오답이 없습니다')), '최근에 푼 오답뿐이면 복습할 문제 없음 안내');
+  ok(await page.$eval('#review', e => /오늘 복습할 오답이 없습니다.*다음 복습은 내일 \d+문제/.test(e.textContent)), '오늘 푼 오답뿐이면 다음 복습 날과 문제 수 안내');
   const old3 = wAll.slice(0, 3);
   await page.evaluate(ids => { const s = JSON.parse(localStorage.getItem('ipe2027-study-v1')); const t = Date.now() - 5 * 86400000; ids.forEach((k, i) => { s.wrong[k].t = t - i * 86400000; if (s.stats[k]) s.stats[k].t = t - i * 86400000; }); localStorage.setItem('ipe2027-study-v1', JSON.stringify(s)); }, old3);
   await page.reload(); await sleep(300);
@@ -339,6 +358,66 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   const dueIds = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
   ok(await page.evaluate(() => location.hash) === '#/wrong/due' && dueIds.join() === [...old3].reverse().join(), '바로 풀기 → 오래된 순서로 3문제 ' + JSON.stringify(dueIds));
   ok(await page.$eval('.drill-areas a.on', a => a.textContent.includes('오늘 복습')), '오답노트에 "오늘 복습" 칩');
+
+  const step = await page.evaluate(ids => {
+    const s = IPEStore.get(), keep = JSON.stringify([s.wrong, s.stats]), out = [];
+    // 날짜로 센다: 어젯밤 늦게 푼 것도 오늘 복습에 나온다
+    const at = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n, 23, 59).getTime(); };
+    for (const [st, n] of [[0, 1], [1, 2], [1, 3], [2, 6], [2, 7]]) {
+      Object.keys(s.wrong).forEach(k => delete s.wrong[k]);
+      s.wrong[ids[0]] = { t: at(n) }; s.stats[ids[0]] = { c: st, w: 1, s: st, t: at(n) };
+      location.hash = '#/wrong'; window.dispatchEvent(new Event('hashchange')); location.hash = '#/wrong/due'; window.dispatchEvent(new Event('hashchange'));
+      out.push(document.querySelectorAll('.q').length);
+    }
+    const [w, t] = JSON.parse(keep); Object.keys(s.wrong).forEach(k => delete s.wrong[k]); Object.assign(s.wrong, w); s.stats[ids[0]] = t[ids[0]];
+    return out;
+  }, old3);
+  ok(step.join() === '1,0,1,0,1', '복습 간격 1일 → 3일 → 7일(날짜 기준) ' + step);
+
+  // ---- 필기 모의고사 출제: 주요항목마다 고르게, 안 푼 문제 → 오래전에 푼 문제 순
+  await go('#/');
+  const poolOf = {}; QS.filter(q => q.sid !== 'p' && q.o).forEach(q => { const g = q.pid.split('-').slice(0, 2).join('-'); (poolOf[q.sid] = poolOf[q.sid] || {}); (poolOf[q.sid][g] = poolOf[q.sid][g] || []).push(q.id); });
+  const keepStats = await page.evaluate(ids => { const s = IPEStore.get(), k = JSON.stringify(s.stats); delete s.drafts.mock; ids.forEach((q, i) => { if (i % 10) s.stats[q] = { c: 1, w: 0, s: 1, t: 1e12 + (i * 7919 % 1000) * 1e6 }; else delete s.stats[q]; }); return k; }, Object.values(poolOf).flatMap(x => Object.values(x).flat()));
+  const badMock = [], spread = new Set();
+  for (let r = 0; r < 4; r++) {
+    await go('#/mock');
+    const { ids, st } = await page.evaluate(() => ({ ids: [...document.querySelectorAll('.q')].map(q => q.dataset.qid), st: IPEStore.get().stats }));
+    const got = new Set(ids), rank = q => st[q] ? st[q].t : 0;
+    if (ids.length !== 80 || got.size !== 80) badMock.push('문제 수 ' + ids.length);
+    for (const sid in poolOf) {
+      const all = Object.values(poolOf[sid]).flat().length;
+      for (const g in poolOf[sid]) {
+        const P = poolOf[sid][g], inn = P.filter(q => got.has(q)), out = P.filter(q => !got.has(q)), want = 20 * P.length / all;
+        if (Math.abs(inn.length - want) >= 1) badMock.push(`${g} ${inn.length}문제(기대 ${want.toFixed(1)})`);
+        if (inn.length && out.length && Math.max(...inn.map(rank)) > Math.min(...out.map(rank))) badMock.push(g + ' 푼 문제가 먼저 나옴');
+      }
+    }
+    spread.add(ids.join()); await go('#/');
+  }
+  ok(!badMock.length && spread.size > 1, '모의고사: 주요항목 비율대로, 안 푼 문제 → 오래된 문제 순 ' + badMock.slice(0, 4).join(' | '));
+
+  // ---- 필기 랜덤 풀기: 과목·약한 세부항목
+  await go('#/practice');
+  const pr = () => page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+  let pi = await pr();
+  ok(pi.length === 20 && new Set(pi).size === 20 && pi.every(x => /^s[1-4]-/.test(x)), '필기 랜덤 20문제');
+  ok(await page.evaluate(ids => ids.every(q => !IPEStore.get().stats[q]), pi), '안 푼 문제가 남아 있으면 안 푼 문제만 나옴');
+  ok((await page.$$eval('.drill-areas a', as => as.map(a => a.getAttribute('href').split('/').pop()))).join() === 'all,s1,s2,s3,s4,weak' && /안 푼 문제 \d+개/.test(await page.$eval('.page .lead', e => e.textContent)), '전체·과목·약한 세부항목 고르기, 남은 문제 수');
+  await go('#/practice/s2'); pi = await pr();
+  ok(pi.length === 20 && pi.every(x => x.startsWith('s2-')) && await page.$eval('.drill-areas a.on', a => a.getAttribute('href')) === '#/practice/s2', '과목을 고르면 그 과목만');
+  await page.click('#again'); await sleep(80); const pi2 = await pr();
+  ok(pi2.every(x => x.startsWith('s2-')) && pi2.length === 20, '다시 뽑기도 같은 과목');
+  await go('#/practice/weak');
+  ok(/약한 세부항목이 아직 없습니다/.test(await page.$eval('.page', e => e.textContent)) && !(await pr()).length, '약한 세부항목이 없으면 안내');
+  await go('#/practice/nope');
+  ok(await page.$eval('.drill-areas a.on', a => a.getAttribute('href')) === '#/practice/all', '없는 과목 → 전체');
+  await go('#/');
+  await page.evaluate(() => { const s = IPEStore.get(); for (const p of ['s3-2-1', 's1-1-1', 'p-3-1']) for (let i = 0; i < 4; i++) s.stats[p + '#' + i] = { c: 0, w: 9, s: 0, t: 1 }; });
+  await go('#/practice/weak'); pi = await pr();
+  ok(pi.length > 0 && pi.every(x => /^(s3-2-1|s1-1-1)#/.test(x)) && pi.some(x => x.startsWith('s3-2-1#')) && pi.some(x => x.startsWith('s1-1-1#')), '약한 세부항목만(실기 제외), 항목마다 섞여 나옴 ' + pi.length);
+  await go('#/');
+  ok(!!(await page.$('.stats a[href="#/practice/weak"]')) && !!(await page.$('.sidebar a[href="#/practice"]')), '처음 화면 약한 세부항목과 목차에서 들어가기');
+  await page.evaluate(k => { const s = IPEStore.get(), old = JSON.parse(k); Object.keys(s.stats).forEach(q => delete s.stats[q]); Object.assign(s.stats, old); }, keepStats);
 
   // ---- 오답노트 인쇄·PDF
   await go('#/wrong');
@@ -469,7 +548,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   const ov = [];
   for (const w of [390, 320]) {
     await page.setViewport({ width: w, height: 800 });
-    for (const h of ['#/', '#/mock', '#/pmock', '#/wrong', '#/wrong/due', '#/wrong/print', '#/changes', '#/drill', ...pageInfo.map(p => '#/p/' + p.id)]) {
+    for (const h of ['#/', '#/mock', '#/pmock', '#/wrong', '#/wrong/due', '#/wrong/print', '#/changes', '#/drill', '#/practice', '#/practice/weak', ...pageInfo.map(p => '#/p/' + p.id)]) {
       await go(h);
       if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) ov.push(w + ' ' + h);
     }

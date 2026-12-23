@@ -16,8 +16,8 @@
   // state.owner  : 이 기기의 기록이 누구의 것인지(로그인한 계정 uid, 로그인 전 기록이면 없음) — assets/sync.js가 관리
   var EXAM = window.EXAM;   // 시험별 설정(assets/exam-ipe.js, bigdata/exam.js)
   var KEY = EXAM.keys.study, DRAFT_KEY = EXAM.keys.legacyDraft, SEEN_KEY = EXAM.keys.seen, THEME_KEY = 'ipe2027-theme';   // 화면 테마는 두 시험이 함께 쓴다
-  var STREAK_OUT = 2;   // 오답노트 문제를 연속 몇 번 맞히면 자동으로 뺄지
-  var REVIEW_DAYS = 3, REVIEW_MAX = 20;   // 며칠 넘게 안 푼 오답을 '오늘 복습할 오답'으로 보여 줄지, 한 번에 몇 문제까지
+  var REVIEW_STEPS = [1, 3, 7], REVIEW_MAX = 20;   // 오답을 며칠 뒤에 다시 풀지(연속 정답 0번·1번·2번일 때), 한 번에 몇 문제까지
+  var STREAK_OUT = REVIEW_STEPS.length;   // 오답노트 문제를 서로 다른 날에 연속 몇 번 맞히면 자동으로 뺄지
   var state = load();
   function load() {
     try {
@@ -170,20 +170,22 @@
   // ---------- 풀이 기록 ----------
   // 모든 문제 유형(객관식·단답·약술·모의고사)이 같은 규칙을 쓴다.
   // 틀리면 오답노트에 넣고 연속 정답을 0으로, 맞히면 연속 정답 +1. 오답노트 문제는 연속 STREAK_OUT번 맞히면 자동으로 뺀다.
+  // 같은 날 다시 맞힌 것은 방금 본 답을 기억한 것일 수 있어 연속 정답으로 세지 않는다(맞힌 횟수에는 넣음).
+  // 돌려주는 값: 'out' 오답노트에서 뺌 · 'same' 오늘 이미 푼 문제라 연속 정답에 안 넣음 · '' 그 밖
   function record(qid, ok) {
     if (!state.stats[qid]) setItem('stats', qid, { c: 0, w: 0, s: 0 });
-    var st = state.stats[qid];
+    var st = state.stats[qid], same = !!st.t && dayNo(st.t) === dayNo(Date.now()), how = '';
     st.t = Date.now();
-    var removed = false;
     if (ok) {
-      st.c++; st.s++;
-      if (state.wrong[qid] && st.s >= STREAK_OUT) { unsetItem('wrong', qid); removed = true; }
+      st.c++;
+      if (same) how = 'same'; else st.s++;
+      if (state.wrong[qid] && st.s >= STREAK_OUT) { unsetItem('wrong', qid); how = 'out'; }
     } else {
       st.w++; st.s = 0;
       setItem('wrong', qid, { t: st.t });
     }
     save(); updateWrongCount();
-    return removed;
+    return how;
   }
   // 자동 채점 결과를 사용자가 고칠 때, 채점 직전 상태로 되돌린 뒤 다시 기록한다.
   function snapshot(qid) { return { st: state.stats[qid] ? JSON.parse(JSON.stringify(state.stats[qid])) : null, w: state.wrong[qid] || null }; }
@@ -193,11 +195,20 @@
     if (sn.w) setItem('wrong', qid, sn.w); else unsetItem('wrong', qid);
   }
   // 기록 후 문제 아래에 보여 줄 오답노트 안내
-  function wrongNote(qid, ok, removed) {
-    if (removed) return '<div class="note ok">' + STREAK_OUT + '번 연속 맞혀서 오답노트에서 뺐습니다.</div>';
-    if (!ok) return '<div class="note">오답노트에 넣었습니다. 연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠집니다.</div>';
-    if (state.wrong[qid]) return '<div class="note">오답노트 문제 · 연속 정답 ' + state.stats[qid].s + '/' + STREAK_OUT + '</div>';
+  function wrongNote(qid, ok, how) {
+    if (how === 'out') return '<div class="note ok">서로 다른 날에 ' + STREAK_OUT + '번 연속 맞혀서 오답노트에서 뺐습니다.</div>';
+    if (!ok) return '<div class="note">오답노트에 넣었습니다. ' + dayWord(REVIEW_STEPS[0]) + '부터 다시 풀어 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠집니다.</div>';
+    if (state.wrong[qid]) return '<div class="note">오답노트 문제 · ' + (how === 'same' ? '오늘 이미 푼 문제라 연속 정답에는 넣지 않았습니다 · ' : '') + streakText(qid) + '</div>';
     return '';
+  }
+  function streakText(qid) { return '연속 정답 ' + ((state.stats[qid] || {}).s || 0) + '/' + STREAK_OUT + ' · 다음 복습 ' + dayWord(reviewIn(qid)); }
+  // 날짜 번호(이 기기의 달력 날짜). 복습 간격은 시각이 아니라 날짜로 센다
+  function dayNo(t) { var d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; }
+  function dayWord(n) { return n <= 0 ? '오늘' : n === 1 ? '내일' : n + '일 뒤'; }
+  // 이 오답을 며칠 뒤에 다시 풀면 되는지(0 이하면 오늘)
+  function reviewIn(qid) {
+    var s = (state.stats[qid] || {}).s || 0;
+    return REVIEW_STEPS[Math.min(s, REVIEW_STEPS.length - 1)] - (dayNo(Date.now()) - dayNo(lastTouch(qid)));
   }
 
   // ---------- 사이드바 ----------
@@ -244,7 +255,7 @@
       html += '</section>';
     });
     html += '<section class="tree-group"><h2>도구</h2><details class="tree-subject" open><summary><span>문제 풀기</span></summary>' +
-      '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (' + writtenSubjects.length * EXAM.mock.per + '문항)</a></li>' +
+      '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (' + writtenSubjects.length * EXAM.mock.per + '문항)</a></li><li><a href="#/practice">필기 랜덤 ' + PRACTICE_N + '문제</a></li>' +
       (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
     sidebar.innerHTML = html;
     var act = sidebar.querySelector('a.active');
@@ -302,8 +313,8 @@
           b.onclick = function () {
             var self = b.getAttribute('data-self') === '1';
             if (last) restore(qid, last); else last = snapshot(qid);
-            var removed = record(qid, self);
-            b.parentNode.innerHTML = (self ? '맞힌 문제로 기록했습니다.' : '틀린 문제로 기록했습니다.') + wrongNote(qid, self, removed);
+            var how = record(qid, self);
+            b.parentNode.innerHTML = (self ? '맞힌 문제로 기록했습니다.' : '틀린 문제로 기록했습니다.') + wrongNote(qid, self, how);
           };
         });
       };
@@ -324,8 +335,8 @@
           var ok = accepted.indexOf(norm(input.value)) >= 0;
           input.className = ok ? 'correct' : 'wrong';
           last = snapshot(qid);
-          var removed = record(qid, ok);
-          show(ok, wrongNote(qid, ok, removed));
+          var how = record(qid, ok);
+          show(ok, wrongNote(qid, ok, how));
           selfButtons();
         };
         form.querySelector('.reveal').onclick = function () { show(null); selfButtons(); };
@@ -380,8 +391,8 @@
           ins.forEach(function (inp, j) { inp.className = results[j] ? 'correct' : 'wrong'; });
           var ok = results.every(Boolean);
           last = snapshot(qid);
-          var removed = record(qid, ok);
-          tshow(results, ok, wrongNote(qid, ok, removed));
+          var how = record(qid, ok);
+          tshow(results, ok, wrongNote(qid, ok, how));
           selfButtons();
         };
         tform.querySelector('.reveal').onclick = function () { tshow(null, null); selfButtons(); };
@@ -396,8 +407,8 @@
           bindChecks(ex, it, function (got) {
             var ok = got >= pass;
             if (pbefore) restore(qid, pbefore); else pbefore = snapshot(qid);
-            var removed = record(qid, ok);
-            ex.querySelector('.proj-note').innerHTML = '<p>' + got + '점으로 ' + (ok ? '맞힌' : '틀린') + ' 문제로 기록했습니다(' + pass + '점 이상이면 맞힘).</p>' + wrongNote(qid, ok, removed);
+            var how = record(qid, ok);
+            ex.querySelector('.proj-note').innerHTML = '<p>' + got + '점으로 ' + (ok ? '맞힌' : '틀린') + ' 문제로 기록했습니다(' + pass + '점 이상이면 맞힘).</p>' + wrongNote(qid, ok, how);
           });
         };
       } else {
@@ -412,8 +423,8 @@
               return;
             }
             var ok = pick === it.a;
-            var removed = record(qid, ok);
-            reveal(qEl, it, pick, wrongNote(qid, ok, removed));
+            var how = record(qid, ok);
+            reveal(qEl, it, pick, wrongNote(qid, ok, how));
           };
         });
       }
@@ -438,7 +449,28 @@
   // ---------- 화면들 ----------
   var main = $('#main');
   var timerId = null;
+  var PRACTICE_N = 20, WEAK_MAX = 5;   // 필기 랜덤 문제 수 · 약한 세부항목을 몇 개까지 볼지
   var mockLive = false;   // 채점 전 모의고사 화면에 있으면 그 경로('mock' 필기 · 'pmock' 실기)
+
+  // 약한 세부항목: 3번 이상 풀어 본 페이지(와 내 문제 회차) 중 정답률 80% 미만, 낮은 순
+  function weakList() {
+    var mineBySet = {}, mineByPage = {};   // 내 문제: 세부항목에 연결한 문제는 그 페이지로, 아니면 회차로 묶는다
+    Object.keys(qById).forEach(function (k) {
+      var x = qById[k], st = x.mine && state.stats[k]; if (!st) return;
+      var by = x.pg ? mineByPage : mineBySet, id = x.pg || x.page.sub.title, g = by[id] || (by[id] = { c: 0, w: 0 });
+      g.c += st.c; g.w += st.w;
+    });
+    return pages.map(function (p) {
+      var mp = mineByPage[p.id] || { c: 0, w: 0 }, c = mp.c, w = mp.w;
+      entriesOf(p).forEach(function (en) { var st = state.stats[en.qid]; if (st) { c += st.c; w += st.w; } });
+      return { p: p, n: c + w, acc: c + w ? c / (c + w) : 1 };
+    }).concat(Object.keys(mineBySet).map(function (set) {
+      var g = mineBySet[set];
+      return { mine: set, n: g.c + g.w, acc: g.c + g.w ? g.c / (g.c + g.w) : 1 };
+    })).filter(function (x) { return x.n >= 3 && x.acc < 0.8; })
+      .sort(function (a, b) { return a.acc - b.acc || b.n - a.n; });
+  }
+  function weakWritten() { return weakList().filter(function (x) { return x.p && x.p.subject.kind === 'written'; }).slice(0, WEAK_MAX).map(function (x) { return x.p; }); }
 
   function statsHTML() {
     // 과목별 정답률
@@ -458,30 +490,20 @@
         (acc === null ? '<span class="muted">-</span>' : '<span class="acc"><i style="width:' + acc + '%"></i></span> ' + acc + '%') + '</td></tr>';
     });
     // 내가 올린 문제: 따로 한 줄(사이트 문제 수와 섞지 않음)
-    var mineSt = { total: 0, tried: 0, c: 0, w: 0 }, mineBySet = {}, mineByPage = {};   // 세부항목에 연결한 문제는 그 페이지로, 아니면 회차로 묶는다
+    var mineSt = { total: 0, tried: 0, c: 0, w: 0 };
     Object.keys(qById).forEach(function (k) {
       var x = qById[k]; if (!x.mine) return;
       mineSt.total++;
-      var st = state.stats[k], set = x.page.sub.title;
+      var st = state.stats[k];
       if (!st) return;
       mineSt.tried++; mineSt.c += st.c; mineSt.w += st.w; any = true;
-      var g = x.pg ? (mineByPage[x.pg] || (mineByPage[x.pg] = { c: 0, w: 0 })) : (mineBySet[set] || (mineBySet[set] = { c: 0, w: 0 })); g.c += st.c; g.w += st.w;
     });
     if (mineSt.total) {
       var macc = mineSt.c + mineSt.w ? Math.round(mineSt.c / (mineSt.c + mineSt.w) * 100) : null;
       rows += '<tr><td><a href="#/mine">내가 올린 문제</a></td><td>' + mineSt.tried + ' / ' + mineSt.total + '</td><td>' +
         (macc === null ? '<span class="muted">-</span>' : '<span class="acc"><i style="width:' + macc + '%"></i></span> ' + macc + '%') + '</td></tr>';
     }
-    // 약한 세부항목: 3번 이상 풀어 본 페이지 중 정답률이 낮은 순
-    var weak = pages.map(function (p) {
-      var mp = mineByPage[p.id] || { c: 0, w: 0 }, c = mp.c, w = mp.w;
-      entriesOf(p).forEach(function (en) { var st = state.stats[en.qid]; if (st) { c += st.c; w += st.w; } });
-      return { p: p, n: c + w, acc: c + w ? c / (c + w) : 1 };
-    }).concat(Object.keys(mineBySet).map(function (set) {
-      var g = mineBySet[set];
-      return { mine: set, n: g.c + g.w, acc: g.c + g.w ? g.c / (g.c + g.w) : 1 };
-    })).filter(function (x) { return x.n >= 3 && x.acc < 0.8; })
-      .sort(function (a, b) { return a.acc - b.acc || b.n - a.n; }).slice(0, 5);
+    var weak = weakList().slice(0, WEAK_MAX);
     var html = '<section class="home-sec content stats"><h2>학습 통계</h2>';
     if (!any && state.pmocks.length) any = true;
     if (!any) html += '<p class="muted">아직 푼 문제가 없습니다. 페이지 끝 연습문제나 모의고사를 풀면 과목별 정답률과 약한 부분이 여기에 나옵니다.</p>';
@@ -489,7 +511,7 @@
       html += '<div class="table-wrap"><table><thead><tr><th>과목</th><th>푼 문제</th><th>정답률</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       html += '<h3>약한 세부항목</h3>' + (weak.length ? '<ul class="weak">' + weak.map(function (x) {
         return '<li>' + (x.mine != null ? '<a href="#/mine/solve/' + encodeURIComponent(x.mine) + '">내 문제 · ' + esc(x.mine || '이름 없는 회차') + '</a>' : '<a href="#/p/' + x.p.id + '">' + esc(x.p.code + ' ' + x.p.sub.title) + '</a>') + ' <span class="muted">정답률 ' + Math.round(x.acc * 100) + '% · ' + x.n + '회 풀이</span></li>';
-      }).join('') + '</ul>' : '<p class="muted">정답률 80% 미만인 세부항목이 없습니다(3번 이상 푼 항목 기준).</p>');
+      }).join('') + '</ul>' + (weakWritten().length ? '<p class="tools"><a class="btn" href="#/practice/weak">약한 세부항목(필기) 문제 풀기</a></p>' : '') : '<p class="muted">정답률 80% 미만인 세부항목이 없습니다(3번 이상 푼 항목 기준).</p>');
     }
     if (state.mocks.length) {
       var recent = state.mocks.slice(-10).reverse();
@@ -515,23 +537,27 @@
   }
 
   // ---------- 오늘 복습할 오답 ----------
-  // 오답노트 문제 중 REVIEW_DAYS일 넘게 다시 풀지 않은 문제(마지막으로 푼 시각 기준). 오래된 것부터 REVIEW_MAX개씩 푼다.
+  // 맞힐수록 간격을 늘린다(REVIEW_STEPS): 틀리면 1일 뒤, 1번 맞히면 3일 뒤, 2번 맞히면 7일 뒤. 마지막으로 푼 날부터 세고, 오래된 것부터 REVIEW_MAX개씩 푼다.
   function lastTouch(k) { var st = state.stats[k]; return (st && st.t) || (state.wrong[k] && state.wrong[k].t) || 0; }
   function dueWrong() {
-    var cut = Date.now() - REVIEW_DAYS * 86400000;
-    return Object.keys(state.wrong).filter(function (k) { return qById[k] && lastTouch(k) < cut; })
+    return Object.keys(state.wrong).filter(function (k) { return qById[k] && reviewIn(k) <= 0; })
       .sort(function (a, b) { return lastTouch(a) - lastTouch(b); });
+  }
+  // 오늘 복습할 것이 없을 때: 가장 가까운 복습 날과 그날의 문제 수
+  function nextReviewText(ids) {
+    var ins = ids.map(reviewIn), min = Math.min.apply(null, ins);
+    return '다음 복습은 ' + dayWord(min) + ' ' + ins.filter(function (n) { return n === min; }).length + '문제입니다(오답노트 ' + ids.length + '문제).';
   }
   function reviewHTML() {
     var all = Object.keys(state.wrong).filter(function (k) { return qById[k]; });
     if (!all.length) return '';
     var due = dueWrong(), html = '<section class="review" id="review">';
     if (due.length) {
-      var days = Math.floor((Date.now() - lastTouch(due[0])) / 86400000);
-      html += '<div class="review-main"><b class="review-n">' + due.length + '</b><span>오늘 복습할 오답 · ' + REVIEW_DAYS + '일 넘게 안 푼 문제' + (days >= 1 ? ' (가장 오래된 것 ' + days + '일 전)' : '') + '</span></div>' +
+      var days = dayNo(Date.now()) - dayNo(lastTouch(due[0]));
+      html += '<div class="review-main"><b class="review-n">' + due.length + '</b><span>오늘 복습할 오답 · 맞힐수록 ' + REVIEW_STEPS.join('일 → ') + '일로 간격이 늘어납니다' + (days >= 1 ? ' (가장 오래된 것 ' + days + '일 전)' : '') + '</span></div>' +
         '<a class="btn primary" href="#/wrong/due">' + (due.length > REVIEW_MAX ? '오래된 ' + REVIEW_MAX + '문제 바로 풀기' : '바로 풀기') + '</a>';
     } else {
-      html += '<div class="review-main"><span>오늘 복습할 오답이 없습니다. 오답노트의 ' + all.length + '문제는 모두 최근 ' + REVIEW_DAYS + '일 안에 풀었습니다.</span></div><a class="btn" href="#/wrong">오답노트</a>';
+      html += '<div class="review-main"><span>오늘 복습할 오답이 없습니다. ' + nextReviewText(all) + '</span></div><a class="btn" href="#/wrong">오답노트</a>';
     }
     return html + '</section>';
   }
@@ -678,14 +704,14 @@
         return n || filter === 'mine' ? '<li><a href="#/wrong/mine"' + (filter === 'mine' ? ' class="on" aria-current="true"' : '') + '>내가 올린 문제 <span class="n">' + n + '</span></a></li>' : '';
       })() + '</ul></nav>';
     var html = '<article class="page"><h1>오답노트' + (wrongTitle(filter) ? ' · ' + wrongTitle(filter) : '') + '</h1>' +
-      (due ? '<p class="note resume">' + REVIEW_DAYS + '일 넘게 다시 풀지 않은 오답을 오래된 순서로 최대 ' + REVIEW_MAX + '문제 보여 줍니다' + (dueN > REVIEW_MAX ? ' (남은 문제 ' + dueN + '개)' : '') + '. 풀면 목록에서 빠지고, 다음에 들어오면 다음 문제가 나옵니다.</p>' : '') +
-      '<p class="lead">틀린 문제가 모입니다. 다시 풀어서 <b>연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠지고</b>, 확실히 알게 된 문제는 "오답노트에서 빼기"로 바로 뺄 수 있습니다. ' + KBD_HINT + '</p>';
+      (due ? '<p class="note resume">복습할 날이 된 오답을 오래된 순서로 최대 ' + REVIEW_MAX + '문제 보여 줍니다' + (dueN > REVIEW_MAX ? ' (남은 문제 ' + dueN + '개)' : '') + '. 틀린 문제는 다음 날, 맞힌 문제는 ' + REVIEW_STEPS.slice(1).join('일, ') + '일 뒤로 간격을 늘려 다시 나옵니다. 풀면 목록에서 빠지고, 다음에 들어오면 다음 문제가 나옵니다.</p>' : '') +
+      '<p class="lead">틀린 문제가 모입니다. 다시 풀어서 <b>서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠지고</b>, 확실히 알게 된 문제는 "오답노트에서 빼기"로 바로 뺄 수 있습니다. ' + KBD_HINT + '</p>';
     if (!all.length) { main.innerHTML = html + '<div class="empty">아직 틀린 문제가 없습니다. 페이지 끝의 연습문제나 모의고사를 풀면 여기에 쌓입니다. 다른 CBT에서 틀린 문제는 <a href="#/mine">내 문제 올리기</a>로 넣을 수 있습니다.</div></article>'; renderSidebar(null); return; }
     var SORTS = [['std', '출제기준 순서'], ['old', '오래 안 푼 문제 먼저'], ['many', '많이 틀린 문제 먼저'], ['recent', '최근 틀린 문제 먼저'], ['shuffle', '섞어서']];
     if (due) { SORTS.shift(); if (wrongSort === 'std') SORTS[0][0] = 'std'; }   // 복습 목록의 기본은 오래 안 푼 순서
     html += chips + '<p class="tools"><label class="sort-label">정렬 <select id="wrongSort">' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (wrongSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       (wrongSort === 'shuffle' ? '<button class="btn" type="button" id="wrongReshuffle">다시 섞기</button>' : '') + '<a class="btn" href="#/wrong/print' + (filter ? '/' + filter : '') + '">인쇄·PDF</a><a class="btn" href="#/mine">CBT 오답 올리기</a></p>';
-    if (!ids.length) { main.innerHTML = html + '<div class="empty">' + (due ? '오늘 복습할 오답이 없습니다. 모두 최근 ' + REVIEW_DAYS + '일 안에 풀었습니다.' : '이 과목에는 틀린 문제가 없습니다.') + '</div></article>'; }
+    if (!ids.length) { main.innerHTML = html + '<div class="empty">' + (due ? '오늘 복습할 오답이 없습니다. ' + nextReviewText(all) : '이 과목에는 틀린 문제가 없습니다.') + '</div></article>'; }
     else {
       var entries = ids.map(function (k) { var x = qById[k]; return { qid: k, item: x.item, page: x.page }; });
       main.innerHTML = html + '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: true }) + '</section></article>';
@@ -693,7 +719,7 @@
         var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
         var bar = document.createElement('div');
         bar.className = 'wrong-bar';
-        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · 연속 정답 ' + st.s + '/' + STREAK_OUT + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
+        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
         bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
         qEl.appendChild(bar);
       });
@@ -794,12 +820,30 @@
     b.className = ok === true ? 'g-ok' : ok === false ? 'g-bad' : 'g-pend';
     b.setAttribute('aria-label', b.textContent + '번, ' + (ok === true ? '맞힘' : ok === false ? '틀림' : '직접 채점 남음'));
   }
+  // 안 푼 문제를 먼저(무작위), 그다음 푼 지 오래된 순서로 늘어놓는다
+  function freshFirst(list) {
+    var t = function (en) { return (state.stats[en.qid] || {}).t || 0; };
+    return shuffle(list).sort(function (a, b) { return t(a) - t(b); });
+  }
+  function majorOf(en) { return en.page.subject.id + '-' + en.page.major.no; }
+  // 묶음(주요항목)마다 문제 수에 비례해 고르게 n문제를 뽑는다. 묶음 안에서는 freshFirst 순서.
+  // 묶음을 섞어 한 줄로 늘어놓고 같은 간격으로 n번 찍어 몫을 정한다 → 어느 묶음이든 비율에서 1문제 이상 벗어나지 않는다
+  function pickSpread(pool, n, groupOf) {
+    var groups = {}, out = [], cum = 0, u = Math.random();
+    n = Math.min(n, pool.length);
+    pool.forEach(function (en) { var g = groupOf(en); (groups[g] || (groups[g] = [])).push(en); });
+    shuffle(Object.keys(groups)).forEach(function (g) {
+      var from = Math.ceil(cum * n / pool.length - u); cum += groups[g].length;
+      out = out.concat(freshFirst(groups[g]).slice(0, Math.ceil(cum * n / pool.length - u) - from));
+    });
+    return shuffle(out);
+  }
   function newDraft() {
     var d = { sets: [], orders: {}, picks: {}, flags: {}, left: MOCK_MS, started: Date.now() };
     writtenSubjects.forEach(function (s) {
       var pool = [];
       subjectPages(s).forEach(function (p) { entriesOf(p).forEach(function (en) { if (en.item.o) pool.push(en); /* 객관식만 */ }); });
-      var list = shuffle(pool).slice(0, EXAM.mock.per);
+      var list = pickSpread(pool, EXAM.mock.per, majorOf);
       list.forEach(function (en) { d.orders[en.qid] = optionOrder(en.item.o); });
       d.sets.push({ sid: s.id, qids: list.map(function (en) { return en.qid; }) });
     });
@@ -816,7 +860,7 @@
       return { s: IPE.subjects.filter(function (s) { return s.id === x.sid; })[0], list: x.qids.map(function (k) { var o = qById[k]; return { qid: k, item: o.item, page: o.page }; }) };
     });
     var all = []; sets.forEach(function (x) { all = all.concat(x.list); });
-    var html = '<article class="page mock" style="max-width:860px"><h1>필기 모의고사</h1><p class="lead">과목마다 문제은행에서 ' + EXAM.mock.per + '문항씩 무작위로 뽑습니다(총 ' + all.length + '문항). 제한시간 ' + hourText(EXAM.mock.minutes) + '이고, 제출하면 과목별 점수와 합격 여부, 해설을 보여줍니다. ' +
+    var html = '<article class="page mock" style="max-width:860px"><h1>필기 모의고사</h1><p class="lead">과목마다 문제은행에서 ' + EXAM.mock.per + '문항씩, 주요항목마다 고르게 뽑고 아직 안 푼 문제부터 냅니다(총 ' + all.length + '문항). 제한시간 ' + hourText(EXAM.mock.minutes) + '이고, 제출하면 과목별 점수와 합격 여부, 해설을 보여줍니다. ' +
       '풀던 답과 남은 시간은 자동 저장되어 다른 화면에 다녀오거나 창을 닫아도 이어서 풀 수 있습니다. ' + KBD_HINT + '</p>' +
       (resumed ? '<div class="note resume">이전에 풀던 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
       '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
@@ -951,6 +995,33 @@
       chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
     bindQuiz(main, { instant: true });
     $('#again').onclick = function () { renderDrill(area.id); window.scrollTo(0, 0); };
+    renderSidebar(null);
+  }
+
+  // ---------- 필기 랜덤 풀기 (#/practice[/all·과목 id·weak]) ----------
+  // 안 푼 문제가 PRACTICE_N개 이상이면 안 푼 문제만 고르게, 모자라면 푼 지 오래된 문제로 채운다. 한 문제씩 바로 채점한다.
+  function renderPractice(filter) {
+    var entriesIn = function (ps) { return ps.reduce(function (a, p) { return a.concat(entriesOf(p)); }, []); };
+    var weak = weakWritten();
+    var areas = [{ id: 'all', name: '전체', pool: entriesIn(writtenSubjects.reduce(function (a, s) { return a.concat(subjectPages(s)); }, [])) }]
+      .concat(writtenSubjects.map(function (s) { return { id: s.id, name: subjectName(s), pool: entriesIn(subjectPages(s)) }; }))
+      .concat([{ id: 'weak', name: '약한 세부항목', pool: entriesIn(weak) }]);
+    var area = areas.filter(function (a) { return a.id === filter; })[0] || areas[0];
+    var unseen = area.pool.filter(function (en) { return !state.stats[en.qid]; });
+    var list = unseen.length >= PRACTICE_N ? pickSpread(unseen, PRACTICE_N, area.id === 'weak' ? function (en) { return en.page.id; } : majorOf) : shuffle(freshFirst(area.pool).slice(0, PRACTICE_N));
+    var html = '<article class="page"><h1>필기 랜덤 ' + (list.length || PRACTICE_N) + '문제' + (area.id === 'all' ? '' : ' · ' + esc(area.name)) + '</h1>' +
+      '<p class="lead">고른 범위에서 안 푼 문제부터 고르게 뽑고, 풀면 바로 채점합니다. 안 푼 문제 ' + unseen.length + '개 / 전체 ' + area.pool.length + '개. ' + KBD_HINT + '</p>' +
+      '<nav aria-label="필기 범위 선택"><ul class="topics drill-areas">' + areas.map(function (a) {
+        return '<li><a href="#/practice/' + a.id + '"' + (a === area ? ' class="on" aria-current="true"' : '') + '>' + esc(a.name) + ' <span class="n">' + a.pool.length + '</span></a></li>';
+      }).join('') + '</ul></nav>';
+    if (area.id === 'weak') html += weak.length ? '<p class="muted">정답률이 낮은 순: ' + weak.map(function (p) { return '<a href="#/p/' + p.id + '">' + esc(p.code + ' ' + p.sub.title) + '</a>'; }).join(' · ') + '</p>' :
+      '<div class="empty">약한 세부항목이 아직 없습니다. 3번 이상 푼 필기 세부항목 중 정답률이 80% 미만인 것이 여기에 모입니다.</div>';
+    if (list.length) html += '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section>';
+    main.innerHTML = html + '</article>';
+    if (list.length) {
+      bindQuiz(main, { instant: true });
+      $('#again').onclick = function () { renderPractice(area.id); window.scrollTo(0, 0); };
+    }
     renderSidebar(null);
   }
 
@@ -1405,7 +1476,7 @@
     var ev = function (v) { return esc(v == null ? '' : v); };
     var c = edit || { type: 'mc', o: [], a: 0, my: 0 };
     var html = '<article class="page mine"><h1>' + (edit ? '내 문제 고치기' : '내 문제 올리기') + '</h1>' +
-      '<p class="lead">다른 CBT(이기적 CBT 등)에서 틀린 문제를 올리면 오답노트에 들어가 이 사이트 문제처럼 다시 풀 수 있습니다. 연속 ' + STREAK_OUT + '번 맞히면 오답노트에서 빠지고, 문제는 아래 목록에 남아 언제든 다시 풀 수 있습니다.</p>' +
+      '<p class="lead">다른 CBT(이기적 CBT 등)에서 틀린 문제를 올리면 오답노트에 들어가 이 사이트 문제처럼 다시 풀 수 있습니다. 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 오답노트에서 빠지고, 문제는 아래 목록에 남아 언제든 다시 풀 수 있습니다.</p>' +
       '<section class="mine-add">' +
       (edit ? '' : '<div class="mine-common"><label>회차 이름 <input id="mSet" list="mSetList" maxlength="60" placeholder="예: 2024년 2회 필기" autocomplete="off" value="' + ev(mineLast.set) + '"></label>' +
         '<datalist id="mSetList">' + sets.map(function (x) { return '<option value="' + ev(x.name) + '">'; }).join('') + '</datalist>' +
@@ -1614,7 +1685,7 @@
     if (!x) { main.innerHTML = '<div class="empty">없는 회차입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
     var entries = x.ids.map(function (id) { var q = qById['c:' + id]; return { qid: 'c:' + id, item: q.item, page: q.page }; });
     main.innerHTML = '<article class="page"><div class="crumb"><a href="#/mine">내 문제</a></div><h1>' + esc(name || '이름 없는 회차') + '</h1>' +
-      '<p class="lead">' + entries.length + '문제 · 틀리면 오답노트에 들어가고, 오답노트 문제는 연속 ' + STREAK_OUT + '번 맞히면 빠집니다. ' + KBD_HINT + '</p>' +
+      '<p class="lead">' + entries.length + '문제 · 틀리면 오답노트에 들어가고, 오답노트 문제는 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 빠집니다. ' + KBD_HINT + '</p>' +
       '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: false }) + '</section></article>';
     bindQuiz(main, { instant: true });
     renderSidebar(null);
@@ -1738,6 +1809,7 @@
     else if (h === 'wrong/print' || h.indexOf('wrong/print/') === 0) renderWrongPrint(h.slice(12));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
     else if (h === 'mock') renderMock(false);
+    else if (h === 'practice' || h.indexOf('practice/') === 0) renderPractice(h.slice(9));
     else if (h === 'pmock' && EXAM.pmock) renderPMock(false);
     else if (EXAM.pmock && (h === 'drill' || h.indexOf('drill/') === 0)) renderDrill(h.slice(6) || 'all');
     else if (h.indexOf('search/') === 0) { var q; try { q = decodeURIComponent(h.slice(7)); } catch (e) { q = h.slice(7); } renderSearch(q); }
