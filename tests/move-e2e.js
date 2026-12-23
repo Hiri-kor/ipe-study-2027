@@ -36,8 +36,27 @@ const LINE = /var SITE = \{[^\n]*\};/;
   };
   const GUEST_BD = { done: { 's2-1-1': t }, wrong: {}, stats: {}, mocks: [], pmocks: [], del: {}, custom: {}, prefs: {}, drafts: {} };
 
+  // 0) 옛 주소는 새 주소의 같은 화면으로 자동 이동. 로그인하지 않고 쓴 기록이 남아 있을 때만 옮기기 화면을 먼저 보여 준다
+  const oldPage = await open(OLD + '/#/move');
+  ok(oldPage.url() === OLD + '/#/move' && !!(await oldPage.$('.move')), '옛 주소의 옮기기 화면은 직접 열 수 있음');
+  const visit = async (u, w = 500) => { const p = await open(u); await sleep(w); const r = { url: p.url(), move: !!(await p.$('#moveOpen')) }; await p.close(); return r; };
+  let v = await visit(OLD + '/bigdata/?a=1#/p/s1-1-1');
+  ok(v.url === NEW + '/bigdata/?a=1#/p/s1-1-1', '기록이 없으면 새 주소의 같은 화면으로 자동 이동 ' + v.url);
+  await put(oldPage, KEY, Object.assign({}, GUEST, { owner: 'uidA' }));
+  v = await visit(OLD + '/');
+  ok(v.url.startsWith(NEW + '/'), '계정 기록만 있으면 자동 이동(새 주소에서 로그인하면 이어짐) ' + v.url);
+  await put(oldPage, KEY, { drafts: {}, prefs: { examDate: { v: '2027-03-01', kind: '필기', t } } });
+  v = await visit(OLD + '/bigdata/#/p/s1-1-1');
+  ok(v.url === OLD + '/bigdata/#/move' && v.move, '옮기지 않은 기록이 있으면 옮기기 화면을 먼저 보여 줌 ' + v.url);
+  // 기록을 옮기지 않고 가기 → 그다음부터는 바로 이동, 기록은 지우지 않음
+  const skip = await open(OLD + '/');
+  await Promise.all([skip.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), skip.click('#moveSkip').catch(() => {})]); await sleep(200);
+  ok(skip.url().startsWith(NEW + '/'), '"옮기지 않고 새 주소로" ' + skip.url()); await skip.close();
+  v = await visit(OLD + '/');
+  ok(v.url.startsWith(NEW + '/') && !!(await get(oldPage, KEY)), '옮기지 않기로 한 뒤에는 자동 이동하고, 옛 기록은 남겨 둠 ' + v.url);
+  await oldPage.evaluate(() => localStorage.removeItem('ipe2027-moved'));
+
   // 1) 옛 주소: 안내 띠와 옮길 기록 요약
-  const oldPage = await open(OLD + '/');
   await put(oldPage, KEY, GUEST); await put(oldPage, KEY_BD, GUEST_BD);
   await oldPage.reload({ waitUntil: 'load' }); await sleep(150);
   ok(/gisa-note|127\.0\.0\.1/.test(await text(oldPage, '.move-banner')) && !!(await oldPage.$('.move-banner a[href="#/move"]')), '옛 주소: 모든 화면 위에 새 주소 안내 띠');
@@ -76,6 +95,8 @@ const LINE = /var SITE = \{[^\n]*\};/;
   ok(/기록을 옮겼습니다/.test(await text(oldPage, '#moveStatus')), '옛 주소: 다 옮겼다고 표시');
   ok(JSON.stringify(await get(oldPage, KEY)) === JSON.stringify(GUEST), '옛 주소의 기록은 그대로 둠');
   await pop.close();
+  v = await visit(OLD + '/');
+  ok(v.url.startsWith(NEW + '/'), '기록을 옮긴 뒤에는 옛 주소를 열면 자동 이동 ' + v.url);
 
   // 4) 계정 기록은 보내지 않음
   await put(oldPage, KEY, Object.assign({}, GUEST, { owner: 'uidA' }));

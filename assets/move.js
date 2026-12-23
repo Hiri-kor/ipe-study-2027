@@ -5,6 +5,7 @@
 //   보내지 않는다. 새 주소에서 같은 계정으로 로그인하면 서버에서 받는다.
 // - 받는 쪽은 사용자가 "합치기"를 누르면 IPESync.merge로 합친다. 새 주소에서 이미 로그인해 있으면 guestValues로 계정 기록에 붙인다.
 //   옛 주소의 기록은 지우지 않는다.
+// 옛 주소는 새 주소로 자동 이동한다(assets/core.js). 로그인하지 않고 쓴 기록이 남은 기기만 이 화면을 먼저 보고, 옮기거나 건너뛰면(MOVED_KEY) 그 뒤로는 자동 이동한다.
 // 화면: 옛 주소의 모든 화면 위 안내 띠, #/move (assets/app.js가 IPEMove.render를 부른다). 시험: tests/move-e2e.js
 (function () {
   'use strict';
@@ -154,14 +155,15 @@
   var listening = null;   // 지금 화면의 메시지 처리(화면을 다시 그리면 바꾼다)
   window.addEventListener('message', function (e) { if (listening) listening(e); });
 
+  function setMoved() { try { localStorage.setItem(MOVED_KEY, '1'); } catch (e) {} }
   function renderOld(main) {
     var p = pack(), has = Object.keys(p.exams).length > 0, win = null;
     var target = SITE.home + location.pathname + '#/move';
     main.innerHTML = '<article class="page move"><h1>새 주소로 옮기기</h1>' +
-      '<p class="lead">사이트 주소가 <a href="' + esc(SITE.home + location.pathname) + '">' + esc(homeName) + '</a>(으)로 바뀌었습니다. 이 주소도 계속 열리지만 앞으로는 새 주소를 써 주세요. ' +
+      '<p class="lead">사이트 주소가 <a href="' + esc(SITE.home + location.pathname) + '">' + esc(homeName) + '</a>(으)로 바뀌었습니다. 이 주소를 열면 새 주소로 자동 이동합니다. ' +
       '이 기기에 저장된 기록은 주소마다 따로 보관되므로, 아래 버튼으로 옮겨야 새 주소에서도 보입니다. 이 주소의 기록은 지우지 않습니다.</p>' +
       '<section class="home-sec content"><h2>옮길 기록</h2>' + summaryHTML(p) +
-      '<p class="tools">' + (has ? '<button class="btn primary" type="button" id="moveOpen">기록 가지고 새 주소 열기</button><button class="btn" type="button" id="moveSave">기록 파일로 저장</button>' :
+      '<p class="tools">' + (has ? '<button class="btn primary" type="button" id="moveOpen">기록 가지고 새 주소 열기</button><button class="btn" type="button" id="moveSave">기록 파일로 저장</button><button class="btn" type="button" id="moveSkip">옮기지 않고 새 주소로</button>' :
         '<a class="btn primary" href="' + esc(SITE.home + location.pathname) + '">새 주소 열기</a>') + '</p>' +
       '<p class="muted" id="moveStatus" role="status"></p>' +
       (has ? '<p class="muted">새 창이 열리지 않거나 기록이 넘어가지 않으면 "기록 파일로 저장"을 누른 뒤, 새 주소의 같은 화면(' + esc(homeName) + location.pathname + '#/move)에서 그 파일을 고르세요.</p>' : '') +
@@ -170,13 +172,15 @@
     listening = function (e) {
       if (e.origin !== SITE.home || !win || e.source !== win || !e.data) return;
       if (e.data.type === 'move-ready') { win.postMessage(p, SITE.home); status.textContent = '새 주소로 기록을 보냈습니다. 새 창에서 "합치기"를 누르세요.'; }
-      if (e.data.type === 'move-done') status.textContent = '기록을 옮겼습니다. 이제 새 주소(' + homeName + ')를 쓰세요.';
+      if (e.data.type === 'move-done') { setMoved(); status.textContent = '기록을 옮겼습니다. 이제 새 주소(' + homeName + ')를 쓰세요.'; }
     };
     var open = main.querySelector('#moveOpen');
     if (open) open.onclick = function () {
       win = window.open(target, 'gisa-note-move');
       status.textContent = win ? '새 주소 창을 여는 중입니다…' : '새 창을 열지 못했습니다(팝업 차단). "기록 파일로 저장"으로 옮기세요.';
     };
+    var sk = main.querySelector('#moveSkip');
+    if (sk) sk.onclick = function () { setMoved(); location.href = SITE.home + location.pathname; };
     var sv = main.querySelector('#moveSave');
     if (sv) sv.onclick = function () { download('기록-옮기기-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(p)); };
   }
