@@ -511,6 +511,17 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await go('#/search/%E0%A4%A');
   ok(!!(await page.$('.page h1')), '깨진 검색 주소도 오류 없이 표시');
 
+  // ---- 휴대폰: 검색칸을 누르면 넓어지고, 찾은 뒤에는 돌아온다
+  for (const w of [390, 320]) {
+    await page.setViewport({ width: w, height: 800 }); await go('#/');
+    const sw = () => page.$eval('#searchInput', e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { w: Math.round(r.width), top: t === e, over: document.documentElement.scrollWidth > innerWidth }; });
+    const rest = await sw(); await page.click('#searchInput'); await sleep(80); const open = await sw();
+    await page.$eval('#searchInput', e => { e.value = ''; }); await page.keyboard.type('LRU'); await page.keyboard.press('Enter'); await sleep(150); const after = await sw();
+    ok(open.w >= w - 60 && open.top && !open.over && after.w === rest.w && !!(await page.$('.search-hit')), `검색칸 ${w}px: 누르면 넓어지고 찾은 뒤 돌아옴 ` + JSON.stringify([rest, open, after]));
+  }
+  await page.$eval('#searchInput', e => { e.value = ''; });
+  await page.setViewport({ width: 1280, height: 900 });
+
   // ---- 화면마다 다른 제목, 옆으로 넘치는 코드 상자는 키보드로 밀 수 있음
   const titles = [];
   for (const h of ['#/', '#/p/s1-3-2', '#/wrong', '#/practice', '#/changes', '#/search/ERD']) { await go(h); titles.push(await page.title()); }
