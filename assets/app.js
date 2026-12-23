@@ -198,10 +198,38 @@
   }
   // 기록 후 문제 아래에 보여 줄 오답노트 안내
   function wrongNote(qid, ok, how) {
+    return wrongNoteText(qid, ok, how) + (ok ? guessHTML(qid) : '');
+  }
+  function wrongNoteText(qid, ok, how) {
     if (how === 'out') return '<div class="note ok">서로 다른 날에 ' + STREAK_OUT + '번 연속 맞혀서 오답노트에서 뺐습니다.</div>';
     if (!ok) return '<div class="note">오답노트에 넣었습니다. ' + dayWord(REVIEW_STEPS[0]) + '부터 다시 풀어 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠집니다.</div>';
     if (state.wrong[qid]) return '<div class="note">오답노트 문제 · ' + (how === 'same' ? '오늘 이미 푼 문제라 연속 정답에는 넣지 않았습니다 · ' : '') + streakText(qid) + '</div>';
     return '';
+  }
+  // "헷갈렸어요": 찍어서 맞힌 문제도 오답노트에 넣어 내일부터 다시 푼다. 연속 정답만 0으로 하고 맞힌·틀린 횟수(정답률)는 그대로 둔다
+  function guessHTML(qid) {
+    return '<div class="guess"><button class="btn" type="button">헷갈렸어요 · ' + (state.wrong[qid] ? '연속 정답 다시 세기' : '오답노트에 넣기') + '</button></div>';
+  }
+  var guessBefore = Object.create(null);   // 문제id → 누르기 전 상태(취소용)
+  function toggleGuess(box, qid) {
+    if (box.hasAttribute('data-on')) {
+      restore(qid, guessBefore[qid]);
+      state.stats[qid].t = Date.now();   // 다른 기기에 먼저 간 표시보다 늦은 기록으로
+      box.outerHTML = guessHTML(qid);
+    } else {
+      guessBefore[qid] = snapshot(qid);
+      var st = state.stats[qid];
+      st.s = 0; st.t = Date.now();
+      setItem('wrong', qid, { t: st.t });
+      box.setAttribute('data-on', '');
+      box.innerHTML = '<span class="note">오답노트에 넣었습니다. ' + dayWord(REVIEW_STEPS[0]) + '부터 다시 풀어 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 빠집니다.</span> <button class="btn" type="button">취소</button>';
+    }
+    save(); updateWrongCount();
+  }
+  // 오답노트에 보일 틀린 횟수. 틀린 적 없이 들어온 문제는 "헷갈림 표시"(내가 올린 문제는 다른 CBT에서 이미 틀린 것)
+  function wrongTimes(qid) {
+    var st = state.stats[qid] || { w: 1 };
+    return st.w || qById[qid].mine ? '틀린 횟수 ' + Math.max(1, st.w) : '헷갈림 표시';
   }
   function streakText(qid) { return '연속 정답 ' + ((state.stats[qid] || {}).s || 0) + '/' + STREAK_OUT + ' · 다음 복습 ' + dayWord(reviewIn(qid)); }
   // 날짜 번호(이 기기의 달력 날짜). 복습 간격은 시각이 아니라 날짜로 센다
@@ -258,7 +286,7 @@
     });
     html += '<section class="tree-group"><h2>도구</h2><details class="tree-subject" open><summary><span>문제 풀기</span></summary>' +
       '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (' + writtenSubjects.length * EXAM.mock.per + '문항)</a></li><li><a href="#/practice">필기 랜덤 ' + PRACTICE_N + '문제</a></li>' +
-      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
+      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/memo">시험 직전 요약</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
     sidebar.innerHTML = html;
     var act = sidebar.querySelector('a.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
@@ -590,6 +618,7 @@
         html += '<div class="dday-sub">최근 ' + (pr ? '실기 ' : '') + '모의고사 ' + last3.length + '회 평균 <b>' + avg + '점</b>' + (pavg !== null ? ' (그 전 ' + prev.length + '회 ' + pavg + '점, ' + (avg - pavg >= 0 ? '+' : '') + (avg - pavg) + ')' : '') +
           (avg >= 60 ? ' · 합격선 위' : ' · 합격선(60점)까지 ' + (60 - avg) + '점') + '</div>';
       } else if (!pr || EXAM.pmock) html += '<div class="dday-sub">아직 ' + (pr ? '실기 ' : '') + '모의고사 기록이 없습니다. <a href="#/' + (pr ? 'pmock' : 'mock') + '">' + (pr ? '실기 ' : '') + '모의고사 풀기</a></div>';
+      if (n >= 0 && n <= 14) html += '<div class="dday-sub"><a href="#/memo">시험 직전 요약</a>에서 외울 것과 헷갈리는 점만 모아 볼 수 있습니다.</div>';
     } else {
       html += '<div class="dday-main"><span>시험 날짜를 정하면 남은 날과 모의고사 추이를 여기서 보여 줍니다. 날짜는 ' + esc(EXAM.source) + ' 공고에서 확인하세요.</span></div>';
     }
@@ -736,7 +765,7 @@
       var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
       var bar = document.createElement('div');
       bar.className = 'wrong-bar';
-      bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
+      bar.innerHTML = '<span class="muted">' + wrongTimes(qid).replace(/\d$/, '$&회') + ' · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
       bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
       qEl.appendChild(bar);
     });
@@ -774,7 +803,7 @@
       var files = it.files && it.files.length ? '<p class="ps-src">데이터: ' + esc(it.files.join(', ')) + (it.answer ? ' · 정답 파일: ' + esc(it.answer) : '') + '</p>' : '';
       var more = (it.type === 'project' ? '<ul class="ps-checks">' + it.checks.map(function (c) { return '<li>' + c.t + ' (' + c.pts + '점)</li>'; }).join('') + '</ul>' : '') +
         ((it.type === 'task' || it.type === 'project') && it.model ? '<div class="ps-ex"><b>모범 코드</b>' + codeBlock(it.model) + '</div>' : '');
-      return '<li class="ps-item"><div class="ps-head"><b>' + (n + 1) + '.</b> <span class="ps-src">' + esc(x.page.code + ' ' + x.page.sub.title) + ' · 틀린 횟수 ' + Math.max(1, st.w) + '</span></div>' +
+      return '<li class="ps-item"><div class="ps-head"><b>' + (n + 1) + '.</b> <span class="ps-src">' + esc(x.page.code + ' ' + x.page.sub.title) + ' · ' + wrongTimes(k) + '</span></div>' +
         '<div class="ps-q">' + stemHTML(it) + '</div>' + files + codeBlock(it.code) + body +
         '<div class="ps-ans"><b>정답</b> ' + ansOf(it) + more + (it.e ? '<div class="ps-ex">' + prep(it.e) + '</div>' : '') + '</div></li>';
     }).join('');
@@ -787,6 +816,40 @@
       '<h1>' + esc(title) + '</h1><p class="ps-meta">' + ids.length + '문제 · ' + dateStr(Date.now()).slice(0, 10) + ' · ' + esc(EXAM.title) + '</p>' +
       (ids.length ? '<ol class="ps-list">' + items + '</ol><section class="ps-key"><h2>정답</h2><ol>' + key + '</ol></section>' : '<div class="empty">인쇄할 오답이 없습니다.</div>') + '</article>';
     $('#printSep').onchange = function () { printSep = this.checked; $('#printSheet').classList.toggle('ps-sep', printSep); };
+    $('#printBtn').onclick = function () { window.print(); };
+    renderSidebar(null);
+  }
+
+  // ---------- 시험 직전 요약 (#/memo[/과목]) ----------
+  // 본문의 "외우기"(memo)와 "헷갈리는 점"(trap) 상자를 페이지 순서대로 모은다. 공부 내용이 아닌 안내 상자(class에 info)는 뺀다
+  var memoKind = '';   // '' 모두 · 'memo' 외우기 · 'trap' 헷갈리는 점
+  function memoBoxes(p) {
+    if (!p.boxes) {
+      var t = document.createElement('template');
+      t.innerHTML = prep(p.sub.html);
+      p.boxes = Array.prototype.map.call(t.content.querySelectorAll('.memo:not(.info), .trap'), function (b) { return { kind: b.classList.contains('trap') ? 'trap' : 'memo', html: b.outerHTML }; });
+    }
+    return p.boxes.filter(function (b) { return !memoKind || b.kind === memoKind; });
+  }
+  function renderMemo(filter) {
+    var subj = IPE.subjects.filter(function (s) { return s.id === filter; })[0] || null;
+    var count = function (s) { return subjectPages(s).reduce(function (n, p) { return n + memoBoxes(p).length; }, 0); };
+    var shown = IPE.subjects.filter(function (s) { return (!subj || s === subj) && count(s); });
+    var chip = function (href, name, n, on) { return '<li><a href="' + href + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + name + ' <span class="n">' + n + '</span></a></li>'; };
+    main.innerHTML = '<article class="page print-sheet"><h1>시험 직전 요약' + (subj ? ' · ' + subjectName(subj) : '') + '</h1>' +
+      '<div class="print-tools"><nav aria-label="과목 선택"><ul class="topics drill-areas">' +
+      chip('#/memo', '전체', IPE.subjects.reduce(function (n, s) { return n + count(s); }, 0), !subj) +
+      IPE.subjects.map(function (s) { return count(s) || s === subj ? chip('#/memo/' + s.id, subjectName(s), count(s), s === subj) : ''; }).join('') + '</ul></nav>' +
+      '<label class="sort-label">종류 <select id="memoKind">' + [['', '모두'], ['memo', '외우기만'], ['trap', '헷갈리는 점만']].map(function (o) { return '<option value="' + o[0] + '"' + (memoKind === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<button class="btn primary" type="button" id="printBtn">인쇄 / PDF로 저장</button>' +
+      '<p class="muted">본문의 "외우기"와 "헷갈리는 점"만 모았습니다. 제목을 누르면 그 페이지로 갑니다.</p></div>' +
+      '<div class="content memo-list">' + (shown.map(function (s) {
+        return '<h2>' + subjectName(s) + ' ' + esc(s.title) + '</h2>' + subjectPages(s).map(function (p) {
+          var b = memoBoxes(p);
+          return b.length ? '<section><h3><a href="#/p/' + p.id + '">' + esc(p.code + ' ' + p.sub.title) + '</a></h3>' + b.map(function (x) { return x.html; }).join('') + '</section>' : '';
+        }).join('');
+      }).join('') || '<div class="empty">이 과목에는 모은 내용이 없습니다.</div>') + '</div></article>';
+    $('#memoKind').onchange = function () { memoKind = this.value; renderMemo(filter); $('#memoKind').focus(); };
     $('#printBtn').onclick = function () { window.print(); };
     renderSidebar(null);
   }
@@ -965,8 +1028,8 @@
           var pick = qEl.hasAttribute('data-pick') ? +qEl.getAttribute('data-pick') : null;
           var ok = pick === en.item.a;
           if (ok) right++;
-          reveal(qEl, en.item, pick);
           record(en.qid, ok);
+          reveal(qEl, en.item, pick, ok ? guessHTML(en.qid) : '');
           var g = $('#mockGrid [data-go="' + en.qid + '"]'); if (g) gridResult(g, ok);
         });
         var score = x.list.length ? Math.round(right / x.list.length * 100) : 0;
@@ -1888,6 +1951,7 @@
     else if (h === 'mine' || h.indexOf('mine/') === 0) renderMine(h.slice(5));
     else if (h === 'wrong/print' || h.indexOf('wrong/print/') === 0) renderWrongPrint(h.slice(12));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
+    else if (h === 'memo' || h.indexOf('memo/') === 0) renderMemo(h.slice(5));
     else if (h === 'mock') renderMock(false);
     else if (h === 'practice' || h.indexOf('practice/') === 0) renderPractice(h.slice(9));
     else if (h === 'pmock' && EXAM.pmock) renderPMock(false);
@@ -1906,6 +1970,12 @@
       else { p.removeAttribute('tabindex'); p.removeAttribute('role'); p.removeAttribute('aria-label'); }
     });
   }
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest('.guess button'), q = b && b.closest('.q');
+    if (!q) return;
+    toggleGuess(b.parentNode, q.getAttribute('data-qid'));
+    q.focus({ preventScroll: true });   // 누른 버튼이 사라지므로 문제로 초점을 옮긴다(Enter는 다음 문제)
+  });
   ['click', 'submit'].forEach(function (t) { main.addEventListener(t, function () { setTimeout(focusWide, 0); }); });   // 해설 속 코드
   window.addEventListener('resize', function () { clearTimeout(wideTimer); wideTimer = setTimeout(focusWide, 200); });
   var wideTimer = null;
