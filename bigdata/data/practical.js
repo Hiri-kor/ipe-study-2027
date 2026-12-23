@@ -44,6 +44,8 @@ print(df.describe())  # 숫자 열의 요약 통계
 <tr><td>4. 검토</td><td>남은 시간</td><td>제출 파일 이름·열 이름·행 수, 답칸의 반올림 자릿수를 다시 봅니다.</td></tr>
 </table>
 
+<div class="memo"><strong>외우기</strong>제1유형 3문제 × 10점, 제2유형 40점, 제3유형 2문제 × 15점. 60점이면 합격이므로 제2유형을 <b>파일까지 제출</b>하는 것이 가장 중요합니다. 저장은 <code>to_csv('result.csv', index=False)</code>.</div>
+
 <h2>자주 하는 실수</h2>
 <table>
 <tr><th>실수</th><th>바로잡기</th></tr>
@@ -123,6 +125,8 @@ df.nlargest(10, 'total')                                   # 같은 일
 s.idxmax()   # 가장 큰 값의 인덱스(그룹 이름)
 [[/code]]
 <p><code>sort_values</code>는 같은 값이 있을 때 순서가 문제의 기준과 다를 수 있으므로, 순위가 경계에서 겹치지 않는지 한 번 확인합니다.</p>
+
+<div class="memo"><strong>외우기</strong><code>.std()</code>·<code>.var()</code>는 pandas가 n − 1, numpy가 n으로 나눔 · 위에서 k개 <code>nlargest(k, 열)</code> · 범주별 수 <code>value_counts()</code> · 집단별 평균 <code>groupby(열)[값].mean()</code> · 집단 평균을 행마다 <code>transform('mean')</code></div>
 
 <h2>날짜 다루기</h2>
 [[code]]
@@ -362,6 +366,8 @@ model.fit(X, y)
 <tr><td>MAE · 결정계수</td><td><code>mean_absolute_error</code>, <code>r2_score</code></td><td>값</td></tr>
 </table>
 <div class="trap"><strong>확률이냐 클래스냐</strong>ROC-AUC로 채점하는데 0·1 클래스를 내면 점수가 크게 떨어집니다. 문제가 "확률"을 내라고 하는지 "클래스"를 내라고 하는지 확인합니다.</div>
+
+<div class="memo"><strong>외우기</strong>순서는 <b>id 빼기 → 결측 채우기 → 인코딩 → 나누기 → 학습 → 검증 → 예측 → 저장</b>. ROC-AUC면 <code>predict_proba(X)[:, 1]</code>, 나머지 분류 지표와 회귀는 <code>predict(X)</code>.</div>
 
 <h2>제출 파일</h2>
 [[code]]
@@ -768,6 +774,8 @@ pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`
 <tr><td>정규성이 없을 때 두 집단</td><td>윌콕슨 순위합(맨-휘트니)</td><td><code>mannwhitneyu(a, b)</code></td></tr>
 </table>
 
+<div class="memo"><strong>함수 짝짓기</strong>기준값 하나 <code>ttest_1samp</code> · 전후 <code>ttest_rel</code> · 두 집단 <code>ttest_ind</code> · 세 집단 이상 <code>f_oneway</code> · 범주 둘 <code>chi2_contingency</code> · 비율이 기대와 같은지 <code>chisquare</code> · 정규성 <code>shapiro</code> · 등분산 <code>levene</code></div>
+
 <h2>t검정</h2>
 [[code]]
 from scipy import stats
@@ -809,6 +817,8 @@ model.conf_int(0.05)                     # 95% 신뢰구간
 model.predict(pd.DataFrame({'area': [84.5], 'rooms': [3], 'age': [12], 'dist_station': [0.6]}))
 [[/code]]
 <p>설명변수끼리 상관이 크면(다중공선성) 하나의 계수가 유의하지 않게 나올 수 있습니다. <code>model.summary()</code>로 표 전체를 볼 수 있습니다.</p>
+
+<div class="trap"><strong>헷갈리는 점</strong>p-value가 0.05보다 <b>작으면 기각</b>입니다. 그런데 정규성(<code>shapiro</code>)과 등분산(<code>levene</code>) 검정의 귀무가설은 "정규분포이다", "분산이 같다"이므로, 기각되면 가정이 <b>깨진</b> 것입니다. 대응표본 t검정은 인자 순서에 따라 부호가 바뀌고, 단측 검정은 <code>alternative</code>를 넣어야 합니다.</div>
 
 <h2>로지스틱 회귀</h2>
 [[code]]

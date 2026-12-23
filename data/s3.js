@@ -298,6 +298,84 @@ IPE.add({
 중위: D B E A C F
 후위: D E B F C A
 [[/code]]
+<p>노드 옆의 숫자가 방문하는 순서입니다.</p>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 150 124" width="150" role="img" aria-label="전위: A, B, D, E, C, F 순서로 방문">
+<line class="l" x1="75" y1="22" x2="42" y2="62"/>
+<line class="l" x1="75" y1="22" x2="108" y2="62"/>
+<line class="l" x1="42" y1="62" x2="22" y2="104"/>
+<line class="l" x1="42" y1="62" x2="62" y2="104"/>
+<line class="l" x1="108" y1="62" x2="128" y2="104"/>
+<circle class="n" cx="75" cy="22" r="12"/>
+<circle class="n" cx="42" cy="62" r="12"/>
+<circle class="n" cx="108" cy="62" r="12"/>
+<circle class="n" cx="22" cy="104" r="12"/>
+<circle class="n" cx="62" cy="104" r="12"/>
+<circle class="n" cx="128" cy="104" r="12"/>
+<text x="75" y="26" text-anchor="middle">A</text>
+<text x="42" y="66" text-anchor="middle">B</text>
+<text x="108" y="66" text-anchor="middle">C</text>
+<text x="22" y="108" text-anchor="middle">D</text>
+<text x="62" y="108" text-anchor="middle">E</text>
+<text x="128" y="108" text-anchor="middle">F</text>
+<text x="92" y="14" text-anchor="middle" class="num">1</text>
+<text x="59" y="54" text-anchor="middle" class="num">2</text>
+<text x="125" y="54" text-anchor="middle" class="num">5</text>
+<text x="39" y="96" text-anchor="middle" class="num">3</text>
+<text x="79" y="96" text-anchor="middle" class="num">4</text>
+<text x="145" y="96" text-anchor="middle" class="num">6</text>
+</svg><figcaption><b>전위</b>: A B D E C F<br>루트가 맨 먼저</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 124" width="150" role="img" aria-label="중위: D, B, E, A, C, F 순서로 방문">
+<line class="l" x1="75" y1="22" x2="42" y2="62"/>
+<line class="l" x1="75" y1="22" x2="108" y2="62"/>
+<line class="l" x1="42" y1="62" x2="22" y2="104"/>
+<line class="l" x1="42" y1="62" x2="62" y2="104"/>
+<line class="l" x1="108" y1="62" x2="128" y2="104"/>
+<circle class="n" cx="75" cy="22" r="12"/>
+<circle class="n" cx="42" cy="62" r="12"/>
+<circle class="n" cx="108" cy="62" r="12"/>
+<circle class="n" cx="22" cy="104" r="12"/>
+<circle class="n" cx="62" cy="104" r="12"/>
+<circle class="n" cx="128" cy="104" r="12"/>
+<text x="75" y="26" text-anchor="middle">A</text>
+<text x="42" y="66" text-anchor="middle">B</text>
+<text x="108" y="66" text-anchor="middle">C</text>
+<text x="22" y="108" text-anchor="middle">D</text>
+<text x="62" y="108" text-anchor="middle">E</text>
+<text x="128" y="108" text-anchor="middle">F</text>
+<text x="92" y="14" text-anchor="middle" class="num">4</text>
+<text x="59" y="54" text-anchor="middle" class="num">2</text>
+<text x="125" y="54" text-anchor="middle" class="num">5</text>
+<text x="39" y="96" text-anchor="middle" class="num">1</text>
+<text x="79" y="96" text-anchor="middle" class="num">3</text>
+<text x="145" y="96" text-anchor="middle" class="num">6</text>
+</svg><figcaption><b>중위</b>: D B E A C F<br>왼쪽 다음에 루트</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 124" width="150" role="img" aria-label="후위: D, E, B, F, C, A 순서로 방문">
+<line class="l" x1="75" y1="22" x2="42" y2="62"/>
+<line class="l" x1="75" y1="22" x2="108" y2="62"/>
+<line class="l" x1="42" y1="62" x2="22" y2="104"/>
+<line class="l" x1="42" y1="62" x2="62" y2="104"/>
+<line class="l" x1="108" y1="62" x2="128" y2="104"/>
+<circle class="n" cx="75" cy="22" r="12"/>
+<circle class="n" cx="42" cy="62" r="12"/>
+<circle class="n" cx="108" cy="62" r="12"/>
+<circle class="n" cx="22" cy="104" r="12"/>
+<circle class="n" cx="62" cy="104" r="12"/>
+<circle class="n" cx="128" cy="104" r="12"/>
+<text x="75" y="26" text-anchor="middle">A</text>
+<text x="42" y="66" text-anchor="middle">B</text>
+<text x="108" y="66" text-anchor="middle">C</text>
+<text x="22" y="108" text-anchor="middle">D</text>
+<text x="62" y="108" text-anchor="middle">E</text>
+<text x="128" y="108" text-anchor="middle">F</text>
+<text x="92" y="14" text-anchor="middle" class="num">6</text>
+<text x="59" y="54" text-anchor="middle" class="num">3</text>
+<text x="125" y="54" text-anchor="middle" class="num">5</text>
+<text x="39" y="96" text-anchor="middle" class="num">1</text>
+<text x="79" y="96" text-anchor="middle" class="num">2</text>
+<text x="145" y="96" text-anchor="middle" class="num">4</text>
+</svg><figcaption><b>후위</b>: D E B F C A<br>루트가 맨 나중</figcaption></figure>
+</div>
 <h4>수식 표기법</h4>
 <ul>
 <li>전위(Prefix): <code>+AB</code> / 중위(Infix): <code>A+B</code> / 후위(Postfix): <code>AB+</code></li>

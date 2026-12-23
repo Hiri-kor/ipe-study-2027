@@ -842,7 +842,7 @@
       IPE.subjects.map(function (s) { return count(s) || s === subj ? chip('#/memo/' + s.id, subjectName(s), count(s), s === subj) : ''; }).join('') + '</ul></nav>' +
       '<label class="sort-label">종류 <select id="memoKind">' + [['', '모두'], ['memo', '외우기만'], ['trap', '헷갈리는 점만']].map(function (o) { return '<option value="' + o[0] + '"' + (memoKind === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn primary" type="button" id="printBtn">인쇄 / PDF로 저장</button>' +
-      '<p class="muted">본문의 "외우기"와 "헷갈리는 점"만 모았습니다. 제목을 누르면 그 페이지로 갑니다.</p></div>' +
+      '<p class="muted">본문의 외울 내용과 헷갈리는 점(함정)만 모았습니다. 제목을 누르면 그 페이지로 갑니다.</p></div>' +
       '<div class="content memo-list">' + (shown.map(function (s) {
         return '<h2>' + subjectName(s) + ' ' + esc(s.title) + '</h2>' + subjectPages(s).map(function (p) {
           var b = memoBoxes(p);

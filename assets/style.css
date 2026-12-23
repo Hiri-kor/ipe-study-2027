@@ -400,6 +400,26 @@ a.btn { display: inline-block; text-decoration: none; }
 .site-foot a:hover { color: var(--ink); }
 .changes h2 { font-size: 18px; }
 
+/* 본문 그림(SVG). 색은 화면 색을 따라가 어두운 화면과 인쇄에서도 보인다 */
+.fig { display: block; max-width: 100%; height: auto; margin: 10px 0 16px; }
+.fig text { fill: currentColor; font-size: 12px; }
+.fig .num { fill: var(--blue); font-weight: 700; }
+.fig .l { fill: none; stroke: currentColor; stroke-width: 2; }
+.fig .x { fill: none; stroke: var(--muted); stroke-width: 1; }
+.fig .a { fill: none; stroke: var(--blue); stroke-width: 2.5; }
+.fig .d { stroke-width: 1.5; stroke-dasharray: 5 4; }
+.fig .f { fill: var(--blue); }
+.fig .g { fill: currentColor; fill-opacity: .28; }
+.fig .s { fill: var(--blue); fill-opacity: .16; }
+.fig .sl { fill: var(--blue); fill-opacity: .2; stroke: var(--blue); stroke-width: 1.5; }
+.fig .n { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+.fig .k { fill: currentColor; }
+.fig .bg { fill: var(--paper); }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px 18px; margin: 12px 0 18px; }
+.figs figure { margin: 0; break-inside: avoid; page-break-inside: avoid; }
+.figs .fig { margin: 0 0 4px; }
+.figs figcaption { font-size: 13px; line-height: 1.5; color: var(--muted); }
+
 /* 시험 직전 요약 (#/memo) */
 .memo-list h3 { font-size: 15px; margin: 18px 0 0; }
 .memo-list h3 a { color: inherit; }

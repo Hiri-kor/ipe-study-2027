@@ -58,6 +58,57 @@ IPE.add({
 <tr><td>의존(Dependency)</td><td>짧은 시간 동안 사용(매개변수 등), 한쪽 변경이 다른 쪽에 영향</td><td>점선 화살표</td></tr>
 <tr><td>실체화(Realization)</td><td>인터페이스를 구현, can-do 관계</td><td>속이 빈 삼각형 점선 화살표</td></tr>
 </table>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="연관 관계: 교수와 학생을 실선으로 잇고 다중도 1과 별표를 적음">
+<rect class="n" x="2" y="9" width="54" height="28"/>
+<rect class="n" x="124" y="9" width="54" height="28"/>
+<text x="29" y="27.5" text-anchor="middle">교수</text>
+<text x="151" y="27.5" text-anchor="middle">학생</text>
+<line class="l" x1="56" y1="23" x2="124" y2="23"/>
+<text x="64" y="18" text-anchor="middle">1</text>
+<text x="116" y="20" text-anchor="middle">*</text>
+</svg><figcaption><b>연관</b>: 실선(다중도 1 대 *)</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="집합 관계: 전체인 컴퓨터 쪽에 속이 빈 마름모">
+<rect class="n" x="2" y="9" width="54" height="28"/>
+<rect class="n" x="124" y="9" width="54" height="28"/>
+<text x="29" y="27.5" text-anchor="middle">컴퓨터</text>
+<text x="151" y="27.5" text-anchor="middle">프린터</text>
+<line class="l" x1="76" y1="23" x2="124" y2="23"/>
+<path class="n" d="M56 23L66 17L76 23L66 29Z"/>
+</svg><figcaption><b>집합</b>: 전체 쪽에 빈 마름모</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="포함 관계: 전체인 집 쪽에 속이 찬 마름모">
+<rect class="n" x="2" y="9" width="54" height="28"/>
+<rect class="n" x="124" y="9" width="54" height="28"/>
+<text x="29" y="27.5" text-anchor="middle">집</text>
+<text x="151" y="27.5" text-anchor="middle">방</text>
+<line class="l" x1="76" y1="23" x2="124" y2="23"/>
+<path class="k" d="M56 23L66 17L76 23L66 29Z"/>
+</svg><figcaption><b>포함</b>: 전체 쪽에 찬 마름모</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="일반화 관계: 자식인 버스에서 부모인 차 쪽으로 속이 빈 삼각형 실선 화살표">
+<rect class="n" x="2" y="9" width="54" height="28"/>
+<rect class="n" x="124" y="9" width="54" height="28"/>
+<text x="29" y="27.5" text-anchor="middle">버스</text>
+<text x="151" y="27.5" text-anchor="middle">차</text>
+<line class="l" x1="56" y1="23" x2="111" y2="23"/>
+<path class="n" d="M124 23L111 16V30Z"/>
+</svg><figcaption><b>일반화</b>: 부모 쪽에 빈 삼각형, 실선</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="실체화 관계: 구현하는 새에서 인터페이스인 날기 쪽으로 속이 빈 삼각형 점선 화살표">
+<rect class="n" x="2" y="9" width="54" height="28"/>
+<rect class="n" x="124" y="9" width="54" height="28"/>
+<text x="29" y="27.5" text-anchor="middle">새</text>
+<text x="151" y="27.5" text-anchor="middle">날기</text>
+<line class="l d" x1="56" y1="23" x2="111" y2="23"/>
+<path class="n" d="M124 23L111 16V30Z"/>
+</svg><figcaption><b>실체화</b>: 인터페이스 쪽에 빈 삼각형, 점선</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="의존 관계: 사용하는 주문에서 사용되는 쿠폰 쪽으로 점선 화살표">
+<rect class="n" x="2" y="9" width="54" height="28"/>
+<rect class="n" x="124" y="9" width="54" height="28"/>
+<text x="29" y="27.5" text-anchor="middle">주문</text>
+<text x="151" y="27.5" text-anchor="middle">쿠폰</text>
+<line class="l d" x1="56" y1="23" x2="122" y2="23"/>
+<path class="l" d="M114 17L123 23L114 29"/>
+</svg><figcaption><b>의존</b>: 사용되는 쪽으로 점선 화살표</figcaption></figure>
+</div>
 <h3>다이어그램 종류</h3>
 <table>
 <tr><th>구조(정적) 다이어그램</th><th>행위(동적) 다이어그램</th></tr>
@@ -85,6 +136,24 @@ IPE.add({
 <li><mark>확장(extend)</mark>: 특정 조건에서 <b>선택적으로</b> 수행 (예: 주문하기 ← 쿠폰 적용)</li>
 <li>일반화: 유사한 유스케이스·액터의 상속</li>
 </ul>
+<svg class="fig" viewBox="0 0 340 176" width="340" role="img" aria-label="유스케이스 다이어그램: 고객 액터가 주문하기와 이어지고, 주문하기에서 로그인으로 include 점선 화살표, 쿠폰 적용에서 주문하기로 extend 점선 화살표">
+<rect class="x" x="82" y="8" width="254" height="160"/>
+<text x="209" y="24" text-anchor="middle">쇼핑몰 시스템</text>
+<circle class="l" cx="30" cy="62" r="9"/>
+<path class="l" d="M30 71V98M14 80H46M30 98L18 116M30 98L42 116"/>
+<text x="30" y="134" text-anchor="middle">고객</text>
+<line class="l" x1="48" y1="88" x2="92" y2="88"/>
+<ellipse class="n" cx="138" cy="88" rx="46" ry="20"/><text x="138" y="92" text-anchor="middle">주문하기</text>
+<ellipse class="n" cx="284" cy="56" rx="46" ry="20"/><text x="284" y="60" text-anchor="middle">로그인</text>
+<ellipse class="n" cx="284" cy="136" rx="46" ry="20"/><text x="284" y="140" text-anchor="middle">쿠폰 적용</text>
+<line class="l d" x1="182" y1="80" x2="240" y2="62"/>
+<path class="l" d="M230 59L239 62L233 70"/>
+<text x="206" y="58" text-anchor="middle">«include»</text>
+<line class="l d" x1="242" y1="128" x2="184" y2="100"/>
+<path class="l" d="M195 99L185 100L191 108"/>
+<text x="204" y="132" text-anchor="middle">«extend»</text>
+</svg>
+<p>화살표 방향이 서로 반대입니다. <b>포함</b>은 기본(주문하기)에서 포함되는 쪽(로그인)으로, <b>확장</b>은 확장하는 쪽(쿠폰 적용)에서 기본(주문하기)으로 그립니다.</p>
 <h3>시퀀스 다이어그램 구성요소</h3>
 <p>액터, 객체, <b>생명선</b>(Lifeline, 점선), <b>실행 상자</b>(활성 상자, Activation), 메시지(동기 실선 화살표, 비동기, 응답 점선), 프레임(alt, loop, opt 등).</p>
 <h3>클래스 다이어그램 접근 제어자</h3>

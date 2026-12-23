@@ -345,6 +345,44 @@ esac
 <h3>TCP/IP 4계층</h3>
 <p>응용 계층(OSI 5~7) → 전송 계층(4) → 인터넷 계층(3) → 네트워크 액세스 계층(1~2).</p>
 
+<svg class="fig" viewBox="0 0 340 214" width="340" role="img" aria-label="OSI 7계층과 TCP/IP 4계층의 대응: 응용·표현·세션은 응용 계층, 전송은 전송 계층, 네트워크는 인터넷 계층, 데이터 링크와 물리는 네트워크 액세스 계층">
+<text x="60" y="18" text-anchor="middle" font-weight="700">OSI 7계층</text>
+<text x="164" y="18" text-anchor="middle" font-weight="700">데이터 단위</text>
+<text x="276" y="18" text-anchor="middle" font-weight="700">TCP/IP 4계층</text>
+<rect class="n" x="2" y="29" width="116" height="24"/>
+<text x="60" y="45" text-anchor="middle">7. 응용</text>
+<rect class="n" x="2" y="55" width="116" height="24"/>
+<text x="60" y="71" text-anchor="middle">6. 표현</text>
+<rect class="n" x="2" y="81" width="116" height="24"/>
+<text x="60" y="97" text-anchor="middle">5. 세션</text>
+<rect class="n" x="2" y="107" width="116" height="24"/>
+<text x="60" y="123" text-anchor="middle">4. 전송</text>
+<rect class="n" x="2" y="133" width="116" height="24"/>
+<text x="60" y="149" text-anchor="middle">3. 네트워크</text>
+<rect class="n" x="2" y="159" width="116" height="24"/>
+<text x="60" y="175" text-anchor="middle">2. 데이터 링크</text>
+<rect class="n" x="2" y="185" width="116" height="24"/>
+<text x="60" y="201" text-anchor="middle">1. 물리</text>
+<rect class="n" x="122" y="29" width="84" height="76"/>
+<text x="164" y="71" text-anchor="middle">메시지</text>
+<rect class="n" x="122" y="107" width="84" height="24"/>
+<text x="164" y="123" text-anchor="middle">세그먼트</text>
+<rect class="n" x="122" y="133" width="84" height="24"/>
+<text x="164" y="149" text-anchor="middle">패킷</text>
+<rect class="n" x="122" y="159" width="84" height="24"/>
+<text x="164" y="175" text-anchor="middle">프레임</text>
+<rect class="n" x="122" y="185" width="84" height="24"/>
+<text x="164" y="201" text-anchor="middle">비트</text>
+<rect class="sl" x="214" y="29" width="124" height="76"/>
+<text x="276" y="71" text-anchor="middle">응용</text>
+<rect class="sl" x="214" y="107" width="124" height="24"/>
+<text x="276" y="123" text-anchor="middle">전송</text>
+<rect class="sl" x="214" y="133" width="124" height="24"/>
+<text x="276" y="149" text-anchor="middle">인터넷</text>
+<rect class="sl" x="214" y="159" width="124" height="50"/>
+<text x="276" y="188" text-anchor="middle">네트워크 액세스</text>
+</svg>
+
 <h2>IP</h2>
 <p><mark>IP</mark>(Internet Protocol)는 네트워크 계층에서 데이터를 패킷 단위로 목적지까지 전달하는 프로토콜입니다. <b>비연결형</b>, 신뢰성 보장 없음(최선형 Best Effort), 데이터그램 방식.</p>
 <h3>IPv4</h3>

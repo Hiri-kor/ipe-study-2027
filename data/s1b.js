@@ -336,6 +336,50 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <h4>순환 복잡도(Cyclomatic Complexity)</h4>
 <p><mark>V(G) = E − N + 2</mark> (E: 간선 수, N: 노드 수) 또는 <mark>V(G) = P + 1</mark> (P: 조건 분기 노드 수) 또는 제어 흐름 그래프의 영역 수.</p>
 <div class="memo"><strong>계산 예</strong>노드 6, 간선 8 → V(G) = 8 − 6 + 2 = <b>4</b> (독립 경로 4개)</div>
+[[code]]
+1  if (a > 0)
+2      b = 1;
+3  else b = 2;
+4  while (b < n) {
+5      if (b == 7) break; else b++;
+   }
+6  print(b);
+[[/code]]
+<svg class="fig" viewBox="0 0 260 204" width="260" role="img" aria-label="제어 흐름 그래프: 노드 6개, 간선 8개. 1에서 2와 3, 2와 3에서 4, 4에서 5와 6, 5에서 4와 6으로 이어지고 영역은 4개">
+<line class="l" x1="110.5" y1="28.8" x2="76.3" y2="60.5"/>
+<path class="l" d="M78.7 51.4L76.3 60.5L85.5 58.7"/>
+<line class="l" x1="129.5" y1="28.8" x2="163.7" y2="60.5"/>
+<path class="l" d="M154.5 58.7L163.7 60.5L161.3 51.4"/>
+<line class="l" x1="75.5" y1="78.8" x2="109.7" y2="110.5"/>
+<path class="l" d="M100.5 108.7L109.7 110.5L107.3 101.4"/>
+<line class="l" x1="164.5" y1="78.8" x2="130.3" y2="110.5"/>
+<path class="l" d="M132.7 101.4L130.3 110.5L139.5 108.7"/>
+<line class="l" x1="111.1" y1="129.5" x2="75.5" y2="167.8"/>
+<path class="l" d="M77.3 158.5L75.5 167.8L84.7 165.3"/>
+<line class="l" x1="128.9" y1="129.5" x2="164.5" y2="167.8"/>
+<path class="l" d="M155.3 165.3L164.5 167.8L162.7 158.5"/>
+<line class="l" x1="79" y1="178" x2="160" y2="178"/>
+<path class="l" d="M152 183L160 178L152 173"/>
+<path class="l" d="M56 169C0 125 50 96 105 117"/>
+<path class="l" d="M98 108L105 117L94 118"/>
+<circle class="sl" cx="120" cy="20" r="13"/>
+<circle class="n" cx="66" cy="70" r="13"/>
+<circle class="n" cx="174" cy="70" r="13"/>
+<circle class="sl" cx="120" cy="120" r="13"/>
+<circle class="sl" cx="66" cy="178" r="13"/>
+<circle class="n" cx="174" cy="178" r="13"/>
+<text x="120" y="24" text-anchor="middle">1</text>
+<text x="66" y="74" text-anchor="middle">2</text>
+<text x="174" y="74" text-anchor="middle">3</text>
+<text x="120" y="124" text-anchor="middle">4</text>
+<text x="66" y="182" text-anchor="middle">5</text>
+<text x="174" y="182" text-anchor="middle">6</text>
+<text x="120" y="74" text-anchor="middle">영역 1</text>
+<text x="120" y="162" text-anchor="middle">영역 2</text>
+<text x="58" y="142" text-anchor="middle">영역 3</text>
+<text x="222" y="124" text-anchor="middle">영역 4</text>
+</svg>
+<p>위 코드의 제어 흐름 그래프입니다. 색칠한 1, 4, 5가 분기 노드이므로 V(G) = 3 + 1 = 4이고, 간선 8 − 노드 6 + 2 = 4, 영역도 바깥(영역 4)까지 세어 4개로 모두 같습니다.</p>
 <h4>커버리지(검증 기준)</h4>
 <table>
 <tr><th>커버리지</th><th>설명</th></tr>

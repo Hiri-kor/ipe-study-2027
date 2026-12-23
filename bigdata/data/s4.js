@@ -24,12 +24,94 @@ IPE.add({
 <tr><td><b>F1 점수</b></td><td>2 × 정밀도 × 재현율 / (정밀도 + 재현율)</td><td>정밀도와 재현율의 조화평균</td></tr>
 </table>
 <p>예: TP 40, FN 10, FP 20, TN 30이면 정확도 70 / 100 = 0.7, 정밀도 40 / 60 ≈ 0.67, 재현율 40 / 50 = 0.8, 특이도 30 / 50 = 0.6, F1 ≈ 0.73입니다.</p>
+<h3>어디를 어디로 나누는가</h3>
+<p>색칠한 칸이 분모, 테두리를 굵게 한 칸이 분자입니다.</p>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 150 100" width="150" role="img" aria-label="정밀도: 예측 양성 열(TP, FP)이 분모, TP가 분자">
+<text x="79" y="18" text-anchor="middle">예측 +</text>
+<text x="121" y="18" text-anchor="middle">예측 −</text>
+<text x="52" y="47" text-anchor="end">실제 +</text>
+<text x="52" y="81" text-anchor="end">실제 −</text>
+<rect class="s" x="58" y="26" width="40" height="32"/>
+<rect class="x" x="100" y="26" width="40" height="32"/>
+<rect class="s" x="58" y="60" width="40" height="32"/>
+<rect class="x" x="100" y="60" width="40" height="32"/>
+<rect class="a" x="59" y="27" width="38" height="30"/>
+<text x="78" y="46.5" text-anchor="middle" font-weight="700">TP</text>
+<text x="120" y="46.5" text-anchor="middle">FN</text>
+<text x="78" y="80.5" text-anchor="middle">FP</text>
+<text x="120" y="80.5" text-anchor="middle">TN</text>
+</svg><figcaption><b>정밀도</b> = TP / 예측 + 열</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 100" width="150" role="img" aria-label="재현율: 실제 양성 행(TP, FN)이 분모, TP가 분자">
+<text x="79" y="18" text-anchor="middle">예측 +</text>
+<text x="121" y="18" text-anchor="middle">예측 −</text>
+<text x="52" y="47" text-anchor="end">실제 +</text>
+<text x="52" y="81" text-anchor="end">실제 −</text>
+<rect class="s" x="58" y="26" width="40" height="32"/>
+<rect class="s" x="100" y="26" width="40" height="32"/>
+<rect class="x" x="58" y="60" width="40" height="32"/>
+<rect class="x" x="100" y="60" width="40" height="32"/>
+<rect class="a" x="59" y="27" width="38" height="30"/>
+<text x="78" y="46.5" text-anchor="middle" font-weight="700">TP</text>
+<text x="120" y="46.5" text-anchor="middle">FN</text>
+<text x="78" y="80.5" text-anchor="middle">FP</text>
+<text x="120" y="80.5" text-anchor="middle">TN</text>
+</svg><figcaption><b>재현율</b> = TP / 실제 + 행</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 100" width="150" role="img" aria-label="특이도: 실제 음성 행(FP, TN)이 분모, TN이 분자">
+<text x="79" y="18" text-anchor="middle">예측 +</text>
+<text x="121" y="18" text-anchor="middle">예측 −</text>
+<text x="52" y="47" text-anchor="end">실제 +</text>
+<text x="52" y="81" text-anchor="end">실제 −</text>
+<rect class="x" x="58" y="26" width="40" height="32"/>
+<rect class="x" x="100" y="26" width="40" height="32"/>
+<rect class="s" x="58" y="60" width="40" height="32"/>
+<rect class="s" x="100" y="60" width="40" height="32"/>
+<rect class="a" x="101" y="61" width="38" height="30"/>
+<text x="78" y="46.5" text-anchor="middle">TP</text>
+<text x="120" y="46.5" text-anchor="middle">FN</text>
+<text x="78" y="80.5" text-anchor="middle">FP</text>
+<text x="120" y="80.5" text-anchor="middle" font-weight="700">TN</text>
+</svg><figcaption><b>특이도</b> = TN / 실제 − 행</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 100" width="150" role="img" aria-label="정확도: 네 칸 모두가 분모, 대각선 TP와 TN이 분자">
+<text x="79" y="18" text-anchor="middle">예측 +</text>
+<text x="121" y="18" text-anchor="middle">예측 −</text>
+<text x="52" y="47" text-anchor="end">실제 +</text>
+<text x="52" y="81" text-anchor="end">실제 −</text>
+<rect class="s" x="58" y="26" width="40" height="32"/>
+<rect class="s" x="100" y="26" width="40" height="32"/>
+<rect class="s" x="58" y="60" width="40" height="32"/>
+<rect class="s" x="100" y="60" width="40" height="32"/>
+<rect class="a" x="59" y="27" width="38" height="30"/>
+<rect class="a" x="101" y="61" width="38" height="30"/>
+<text x="78" y="46.5" text-anchor="middle" font-weight="700">TP</text>
+<text x="120" y="46.5" text-anchor="middle">FN</text>
+<text x="78" y="80.5" text-anchor="middle">FP</text>
+<text x="120" y="80.5" text-anchor="middle" font-weight="700">TN</text>
+</svg><figcaption><b>정확도</b> = 대각선 / 전체</figcaption></figure>
+</div>
+<div class="memo"><strong>외우기</strong><b>정밀도는 예측</b>한 열에서, <b>재현율은 실제</b> 행에서 셉니다. 재현율 = 민감도 = 참 양성률, 거짓 양성률 = 1 − 특이도. F1은 두 값의 <b>조화평균</b>.</div>
 <ul>
 <li>놓치면 큰일인 문제(암 진단, 사기 탐지)는 <b>재현율</b>을, 잘못 경보하면 손해인 문제(스팸 차단으로 중요한 메일이 사라짐)는 <b>정밀도</b>를 중시합니다.</li>
 <li><b>ROC 곡선</b>: 분류 기준(임계값)을 바꿔 가며 x축 거짓 양성률(1 − 특이도), y축 참 양성률(재현율)을 그린 곡선입니다. 왼쪽 위로 붙을수록 좋습니다.</li>
 <li><b>AUC</b>: ROC 곡선 아래 넓이. 1이면 완벽, 0.5이면 무작위로 고르는 수준입니다.</li>
+<li><b>K-S 통계량</b>: 점수에 따른 실제 양성과 실제 음성의 누적 분포가 가장 크게 벌어진 차이(참 양성률 − 거짓 양성률의 최댓값). 0~1이며 클수록 두 집단을 잘 가릅니다. 신용평가 모형에 많이 씁니다.</li>
 <li><b>카파 통계량</b>: 우연히 맞힐 확률을 빼고 본 일치도. κ = (관측 일치도 − 우연 일치도) / (1 − 우연 일치도)이며 1에 가까울수록 좋습니다.</li>
 </ul>
+<svg class="fig" viewBox="0 0 300 244" width="300" role="img" aria-label="ROC 곡선: 가로축은 거짓 양성률, 세로축은 참 양성률. 좋은 모형의 곡선은 왼쪽 위로 붙고, 무작위 모형은 대각선">
+<path class="x" d="M44 14V204H234"/>
+<path class="s" d="M44 204L44 120L44 104.8L44 94.7L44.1 86.9L44.1 80.4L44.3 74.9L44.6 70L45 65.6L45.5 61.7L46.3 58L47.4 54.7L48.9 51.5L50.7 48.5L53 45.8L55.9 43.1L59.4 40.6L63.6 38.2L68.6 35.9L74.6 33.7L81.5 31.6L89.6 29.6L98.9 27.6L109.6 25.7L121.8 23.9L135.6 22.1L151.2 20.4L168.7 18.7L188.2 17.1L209.9 15.5L234 14V204Z"/>
+<line class="l d" x1="44" y1="204" x2="234" y2="14"/>
+<path class="l" d="M44 204L44 200.8L44 196.6L44 192L44.1 187.1L44.1 181.9L44.3 176.5L44.6 170.9L45 165.1L45.5 159.2L46.3 153.2L47.4 147L48.9 140.7L50.7 134.3L53 127.9L55.9 121.3L59.4 114.6L63.6 107.9L68.6 101.1L74.6 94.2L81.5 87.2L89.6 80.2L98.9 73L109.6 65.9L121.8 58.6L135.6 51.3L151.2 44L168.7 36.6L188.2 29.1L209.9 21.6L234 14"/>
+<path class="a" d="M44 204L44 120L44 104.8L44 94.7L44.1 86.9L44.1 80.4L44.3 74.9L44.6 70L45 65.6L45.5 61.7L46.3 58L47.4 54.7L48.9 51.5L50.7 48.5L53 45.8L55.9 43.1L59.4 40.6L63.6 38.2L68.6 35.9L74.6 33.7L81.5 31.6L89.6 29.6L98.9 27.6L109.6 25.7L121.8 23.9L135.6 22.1L151.2 20.4L168.7 18.7L188.2 17.1L209.9 15.5L234 14"/>
+<text x="66.8" y="56.8" text-anchor="start" font-weight="700">좋은 모형</text>
+<text x="106.7" y="85.3" text-anchor="start">보통 모형</text>
+<text x="139" y="135.6" text-anchor="start">무작위(AUC 0.5)</text>
+<text x="38" y="208" text-anchor="end">0</text>
+<text x="38" y="20" text-anchor="end">1</text>
+<text x="234" y="220" text-anchor="middle">1</text>
+<text x="139" y="236" text-anchor="middle">거짓 양성률(1 − 특이도)</text>
+<text x="16" y="109" text-anchor="middle" transform="rotate(-90 16 109)">참 양성률(재현율)</text>
+</svg>
 <h3>회귀 모형</h3>
 <table>
 <tr><th>지표</th><th>식</th><th>특징</th></tr>
@@ -167,6 +249,20 @@ IPE.add({
 <tr><td>편향 / 분산</td><td>편향 큼</td><td>분산 큼</td></tr>
 </table>
 <p>모형을 복잡하게 할수록 편향은 줄고 분산은 커집니다(<b>편향-분산 상충</b>). 평가 오차가 가장 작은 복잡도를 찾는 것이 목표입니다.</p>
+<svg class="fig" viewBox="0 0 320 200" width="320" role="img" aria-label="학습이 이어질수록 학습 오차는 계속 줄지만 검증 오차는 줄다가 다시 늘어난다. 검증 오차가 가장 작은 곳에서 멈춘다">
+<path class="x" d="M30 12V164H308"/>
+<path class="l" d="M40 40C46.7 47 65 70 80 82C95 94 113.3 104 130 112C146.7 120 161.7 125 180 130C198.3 135 220 139 240 142C260 145 290 147 300 148"/>
+<path class="a" d="M40 26C46.7 32.3 66.7 53.7 80 64C93.3 74.3 106.7 82.8 120 88C133.3 93.2 146.7 95 160 95C173.3 95 185 92.8 200 88C215 83.2 233.3 74.7 250 66C266.7 57.3 291.7 41 300 36"/>
+<line class="l d" x1="160" y1="24" x2="160" y2="164"/>
+<text x="160" y="18" text-anchor="middle">여기서 멈춤(조기 종료)</text>
+<text x="296" y="28" text-anchor="end" font-weight="700">검증 오차</text>
+<text x="300" y="138" text-anchor="end">학습 오차</text>
+<text x="84" y="156" text-anchor="middle">과소적합</text>
+<text x="236" y="158" text-anchor="middle">과대적합</text>
+<text x="18" y="90" text-anchor="middle" transform="rotate(-90 18 90)">오차</text>
+<text x="170" y="186" text-anchor="middle">모형 복잡도 · 학습 횟수 →</text>
+</svg>
+<p>과소적합이면 반대로 모형을 키웁니다. 변수를 더 만들고, 신경망은 은닉층과 노드를 늘리거나 더 오래 학습하고, 규제를 약하게 합니다.</p>
 <h3>막는 방법</h3>
 <ul>
 <li><b>데이터 늘리기</b>: 더 모으거나, 이미지를 돌리고 뒤집는 <b>데이터 증강</b>으로 늘립니다.</li>
@@ -186,7 +282,7 @@ IPE.add({
 <h3>경사하강법</h3>
 <p>손실 함수의 기울기 반대 방향으로 매개변수를 조금씩 옮깁니다: w ← w − 학습률 × 기울기. 예: w = 1.0, 기울기 0.4, 학습률 0.5이면 w = 1.0 − 0.2 = 0.8입니다.</p>
 <ul>
-<li>학습률이 너무 크면 최솟값을 지나쳐 손실이 오르내리거나 발산하고, 너무 작으면 학습이 느리고 국소 최솟값에 갇히기 쉽습니다.</li>
+<li>학습률이 너무 크면 최솟값을 지나쳐 손실이 오르내리거나 발산하고, 너무 작으면 학습이 느리고, 전체에서 가장 낮은 곳(전역 최솟값)이 아닌 가까운 골짜기인 <b>국소(지역) 최솟값</b>(Local Minimum)에 갇히기 쉽습니다.</li>
 <li><b>배치 경사하강법</b>은 전체 데이터, <b>확률적 경사하강법</b>(SGD)은 한 건, <b>미니배치</b>는 일부 묶음으로 기울기를 구합니다. 1,000건을 배치 크기 100으로 학습하면 1 에포크에 가중치를 10번 고칩니다.</li>
 </ul>
 <table>
@@ -196,6 +292,7 @@ IPE.add({
 <tr><td><b>RMSProp</b></td><td>AdaGrad의 누적을 최근 값 위주(지수 이동 평균)로 바꿈</td></tr>
 <tr><td><b>Adam</b></td><td>모멘텀 + RMSProp</td></tr>
 </table>
+<div class="memo"><strong>외우기</strong>방향을 고친 것은 <b>모멘텀</b>, 보폭(학습률)을 고친 것은 <b>AdaGrad → RMSProp</b>, 둘을 합친 것이 <b>Adam</b>. 탐색은 그리드(모든 조합) · 랜덤(일부만) · 베이지안(앞 결과를 이용).</div>
 <h3>초매개변수 찾기</h3>
 <ul>
 <li><b>그리드 탐색</b>: 후보 값의 모든 조합을 시험합니다. 예: 후보 3개 × 4개 = 12개 조합을 5-겹 교차 검증하면 60번 학습합니다.</li>
@@ -212,6 +309,7 @@ IPE.add({
 <tr><td>배깅</td><td>같은 알고리즘을 부트스트랩 표본으로 여러 번 학습해 합침</td></tr>
 <tr><td>부스팅</td><td>앞 모형의 오차를 다음 모형이 보완하도록 차례로 학습</td></tr>
 <tr><td>스태킹</td><td>여러 모형의 예측을 입력으로 메타 모형을 학습</td></tr>
+<tr><td>블렌딩(Blending)</td><td>스태킹과 같지만, 교차 검증 대신 따로 떼어 둔 검증 데이터(홀드아웃)에 대한 기본 모형들의 예측값으로 메타 모형을 학습. 간단하지만 학습에 쓰는 데이터가 줄어듦</td></tr>
 </table>
 <p>서로 <b>다른 실수</b>를 하는 모형을 합칠수록 효과가 크고, 거의 같은 예측을 하는 모형끼리 합치면 얻는 것이 적습니다. 대신 모형이 복잡해져 설명과 운영이 어려워집니다.</p>
 
@@ -291,16 +389,67 @@ IPE.add({
       html: R`
 <h2>시공간 시각화</h2>
 <p>데이터 시각화는 보통 <b>구조화</b>(무엇을 보여 줄지 정하고 데이터를 정리) → <b>시각화</b>(알맞은 그래프 고르기) → <b>시각 표현</b>(색, 크기, 글로 다듬기) 순서로 진행합니다. 결과의 성격에 따라 시간, 공간, 관계, 비교, 분포 시각화로 나눕니다.</p>
+<div class="memo"><strong>외우기</strong>절차는 <b>구조화 → 시각화 → 시각 표현</b>. 유형은 <span class="mnemo">시공관비분</span> 시간(선·막대) · 공간(지도) · 관계(산점도·버블) · 비교(히트맵·스타 차트) · 분포(히스토그램·파이).</div>
 <h3>시간 시각화</h3>
 <table>
 <tr><th>그래프</th><th>쓰임</th></tr>
 <tr><td>막대그래프</td><td>기간별 값 비교(월별 매출)</td></tr>
 <tr><td>누적 막대그래프</td><td>기간별 값과 항목별 구성을 함께</td></tr>
+<tr><td>묶은 막대그래프</td><td>기간마다 항목별 막대를 나란히 세워 항목끼리 크기를 직접 비교</td></tr>
+<tr><td>100% 누적 막대그래프</td><td>막대 높이를 모두 100%로 맞춰 합계가 아닌 <b>구성 비율</b>의 변화만 비교</td></tr>
 <tr><td><b>선 그래프</b></td><td>연속적인 변화와 추세</td></tr>
-<tr><td>누적 영역 그래프</td><td>여러 항목의 합계와 구성의 변화</td></tr>
+<tr><td>영역 차트(Area Chart)</td><td>선 그래프의 아래를 칠해 양의 크기를 강조. 항목을 쌓은 <b>누적 영역 그래프</b>는 합계와 구성의 변화를 함께</td></tr>
 <tr><td>점 그래프(시간 산점도)</td><td>시점마다 흩어진 값</td></tr>
-<tr><td>계단 그래프</td><td>값이 일정하게 유지되다 바뀌는 변화(요금, 금리)</td></tr>
+<tr><td>계단 그래프(계단식 그래프, Step Chart)</td><td>값이 일정하게 유지되다 바뀌는 변화(요금, 금리)</td></tr>
 </table>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="선 그래프: 시점마다의 값을 선으로 이어 오르내림을 보임">
+<path class="x" d="M12 6V86H146"/>
+<path class="a" d="M16 66L36 52L56 58L76 38L96 42L116 24L140 16"/>
+</svg><figcaption>선 그래프</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="묶은 막대그래프: 기간마다 항목별 막대를 나란히 세움">
+<path class="x" d="M12 6V86H146"/>
+<rect class="f" x="22" y="46" width="14" height="40"/>
+<rect class="g" x="38" y="58" width="14" height="28"/>
+<rect class="f" x="64" y="34" width="14" height="52"/>
+<rect class="g" x="80" y="42" width="14" height="44"/>
+<rect class="f" x="106" y="20" width="14" height="66"/>
+<rect class="g" x="122" y="50" width="14" height="36"/>
+</svg><figcaption>묶은 막대그래프</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="누적 막대그래프: 항목을 한 막대에 쌓아 합계와 구성을 함께 보임">
+<path class="x" d="M12 6V86H146"/>
+<rect class="f" x="22" y="62" width="20" height="24"/>
+<rect class="g" x="22" y="44" width="20" height="16"/>
+<rect class="f" x="53" y="56" width="20" height="30"/>
+<rect class="g" x="53" y="34" width="20" height="20"/>
+<rect class="f" x="84" y="52" width="20" height="34"/>
+<rect class="g" x="84" y="24" width="20" height="26"/>
+<rect class="f" x="115" y="44" width="20" height="42"/>
+<rect class="g" x="115" y="14" width="20" height="28"/>
+</svg><figcaption>누적 막대그래프</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="100% 누적 막대그래프: 막대 높이가 모두 같고 항목의 비율만 비교">
+<path class="x" d="M12 6V86H146"/>
+<rect class="f" x="22" y="58" width="20" height="28"/>
+<rect class="g" x="22" y="10" width="20" height="46"/>
+<rect class="f" x="53" y="50" width="20" height="36"/>
+<rect class="g" x="53" y="10" width="20" height="38"/>
+<rect class="f" x="84" y="40" width="20" height="46"/>
+<rect class="g" x="84" y="10" width="20" height="28"/>
+<rect class="f" x="115" y="30" width="20" height="56"/>
+<rect class="g" x="115" y="10" width="20" height="18"/>
+</svg><figcaption>100% 누적 막대그래프</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="누적 영역 차트: 두 항목의 영역을 쌓아 합계와 구성의 변화를 보임">
+<path class="x" d="M12 6V86H146"/>
+<path class="f" d="M16 86L16 66L56 56L96 50L142 36L142 86Z"/>
+<path class="g" d="M16 64L56 54L96 48L142 34L142 12L96 28L56 38L16 50Z"/>
+</svg><figcaption>누적 영역 차트</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="계단 그래프: 값이 한동안 같다가 어느 시점에 뚝 바뀜">
+<path class="x" d="M12 6V86H146"/>
+<path class="a" d="M16 70H48V46H86V56H108V22H142"/>
+</svg><figcaption>계단 그래프</figcaption></figure>
+</div>
+<p class="muted">그림은 모양을 보여 주는 예시이며 실제 자료가 아닙니다.</p>
+<p>작업의 시작과 끝을 가로 막대로 그려 일정과 겹치는 기간을 보여 주는 <b>간트 차트</b>도 시간을 축으로 하는 그림입니다.</p>
 <h3>공간 시각화</h3>
 <table>
 <tr><th>지도</th><th>표현</th></tr>
@@ -315,12 +464,70 @@ IPE.add({
 <p>변수 사이의 상관과 연결을 보여 줍니다.</p>
 <ul>
 <li><b>산점도</b>: 두 변수의 관계와 이상값. 추세선을 더하기도 합니다.</li>
+<li>산점도 읽기: 점이 오른쪽 위로 모이면 <b>양의 상관</b>, 오른쪽 아래로 모이면 <b>음의 상관</b>이고, 한 직선에 가까울수록 상관이 강합니다. 흩어져 방향이 없으면 상관이 거의 없습니다.</li>
 <li><b>산점도 행렬</b>: 여러 변수 쌍의 산점도를 격자로</li>
 <li><b>버블 차트</b>: 산점도 + 원의 크기로 세 번째 변수</li>
 <li>상관행렬 히트맵: 변수 쌍의 상관계수를 색으로</li>
-<li><b>네트워크 그래프</b>: 대상(노드)과 연결(선)로 관계 구조를 나타냄</li>
+<li><b>네트워크 그래프</b>: 대상(노드)과 연결(선)로 관계 구조를 나타냄. 연결이 많이 몰린 노드가 관계의 중심인물(허브)</li>
 <li>히스토그램: 한 변수의 분포(구간별 빈도). 교재에 따라 관계 시각화나 분포 시각화로 분류</li>
 </ul>
+
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="산점도: 점이 오른쪽 위로 모여 있어 양의 상관">
+<path class="x" d="M12 6V86H146"/>
+<circle class="f" cx="24" cy="74" r="3.5"/>
+<circle class="f" cx="32" cy="64" r="3.5"/>
+<circle class="f" cx="40" cy="70" r="3.5"/>
+<circle class="f" cx="48" cy="58" r="3.5"/>
+<circle class="f" cx="58" cy="60" r="3.5"/>
+<circle class="f" cx="66" cy="48" r="3.5"/>
+<circle class="f" cx="76" cy="52" r="3.5"/>
+<circle class="f" cx="84" cy="38" r="3.5"/>
+<circle class="f" cx="96" cy="42" r="3.5"/>
+<circle class="f" cx="104" cy="30" r="3.5"/>
+<circle class="f" cx="116" cy="32" r="3.5"/>
+<circle class="f" cx="128" cy="18" r="3.5"/>
+</svg><figcaption>산점도(양의 상관)</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="산점도: 점이 오른쪽 아래로 모여 있어 음의 상관">
+<path class="x" d="M12 6V86H146"/>
+<circle class="f" cx="24" cy="18" r="3.5"/>
+<circle class="f" cx="32" cy="28" r="3.5"/>
+<circle class="f" cx="40" cy="22" r="3.5"/>
+<circle class="f" cx="48" cy="34" r="3.5"/>
+<circle class="f" cx="58" cy="32" r="3.5"/>
+<circle class="f" cx="66" cy="44" r="3.5"/>
+<circle class="f" cx="76" cy="40" r="3.5"/>
+<circle class="f" cx="84" cy="54" r="3.5"/>
+<circle class="f" cx="96" cy="50" r="3.5"/>
+<circle class="f" cx="104" cy="62" r="3.5"/>
+<circle class="f" cx="116" cy="60" r="3.5"/>
+<circle class="f" cx="128" cy="74" r="3.5"/>
+</svg><figcaption>산점도(음의 상관)</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="버블 차트: 가로·세로 위치에 더해 원의 크기로 세 번째 변수를 나타냄">
+<path class="x" d="M12 6V86H146"/>
+<circle class="sl" cx="34" cy="64" r="6"/>
+<circle class="sl" cx="58" cy="40" r="12"/>
+<circle class="sl" cx="88" cy="62" r="9"/>
+<circle class="sl" cx="116" cy="30" r="16"/>
+</svg><figcaption>버블 차트</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="네트워크 그래프: 가운데 노드 하나에 연결선이 많이 몰려 있음">
+<line class="l" x1="75" y1="46" x2="30" y2="22"/>
+<line class="l" x1="75" y1="46" x2="26" y2="70"/>
+<line class="l" x1="75" y1="46" x2="70" y2="84"/>
+<line class="l" x1="75" y1="46" x2="118" y2="76"/>
+<line class="l" x1="75" y1="46" x2="126" y2="26"/>
+<line class="l" x1="75" y1="46" x2="80" y2="10"/>
+<line class="l" x1="30" y1="22" x2="26" y2="70"/>
+<line class="l" x1="126" y1="26" x2="80" y2="10"/>
+<circle class="n" cx="30" cy="22" r="5"/>
+<circle class="n" cx="26" cy="70" r="5"/>
+<circle class="n" cx="70" cy="84" r="5"/>
+<circle class="n" cx="118" cy="76" r="5"/>
+<circle class="n" cx="126" cy="26" r="5"/>
+<circle class="n" cx="80" cy="10" r="5"/>
+<circle class="f" cx="75" cy="46" r="9"/>
+</svg><figcaption>네트워크 그래프</figcaption></figure>
+</div>
 
 <h2>비교 시각화</h2>
 <p>여러 대상을 여러 항목에 걸쳐 견주어 봅니다.</p>
@@ -332,8 +539,122 @@ IPE.add({
 <tr><td><b>평행 좌표 그래프</b></td><td>나란한 세로축들을 대상마다 선 하나로 이음</td></tr>
 <tr><td>다차원 척도법(MDS) 그림</td><td>비슷한 대상을 가까이 배치한 지도</td></tr>
 </table>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="히트맵: 표의 칸마다 값이 클수록 진하게 칠함">
+<rect class="f" x="22" y="10" width="25" height="24" fill-opacity="0.15"/>
+<rect class="f" x="49" y="10" width="25" height="24" fill-opacity="0.4"/>
+<rect class="f" x="76" y="10" width="25" height="24" fill-opacity="0.9"/>
+<rect class="f" x="103" y="10" width="25" height="24" fill-opacity="0.6"/>
+<rect class="f" x="22" y="36" width="25" height="24" fill-opacity="0.7"/>
+<rect class="f" x="49" y="36" width="25" height="24" fill-opacity="0.25"/>
+<rect class="f" x="76" y="36" width="25" height="24" fill-opacity="0.5"/>
+<rect class="f" x="103" y="36" width="25" height="24" fill-opacity="0.15"/>
+<rect class="f" x="22" y="62" width="25" height="24" fill-opacity="0.3"/>
+<rect class="f" x="49" y="62" width="25" height="24" fill-opacity="0.85"/>
+<rect class="f" x="76" y="62" width="25" height="24" fill-opacity="0.2"/>
+<rect class="f" x="103" y="62" width="25" height="24" fill-opacity="0.5"/>
+</svg><figcaption>히트맵</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="스타 차트: 다섯 축 위의 값을 이은 다각형">
+<path class="x" d="M75 7L114.9 36L99.7 83L50.3 83L35.1 36Z"/>
+<line class="x" x1="75" y1="49" x2="75" y2="7"/>
+<line class="x" x1="75" y1="49" x2="114.9" y2="36"/>
+<line class="x" x1="75" y1="49" x2="99.7" y2="83"/>
+<line class="x" x1="75" y1="49" x2="50.3" y2="83"/>
+<line class="x" x1="75" y1="49" x2="35.1" y2="36"/>
+<path class="sl" d="M75 11.2L95 42.5L93.5 74.5L65.1 62.6L43 38.6Z"/>
+</svg><figcaption>스타 차트(레이더)</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="평행 좌표 그래프: 나란한 세로축 네 개를 대상마다 선 하나로 이음">
+<line class="x" x1="16" y1="8" x2="16" y2="88"/>
+<line class="x" x1="54" y1="8" x2="54" y2="88"/>
+<line class="x" x1="92" y1="8" x2="92" y2="88"/>
+<line class="x" x1="130" y1="8" x2="130" y2="88"/>
+<path class="a" d="M16 20L54 60L92 30L130 24"/>
+<path class="l" d="M16 70L54 34L92 66L130 74"/>
+<path class="l" d="M16 46L54 74L92 50L130 52"/>
+</svg><figcaption>평행 좌표 그래프</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="트리맵: 전체 사각형을 비율에 맞는 넓이의 사각형으로 나눔">
+<rect class="sl" x="10" y="8" width="62" height="80"/>
+<rect class="sl" x="74" y="8" width="66" height="44"/>
+<rect class="sl" x="74" y="54" width="38" height="34"/>
+<rect class="sl" x="114" y="54" width="26" height="34"/>
+</svg><figcaption>트리맵</figcaption></figure>
+</div>
+<h3>분포 시각화</h3>
+<table>
+<tr><th>그래프</th><th>표현</th></tr>
+<tr><td>히스토그램</td><td>연속형 자료를 구간으로 나눠 도수를 막대로</td></tr>
+<tr><td><b>나란한 상자그림</b></td><td>집단마다 상자그림을 세워 중앙값·퍼짐·이상값을 비교</td></tr>
+<tr><td><b>바이올린 플롯</b></td><td>상자그림 자리에 밀도 곡선을 좌우 대칭으로 그림. 상자그림에서는 안 보이는 <b>봉우리가 둘인 분포</b>도 드러남</td></tr>
+<tr><td><b>커널 밀도 그림</b>(KDE)</td><td>히스토그램을 매끄러운 곡선으로. 띠폭(Bandwidth)이 크면 밋밋하고 작으면 울퉁불퉁해짐</td></tr>
+<tr><td><b>파레토 차트</b></td><td>큰 항목부터 늘어놓은 막대에 누적 비율 선을 더함. 결과의 대부분을 차지하는 <b>소수의 원인</b>을 찾을 때(80:20)</td></tr>
+</table>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="히스토그램: 구간별 도수를 붙어 있는 막대로 그림">
+<path class="x" d="M12 6V86H146"/>
+<rect class="f" x="20" y="76" width="16" height="10"/>
+<rect class="f" x="37" y="62" width="16" height="24"/>
+<rect class="f" x="54" y="42" width="16" height="44"/>
+<rect class="f" x="71" y="20" width="16" height="66"/>
+<rect class="f" x="88" y="34" width="16" height="52"/>
+<rect class="f" x="105" y="56" width="16" height="30"/>
+<rect class="f" x="122" y="72" width="16" height="14"/>
+</svg><figcaption>히스토그램</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="나란한 상자그림: 세 집단의 중앙값과 퍼짐을 나란히 비교">
+<path class="x" d="M12 6V86H146"/>
+<line class="l" x1="38" y1="80" x2="38" y2="66"/>
+<line class="l" x1="38" y1="44" x2="38" y2="28"/>
+<line class="l" x1="31" y1="80" x2="45" y2="80"/>
+<line class="l" x1="31" y1="28" x2="45" y2="28"/>
+<rect class="sl" x="26" y="44" width="24" height="22"/>
+<line class="a" x1="26" y1="56" x2="50" y2="56"/>
+<line class="l" x1="78" y1="70" x2="78" y2="54"/>
+<line class="l" x1="78" y1="30" x2="78" y2="14"/>
+<line class="l" x1="71" y1="70" x2="85" y2="70"/>
+<line class="l" x1="71" y1="14" x2="85" y2="14"/>
+<rect class="sl" x="66" y="30" width="24" height="24"/>
+<line class="a" x1="66" y1="40" x2="90" y2="40"/>
+<line class="l" x1="118" y1="82" x2="118" y2="72"/>
+<line class="l" x1="118" y1="40" x2="118" y2="20"/>
+<line class="l" x1="111" y1="82" x2="125" y2="82"/>
+<line class="l" x1="111" y1="20" x2="125" y2="20"/>
+<rect class="sl" x="106" y="40" width="24" height="32"/>
+<line class="a" x1="106" y1="64" x2="130" y2="64"/>
+</svg><figcaption>나란한 상자그림</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="바이올린 플롯: 상자그림 자리에 좌우 대칭인 밀도 곡선을 그려, 봉우리가 두 개인 분포도 드러남">
+<path class="x" d="M12 6V86H146"/>
+<path class="sl" d="M47 10C48 12.3 50.5 19 53 24C55.5 29 60.2 34.7 62 40C63.8 45.3 65.3 50.7 64 56C62.7 61.3 56.8 67.3 54 72C51.2 76.7 48.2 82 47 84L45 84C43.8 82 40.8 76.7 38 72C35.2 67.3 29.3 61.3 28 56C26.7 50.7 28.2 45.3 30 40C31.8 34.7 36.5 29 39 24C41.5 19 44 12.3 45 10Z"/>
+<path class="sl" d="M109 10C111.3 12.3 121.8 19.3 123 24C124.2 28.7 117.3 33.7 116 38C114.7 42.3 113.5 45.3 115 50C116.5 54.7 126 60.3 125 66C124 71.7 111.7 81 109 84L107 84C104.3 81 92 71.7 91 66C90 60.3 99.5 54.7 101 50C102.5 45.3 101.3 42.3 100 38C98.7 33.7 91.8 28.7 93 24C94.2 19.3 104.7 12.3 107 10Z"/>
+</svg><figcaption>바이올린 플롯</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="커널 밀도 그림: 히스토그램을 매끄러운 곡선으로 바꾼 모양">
+<path class="x" d="M12 6V86H146"/>
+<path class="s" d="M16 81.7C17.8 80.5 23 77.8 26.5 74.2C30 70.6 33.5 65.7 37 60.1C40.5 54.5 44 46.9 47.5 40.7C51 34.5 54.5 27 58 22.9C61.5 18.8 65 15.8 68.5 16C72 16.2 75.5 19.8 79 24.2C82.5 28.7 86 36.3 89.5 42.6C93 48.8 96.5 56.3 100 61.7C103.5 67.1 107 71.8 110.5 75.2C114 78.6 117.5 80.5 121 82.2C124.5 83.8 128 84.3 131.5 84.9C135 85.5 140.3 85.6 142 85.8L142 86L16 86Z"/>
+<path class="a" d="M16 81.7C17.8 80.5 23 77.8 26.5 74.2C30 70.6 33.5 65.7 37 60.1C40.5 54.5 44 46.9 47.5 40.7C51 34.5 54.5 27 58 22.9C61.5 18.8 65 15.8 68.5 16C72 16.2 75.5 19.8 79 24.2C82.5 28.7 86 36.3 89.5 42.6C93 48.8 96.5 56.3 100 61.7C103.5 67.1 107 71.8 110.5 75.2C114 78.6 117.5 80.5 121 82.2C124.5 83.8 128 84.3 131.5 84.9C135 85.5 140.3 85.6 142 85.8"/>
+</svg><figcaption>커널 밀도 그림(KDE)</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 150 96" width="150" role="img" aria-label="파레토 차트: 큰 것부터 늘어놓은 막대와 누적 비율 선">
+<path class="x" d="M12 6V86H146"/>
+<rect class="g" x="18" y="42" width="20" height="44"/>
+<rect class="g" x="43" y="64" width="20" height="22"/>
+<rect class="g" x="68" y="74" width="20" height="12"/>
+<rect class="g" x="93" y="79" width="20" height="7"/>
+<rect class="g" x="118" y="82" width="20" height="4"/>
+<path class="a" d="M28 42L53 26L78 16L103 11L128 8"/>
+<circle class="f" cx="28" cy="42" r="2.5"/>
+<circle class="f" cx="53" cy="26" r="2.5"/>
+<circle class="f" cx="78" cy="16" r="2.5"/>
+<circle class="f" cx="103" cy="11" r="2.5"/>
+<circle class="f" cx="128" cy="8" r="2.5"/>
+</svg><figcaption>파레토 차트</figcaption></figure>
+</div>
 <div class="memo"><strong>분포(비율) 시각화</strong>전체에서 부분의 비율은 <b>파이 차트</b>, 도넛 차트, 계층 구조가 있으면 <b>트리맵</b>(사각형 넓이), 시간에 따른 구성 변화는 누적 영역 그래프로 나타냅니다. 파이 차트는 항목이 많거나 비율 차이가 작으면 비교하기 어려우므로 막대그래프가 낫습니다.</div>
 <div class="trap"><strong>헷갈리는 점</strong>세로축을 0이 아닌 값에서 시작하거나 3차원 효과를 넣으면 차이가 실제보다 크게 보입니다. 색은 의미(높음·낮음)를 일관되게 쓰고, 색을 구분하기 어려운 사람도 읽을 수 있게 모양이나 글자를 함께 씁니다.</div>
+
+<h3>색 고르기</h3>
+<table>
+<tr><th>색 구성</th><th>쓰는 자료</th><th>예</th></tr>
+<tr><td><b>순차형</b>(Sequential)</td><td>낮음에서 높음으로 이어지는 값. 한 색을 옅게 → 진하게</td><td>인구 밀도, 매출액</td></tr>
+<tr><td><b>발산형</b>(Diverging)</td><td>가운데 기준(0, 평균)에서 양쪽으로 갈라지는 값. 서로 다른 두 색과 가운데의 옅은 색</td><td>전년 대비 증감률, 상관계수 히트맵</td></tr>
+<tr><td><b>범주형</b>(Qualitative)</td><td>순서가 없는 구분. 서로 뚜렷이 다른 색, 너무 많지 않게</td><td>지역, 상품 종류</td></tr>
+</table>
 
 <h2>인포그래픽</h2>
 <p><mark>인포그래픽</mark>(Infographic)은 정보(Information)와 그래픽(Graphic)을 합친 말로, 복잡한 데이터와 정보를 그림, 아이콘, 짧은 글로 엮어 한눈에 이해하게 만든 것입니다. 보고서보다 빨리 읽히고 공유하기 쉬워 대중 전달에 씁니다.</p>
@@ -351,6 +672,8 @@ IPE.add({
 <li>수치는 정확하게, <b>데이터 출처와 기준 시점</b>을 밝힙니다.</li>
 <li>읽는 사람(대상)에 맞는 용어와 디자인을 씁니다.</li>
 </ul>
+<h3>대시보드</h3>
+<p><b>대시보드</b>는 업무의 핵심 성과 지표(<b>KPI</b>)와 그래프를 한 화면에 모아 현재 상태를 계속 지켜보게 한 것입니다. 한 번 읽고 이해시키는 인포그래픽과 달리 데이터가 바뀌면 화면도 바뀌고, 기간이나 지역을 골라 자세히 볼 수 있습니다. 가장 중요한 지표를 왼쪽 위에 크게 두고, 목표 값과 비교해 보여 줍니다.</p>
 `,
       quiz: [
         { q: "시간에 따른 값의 연속적인 변화와 추세를 나타내는 데 가장 알맞은 그래프는?", o: ["선 그래프", "파이 차트", "트리맵", "체르노프 얼굴"], a: 0, e: "선 그래프는 시간 시각화의 대표 그래프입니다." },
@@ -418,9 +741,12 @@ IPE.add({
 <ul>
 <li><b>변수 중요도</b>: 변수를 섞었을 때 성능이 얼마나 떨어지는지(순열 중요도) 등으로 모형 전체에서 중요한 변수를 봅니다.</li>
 <li><b>부분 의존도 그래프</b>(PDP): 다른 변수의 영향을 평균 낸 상태에서 한 변수 값이 바뀔 때 예측값의 변화를 그립니다.</li>
+<li><b>ICE 그래프</b>(개별 조건부 기대): PDP가 평균 내기 전의 관측값 하나하나를 각각 선으로 그립니다. 선들의 방향이 서로 다르면 평균(PDP)만으로는 놓치는 집단별 차이가 있다는 뜻입니다.</li>
 <li><b>SHAP</b>: 게임 이론의 섀플리 값으로 예측 하나하나에서 각 변수가 기여한 정도를 계산합니다.</li>
 <li><b>LIME</b>: 예측 하나 주변에서 입력을 조금씩 바꿔 단순한 모형으로 근사해 그 예측을 설명합니다.</li>
+<li><b>반사실적 설명</b>(Counterfactual Explanation): "소득이 300만 원 더 높았다면 승인되었을 것"처럼 결과가 바뀌려면 입력을 어떻게 최소한으로 바꿔야 하는지 보여 줍니다.</li>
 </ul>
+<div class="memo"><strong>외우기</strong><b>모형 전체</b>를 설명하는 것은 변수 중요도와 PDP, <b>예측 하나</b>를 설명하는 것은 LIME, SHAP 값, ICE, 반사실적 설명. SHAP은 평균 내면 전체 설명에도 씁니다.</div>
 <h3>이익도표와 향상도 곡선</h3>
 <p>점수가 높은 순으로 고객을 줄 세워 10% 구간(십분위)으로 나누고, 구간마다 실제 반응률을 봅니다. <b>향상도</b> = 구간의 반응률 / 전체 반응률. 예: 전체 반응률 10%, 상위 10% 구간 반응률 30%이면 향상도는 3으로, 무작위로 고를 때보다 3배 잘 찾는다는 뜻입니다. 상위 구간의 향상도가 높고 아래로 갈수록 줄어들면 좋은 모형입니다.</p>
 <div class="trap"><strong>헷갈리는 점</strong>변수 중요도가 높다고 그 변수가 결과의 <b>원인</b>인 것은 아닙니다. 또 중요도는 방향(늘면 좋아지는지 나빠지는지)을 알려 주지 않으므로 PDP나 SHAP 값으로 방향을 함께 봅니다.</div>
@@ -435,10 +761,19 @@ IPE.add({
 </table>
 <ul>
 <li>운영 환경에서도 학습 때와 <b>같은 전처리</b>가 되도록 전처리와 모형을 함께 배포합니다.</li>
-<li>모형과 데이터의 <b>버전을 관리</b>해 문제가 생기면 이전 모형으로 되돌릴 수 있게 합니다.</li>
+<li><b>모형 버전 관리</b>: 모형, 학습 데이터, 코드, 초매개변수를 버전마다 함께 기록해 문제가 생기면 이전 모형으로 되돌릴 수 있게 합니다.</li>
+<li>학습한 도구와 운영 환경이 다르면 <b>PMML</b>(XML 형식)이나 <b>ONNX</b>(신경망 중심) 같은 표준 형식으로 모형을 옮깁니다.</li>
 <li>전개 계획(일정, 담당자, 운영 절차)과 최종 보고서를 남깁니다.</li>
 <li>개발·배포·모니터링·재학습을 자동화해 이어 가는 체계를 <b>MLOps</b>라고 합니다.</li>
 </ul>
+
+<h3>안전하게 바꾸는 방법</h3>
+<table>
+<tr><th>방법</th><th>내용</th></tr>
+<tr><td><b>섀도 배포</b>(Shadow)</td><td>새 모형이 실제 요청을 똑같이 받아 예측하지만 결과는 기록만 하고 쓰지 않음. 고객에게 영향 없이 비교</td></tr>
+<tr><td><b>카나리 배포</b>(Canary)</td><td>일부 사용자에게만 먼저 적용해 이상이 없으면 점점 넓힘</td></tr>
+<tr><td>블루-그린 배포</td><td>옛 환경과 새 환경을 함께 두고 한꺼번에 바꿈. 문제가 생기면 바로 되돌림</td></tr>
+</table>
 
 <h2>분석결과 활용 시나리오 개발</h2>
 <p>분석결과를 <b>누가, 언제, 어떤 업무에서, 어떻게</b> 쓸지 구체적인 상황으로 정리합니다. 시나리오가 없으면 좋은 모형도 업무에 쓰이지 않습니다.</p>
@@ -446,7 +781,7 @@ IPE.add({
 <li>분석결과 정리: 무엇을 예측·발견했는가</li>
 <li>활용 대상 정하기: 쓸 사람(부서)과 업무 과정</li>
 <li>적용 방안 만들기: 결과를 보고 어떤 행동을 하는가(예: 이탈 점수 상위 5% 고객에게 쿠폰)</li>
-<li>기대 효과와 측정 지표 정하기: 정량(매출, 비용, ROI)과 정성(만족도) 효과</li>
+<li>기대 효과와 측정 지표 정하기: 핵심 성과 지표(<b>KPI</b>)를 정함. 정량 효과(매출, 비용, ROI)와 정성 효과(고객 만족과 신뢰의 향상)</li>
 </ol>
 <p>투자 대비 효과 <b>ROI</b> = (편익 − 비용) / 비용 × 100%. 예: 비용 1억 원, 편익 2억 5천만 원이면 ROI = 1.5억 / 1억 = 150%입니다.</p>
 <p>새 방식이 실제로 나은지는 고객을 무작위로 두 집단으로 나눠 기존 방식(A)과 새 방식(B)을 비교하는 <b>A/B 테스트</b>로 확인합니다.</p>
@@ -459,10 +794,11 @@ IPE.add({
 <tr><td><b>개념 드리프트</b></td><td>입력과 정답 사이의 관계 자체가 바뀜</td><td>사기 수법이 바뀌어 예전 패턴이 안 맞음</td></tr>
 </table>
 <ul>
-<li>지켜볼 것: 예측 성능 지표, 입력 데이터 분포(PSI 같은 안정성 지표), 예측값 분포, 응답 시간과 오류율, 시스템 자원</li>
+<li>지켜볼 것: 예측 성능 지표, 입력 데이터 분포(<b>PSI</b> 같은 안정성 지표. 보통 0.1 미만이면 안정, 0.25 이상이면 크게 달라진 것), 예측값 분포, 응답 시간과 오류율, 시스템 자원</li>
 <li>기준값을 정해 두고 벗어나면 <b>알림</b>을 보내며, 대시보드로 추이를 봅니다.</li>
 <li>정답이 나중에 생기는 문제(대출 연체 여부)는 정답이 쌓일 때까지 입력 분포 변화로 먼저 살핍니다.</li>
 </ul>
+<div class="memo"><strong>외우기</strong><b>데이터</b> 드리프트는 입력 x의 분포가, <b>개념</b> 드리프트는 x와 정답 y의 관계가 바뀐 것. 순서는 전개 → 모니터링 → 리모델링 → 다시 전개.</div>
 
 <h2>분석모형 리모델링</h2>
 <p><mark>리모델링</mark>은 모니터링에서 성능 저하가 확인되거나 업무 환경이 바뀌었을 때 모형을 고치는 일입니다.</p>

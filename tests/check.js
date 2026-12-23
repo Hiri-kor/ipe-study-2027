@@ -83,6 +83,11 @@ for (const p of pages) {
     const o = (noCode.match(new RegExp(`<${tag}[\\s>]`, 'g')) || []).length, c = (noCode.match(new RegExp(`</${tag}>`, 'g')) || []).length;
     if (o !== c) err('태그 짝', id, tag, o, c);
   }
+  // 그림은 화면 낭독기와 어두운 화면에서도 쓸 수 있게: 설명(aria-label)이 있고 색을 직접 적지 않는다(style.css의 .fig)
+  for (const g of noCode.match(/<svg[\s\S]*?<\/svg>/g) || []) {
+    if (!/^<svg[^>]*role="img"[^>]*aria-label="[^"]{10,}"/.test(g)) err('그림에 role="img"와 설명(aria-label)이 없음', id, g.slice(0, 80));
+    if (/#[0-9a-f]{3,6}\b|rgb\(/i.test(g.replace(/&#\w+;/g, ''))) err('그림에 색을 직접 적음(currentColor나 .fig 규칙 쓰기)', id, g.slice(0, 80));
+  }
   const stray = noCode.match(/<(?![a-zA-Z\/!])/g);
   if (stray) err('본문에 날 < (&lt; 로 써야 함)', id, stray.length);
   for (const l of body.matchAll(/href="#\/p\/([^"]+)"/g)) if (!ids.has(l[1])) err('없는 페이지 링크', id, '->', l[1]);
