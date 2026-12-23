@@ -136,8 +136,8 @@ for (const p of pages) {
     if (!q.e && q.type !== 'essay') warn('해설 없음', qid);
     // "Adapter."처럼 정답만 되풀이하는 해설 금지: 왜 맞는지, 다른 보기는 왜 아닌지 알 수 있어야 한다
     if (q.e && plain(q.e).length < 20) err('해설이 너무 짧음(20자 이상으로 쓰기)', qid, q.e);
-    // 정답만 유난히 길면 내용을 몰라도 고를 수 있다(빅분기는 0개로 맞춰 두었다)
-    if (site.id === 'bigdata' && Array.isArray(q.o)) {
+    // 정답만 유난히 길면 내용을 몰라도 고를 수 있다
+    if (Array.isArray(q.o)) {
       const len = q.o.map(o => plain(o).length), rest = Math.max(...len.filter((_, k) => k !== q.a));
       if (len[q.a] >= 10 && len[q.a] >= rest * 1.4) err('정답 보기만 유난히 김(다른 보기와 길이를 맞추기)', qid, len.join('/'));
     }
