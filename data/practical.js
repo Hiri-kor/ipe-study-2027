@@ -47,7 +47,7 @@ IPE.add({
 </ol>
 `,
       quiz: [
-        { q: '정보처리기사 실기 시험의 방식과 합격 기준으로 옳은 것은?', o: ['객관식, 과목당 40점 이상', '필답형, 100점 만점 60점 이상', '작업형, 70점 이상', '필답형, 과목당 60점 이상'], a: 1, e: '필답형 2시간 30분, 60점 이상.' }
+        { q: '정보처리기사 실기 시험의 방식과 합격 기준으로 옳은 것은?', o: ['객관식, 과목당 40점 이상', '필답형, 100점 만점 60점 이상', '작업형, 70점 이상', '필답형, 과목당 60점 이상'], a: 1, e: "실기는 2시간 30분 동안 답을 직접 쓰는 필답형이며, 100점 만점에 60점 이상이면 합격합니다. 과목당 40점 이상과 전 과목 평균 60점 이상을 함께 보는 것은 객관식인 필기시험입니다." }
       ] }
   ] },
   // ============================================================ 2. 필기에서 빠진 실기 범위
@@ -97,7 +97,7 @@ IPE.add({
         { type: 'short', q: '현행 시스템 파악 절차 중 1단계에서 파악하는 3가지 현황은? (구성·기능·○○○○○ 현황)', ans: ['인터페이스', '시스템 인터페이스', '인터페이스 현황'], e: '1단계: 시스템 구성 현황, 기능 현황, 인터페이스 현황.' },
         { type: 'short', q: '운영체제·DBMS 선정 시 구축 비용 측면에서 고려하는, 하드웨어·소프트웨어 도입부터 유지보수까지 드는 전체 비용을 뜻하는 영문 약어는?', ans: ['TCO'], e: 'TCO(Total Cost of Ownership, 총 소유 비용).' },
         { q: '오픈소스 라이선스 중 수정·배포 시 파생 저작물의 소스 코드도 같은 라이선스로 공개해야 하는 것은?', o: ['MIT', 'BSD', 'GPL', 'Apache'], a: 2, e: '파생 저작물의 소스까지 공개해야 하는 카피레프트 라이선스는 GPL입니다. MIT, BSD, Apache는 저작권 표시 등만 지키면 소스를 공개하지 않고도 배포할 수 있습니다.' },
-        { q: '현행 시스템 파악 3단계에서 파악하는 것은?', o: ['시스템 기능 현황', '소프트웨어 구성 현황', '하드웨어·네트워크 구성 현황', '아키텍처 구성 현황'], a: 2, e: '3단계: 하드웨어 구성, 네트워크 구성.' }
+        { q: '현행 시스템 파악 3단계에서 파악하는 것은?', o: ['시스템 기능 현황', '소프트웨어 구성 현황', '하드웨어·네트워크 구성 현황', '아키텍처 구성 현황'], a: 2, e: "1단계는 시스템 구성·기능·인터페이스, 2단계는 아키텍처와 소프트웨어 구성, 3단계는 하드웨어와 네트워크 구성을 파악합니다. 단계마다 무엇을 보는지 짝지어 외웁니다." }
       ] },
     { no: 2, title: '데이터 입출력 구현', topics: ['논리·물리 데이터 저장소', '데이터 조작 프로시저 작성', '데이터 조작 프로시저 최적화'],
       lead: '필기에서는 빠지고 실기에만 남은 "데이터 입출력 구현"입니다. 자료구조는 3과목 3.2.1에서 다룹니다.',
@@ -117,6 +117,7 @@ IPE.add({
 <tr><td>연쇄(Cascade)</td><td>참조되는 테이블에서 튜플을 삭제하면 참조하는 테이블에서도 해당 튜플 삭제</td></tr>
 <tr><td>널 값(Nullify)</td><td>참조되는 튜플이 삭제되면 참조하는 테이블의 외래키 값을 NULL로</td></tr>
 </table>
+<div class="memo"><strong>참조할 때의 옵션</strong><b>RESTRICT</b>=참조하는 행이 있으면 거부 / <b>CASCADE</b>=참조하는 행도 함께 삭제·수정 / <b>SET NULL</b>=외래키를 NULL로 바꿈.</div>
 
 <h2>데이터 조작 프로시저 작성</h2>
 <p>데이터 조작 프로시저는 응용 프로그램이 데이터베이스의 데이터를 조회·삽입·수정·삭제하도록 작성한 SQL과 프로그램입니다. 절차형 SQL(프로시저, 트리거, 사용자 정의 함수 — 2과목 1.1)과 응용 프로그램의 DB 접근 기술을 포함합니다.</p>
@@ -148,6 +149,7 @@ ResultSet rs = ps.executeQuery();
 while (rs.next()) System.out.println(rs.getString("이름"));
 rs.close(); ps.close(); conn.close();
 [[/code]]
+<div class="memo"><strong>DB 연결 기술</strong><b>JDBC</b>=Java에서 DB에 연결하는 API / <b>ODBC</b>=언어와 DBMS에 관계없는 표준 API / <b>MyBatis</b>=SQL을 XML로 분리해 객체와 연결 / <b>ORM</b>=객체와 테이블을 자동으로 연결.</div>
 
 <h2>데이터 조작 프로시저 최적화</h2>
 <p>데이터 조작 프로시저의 성능을 향상시키기 위해 쿼리 성능을 개선하는 것입니다. 실행 계획 분석, 인덱스 활용, SQL 재작성, 힌트 사용 등(2과목 4.5 SQL 성능 튜닝 참고).</p>
@@ -204,6 +206,7 @@ int n = 13, bin[8], i = 0;
 while (n > 0) { bin[i++] = n % 2; n /= 2; }
 for (int j = i - 1; j >= 0; j--) printf("%d", bin[j]);   /* 1101 */
 [[/code]]
+<div class="trap"><strong>포인터와 static</strong><code>*p + 1</code>은 <b>값</b>에 1을 더하고, <code>*(p + 1)</code>은 <b>다음 칸의 값</b>입니다. <code>static</code> 지역 변수는 처음 한 번만 초기화되고, 함수가 끝나도 값이 남습니다.</div>
 `,
       quiz: [
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
@@ -544,6 +547,7 @@ int main() {
 <li><code>System.out.print</code>는 줄바꿈 없음, <code>println</code>은 줄바꿈.</li>
 <li>문자열 + 숫자는 문자열 연결, 왼쪽부터 계산: <code>1 + 2 + "a"</code> = <code>"3a"</code>, <code>"a" + 1 + 2</code> = <code>"a12"</code>.</li>
 </ul>
+<div class="memo"><strong>문자열과 + 연산</strong>왼쪽부터 차례로 계산합니다. <code>1 + 2 + "a"</code>는 <b>3a</b>, <code>"a" + 1 + 2</code>는 <b>a12</b>입니다.</div>
 
 <h2>자주 나오는 패턴</h2>
 <table>
@@ -555,6 +559,7 @@ int main() {
 <tr><td>예외</td><td>예외가 난 줄 이후는 실행 안 됨, 일치하는 첫 catch만 실행, finally는 항상</td></tr>
 <tr><td>추상 클래스·인터페이스</td><td>부모 타입 배열에 자식 객체를 담아 다형성</td></tr>
 </table>
+<div class="trap"><strong>== vs equals, 필드 vs 메소드</strong><code>==</code>는 같은 <b>객체</b>인지, <code>equals</code>는 <b>내용</b>이 같은지 봅니다. 부모 타입 변수에 자식 객체를 넣으면 <b>메소드는 자식 것</b>, <b>필드는 부모 것</b>이 쓰입니다.</div>
 `,
       quiz: [
         { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
@@ -926,6 +931,7 @@ public class Main {
 <li><code>print(a, b)</code>는 공백으로 구분, <code>sep</code>, <code>end</code>로 바꿀 수 있음.</li>
 <li><code>range(a, b, c)</code>는 a부터 b 미만까지 c씩.</li>
 </ul>
+<div class="memo"><strong>슬라이싱과 별칭</strong><code>a[1:4]</code>는 1, 2, 3번까지이고 <b>끝 번호 4는 빠집니다</b>. <code>b = a</code>는 복사가 아니라 같은 리스트를 가리키므로 b를 바꾸면 a도 바뀝니다. 복사하려면 <code>a[:]</code>를 씁니다.</div>
 
 <h2>자주 나오는 패턴</h2>
 <table>
@@ -1167,6 +1173,7 @@ WHERE d.건물 = '공학관';
 -- 점수가 없는 학생 삭제
 DELETE FROM 학생 WHERE 점수 IS NULL;
 [[/code]]
+<div class="trap"><strong>NULL과 HAVING</strong>NULL은 <code>= NULL</code>이 아니라 <code>IS NULL</code>로 찾습니다. <code>COUNT(*)</code>는 NULL도 세고 <code>COUNT(열)</code>은 세지 않습니다. <b>WHERE</b>는 묶기 전, <b>HAVING</b>은 묶은 뒤의 조건입니다.</div>
 `,
       quiz: [
         { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 학과 = \'컴퓨터\' AND 점수 &gt;= 80;</code>', ans: ['2', '2개', '2명'], e: '학과가 컴퓨터이면서 점수가 80 이상인 학생은 김가(85)와 정마(95) 두 명입니다. COUNT(*)는 조건에 맞는 행의 수를 세므로 2가 나옵니다.' },
@@ -1223,6 +1230,7 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
 <tr><td>합집합 / 교집합 / 차집합 / 카티션 프로덕트</td><td>∪ / ∩ / − / ×</td><td>Union / Intersection / Difference / Cartesian Product</td></tr>
 </table>
 <p>예: 학생 테이블에서 학년이 3인 튜플의 이름만 → <code>π<sub>이름</sub>(σ<sub>학년=3</sub>(학생))</code></p>
+<div class="memo"><strong>순수 관계 연산자</strong><b>σ</b>(셀렉트)=행 / <b>π</b>(프로젝트)=열 / <b>⋈</b>(조인)=공통 속성으로 연결 / <b>÷</b>(디비전)=상대의 모든 값을 가진 것.</div>
 
 <h2>정규화 서술</h2>
 <ul>
@@ -1234,6 +1242,7 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
 <li>이상 현상: 삽입 이상, 삭제 이상, 갱신 이상</li>
 </ul>
 <p>자세한 설명은 <a href="#/p/s2-3-1">2.3.1</a>, <a href="#/p/s2-3-2">2.3.2</a>.</p>
+<div class="memo"><strong>정규화 단계에서 없애는 것</strong><b>1NF</b> 원자값이 아닌 값 / <b>2NF</b> 부분 함수 종속 / <b>3NF</b> 이행 함수 종속 / <b>BCNF</b> 후보키가 아닌 결정자 / <b>4NF</b> 다치 종속 / <b>5NF</b> 조인 종속.</div>
 `,
       quiz: [
         { type: 'short', q: '관계대수에서 릴레이션의 조건을 만족하는 튜플(행)을 선택하는 연산의 기호는?', ans: ['σ', '시그마'], e: '조건에 맞는 행을 고르는 Select 연산의 기호는 σ(시그마)입니다. 열을 고르는 Project는 π, 두 릴레이션을 잇는 Join은 ⋈, Division은 ÷를 씁니다.' },

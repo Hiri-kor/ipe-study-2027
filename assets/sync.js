@@ -300,7 +300,10 @@
   // 로그아웃된 상태에서 이 기기에 남은 계정 기록을 지운다. alive: 다른 탭에서 로그인해 쓰고 있는 계정(그 기록은 둔다)
   function dropOwned(alive) {
     var owner = store.get().owner, others = otherOwned(), gone = function (x) { return !alive[x.state.owner]; };
-    if (!Object.keys(alive).length) setHint(false);
+    if (!Object.keys(alive).length) {
+      if (hinted()) store.dropBroken();   // 로그인해 쓰던 기기라면 읽지 못해 따로 둔 원본도 계정 기록이므로 함께 지운다
+      setHint(false);
+    }
     if (owner && !alive[owner]) {
       store.replace(store.emptyState(), null);
       store.clearDraft();

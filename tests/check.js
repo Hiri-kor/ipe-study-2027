@@ -91,6 +91,8 @@ for (const p of pages) {
   const stray = noCode.match(/<(?![a-zA-Z\/!])/g);
   if (stray) err('본문에 날 < (&lt; 로 써야 함)', id, stray.length);
   for (const l of body.matchAll(/href="#\/p\/([^"]+)"/g)) if (!ids.has(l[1])) err('없는 페이지 링크', id, '->', l[1]);
+  // 필기 쪽마다 외우기·함정 상자가 하나는 있어야 '시험 직전 요약' 화면에서 빠지지 않는다
+  if (p.s.kind === 'written' && !/<div class="(memo|trap)"><strong>/.test(noCode)) err('외우기(memo)·함정(trap) 상자가 없음', id);
   // 3) 문제 형식
   const st = stats[p.s.id] = stats[p.s.id] || { mc: 0, short: 0, essay: 0, task: 0, project: 0 };
   const str = x => typeof x === 'string' && !!x.trim();
@@ -140,7 +142,9 @@ for (const p of pages) {
     if (q.code && typeof q.code !== 'string') err('code 형식', qid);
     if (!q.e && q.type !== 'essay') warn('해설 없음', qid);
     // "Adapter."처럼 정답만 되풀이하는 해설 금지: 왜 맞는지, 다른 보기는 왜 아닌지 알 수 있어야 한다
-    if (q.e && plain(q.e).length < 20) err('해설이 너무 짧음(20자 이상으로 쓰기)', qid, q.e);
+    // 객관식은 왜 맞는지와 다른 보기가 왜 아닌지까지 쓰려면 40자는 필요하다
+    const min = q.o ? 40 : 20;
+    if (q.e && plain(q.e).length < min) err('해설이 너무 짧음(' + min + '자 이상으로 쓰기)', qid, q.e);
     // 정답만 유난히 길면 내용을 몰라도 고를 수 있다
     if (Array.isArray(q.o)) {
       const len = q.o.map(o => plain(o).length), rest = Math.max(...len.filter((_, k) => k !== q.a));

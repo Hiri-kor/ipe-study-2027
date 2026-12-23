@@ -18,20 +18,58 @@
   var KEY = EXAM.keys.study, DRAFT_KEY = EXAM.keys.legacyDraft, SEEN_KEY = EXAM.keys.seen, THEME_KEY = 'ipe2027-theme';   // 화면 테마는 두 시험이 함께 쓴다
   var REVIEW_STEPS = [1, 3, 7], REVIEW_MAX = 20;   // 오답을 며칠 뒤에 다시 풀지(연속 정답 0번·1번·2번일 때), 한 번에 몇 문제까지
   var STREAK_OUT = REVIEW_STEPS.length;   // 오답노트 문제를 서로 다른 날에 연속 몇 번 맞히면 자동으로 뺄지
+  var brokenNow = false, saveBad = false;   // 방금 읽지 못한 기록이 있었는지 · 마지막 저장이 실패했는지
   var state = load();
   function load() {
+    var raw = null, s;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return emptyState(); }
     try {
-      var s = normalize(JSON.parse(localStorage.getItem(KEY)) || {});
+      s = JSON.parse(raw);
+      if (s !== null && !shapeOk(s)) throw new Error('shape');
+      s = normalize(s);
+    } catch (e) { keepBroken(raw); return emptyState(); }
+    try {
       // 예전 버전은 풀던 모의고사를 기기에만 따로 저장했다 → 기록 안으로 옮긴다
       var old = DRAFT_KEY && localStorage.getItem(DRAFT_KEY);
       if (old) {
         try { old = JSON.parse(old); } catch (e) { old = null; }
         if (old && old.sets && !s.drafts.mock) { old.u = Date.now(); s.drafts.mock = old; }
-        localStorage.removeItem(DRAFT_KEY);
         localStorage.setItem(KEY, JSON.stringify(s));
+        localStorage.removeItem(DRAFT_KEY);
       }
-      return s;
-    } catch (e) { return emptyState(); }
+    } catch (e) {}
+    return s;
+  }
+  function shapeOk(s) {
+    var plain = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
+    return plain(s) && ['done', 'wrong', 'stats', 'del', 'custom', 'prefs', 'drafts'].every(function (k) { return s[k] == null || plain(s[k]); }) &&
+      ['mocks', 'pmocks'].every(function (k) { return s[k] == null || Array.isArray(s[k]); });
+  }
+  // 읽지 못한 기록은 다음 저장 때 덮어쓰지 않게 KEY:broken으로 옮겨 둔다(#/backup에서 파일로 받거나 지운다).
+  // 복사해 둘 공간이 없으면 원래 것을 먼저 비운다. 이미 보관한 것이 더 크면 그것을 남긴다.
+  function keepBroken(raw) {
+    var B = KEY + BROKEN;
+    try {
+      if ((localStorage.getItem(B) || '').length < raw.length) {
+        try { localStorage.setItem(B, raw); }
+        catch (e) {
+          localStorage.removeItem(KEY);
+          try { localStorage.setItem(B, raw); } catch (e2) { localStorage.setItem(KEY, raw); return; }
+        }
+      }
+      localStorage.removeItem(KEY);
+      brokenNow = true;
+    } catch (e) {}
+  }
+  // 따로 보관한 원본 지우기(모든 시험). 로그아웃하거나 다른 계정으로 바뀔 때 앞 사람의 기록이 남지 않게
+  function dropBroken() { Object.keys(EXAM_KEYS).forEach(function (id) { try { localStorage.removeItem(EXAM_KEYS[id] + BROKEN); } catch (e) {} }); }
+  function warnBroken() {
+    if (!brokenNow) return;
+    brokenNow = false;
+    toast('이 기기에 저장된 기록을 읽지 못해 새로 시작합니다. 원본은 지우지 않고 따로 보관했습니다.', 0, { label: '자세히', fn: function () { location.hash = '#/backup'; } });
+  }
+  function warnSave() {
+    toast('이 기기에 기록을 저장하지 못했습니다(저장 공간 부족 또는 브라우저 설정). ' + (state.owner ? '계정에는 따로 저장합니다.' : '창을 닫으면 지금 푼 기록이 사라집니다.'), 0, { label: '기록 백업', fn: function () { location.hash = '#/backup'; } });
   }
   function dropLegacyDraft() { if (DRAFT_KEY) try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
   function emptyState() { return { done: {}, wrong: {}, stats: {}, mocks: [], pmocks: [], del: {}, custom: {}, prefs: {}, drafts: {} }; }
@@ -41,7 +79,11 @@
     return s;
   }
   var listeners = [];
-  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  // 저장하지 못하면 한 번만 알린다(다시 저장되면 다음 실패 때 또 알림)
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); saveBad = false; }
+    catch (e) { if (!saveBad) { saveBad = true; setTimeout(warnSave, 0); } }
+  }
   function save() { saveLocal(); listeners.forEach(function (fn) { try { fn(); } catch (e) {} }); }
   // 값을 넣을 때는 지운 기록을 없애고, 지울 때는 지운 시각을 남긴다.
   function setItem(map, key, val) { state[map][key] = val; delete state.del[map + ':' + key]; }
@@ -286,7 +328,7 @@
     });
     html += '<section class="tree-group"><h2>도구</h2><details class="tree-subject" open><summary><span>문제 풀기</span></summary>' +
       '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (' + writtenSubjects.length * EXAM.mock.per + '문항)</a></li><li><a href="#/practice">필기 랜덤 ' + PRACTICE_N + '문제</a></li>' +
-      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/memo">시험 직전 요약</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
+      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/memo">시험 직전 요약</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/backup">기록 백업·불러오기</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
     sidebar.innerHTML = html;
     var act = sidebar.querySelector('a.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
@@ -641,12 +683,35 @@
     if (c) c.onclick = function () { unsetItem('prefs', 'examDate'); save(); renderHome(); };
   }
 
+  // ---------- 처음 화면 바로가기 ----------
+  // 저장된 모의고사를 이어 풀 수 있는지: 문제가 바뀌어(문항 삭제 등) 찾을 수 없는 문항이 있으면 새로 만들어야 한다
+  function draftOk(kind, d) {
+    var has = function (key) { return function (k) { return !!qById[k] && !!qById[k].item[key]; }; };
+    if (kind === 'mock') return !!d && (d.sets || []).every(function (x) { return x.qids.every(has('o')); });
+    return !!d && (d.qids || []).every(has('type'));
+  }
+  function resumeHTML() {
+    return [['mock', '필기'], ['pmock', '실기']].map(function (x) {
+      var kind = x[0], d = state.drafts[kind], n, total;
+      if (!d || (kind === 'pmock' && !EXAM.pmock) || !draftOk(kind, d)) return '';
+      if (kind === 'mock') { n = Object.keys(d.picks || {}).length; total = (d.sets || []).reduce(function (a, s) { return a + s.qids.length; }, 0); }
+      else { n = Object.keys(d.ans || {}).filter(function (k) { return String(d.ans[k]).replace(/[\s,]/g, ''); }).length; total = (d.qids || []).length; }
+      if (!total) return '';
+      return '<section class="resume-card"><span><b>풀던 ' + x[1] + ' 모의고사</b> ' + n + ' / ' + total + ' 답함 · 남은 시간 ' + (hourText(Math.ceil(d.left / 60000)) || '없음') + '</span><a class="btn primary" href="#/' + kind + '">이어 풀기</a></section>';
+    }).join('');
+  }
+  function quickHTML() {
+    var list = [['mock', '필기 모의고사', writtenSubjects.length * EXAM.mock.per + '문항 · ' + hourText(EXAM.mock.minutes)], ['practice', '필기 랜덤', PRACTICE_N + '문제씩 바로 채점']]
+      .concat(EXAM.pmock ? [['pmock', '실기 모의고사', PMOCK_N + '문제 · ' + hourText(EXAM.pmock.minutes)], ['drill', '실기 랜덤', '20문제씩 바로 채점']] : []);
+    return '<nav class="quick" id="quick" aria-label="문제 풀기">' + list.map(function (x) { return '<a href="#/' + x[0] + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></a>'; }).join('') + '</nav>';
+  }
+
   function renderHome() {
     var practical = IPE.subjects.filter(function (s) { return s.kind === 'practical'; });
     var qCount = Object.keys(qById).filter(function (k) { return !qById[k].mine; }).length;
     var html = '<div class="hero"><h1>' + EXAM.home.h1 + '</h1>' +
       '<p>' + EXAM.home.lead + '</p></div>' +
-      ddayHTML() + reviewHTML() +
+      resumeHTML() + ddayHTML() + reviewHTML() + quickHTML() +
       '<dl class="facts">' + EXAM.home.facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>' +
       '<div class="subject-list">';
     writtenSubjects.concat(practical).forEach(function (s) {
@@ -656,7 +721,7 @@
     });
     html += '</div>' + statsHTML() + '<section class="home-sec content">' + EXAM.home.changes +
       '<p class="muted" style="font-size:14px">수록 문제 ' + qCount + '개. ' + EXAM.home.note + '</p>' +
-      '<p><button class="btn" id="resetBtn" type="button">진도·오답·통계 기록 모두 지우기</button></p></section>';
+      '<p class="tools"><a class="btn" href="#/backup">기록 백업·불러오기</a><button class="btn" id="resetBtn" type="button">진도·오답·통계 기록 모두 지우기</button></p></section>';
     main.innerHTML = html;
     bindDday();
     $('#resetBtn').onclick = function () {
@@ -942,8 +1007,7 @@
 
   function renderMock(fresh) {
     var draft = fresh ? null : getDraft('mock');
-    // 문제가 바뀌어(문항 삭제 등) 저장된 문항을 찾을 수 없으면 새로 만든다.
-    if (draft && !(draft.sets || []).every(function (x) { return x.qids.every(function (k) { return qById[k] && qById[k].item.o; }); })) draft = null;
+    if (!draftOk('mock', draft)) draft = null;
     var resumed = !!draft;
     if (!draft) { draft = newDraft(); beginDraft('mock', draft, fresh); }
     var sets = draft.sets.map(function (x) {
@@ -1138,7 +1202,7 @@
   function renderPMock(fresh) {
     clearTimeout(pmTypeTimer); pmPend = 0;
     var draft = fresh ? null : getDraft('pmock');
-    if (draft && !(draft.qids || []).every(function (k) { return qById[k] && qById[k].item.type; })) draft = null;
+    if (!draftOk('pmock', draft)) draft = null;
     var resumed = !!draft;
     if (!draft) { draft = newPDraft(); beginDraft('pmock', draft, fresh); }
     draft.ans = draft.ans || {}; draft.flags = draft.flags || {};
@@ -1914,7 +1978,8 @@
       swapState(s); saveLocal(); softRefresh();
     },
     onChange: function (fn) { listeners.push(fn); },
-    clearDraft: clearDraft,
+    clearDraft: function () { clearDraft(); dropBroken(); },   // 기록을 버릴 때(로그아웃, 계정이 바뀜) 부른다
+    dropBroken: dropBroken,
     toast: toast,
     isBusy: function () { return !!mockLive; }
   };
@@ -1948,6 +2013,7 @@
     else if (h === 'privacy') renderPrivacy();
     else if (h === 'changes') renderChanges();
     else if (h === 'move' && window.IPEMove) { IPEMove.render(main); renderSidebar(null); }
+    else if (h === 'backup' && window.IPEMove) { IPEMove.backup(main); renderSidebar(null); }
     else if (h === 'mine' || h.indexOf('mine/') === 0) renderMine(h.slice(5));
     else if (h === 'wrong/print' || h.indexOf('wrong/print/') === 0) renderWrongPrint(h.slice(12));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
@@ -1993,7 +2059,7 @@
     if (h === '' || h === 'privacy') { var y = window.pageYOffset; render(h); window.scrollTo(0, y); }
   }
   // 같은 브라우저의 다른 탭에서 기록이 바뀌면 이 탭도 따라간다(안 그러면 이 탭이 저장할 때 덮어씀)
-  window.addEventListener('storage', function (e) { if (e.key === KEY) { swapState(load()); softRefresh(); } });
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { swapState(load()); softRefresh(); warnBroken(); } });
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', function (e) { if ((mockLive && !untouched()) || pmPend) { saveLive(false); e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('pagehide', function () { saveLive(false); });
@@ -2027,4 +2093,5 @@
   renderFoot();
   route();
   announceVersion();
+  warnBroken();
 })();

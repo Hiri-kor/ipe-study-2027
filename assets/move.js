@@ -7,10 +7,11 @@
 //   옛 주소의 기록은 지우지 않는다.
 // 옛 주소는 새 주소로 자동 이동한다(assets/core.js). 로그인하지 않고 쓴 기록이 남은 기기만 이 화면을 먼저 보고, 옮기거나 건너뛰면(MOVED_KEY) 그 뒤로는 자동 이동한다.
 // 화면: 옛 주소의 모든 화면 위 안내 띠, #/move (assets/app.js가 IPEMove.render를 부른다). 시험: tests/move-e2e.js
+// 기록 백업·불러오기(#/backup, IPEMove.backup)도 같은 묶음·검사·합치기를 쓴다. 로그인해 쓰던 기록도 넣되 계정 정보(owner)는 뺀다. 시험: tests/keep-e2e.js
 (function () {
   'use strict';
   if (typeof SITE === 'undefined' || !window.IPEStore || !window.IPESync) return;
-  var KIND = 'gisa-note-move', THEME_KEY = 'ipe2027-theme', MAX = 5000000;
+  var KIND = 'gisa-note-move', BACKUP = 'gisa-note-backup', RESTORED = 'ipe2027-restored', THEME_KEY = 'ipe2027-theme', MAX = 5000000;
   var here = location.origin, isOld = SITE.old.indexOf(here) >= 0, isNew = here === SITE.home;
   var homeName = SITE.home.replace(/^https?:\/\//, '');
   var sync = window.IPESync, store = window.IPEStore;
@@ -90,8 +91,8 @@
     return ['done', 'wrong', 'stats', 'mocks', 'pmocks', 'custom', 'prefs', 'drafts'].reduce(function (n, k) { return n + (s[k] && typeof s[k] === 'object' ? Object.keys(s[k]).length : 0); }, 0);
   }
   // 받은 묶음 검사: 모양이 맞는 시험 기록만 남긴다. bad: 뺀 기록 수
-  function clean(p) {
-    if (!p || p.kind !== KIND || typeof p.exams !== 'object' || !p.exams) return null;
+  function clean(p, backup) {   // backup: 백업 파일도 받는다
+    if (!p || !(p.kind === KIND || backup && p.kind === BACKUP) || typeof p.exams !== 'object' || !p.exams) return null;
     var out = { kind: KIND, exams: {}, owner: [], bad: 0, theme: typeof p.theme === 'string' && /^(light|dark)$/.test(p.theme) ? p.theme : null };
     Object.keys(EXAM_KEYS).forEach(function (id) {
       var s = p.exams[id] && typeof p.exams[id] === 'object' ? cleanState(p.exams[id]) : null;
@@ -101,7 +102,7 @@
     });
     return out;
   }
-  function summaryHTML(p) {
+  function summaryHTML(p, none) {
     var ids = Object.keys(p.exams), h = '';
     if (ids.length) {
       h += '<ul class="move-sum">' + ids.map(function (id) {
@@ -114,23 +115,47 @@
         if (s.prefs.examDate) parts.push('시험 날짜');
         return '<li><b>' + esc(EXAM_NAMES[id]) + '</b> ' + parts.join(' · ') + '</li>';
       }).join('') + '</ul>';
-    } else h += '<p>옮길 로그인 전 기록이 없습니다.</p>';
+    } else h += '<p>' + (none || '옮길 로그인 전 기록이 없습니다.') + '</p>';
     if (p.bad) h += '<p class="bad-text">모양이 맞지 않아 뺀 기록 ' + p.bad + '개</p>';
     if (p.owner.length) h += '<p class="muted">로그인해서 쓴 ' + p.owner.map(function (id) { return esc(EXAM_NAMES[id]); }).join('·') + ' 기록은 계정에 저장되어 있으므로, 새 주소에서 같은 Google 계정으로 로그인하면 그대로 이어집니다.</p>';
     return h;
   }
   // 받은 기록을 이 주소의 기록에 합친다 → 합친 시험 수.
   // 옛 주소에서 지운 기록(del)은 쓰지 않는다(guestValues). 옛 주소에서 지운 것이 새 주소에 따로 쌓은 기록을 지우면 안 되므로
-  function apply(p) {
+  // revive: 이 기기에서 지운 기록도 되살린다(백업 불러오기)
+  function apply(p, revive) {
     var n = 0;
     Object.keys(p.exams).forEach(function (id) {
-      var key = EXAM_KEYS[id], cur = read(key) || {}, owner = cur.owner;
-      var merged = sync.merge(cur, sync.guestValues(p.exams[id]));
+      var key = EXAM_KEYS[id], cur = read(key) || {}, owner = cur.owner, got = sync.guestValues(p.exams[id]);
+      if (revive) buried(cur, got, function (map, k, d) {
+        // 계정에도 지운 표시가 남아 있으므로, 로그인한 기기에서는 값의 시각을 지운 시각으로 맞춰야 동기화 뒤에도 남는다(merge: 같으면 값이 이김)
+        if (owner && map === 'done') got.done[k] = d;
+        else if (owner && k) got[map][k].t = d;
+        delete cur.del[k ? map + ':' + k : map];
+      });
+      var merged = sync.merge(cur, got);
       if (owner) merged.owner = owner;
       localStorage.setItem(key, JSON.stringify(merged));
+      if (id === window.EXAM.id) store.replace(merged, owner);
       n++;
     });
     try { if (p.theme && !localStorage.getItem(THEME_KEY)) localStorage.setItem(THEME_KEY, p.theme); } catch (e) {}
+    return n;
+  }
+  // 불러올 기록(got) 가운데 이 기기에서 더 나중에 지운 것의 수. 있으면 fn(묶음, id, 지운 시각).
+  // 풀던 모의고사는 채점하면 지워지므로 세지 않는다. 모의고사 점수는 지운 시각 하나로 다루고, 계정에 남은 그 표시는 여기서 없앨 수 없어 로그인한 기기에서는 되살리지 못한다.
+  function buried(cur, got, fn) {
+    var del = cur.del || {}, n = 0;
+    ['done', 'wrong', 'stats', 'custom', 'prefs'].forEach(function (map) {
+      Object.keys(got[map]).forEach(function (k) {
+        var v = got[map][k], d = del[map + ':' + k];
+        if (d && d > (map === 'done' ? v : v.t)) { n++; if (fn) fn(map, k, d); }
+      });
+    });
+    if (!cur.owner) ['mocks', 'pmocks'].forEach(function (map) {
+      var m = got[map].filter(function (x) { return x.t <= (del[map] || 0); }).length;
+      if (m) { n += m; if (fn) fn(map, '', del[map]); }
+    });
     return n;
   }
   function download(name, text) {
@@ -185,6 +210,22 @@
     if (sv) sv.onclick = function () { download('기록-옮기기-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(p)); };
   }
 
+  // 고른 파일을 읽어 검사한 묶음을 done에 넘긴다(기록 파일이 아니면 null)
+  function pickFile(input, box, done) {
+    input.onchange = function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      if (f.size > MAX) { box.innerHTML = '<p class="bad-text">파일이 너무 큽니다.</p>'; return; }
+      var rd = new FileReader();
+      rd.onload = function () {
+        var p = null;
+        try { p = clean(JSON.parse(String(rd.result)), true); } catch (e) {}
+        done(p);
+        input.value = '';   // 같은 파일을 다시 골라도 읽는다
+      };
+      rd.readAsText(f, 'utf-8');
+    };
+  }
   function renderNew(main) {
     main.innerHTML = '<article class="page move"><h1>옛 주소의 기록 가져오기</h1>' +
       '<p class="lead">옛 주소(' + esc(SITE.old[0].replace(/^https?:\/\//, '')) + ')의 "새 주소로 옮기기" 화면에서 버튼을 누르면 이 화면으로 기록이 옵니다. 창으로 받지 못했으면 옛 주소에서 저장한 파일을 고르세요.</p>' +
@@ -212,22 +253,64 @@
       if (p) show(p, function (msg) { e.source.postMessage(msg, e.origin); });
     };
     if (window.opener) SITE.old.forEach(function (o) { try { window.opener.postMessage({ type: 'move-ready' }, o); } catch (e) {} });
-    var fi = main.querySelector('#moveFile');
-    fi.onchange = function () {
-      var f = fi.files && fi.files[0];
-      if (!f) return;
-      if (f.size > MAX) { box.innerHTML = '<p class="bad-text">파일이 너무 큽니다.</p>'; return; }
-      var rd = new FileReader();
-      rd.onload = function () {
-        var p = null;
-        try { p = clean(JSON.parse(String(rd.result))); } catch (e) {}
-        if (p) show(p, null); else box.innerHTML = '<p class="bad-text">옛 주소에서 저장한 기록 파일이 아닙니다.</p>';
-      };
-      rd.readAsText(f, 'utf-8');
-    };
+    pickFile(main.querySelector('#moveFile'), box, function (p) {
+      if (p) show(p, null); else box.innerHTML = '<p class="bad-text">옛 주소에서 저장한 기록 파일이 아닙니다.</p>';
+    });
   }
 
+  // ---------- 기록 백업·불러오기(#/backup) ----------
+  // 지금 시험은 저장된 것이 아니라 화면이 가진 기록을 넣는다(기기에 저장하지 못한 기록도 백업되게)
+  function packAll() {
+    var exams = {};
+    Object.keys(EXAM_KEYS).forEach(function (id) {
+      var s = id === window.EXAM.id ? store.get() : read(EXAM_KEYS[id]);
+      if (s && any(s)) exams[id] = sync.guestValues(s);
+    });
+    return { kind: BACKUP, v: 1, exams: exams, owner: [] };
+  }
+  function today() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function renderBackup(main) {
+    var p = packAll(), has = Object.keys(p.exams).length > 0, bKey = EXAM_KEYS[window.EXAM.id] + BROKEN, broken = null;
+    try { broken = localStorage.getItem(bKey); } catch (e) {}
+    main.innerHTML = '<article class="page move"><h1>기록 백업·불러오기</h1>' +
+      '<p class="lead">진도, 오답노트, 통계, 모의고사 기록, 올린 문제를 파일 하나로 저장하고 다시 불러옵니다. 파일은 이 기기에만 저장되고 어디에도 보내지 않습니다.</p>' +
+      (broken ? '<section class="home-sec content"><h2>읽지 못한 기록</h2><p>저장된 기록이 깨져 있어 읽지 못했습니다. 원본을 지우지 않고 따로 보관해 두었습니다. 백업 파일이 있으면 아래에서 불러오세요.</p>' +
+        '<p class="tools"><button class="btn" type="button" id="brokenSave">원본을 파일로 저장</button><button class="btn" type="button" id="brokenDrop">원본 지우기</button></p></section>' : '') +
+      '<section class="home-sec content"><h2>백업</h2>' + summaryHTML(p, '아직 저장할 기록이 없습니다.') +
+      (has ? '<p class="tools"><button class="btn primary" type="button" id="backupSave">기록 파일로 저장</button></p>' : '') +
+      '<p class="muted">' + (store.get().owner ? '로그인해 있으므로 기록은 계정에도 저장됩니다.' :
+        '로그인하지 않으면 기록은 이 브라우저에만 있습니다. 방문 기록이나 쿠키를 지우면 함께 사라지고, iPhone·iPad·Mac의 Safari는 7일 동안 이 사이트를 쓰지 않으면 기록을 지울 수 있습니다. 로그인하거나 가끔 백업하세요.') + '</p></section>' +
+      '<section class="home-sec content"><h2>불러오기</h2><div id="backupBox"></div>' +
+      '<p class="tools"><label class="btn file-btn">백업 파일 고르기<input type="file" id="backupFile" accept=".json,application/json"></label></p></section></article>';
+    var on = function (id, fn) { var b = main.querySelector(id); if (b) b.onclick = fn; };
+    on('#backupSave', function () { download('gisa-note-백업-' + today() + '.json', JSON.stringify(packAll())); });
+    on('#brokenSave', function () { download('gisa-note-읽지못한기록-' + today() + '.txt', broken); });
+    on('#brokenDrop', function () {
+      if (!confirm('읽지 못한 기록의 원본을 지울까요? 되돌릴 수 없습니다.')) return;
+      try { localStorage.removeItem(bKey); } catch (e) {}
+      renderBackup(main);
+    });
+    var box = main.querySelector('#backupBox');
+    pickFile(main.querySelector('#backupFile'), box, function (got) {
+      if (!got) { box.innerHTML = '<p class="bad-text">이 사이트에서 저장한 백업 파일이 아닙니다.</p>'; return; }
+      var ids = Object.keys(got.exams), gone = ids.reduce(function (n, id) { return n + buried(read(EXAM_KEYS[id]) || {}, got.exams[id]); }, 0);
+      box.innerHTML = summaryHTML(got, '파일에 불러올 기록이 없습니다.') +
+        (ids.length ? '<p>이 기기의 기록과 합칩니다. 같은 항목은 더 최근 기록을 따르고, 지금 있는 기록은 지우지 않습니다.</p>' +
+          (gone ? '<p><label><input type="checkbox" id="backupRevive"> 백업한 뒤에 이 기기에서 지운 기록 ' + gone + '개도 되살리기(다 맞혀서 오답노트에서 빠진 문제 포함)</label></p>' : '') +
+          '<div class="actions"><button class="btn primary" type="button" id="backupApply">불러오기</button></div>' : '');
+      on('#backupApply', function () {
+        var r = main.querySelector('#backupRevive');
+        try { apply(got, !!(r && r.checked)); } catch (e) { box.insertAdjacentHTML('beforeend', '<p class="bad-text">저장하지 못했습니다(기기 저장 공간 부족?).</p>'); return; }
+        try { sessionStorage.setItem(RESTORED, '1'); } catch (e) {}
+        history.replaceState(null, '', location.pathname + '#/');
+        location.reload();
+      });
+    });
+  }
+  try { if (sessionStorage.getItem(RESTORED)) { sessionStorage.removeItem(RESTORED); store.toast('백업한 기록을 불러왔습니다.'); } } catch (e) {}
+
   window.IPEMove = {
+    backup: function (main) { listening = null; renderBackup(main); },
     render: function (main) {
       listening = null;
       if (isOld) renderOld(main);
@@ -237,5 +320,5 @@
     pack: pack, clean: clean, apply: apply
   };
   // 처음부터 #/move로 열린 경우: app.js가 첫 화면을 그릴 때는 이 파일이 아직 없었으므로 다시 그리게 한다
-  if (location.hash.replace(/^#\/?/, '') === 'move') window.dispatchEvent(new HashChangeEvent('hashchange'));
+  if (/^#\/?(move|backup)$/.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));
 })();

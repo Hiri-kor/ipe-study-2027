@@ -4,6 +4,7 @@
 // 시험별 저장 키와 짧은 이름. 로그아웃하거나 기록을 지울 때 모든 시험의 기록을 함께 다루려고 여기에 모은다(assets/sync.js).
 // 각 시험 설정의 keys.study와 같아야 한다(tests/check.js가 확인).
 var EXAM_KEYS = { ipe: 'ipe2027-study-v1', bigdata: 'bigdata2027-study-v1' };
+var BROKEN = ':broken';   // 읽지 못한 기록의 원본을 따로 두는 키 = 저장 키 + 이것(assets/app.js의 keepBroken)
 var EXAM_NAMES = { ipe: '정처기', bigdata: '빅분기' };
 var ALL_EXAMS = Object.keys(EXAM_NAMES).map(function (k) { return EXAM_NAMES[k]; }).join('·');   // '정처기·빅분기'
 // 사이트 주소. 옛 주소(old)에서 열면 새 주소(home)로 자동 이동하고, 옮길 기록이 있으면 기록 옮기기를 보여 준다(assets/move.js).
