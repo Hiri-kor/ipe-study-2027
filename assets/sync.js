@@ -6,6 +6,8 @@
 //   · 다른 계정의 기록이 남아 있으면 절대 합치지 않고 버린 뒤 내 계정 기록을 불러온다.
 //   · 로그인 전에 쌓인 기록은 합칠지 물어본다.
 //   · 로그아웃하면(공용 기기 옵션으로 브라우저를 닫아 로그아웃된 경우 포함) 이 기기의 기록을 지운다.
+//     공용 기기 로그인은 탭마다 따로라서 새 탭은 로그아웃 상태로 열린다. 그 계정으로 로그인한 탭이 아직 열려 있으면 지우지 않고,
+//     그 탭이 닫히면 지운다(열려 있는지는 Web Locks로 안다. 지원하지 않는 브라우저에서는 바로 지운다).
 // - 합치기 규칙(merge): 항목마다 더 최근 것을 따르고, 지운 기록(del)이 더 최근이면 지운 상태를 따른다.
 // Firebase 연결 부분은 assets/sync-firebase.js(어댑터)에 있고, 테스트에서는 가짜 어댑터를 넣어 확인한다(tests/sync-e2e.js).
 (function () {
@@ -276,22 +278,57 @@
   });
   window.addEventListener('online', function () { if (user && !blocked) push(true); else if (!adapter && (store.get().owner || hinted())) { status = ''; boot(); } });
 
+  // 로그인해 있는 동안 계정마다 잠금을 공유로 잡아 둔다. 탭을 닫거나 새로고침하면 브라우저가 풀어 준다
+  var LOCK = 'ipe2027-login:', locks = navigator.locks && navigator.locks.query ? navigator.locks : null, held = null;
+  function hold(uid) {
+    if (held && held.uid === uid) return;
+    if (held) held.release();
+    held = null;
+    if (!uid || !locks) return;
+    var h = held = { uid: uid }, open = new Promise(function (r) { h.release = r; });
+    locks.request(LOCK + uid, { mode: 'shared' }, function () { return open; }).catch(function () {});
+  }
+  // 로그인한 탭이 열려 있는 계정들 → { uid: true }
+  function liveLogins() {
+    if (!locks) return Promise.resolve({});
+    return locks.query().then(function (q) {
+      var out = {};
+      q.held.concat(q.pending).forEach(function (l) { if (l.mode === 'shared' && l.name.indexOf(LOCK) === 0) out[l.name.slice(LOCK.length)] = true; });
+      return out;
+    }, function () { return {}; });
+  }
+  // 로그아웃된 상태에서 이 기기에 남은 계정 기록을 지운다. alive: 다른 탭에서 로그인해 쓰고 있는 계정(그 기록은 둔다)
+  function dropOwned(alive) {
+    var owner = store.get().owner, others = otherOwned(), gone = function (x) { return !alive[x.state.owner]; };
+    if (!Object.keys(alive).length) setHint(false);
+    if (owner && !alive[owner]) {
+      store.replace(store.emptyState(), null);
+      store.clearDraft();
+    }
+    others.filter(gone).forEach(function (x) { try { localStorage.removeItem(x.key); } catch (e) {} });
+    if ((owner && !alive[owner]) || others.some(gone)) store.toast('로그아웃되어 이 기기의 기록을 지웠습니다. 다시 로그인하면 계정 기록을 불러옵니다.');
+    var kept = [owner].concat(others.map(function (x) { return x.state.owner; })).filter(function (o) { return o && alive[o]; });
+    if (kept.length) waitClose(kept[0]);
+    return !!(owner && alive[owner]);
+  }
+  // 그 계정으로 로그인한 탭이 모두 닫히면 다시 확인한다. 새로고침이면 로그인이 다시 이어질 때까지 시간이 걸리므로 기다린 뒤에(실제 15초)
+  function waitClose(uid) {
+    locks.request(LOCK + uid, function () {}).then(function () {
+      setTimeout(function () { if (!user) liveLogins().then(function (alive) { if (!user) dropOwned(alive); }); }, DELAY * 5);
+    }, function () {});
+  }
+
   function onAuth(u) {
-    var st = store.get();
+    var st = store.get(), was = user;
     blocked = false; waiting = false;
+    hold(u && u.uid);
     if (!u) {
-      var wasOwned = !!st.owner, others = otherOwned();
-      setHint(false);
       user = null; setStatus('');
-      if (wasOwned) {
-        // 로그아웃(또는 공용 기기에서 세션 종료) → 이 기기에 남은 계정 기록을 지운다
-        store.replace(store.emptyState(), null);
-        store.clearDraft();
-      }
-      others.forEach(function (x) { try { localStorage.removeItem(x.key); } catch (e) {} });
-      if (wasOwned || others.length) {
-        store.toast('로그아웃되어 이 기기의 기록을 지웠습니다. 다시 로그인하면 계정 기록을 불러옵니다.');
-      }
+      // 이 탭에서 로그아웃했으면 바로 지운다. 처음부터 로그아웃 상태로 열렸으면 다른 탭에서 로그인해 쓰는 중인지 먼저 본다
+      if (was) dropOwned({});
+      else liveLogins().then(function (alive) {
+        if (!user && dropOwned(alive)) store.toast('다른 탭에서 로그인해 쓰는 중입니다. 이 탭에서 푼 기록도 계정에 저장하려면 로그인하세요.', 7000);
+      });
       return;
     }
     user = u; paint(); setHint(true);

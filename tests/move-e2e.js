@@ -32,7 +32,7 @@ const LINE = /var SITE = \{[^\n]*\};/;
   const GUEST = {
     done: { 's1-1-1': t }, wrong: { 's1-1-1#0': { t }, 'c:m1': { t } }, stats: { 's1-1-1#0': { c: 0, w: 1, s: 0, t }, 'c:m1': { c: 1, w: 2, s: 0, t } },
     mocks: [{ t, avg: 70, pass: true, s: [70, 70, 70, 70], used: 100 }], pmocks: [], del: {}, prefs: {}, drafts: {},
-    custom: { m1: { t, set: '옛 회차', sub: 's1', pg: 's1-1-1', type: 'mc', q: '옛 주소에서 올린 문제', o: ['가', '나'], a: 1, my: 2, e: '' } }
+    custom: { m1: { t, set: '옛 회차', sub: 's1', pg: 's1-1-1', type: 'mc', q: '옛 주소에서 올린 문제', o: ['가', '나'], a: 1, my: 2, e: '', code: '' } }
   };
   const GUEST_BD = { done: { 's2-1-1': t }, wrong: {}, stats: {}, mocks: [], pmocks: [], del: {}, custom: {}, prefs: {}, drafts: {} };
 
@@ -90,6 +90,62 @@ const LINE = /var SITE = \{[^\n]*\};/;
   const r5 = await newPage.evaluate((p, k) => { IPEMove.apply(IPEMove.clean(p)); return JSON.parse(localStorage.getItem(k)); }, Object.assign({}, pk, { exams: { ipe: Object.assign({}, GUEST, { del: { 'done:s1-1-1': Date.now() } }) } }), KEY);
   ok(r5.owner === 'uidB' && r5.done['s1-1-1'] === t && r5.custom.m1, '로그인한 기기: 주인은 그대로, 옛 기록을 붙이고 지운 기록은 무시');
 
+  // 5-1) 로그인하지 않은 새 주소에서도 옛 주소의 지운 기록은 쓰지 않음(옛 주소에서 전체 지우기를 했어도 새 주소 기록은 그대로)
+  await put(newPage, KEY, { done: { 's4-1-1': t }, wrong: {}, stats: {}, mocks: [{ t, avg: 80, pass: true, s: [80, 80, 80, 80], used: 1 }], pmocks: [], del: {}, custom: {}, prefs: {}, drafts: {} });
+  const r51 = await newPage.evaluate((p, k) => { IPEMove.apply(IPEMove.clean(p)); return JSON.parse(localStorage.getItem(k)); }, Object.assign({}, pk, { exams: { ipe: Object.assign({}, GUEST, { mocks: [], del: { 'done:s4-1-1': Date.now(), mocks: Date.now() } }) } }), KEY);
+  ok(r51.done['s4-1-1'] === t && r51.mocks.length === 1 && r51.done['s1-1-1'], '로그인 전: 옛 주소에서 지운 기록이 새 주소의 기록을 지우지 않음');
+
+  // 5-2) 기록 파일의 내용 검사: 이상한 값은 빼고 정상 값만 남긴다(화면에 스크립트로 들어가거나 화면이 멈추지 않게)
+  const XSS = '<img src=x onerror="window.__xss=1">';
+  // 점수 칸에 넣은 스크립트(처음 화면의 학습 통계)
+  await put(newPage, KEY, null);
+  await newPage.evaluate(p => { IPEMove.apply(IPEMove.clean(p)); }, { kind: 'gisa-note-move', v: 1, owner: [], exams: { ipe: { mocks: [{ t, avg: XSS, pass: true, s: [1, 2, 3, 4], used: 1 }], stats: { 's1-1-1#0': { c: 0, w: 1, s: 0, t } } } } });
+  await newPage.goto(NEW + '/', { waitUntil: 'load' }); await newPage.reload({ waitUntil: 'load' }); await sleep(300);
+  ok(!(await newPage.evaluate(() => window.__xss)), '기록 파일의 점수 칸에 넣은 스크립트가 실행되지 않음');
+  const EVIL = {
+    done: { 's1-1-1': t, 's1-1-2': XSS, ['"><img src=x onerror="window.__xss=1">']: t },
+    wrong: { 's1-1-1#0': { t }, 's1-1-1#1': XSS, 'c:ok1': { t }, 'c:noopt': { t } },
+    stats: { 's1-1-1#0': { c: 0, w: 1, s: XSS, t }, 's1-1-1#1': { c: 1, w: 3, s: 0, t }, 'c:ok1': { c: 0, w: 1, s: 0, t } },
+    mocks: [{ t, avg: XSS, pass: true, s: [XSS, 1, 2, 3], used: 1 }, { t: t + 1, avg: 61, pass: true, s: 'x', used: 1 }, null, { t: t + 2, avg: 62, pass: true, s: [62, 62, 62, 62], used: 1 }],
+    pmocks: [{ t, score: XSS, right: XSS, n: XSS, pend: XSS }, { t: t + 2, score: 63, pass: true, right: 12, n: 20, used: 5, pend: 0, u: t + 2 }],
+    prefs: { examDate: { v: ['2027-03-01'], kind: '필기', t } },
+    drafts: { mock: { u: t, left: 1000, sets: 'x' }, pmock: { u: t, left: 1000, qids: [XSS] } },
+    custom: { ok1: { t, set: '회차', sub: 's1', type: 'mc', q: '정상 문제', o: ['가', '나'], a: 1, my: 0, e: '' }, noopt: { t, set: '회차', sub: 's1', type: 'mc', q: '보기 없음', a: 1 }, '"><img src=x onerror="window.__xss=1">': { t, set: '회차', sub: 's1', type: 'mc', q: '이상한 id', o: ['가', '나'], a: 1 }, sh: { t, set: '회차', sub: 'p', type: 'short', q: '단답', ans: ['답'], myText: '내가 쓴 답', e: '해설' } },
+    del: {}
+  };
+  await put(newPage, KEY, null);
+  await newPage.evaluate(p => { IPEMove.apply(IPEMove.clean(p)); }, { kind: 'gisa-note-move', v: 1, owner: [], exams: { ipe: EVIL } });
+  const ne = errs.length;
+  await newPage.goto(NEW + '/', { waitUntil: 'load' }); await newPage.reload({ waitUntil: 'load' }); await sleep(300);
+  for (const h of ['#/wrong', '#/mine', '#/mock', '#/pmock', '#/']) { await newPage.evaluate(x => { location.hash = x; }, h); await sleep(150); }
+  const r52 = await get(newPage, KEY);
+  ok(!(await newPage.evaluate(() => window.__xss)) && !(await newPage.$('#main img[src="x"]')), '기록 파일에 넣은 스크립트가 실행되지 않음');
+  ok(errs.length === ne && /모의고사 기록/.test(await text(newPage, '#main .stats')), '모양이 이상한 기록이 있어도 화면이 멈추지 않음 ' + errs.slice(ne).join(' / '));
+  ok(Object.keys(r52.done).join() === 's1-1-1' && Object.keys(r52.custom).sort().join() === 'ok1,sh' && r52.mocks.map(m => m.avg).join() === '62' && r52.pmocks.map(m => m.score).join() === '63' && r52.stats['s1-1-1#1'].w === 3, '정상인 기록은 그대로 옮김 ' + JSON.stringify([Object.keys(r52.done), Object.keys(r52.custom), r52.mocks.length, r52.pmocks.length]));
+  ok(r52.custom.sh.myText === '내가 쓴 답' && r52.custom.sh.e === '해설' && r52.custom.sh.sub === 'p' && r52.custom.ok1.t === t, '올린 문제의 내용(내 답·해설·과목·시각)을 그대로 유지');
+  // 화면에서 만든 실제 기록(필기·실기 모의고사를 푸는 중)은 검사를 거쳐도 바뀌지 않음
+  await put(newPage, KEY, GUEST); await newPage.reload({ waitUntil: 'load' });
+  await newPage.evaluate(() => { location.hash = '#/mock'; }); await sleep(200);
+  await newPage.evaluate(() => { document.querySelector('.q .opts button').click(); document.querySelector('.q .flag').click(); }); await sleep(100);
+  await newPage.evaluate(() => { location.hash = '#/pmock'; }); await sleep(300);
+  await newPage.evaluate(() => { const i = document.querySelector('.pm-field input'); i.value = '답 <b>'; i.dispatchEvent(new Event('input')); }); await sleep(1000);
+  await newPage.evaluate(() => { location.hash = '#/'; }); await sleep(200);
+  await newPage.evaluate(() => { const s = IPEStore.get(); s.prefs.examDate = { v: '2027-03-01', kind: '실기', t: Date.now() }; IPEStore.replace(s, null); });
+  const real = await get(newPage, KEY);
+  const kept = await newPage.evaluate(r => { const c = IPEMove.clean({ kind: 'gisa-note-move', exams: { ipe: r } }).exams.ipe; const n = IPESync.norm(r); return Object.keys(n).filter(k => k !== 'del' && !IPESync.same({ [k]: c[k] }, { [k]: n[k] })).map(k => k + ' ' + JSON.stringify(c[k]).slice(0, 300) + ' ≠ ' + JSON.stringify(n[k]).slice(0, 300)); }, real);
+  ok(real.drafts.mock && real.drafts.pmock && real.drafts.pmock.ans && !kept.length, '실제로 쓰던 기록(풀던 모의고사·시험일·올린 문제)은 검사해도 그대로 ' + kept.join(' | '));
+
+  // 5-3) 풀던 모의고사나 시험 날짜만 있어도 옮길 수 있음
+  const only = { done: {}, wrong: {}, stats: {}, mocks: [], pmocks: [], del: {}, custom: {}, prefs: { examDate: { v: '2027-03-01', kind: '필기', t } }, drafts: { mock: real.drafts.mock } };
+  await put(oldPage, KEY, only); await put(oldPage, KEY_BD, null);
+  await oldPage.evaluate(() => { location.hash = '#/'; }); await oldPage.evaluate(() => { location.hash = '#/move'; }); await sleep(150);
+  ok(!!(await oldPage.$('#moveOpen')) && /풀던 모의고사 1/.test(await text(oldPage, '.move-sum')) && /시험 날짜/.test(await text(oldPage, '.move-sum')), '풀던 모의고사·시험 날짜만 있는 기기도 옮길 기록으로 표시 ' + await text(oldPage, '.move-sum'));
+  await put(newPage, KEY, null);
+  const r53 = await newPage.evaluate((p, k) => { IPEMove.apply(IPEMove.clean(p)); return JSON.parse(localStorage.getItem(k)); }, await oldPage.evaluate(() => IPEMove.pack()), KEY);
+  ok(r53 && r53.drafts.mock && r53.drafts.mock.u === real.drafts.mock.u && r53.prefs.examDate.v === '2027-03-01', '풀던 모의고사와 시험 날짜를 새 주소에 합침');
+  await put(oldPage, KEY, GUEST); await put(oldPage, KEY_BD, GUEST_BD);
+  await newPage.evaluate(() => { location.hash = '#/move'; }); await sleep(100);
+
   // 6) 파일로 옮기기
   const cdp = await oldPage.createCDPSession();
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
@@ -107,6 +163,11 @@ const LINE = /var SITE = \{[^\n]*\};/;
   await Promise.all([newPage.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), newPage.click('#moveApply')]); await sleep(300);
   const g6 = await get(newPage, KEY);
   ok(g6 && g6.custom.m1 && g6.done['s1-1-1'] && (await get(newPage, KEY_BD)).done['s2-1-1'], '파일로 옮기기: 두 시험 기록 합침');
+  // 뺀 기록이 있으면 몇 개인지 알림
+  const part = path.join(dl, 'part.json'); fs.writeFileSync(part, JSON.stringify({ kind: 'gisa-note-move', v: 1, owner: [], exams: { ipe: EVIL } }));
+  await newPage.evaluate(() => { location.hash = '#/'; }); await newPage.evaluate(() => { location.hash = '#/move'; }); await sleep(150);
+  await (await newPage.$('#moveFile')).uploadFile(part); await sleep(300);
+  ok(/모양이 맞지 않아 뺀 기록 13개/.test(await text(newPage, '#moveBox')) && !!(await newPage.$('#moveApply')), '모양이 맞지 않아 뺀 기록 수를 알림 ' + await text(newPage, '#moveBox'));
   // 아무 JSON이나 고르면 거부
   const bad = path.join(dl, 'bad.json'); fs.writeFileSync(bad, JSON.stringify({ items: [] }));
   await newPage.evaluate(() => { location.hash = '#/'; }); await newPage.evaluate(() => { location.hash = '#/move'; }); await sleep(150);

@@ -234,6 +234,47 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   ok(/정처기·빅분기 기록/.test(await text(page, '#main')), '개인정보 안내에도 두 시험 기록이라고 적음');
   await page.evaluate(() => { location.hash = '#/'; }); await sleep(100);
 
+  // 10-2) 탭을 두 개 열어 두고 한쪽에서 로그아웃하면, 다른 탭에서 풀던 모의고사도 끝난다(이전 계정의 답이 주인 없는 기록으로 남지 않게)
+  await login(page, A);
+  let tabB = await open(srv.url + '#/mock');
+  await tabB.evaluate(() => document.querySelector('.q .opts button').click()); await sleep(100);
+  ok(await tabB.evaluate(() => IPEStore.isBusy()) && !!(await local(page)).drafts.mock, '두 번째 탭에서 모의고사를 풀고 있음');
+  await page.bringToFront(); await logout(page);
+  await tabB.evaluate(() => window.dispatchEvent(new Event('pagehide')));   // 창을 떠날 때의 저장
+  L = await local(page);
+  ok(!L.owner && !Object.keys(L.drafts || {}).length && await tabB.evaluate(() => !IPEStore.isBusy() && location.hash === '#/'), '다른 탭에서 로그아웃하면 이 탭의 모의고사도 끝나고 답이 남지 않음 ' + JSON.stringify(Object.keys(L.drafts || {})));
+  await tabB.close();
+  // 채점 결과 화면(직접 채점이 남은 실기 모의고사)도 닫는다. 그대로 두면 채점할 때 이전 계정의 점수가 저장된다
+  await login(page, A);
+  tabB = await open(srv.url + '#/pmock');
+  await tabB.evaluate(() => document.querySelector('#submitMock').click()); await sleep(200);
+  ok(await tabB.evaluate(() => !!document.querySelector('#newMock')), '두 번째 탭에 실기 모의고사 채점 결과');
+  await page.bringToFront(); await logout(page);
+  await tabB.evaluate(() => { const b = document.querySelector('.q [data-self="1"]'); if (b) b.click(); });
+  L = await local(page);
+  ok(!(L.pmocks || []).length && !Object.keys(L.stats || {}).length && await tabB.evaluate(() => location.hash === '#/'), '다른 탭에서 로그아웃하면 채점 결과 화면도 닫힘');
+  await tabB.close();
+
+  // 10-3) 공용 기기 로그인은 탭마다 따로다. 로그인한 탭이 열려 있으면 새 탭이 로그아웃 상태로 열려도 그 기록을 지우지 않는다
+  await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), B);
+  await page.click('#accountBtn'); await sleep(100); await page.click('#sharedDevice'); await page.click('#googleLogin'); await sleep(400);
+  await page.evaluate(() => { location.hash = '#/p/s1-1-1'; }); await sleep(150);
+  if (!(await local(page)).done['s1-1-1']) await page.click('#doneBtn');
+  await setBd(page, { owner: 'uidB', done: { 's3-1-1': T1 } });
+  await page.evaluate(() => { location.hash = '#/mock'; }); await sleep(200);
+  await page.click('.q .opts button'); await sleep(100);
+  tabB = await open(srv.url + 'bigdata/'); await sleep(500);
+  ok((await local(page)).owner === 'uidB' && (await local(page)).done['s1-1-1'] && (await bd(page)).done['s3-1-1'], '공용 기기: 다른 시험을 새 탭으로 열어도 로그인한 탭의 기록을 지우지 않음');
+  ok(await page.evaluate(() => IPEStore.isBusy() && location.hash === '#/mock'), '공용 기기: 로그인한 탭에서 풀던 모의고사가 끊기지 않음');
+  ok(/다른 탭에서 로그인/.test(await text(tabB, '#toast')), '새 탭에는 다른 탭에서 로그인해 쓰는 중이라고 안내');
+  await page.reload({ waitUntil: 'load' }); await sleep(1800);
+  ok((await local(page)).owner === 'uidB' && (await local(page)).done['s1-1-1'] && (await bd(page)).done['s3-1-1'], '공용 기기: 로그인한 탭을 새로고침해도 기록을 지우지 않음');
+  await page.close(); await sleep(1800);
+  L = await local(tabB);
+  ok(!L.owner && !Object.keys(L.done || {}).length && !(await bd(tabB) || {}).owner, '공용 기기: 로그인한 탭을 닫으면 남은 탭이 계정 기록을 지움');
+  await tabB.close();
+  page = await open();
+
   // 11) 좁은 화면(320px)에서 로그인 상태 상단바가 넘치지 않음
   await page.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), A);
   await page.click('#accountBtn'); await sleep(100); await page.click('#googleLogin'); await sleep(400);

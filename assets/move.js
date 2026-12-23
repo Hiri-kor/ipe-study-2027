@@ -24,18 +24,78 @@
       var s = read(EXAM_KEYS[id]);
       if (!s) return;
       if (s.owner) owner.push(id);
-      else if (sync.hasData(s)) exams[id] = sync.norm(s);
+      else if (any(s)) exams[id] = sync.norm(s);
     });
     var theme = null;
     try { theme = localStorage.getItem(THEME_KEY); } catch (e) {}
     return { kind: KIND, v: 1, exams: exams, owner: owner, theme: theme };
   }
-  // 받은 묶음 검사: 모양이 맞는 시험 기록만 남긴다
+  // 받은 기록 검사. 파일은 누구나 고칠 수 있으므로, 아는 항목의 모양이 맞는 값만 새로 만들어 담는다(나머지는 버림).
+  // 그대로 쓰면 숫자 자리에 넣은 HTML이 화면에서 실행되거나 빠진 값 때문에 화면이 멈춘다.
+  function num(v) { return typeof v === 'number' && isFinite(v); }
+  function nums(o, keys) { return !!o && typeof o === 'object' && keys.every(function (k) { return num(o[k]); }); }
+  function isId(v) { return typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9#:-]{0,79}$/.test(v); }   // 페이지·문제·올린 문제 id
+  function each(o, ok, fn) {   // 키가 id이고 ok(값)인 것만 fn으로 바꿔 담는다
+    var out = {};
+    if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (isId(k) && ok(o[k], k)) out[k] = fn ? fn(o[k], k) : o[k]; });
+    return out;
+  }
+  function only(o, keys) { var out = {}; keys.forEach(function (k) { if (o[k] !== undefined) out[k] = o[k]; }); return out; }
+  function ids(a) { return Array.isArray(a) && a.length > 0 && a.every(isId); }
+  var numList = function (a) { return Array.isArray(a) && a.every(num); };
+  var DRAFT = {
+    mock: function (d) {
+      if (!Array.isArray(d.sets) || !d.sets.length || !d.sets.every(function (x) { return x && /^s[1-4]$/.test(x.sid) && ids(x.qids); })) return null;
+      return { sets: d.sets.map(function (x) { return only(x, ['sid', 'qids']); }), orders: each(d.orders, numList), picks: each(d.picks, num) };
+    },
+    pmock: function (d) {
+      if (!ids(d.qids)) return null;
+      var text = function (v) { return typeof v === 'string'; };
+      return { qids: d.qids, ans: each(d.ans, function (v) { return text(v) || Array.isArray(v) && v.every(text); }) };
+    }
+  };
+  function cleanCustom(c) {   // 올린 문제는 직접 입력·JSON과 같은 규칙으로 검사한다(assets/import.js)
+    var it = window.IPEImport.check({ set: c.set, subject: c.sub, q: c.q, e: c.e, code: c.code, page: c.pg, type: c.type, o: c.o, a: c.a, ans: c.ans, my: c.type === 'short' ? c.myText : c.my });
+    if (it.errors.length) return null;
+    it.item.t = c.t;
+    return it.item;
+  }
+  function cleanState(s) {
+    var out = {
+      done: each(s.done, num), wrong: each(s.wrong, function (v) { return nums(v, ['t']); }, function (v) { return { t: v.t }; }),
+      stats: each(s.stats, function (v) { return nums(v, ['c', 'w', 's', 't']); }, function (v) { return only(v, ['c', 'w', 's', 't']); }),
+      mocks: (Array.isArray(s.mocks) ? s.mocks : []).filter(function (m) { return nums(m, ['t', 'avg']) && numList(m.s) && m.s.length; })
+        .map(function (m) { return Object.assign({ t: m.t, avg: m.avg, pass: !!m.pass, s: m.s }, num(m.used) ? { used: m.used } : {}); }),
+      pmocks: (Array.isArray(s.pmocks) ? s.pmocks : []).filter(function (m) { return nums(m, ['t', 'score', 'right', 'n']); })
+        .map(function (m) { var r = only(m, ['t', 'score', 'right', 'n']); r.pass = !!m.pass; ['used', 'pend', 'u'].forEach(function (k) { if (num(m[k])) r[k] = m[k]; }); if (m.timeUp !== undefined) r.timeUp = !!m.timeUp; return r; }),
+      custom: {}, prefs: {}, drafts: {}
+    };
+    var cs = each(s.custom, function (c) { return nums(c, ['t']); }, cleanCustom);
+    Object.keys(cs).forEach(function (k) { if (cs[k]) out.custom[k] = cs[k]; });
+    var ex = s.prefs && s.prefs.examDate;
+    if (nums(ex, ['t']) && typeof ex.v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ex.v)) out.prefs.examDate = { v: ex.v, kind: ex.kind === '실기' ? '실기' : '필기', t: ex.t };
+    Object.keys(DRAFT).forEach(function (kind) {
+      var d = s.drafts && s.drafts[kind], c = nums(d, ['u', 'left']) ? DRAFT[kind](d) : null;
+      if (!c) return;
+      c.u = d.u; c.left = d.left; if (num(d.started)) c.started = d.started;
+      c.flags = each(d.flags, function (v) { return !!v; }, function () { return 1; });
+      out.drafts[kind] = c;
+    });
+    return out;
+  }
+  // 옮길 것이 있는지. sync.hasData와 달리 풀던 모의고사·시험 날짜만 있어도 옮긴다
+  function any(s) { s = sync.norm(s); return sync.hasData(s) || Object.keys(s.drafts).length + Object.keys(s.prefs).length > 0; }
+  function count(s) {   // 기록 수(지운 기록은 빼고)
+    return ['done', 'wrong', 'stats', 'mocks', 'pmocks', 'custom', 'prefs', 'drafts'].reduce(function (n, k) { return n + (s[k] && typeof s[k] === 'object' ? Object.keys(s[k]).length : 0); }, 0);
+  }
+  // 받은 묶음 검사: 모양이 맞는 시험 기록만 남긴다. bad: 뺀 기록 수
   function clean(p) {
     if (!p || p.kind !== KIND || typeof p.exams !== 'object' || !p.exams) return null;
-    var out = { kind: KIND, exams: {}, owner: [], theme: typeof p.theme === 'string' && /^(light|dark)$/.test(p.theme) ? p.theme : null };
+    var out = { kind: KIND, exams: {}, owner: [], bad: 0, theme: typeof p.theme === 'string' && /^(light|dark)$/.test(p.theme) ? p.theme : null };
     Object.keys(EXAM_KEYS).forEach(function (id) {
-      if (p.exams[id] && typeof p.exams[id] === 'object' && sync.hasData(p.exams[id])) out.exams[id] = sync.norm(p.exams[id]);
+      var s = p.exams[id] && typeof p.exams[id] === 'object' ? cleanState(p.exams[id]) : null;
+      if (s) out.bad += count(p.exams[id]) - count(s);
+      if (s && any(s)) out.exams[id] = sync.norm(s);
       if (Array.isArray(p.owner) && p.owner.indexOf(id) >= 0) out.owner.push(id);
     });
     return out;
@@ -48,18 +108,23 @@
         var parts = ['읽은 페이지 ' + Object.keys(s.done).length, '푼 문제 ' + Object.keys(s.stats).length, '오답노트 ' + Object.keys(s.wrong).length];
         if (s.mocks.length + s.pmocks.length) parts.push('모의고사 ' + (s.mocks.length + s.pmocks.length) + '회');
         if (mine) parts.push('올린 문제 ' + mine);
+        var drafts = Object.keys(s.drafts).length;
+        if (drafts) parts.push('풀던 모의고사 ' + drafts);
+        if (s.prefs.examDate) parts.push('시험 날짜');
         return '<li><b>' + esc(EXAM_NAMES[id]) + '</b> ' + parts.join(' · ') + '</li>';
       }).join('') + '</ul>';
     } else h += '<p>옮길 로그인 전 기록이 없습니다.</p>';
+    if (p.bad) h += '<p class="bad-text">모양이 맞지 않아 뺀 기록 ' + p.bad + '개</p>';
     if (p.owner.length) h += '<p class="muted">로그인해서 쓴 ' + p.owner.map(function (id) { return esc(EXAM_NAMES[id]); }).join('·') + ' 기록은 계정에 저장되어 있으므로, 새 주소에서 같은 Google 계정으로 로그인하면 그대로 이어집니다.</p>';
     return h;
   }
-  // 받은 기록을 이 주소의 기록에 합친다 → 합친 시험 수
+  // 받은 기록을 이 주소의 기록에 합친다 → 합친 시험 수.
+  // 옛 주소에서 지운 기록(del)은 쓰지 않는다(guestValues). 옛 주소에서 지운 것이 새 주소에 따로 쌓은 기록을 지우면 안 되므로
   function apply(p) {
     var n = 0;
     Object.keys(p.exams).forEach(function (id) {
       var key = EXAM_KEYS[id], cur = read(key) || {}, owner = cur.owner;
-      var merged = sync.merge(cur, owner ? sync.guestValues(p.exams[id]) : p.exams[id]);
+      var merged = sync.merge(cur, sync.guestValues(p.exams[id]));
       if (owner) merged.owner = owner;
       localStorage.setItem(key, JSON.stringify(merged));
       n++;

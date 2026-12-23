@@ -173,4 +173,14 @@ ok(I.suggestPage(toy, { sub: '', q: '데이터에 관한 질문' }) === '', '모
   ok(det.test('1과목 : 소프트웨어 설계\n1. UML …') && det.test('정보처리기사 2024년 2회') && !det.test('1과목 : 빅데이터 분석 기획\n1. 3V …') && !det.test('데이터베이스에 저장된 데이터를 탐색'), '빅분기에서 정처기 과목 이름이 있으면 정처기 문제로 봄');
 }
 
+// 내보낸 파일의 시험 표시(exam): 페이지 id는 시험마다 뜻이 달라, 다른 시험의 것이면 세부항목·과목 번호를 쓰지 않는다
+{
+  I.setup(loadExam().importer, subjectList(), 'ipe');
+  const mk = x => JSON.stringify({ title: 'T', items: [Object.assign({ subject: 1, q: '문제', o: ['가', '나'], a: 1, page: 's1-1-1' }, x)] });
+  const one = (x, opt) => I.parseJSON(mk(x), opt).items[0];
+  ok(one({ exam: 'ipe' }).pg === 's1-1-1' && one({ exam: 'ipe' }).sub === 's1' && !('exam' in one({ exam: 'ipe' })), '같은 시험에서 내보낸 파일: 세부항목 연결 유지');
+  ok(!one({ exam: 'bigdata' }).pg && one({ exam: 'bigdata' }).sub === '', '다른 시험에서 내보낸 파일: 세부항목·과목 번호를 쓰지 않음');
+  ok(one({}).pg === 's1-1-1' && !one({}, { foreign: true }).pg && one({ exam: 'ipe' }, { foreign: true }).pg === 's1-1-1', '시험 표시가 없는 예전 파일: 다른 시험 문제로 보일 때만 세부항목을 쓰지 않음');
+}
+
 T.done();

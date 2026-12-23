@@ -12,7 +12,7 @@
   // 과목: 2027 기준 s1~s4(필기), p(실기), ''(기타)
   // 이름으로 찾고, 숫자만 있으면 2027 기준 1~4과목으로 본다(예전 5과목 시험은 이름으로 구분).
   // 과목 단어·이름·양식·요청 문구는 시험마다 달라 setup()으로 받는다(window.EXAM.importer).
-  var SUBJ_WORDS = [], OLD5 = false;
+  var SUBJ_WORDS = [], OLD5 = false, EXAM_ID = '';
   function subjectOf(v) {
     if (v == null || v === '') return '';
     if (typeof v === 'number') return v >= 1 && v <= 4 ? 's' + v : '';
@@ -40,12 +40,15 @@
     var errs = [], it = {};
     raw = raw || {};
     it.set = str(raw.set || defaults.set).slice(0, LIMIT.set);
-    it.sub = subjectOf(raw.subject != null && raw.subject !== '' ? raw.subject : (raw.sub != null ? raw.sub : defaults.subject));
+    // 과목 번호와 페이지 id는 시험마다 뜻이 다르다. 다른 시험에서 내보낸 문제(raw.exam)면 쓰지 않는다.
+    // 시험 표시가 없는 예전 파일은 글이 다른 시험 문제로 보일 때(defaults.foreign) 페이지 id만 쓰지 않는다
+    var other = !!(raw.exam && EXAM_ID && raw.exam !== EXAM_ID);
+    it.sub = other ? subjectOf(defaults.subject) : subjectOf(raw.subject != null && raw.subject !== '' ? raw.subject : (raw.sub != null ? raw.sub : defaults.subject));
     it.q = str(raw.q || raw.question);
     it.e = str(raw.e || raw.explain || raw.memo);
     it.code = str(raw.code);
     var pg = str(raw.page || raw.pg);   // 연결한 세부항목 페이지 id(있을 때만 저장). 실제 있는 페이지인지는 화면에서 확인
-    if (/^[a-z0-9][a-z0-9-]{0,29}$/.test(pg)) it.pg = pg;
+    if (!other && (raw.exam || !defaults.foreign) && /^[a-z0-9][a-z0-9-]{0,29}$/.test(pg)) it.pg = pg;
     if (!it.q) errs.push('문제가 비어 있음');
     if (it.q.length > LIMIT.q) errs.push('문제가 너무 김(' + LIMIT.q + '자까지)');
     if (it.e.length > LIMIT.e) errs.push('해설이 너무 김(' + LIMIT.e + '자까지)');
@@ -86,13 +89,14 @@
     return { set: str(defaults.set), items: items, errors: errors };
   }
 
-  function parseJSON(text) {
+  // opts.foreign: 글이 다른 시험 문제로 보임(화면에서 판단)
+  function parseJSON(text, opts) {
     var data;
     try { data = JSON.parse(String(text).replace(/^\uFEFF/, '')); }
     catch (e) { return { set: '', items: [], errors: [{ n: 0, msg: 'JSON 형식이 아닙니다: ' + e.message }] }; }
     var list = Array.isArray(data) ? data : (data && (data.items || data.questions));
     if (!Array.isArray(list)) return { set: '', items: [], errors: [{ n: 0, msg: 'items 배열을 찾지 못했습니다.' }] };
-    return finish(list, { set: data.title || data.set || '', subject: data.subject });
+    return finish(list, { set: data.title || data.set || '', subject: data.subject, foreign: !!(opts && opts.foreign) });
   }
 
   // ---------- 붙여 넣은 글 해석 ----------
@@ -251,8 +255,9 @@
 
   var api = { setup: setup, parseJSON: parseJSON, parseText: parseText, check: check, subjectOf: subjectOf, pageIndex: pageIndex, suggestPage: suggestPage, rankPages: rankPages, SUBJ_NAMES: { '': '과목 없음' }, TEMPLATE: '', PROMPT: '', LIMIT: LIMIT };
   // cfg: { words: [[과목 id, 찾을 단어]], old5: 예전 5과목 시험을 바꿔 읽을지, template: JSON 양식, prompt: AI 요청 문구 }, subjects: [{ id, name }]
-  function setup(cfg, subjects) {
-    SUBJ_WORDS = cfg.words; OLD5 = !!cfg.old5;
+  // examId: 지금 시험. 내보낸 파일의 exam과 비교한다
+  function setup(cfg, subjects, examId) {
+    SUBJ_WORDS = cfg.words; OLD5 = !!cfg.old5; EXAM_ID = examId || '';
     api.SUBJ_NAMES = {};
     subjects.forEach(function (s) { api.SUBJ_NAMES[s.id] = s.name; });
     api.SUBJ_NAMES[''] = '과목 없음';

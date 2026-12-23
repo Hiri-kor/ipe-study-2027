@@ -280,6 +280,38 @@ const TEXT = `2024년 2회 필기
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#mOther')]); await sleep(300);
   ok(page.url().includes('/bigdata/') && (await page.$eval('#mText', e => e.value)) === BD_TEXT && /1문제/.test(await text('#mPreview')), '빅분기 내 문제 화면으로 내용을 가져가 바로 읽음');
 
+  // 13) 과목을 모를 때: 추천한 과목임을 표시하고, 다른 과목의 세부항목도 고를 수 있으며, 고른 세부항목의 과목으로 저장
+  await page.goto(fileUrl() + '#/mine', { waitUntil: 'load' }); await sleep(200);
+  await page.evaluate(k => localStorage.removeItem(k), KEY); await page.reload({ waitUntil: 'load' }); await sleep(200);
+  await page.$eval('#mText', e => { e.value = '1. 정규화에서 이행적 함수 종속을 제거하는 단계는?\n① 1NF\n② 2NF\n③ 3NF\n④ BCNF\n정답: ③'; });
+  await page.click('#mParseText'); await sleep(150);
+  const tag = () => text('#mPreview .mine-items .tag');
+  ok(/자동/.test(await tag()), '과목이 없으면 추천으로 정한 과목임을 표시 ' + await tag());
+  const subs = await page.$$eval('#mPreview .mine-pg option', os => [...new Set(os.map(o => o.value.split('-')[0]).filter(Boolean))].sort().join());
+  ok(subs === 'p,s1,s2,s3,s4', '과목이 없으면 모든 과목의 세부항목에서 고름 ' + subs);
+  await page.select('#mPreview .mine-pg', 's3-1-1'); await sleep(50);
+  ok(/3과목/.test(await tag()), '세부항목을 바꾸면 과목 표시도 바뀜 ' + await tag());
+  await page.click('#mAdd'); await sleep(200);
+  let c13 = Object.values((await st()).custom)[0];
+  ok(c13.pg === 's3-1-1' && c13.sub === 's3', '고른 세부항목의 과목으로 저장 ' + c13.sub + ' ' + c13.pg);
+
+  // 14) 과목과 다른 과목의 세부항목이 연결된 파일: 숨기지 않고 고른 상태로 보여 줌
+  await page.click('[data-tab=json]');
+  const J = x => page.$eval('#mJson', (e, v) => { e.value = v; }, JSON.stringify({ title: '연결 확인', items: [Object.assign({ subject: 1, q: '아무 낱말도 겹치지 않는 문장', o: ['a', 'b'], a: 1 }, x)] }));
+  await J({ page: 's4-1-1' }); await page.click('#mParseJson'); await sleep(150);
+  ok((await page.$eval('#mPreview .mine-pg', e => e.value)) === 's4-1-1' && /1과목/.test(await tag()), '다른 과목의 세부항목이 연결된 문제도 연결을 그대로 보여 줌');
+
+  // 15) 내보낸 파일에 시험을 적고, 다른 시험에서 읽으면 세부항목을 다시 추천
+  for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
+  await go('#/'); await go('#/mine');
+  await page.click('#mExportAll'); await sleep(800);
+  const f15 = fs.readFileSync(path.join(dl, fs.readdirSync(dl).find(f => f.endsWith('.json'))), 'utf8');
+  ok(JSON.parse(f15).items.every(x => x.exam === 'ipe'), '내보낸 JSON에 시험 표시');
+  await page.goto(fileUrl(path.join(require('./lib').ROOT, 'bigdata')) + '#/mine', { waitUntil: 'load' }); await sleep(200);
+  await page.click('[data-tab=json]');
+  await page.$eval('#mJson', (e, v) => { e.value = v; }, f15); await page.click('#mParseJson'); await sleep(150);
+  ok((await page.$eval('#mPreview .mine-pg', e => e.value)) !== 's3-1-1', '다른 시험에서 내보낸 파일의 세부항목은 쓰지 않음');
+
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();
   fs.rmSync(dl, { recursive: true, force: true });
