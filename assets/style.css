@@ -161,6 +161,8 @@ a.btn { display: inline-block; text-decoration: none; }
 .q.cur { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .q.flagged { border-left: 4px solid var(--warn); }
 .q-head { display: flex; gap: 10px; font-weight: 600; margin-bottom: 10px; }
+/* 부정형 문제의 묻는 말(아닌, 틀린, 거리가 먼…) */
+.neg { font-style: normal; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .q-head .n { flex: none; color: var(--blue); }
 .q-head .tag { flex: none; font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; height: 22px; line-height: 20px; margin-left: auto; }
 .opts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -458,6 +460,8 @@ a.btn { display: inline-block; text-decoration: none; }
   .account-btn { padding: 0 5px; }
   .theme-btn { width: 30px; }
 }
+/* 입력칸 글자가 16px보다 작으면 iPhone Safari가 칸을 누를 때 화면을 확대하고 되돌리지 않는다. 칸마다 정한 크기보다 먼저 적용한다 */
+@media (max-width: 900px), (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
 @media (min-width: 901px) { .backdrop { display: none; } }
 @media (hover: none) { .kbd-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -269,11 +269,16 @@
   // opts.instant: 즉시 채점(학습용). false면 모의고사(선택만).
   // opts.orders: { qid: [보기 순서] } — 모의고사 이어 풀기처럼 보기 순서를 고정해야 할 때
   var KBD_HINT = '<span class="kbd-hint">키보드: 1~4 보기 선택 · Enter 또는 J 다음 문제 · K 이전 문제</span>';
+  // 객관식 문제의 글. "아닌 것은?"처럼 묻는 부정어에 밑줄을 그어 잘못 읽지 않게 한다(실제 시험지도 같다).
+  // 바로 뒤에 "것은?"이 오는 말만 찾으므로 설명에 들어간 부정어에는 긋지 않는다
+  var NEG_ASK = /((?:거리가|관계가) (?:가장 )?먼|아닌|않은|않는|없는|틀린|잘못된|못하는)(?=\s*(?:것|경우|설명|보기|문장)[은는]?\s*\?)/g;
+  function stemHTML(it) { return it.o ? it.q.replace(NEG_ASK, '<em class="neg">$1</em>') : it.q; }
+  // opts.from: 앞에 이미 보여 준 문제 수(번호를 이어서 매긴다)
   function quizHTML(entries, opts) {
     return entries.map(function (en, k) {
       var it = en.item;
       var tag = opts.showSource ? '<span class="tag">' + esc(en.page.code + ' ' + en.page.sub.title) + '</span>' : '';
-      var head = '<div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div>' + tag + '</div>' + codeBlock(it.code);
+      var head = '<div class="q-head"><span class="n">' + ((opts.from || 0) + k + 1) + '.</span><div>' + stemHTML(it) + '</div>' + tag + '</div>' + codeBlock(it.code);
       var body, order = '';
       if (it.type === 'short') {
         body = '<form class="short"><input type="text" aria-label="답 입력" placeholder="' + shortHint(it) + '" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></form>';
@@ -670,6 +675,7 @@
     renderSidebar(id);
   }
 
+  var WRONG_PAGE = 20;     // 오답노트에서 한 번에 보여 주는 문제 수(많으면 휴대폰에서 여는 데 몇 초 걸린다)
   var wrongSort = 'std';   // 오답노트 정렬: std 출제기준 · old 오래 안 푼 · many 많이 틀린 · recent 최근 틀린 · shuffle 섞기
   // 오답노트 문제 id(출제기준 순서). filter: 과목 id · 'mine' 내가 올린 문제 · 'due' 오늘 복습할 오답(오래된 REVIEW_MAX개)
   function wrongIds(filter) {
@@ -715,20 +721,35 @@
     if (!ids.length) { main.innerHTML = html + '<div class="empty">' + (due ? '오늘 복습할 오답이 없습니다. ' + nextReviewText(all) : '이 과목에는 틀린 문제가 없습니다.') + '</div></article>'; }
     else {
       var entries = ids.map(function (k) { var x = qById[k]; return { qid: k, item: x.item, page: x.page }; });
-      main.innerHTML = html + '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: true }) + '</section></article>';
-      main.querySelectorAll('.q').forEach(function (qEl) {
-        var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
-        var bar = document.createElement('div');
-        bar.className = 'wrong-bar';
-        bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
-        bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
-        qEl.appendChild(bar);
-      });
-      bindQuiz(main, { instant: true });
+      main.innerHTML = html + '<section class="quiz" style="margin-top:0"></section></article>';
+      showWrong(entries, 0);
     }
     $('#wrongSort').onchange = function () { wrongSort = this.value; renderWrong(filter); };
     if ($('#wrongReshuffle')) $('#wrongReshuffle').onclick = function () { renderWrong(filter); };
     renderSidebar(null);
+  }
+  // entries의 from번째부터 WRONG_PAGE문제를 목록 끝에 붙인다. 앞에서 푼 문제는 다시 그리지 않아 채점 결과가 남는다
+  function showWrong(entries, from) {
+    var box = document.createElement('div'), to = Math.min(from + WRONG_PAGE, entries.length);
+    box.innerHTML = quizHTML(entries.slice(from, to), { instant: true, showSource: true, from: from });
+    box.querySelectorAll('.q').forEach(function (qEl) {
+      var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
+      var bar = document.createElement('div');
+      bar.className = 'wrong-bar';
+      bar.innerHTML = '<span class="muted">틀린 횟수 ' + Math.max(1, st.w) + '회 · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
+      bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
+      qEl.appendChild(bar);
+    });
+    bindQuiz(box, { instant: true });
+    if (to < entries.length) {
+      var more = document.createElement('button');
+      more.type = 'button'; more.id = 'moreWrong'; more.className = 'btn';
+      more.textContent = '더 보기 (남은 ' + (entries.length - to) + '문제)';
+      more.onclick = function () { more.remove(); var q = showWrong(entries, to); setCur(q); q.focus({ preventScroll: true }); };   // 답칸이 아니라 문제에 초점을 둔다(휴대폰 자판이 올라오지 않게)
+      box.appendChild(more);
+    }
+    $('.quiz', main).appendChild(box);
+    return box.querySelector('.q');
   }
 
   // ---------- 오답노트 인쇄·PDF (#/wrong/print[/필터]) ----------
@@ -754,7 +775,7 @@
       var more = (it.type === 'project' ? '<ul class="ps-checks">' + it.checks.map(function (c) { return '<li>' + c.t + ' (' + c.pts + '점)</li>'; }).join('') + '</ul>' : '') +
         ((it.type === 'task' || it.type === 'project') && it.model ? '<div class="ps-ex"><b>모범 코드</b>' + codeBlock(it.model) + '</div>' : '');
       return '<li class="ps-item"><div class="ps-head"><b>' + (n + 1) + '.</b> <span class="ps-src">' + esc(x.page.code + ' ' + x.page.sub.title) + ' · 틀린 횟수 ' + Math.max(1, st.w) + '</span></div>' +
-        '<div class="ps-q">' + it.q + '</div>' + files + codeBlock(it.code) + body +
+        '<div class="ps-q">' + stemHTML(it) + '</div>' + files + codeBlock(it.code) + body +
         '<div class="ps-ans"><b>정답</b> ' + ansOf(it) + more + (it.e ? '<div class="ps-ex">' + prep(it.e) + '</div>' : '') + '</div></li>';
     }).join('');
     var key = ids.map(function (k, n) { return '<li><b>' + (n + 1) + '.</b> ' + ansOf(qById[k].item) + '</li>'; }).join('');
@@ -822,11 +843,15 @@
     b.className = ok === true ? 'g-ok' : ok === false ? 'g-bad' : 'g-pend';
     b.setAttribute('aria-label', b.textContent + '번, ' + (ok === true ? '맞힘' : ok === false ? '틀림' : '직접 채점 남음'));
   }
-  // 안 푼 문제를 먼저(무작위), 그다음 푼 지 오래된 순서로 늘어놓는다
-  function freshFirst(list) {
+  // 안 푼 문제를 먼저(무작위), 그다음 푼 지 오래된 순서로 늘어놓는다.
+  // shown: 방금 보여 준 문제 id 배열. 풀지 않고 다시 뽑을 때 같은 문제가 또 나오지 않게 맨 뒤로 보낸다
+  function freshFirst(list, shown) {
     var t = function (en) { return (state.stats[en.qid] || {}).t || 0; };
-    return shuffle(list).sort(function (a, b) { return t(a) - t(b); });
+    var late = function (en) { return shown && shown.indexOf(en.qid) >= 0 ? 1 : 0; };
+    return shuffle(list).sort(function (a, b) { return late(a) - late(b) || t(a) - t(b); });
   }
+  function qidsOf(list) { return list.map(function (en) { return en.qid; }); }
+  function unseenOf(list) { return list.filter(function (en) { return !state.stats[en.qid]; }); }
   function majorOf(en) { return en.page.subject.id + '-' + en.page.major.no; }
   // 묶음(주요항목)마다 문제 수에 비례해 고르게 n문제를 뽑는다. 묶음 안에서는 freshFirst 순서.
   // 묶음을 섞어 한 줄로 늘어놓고 같은 간격으로 n번 찍어 몫을 정한다 → 어느 묶음이든 비율에서 1문제 이상 벗어나지 않는다
@@ -985,32 +1010,33 @@
     return DRILL_AREAS.filter(function (a) { return !a.group && drillHit(a, pid); })[0] || DRILL_AREAS[0];
   }
 
-  function renderDrill(areaId) {
+  // shown: "다른 문제 뽑기"를 눌렀을 때 화면에 있던 문제 id
+  function renderDrill(areaId, shown) {
     var area = DRILL_AREAS.filter(function (a) { return a.id === areaId; })[0] || DRILL_AREAS[0];
     var pool = drillPool(area);
-    var list = shuffle(pool).slice(0, 20);
+    var list = shuffle(freshFirst(pool, shown).slice(0, 20));
     var chips = '<nav aria-label="실기 영역 선택"><ul class="topics drill-areas">' + DRILL_AREAS.map(function (a) {
       var on = a.id === area.id;
       return '<li><a href="#/drill/' + a.id + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + a.name + ' <span class="n">' + drillPool(a).length + '</span></a></li>';
     }).join('') + '</ul></nav>';
-    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역의 문제(' + pool.length + '문제)에서 무작위로 뽑습니다. ' + EXAM.drillLead + '</p>' +
+    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역에서 안 푼 문제부터 뽑고, 다 풀었으면 푼 지 오래된 문제부터 나옵니다. 안 푼 문제 ' + unseenOf(pool).length + '개 / 전체 ' + pool.length + '개. ' + EXAM.drillLead + '</p>' +
       chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
     bindQuiz(main, { instant: true });
-    $('#again').onclick = function () { renderDrill(area.id); window.scrollTo(0, 0); };
+    $('#again').onclick = function () { renderDrill(area.id, qidsOf(list)); window.scrollTo(0, 0); };
     renderSidebar(null);
   }
 
   // ---------- 필기 랜덤 풀기 (#/practice[/all·과목 id·weak]) ----------
   // 안 푼 문제가 PRACTICE_N개 이상이면 안 푼 문제만 고르게, 모자라면 푼 지 오래된 문제로 채운다. 한 문제씩 바로 채점한다.
-  function renderPractice(filter) {
+  function renderPractice(filter, shown) {
     var entriesIn = function (ps) { return ps.reduce(function (a, p) { return a.concat(entriesOf(p)); }, []); };
     var weak = weakWritten();
     var areas = [{ id: 'all', name: '전체', pool: entriesIn(writtenSubjects.reduce(function (a, s) { return a.concat(subjectPages(s)); }, [])) }]
       .concat(writtenSubjects.map(function (s) { return { id: s.id, name: subjectName(s), pool: entriesIn(subjectPages(s)) }; }))
       .concat([{ id: 'weak', name: '약한 세부항목', pool: entriesIn(weak) }]);
     var area = areas.filter(function (a) { return a.id === filter; })[0] || areas[0];
-    var unseen = area.pool.filter(function (en) { return !state.stats[en.qid]; });
-    var list = unseen.length >= PRACTICE_N ? pickSpread(unseen, PRACTICE_N, area.id === 'weak' ? function (en) { return en.page.id; } : majorOf) : shuffle(freshFirst(area.pool).slice(0, PRACTICE_N));
+    var unseen = unseenOf(area.pool);
+    var list = unseen.length >= PRACTICE_N ? pickSpread(unseen, PRACTICE_N, area.id === 'weak' ? function (en) { return en.page.id; } : majorOf) : shuffle(freshFirst(area.pool, shown).slice(0, PRACTICE_N));
     var html = '<article class="page"><h1>필기 랜덤 ' + (list.length || PRACTICE_N) + '문제' + (area.id === 'all' ? '' : ' · ' + esc(area.name)) + '</h1>' +
       '<p class="lead">고른 범위에서 안 푼 문제부터 고르게 뽑고, 풀면 바로 채점합니다. 안 푼 문제 ' + unseen.length + '개 / 전체 ' + area.pool.length + '개. ' + KBD_HINT + '</p>' +
       '<nav aria-label="필기 범위 선택"><ul class="topics drill-areas">' + areas.map(function (a) {
@@ -1022,7 +1048,7 @@
     main.innerHTML = html + '</article>';
     if (list.length) {
       bindQuiz(main, { instant: true });
-      $('#again').onclick = function () { renderPractice(area.id); window.scrollTo(0, 0); };
+      $('#again').onclick = function () { renderPractice(area.id, qidsOf(list)); window.scrollTo(0, 0); };
     }
     renderSidebar(null);
   }
@@ -1042,8 +1068,8 @@
   function newPDraft() {
     var used = {}, qids = [];
     var take = function (en) { if (qids.length < PMOCK_N && !used[en.qid]) { used[en.qid] = 1; qids.push(en.qid); return true; } return false; };
-    PMOCK_PLAN.forEach(function (pl) { var n = 0; shuffle(pmPool(areaById(pl[0]))).forEach(function (en) { if (n < pl[1] && take(en)) n++; }); });
-    shuffle(pmPool(DRILL_AREAS[0])).forEach(take);   // 어느 영역 문제가 모자라면 나머지 실기 문제로 채운다
+    PMOCK_PLAN.forEach(function (pl) { var n = 0; freshFirst(pmPool(areaById(pl[0]))).forEach(function (en) { if (n < pl[1] && take(en)) n++; }); });
+    freshFirst(pmPool(DRILL_AREAS[0])).forEach(take);   // 어느 영역 문제가 모자라면 나머지 실기 문제로 채운다
     return { qids: qids, ans: {}, flags: {}, left: PMOCK_MS, started: Date.now() };
   }
   function renderPMock(fresh) {
@@ -1381,7 +1407,9 @@
       var b = cur.querySelectorAll('.opts button')[+e.key - 1];
       if (b && !b.disabled) { e.preventDefault(); setCur(cur); b.click(); }
     } else if (e.key === 'j' || e.key === 'J' || (e.key === 'Enter' && (t === document.body || t === main || t.classList.contains('q')))) {
-      e.preventDefault(); scrollToQ(list[Math.min(list.length - 1, i + 1)]);
+      e.preventDefault();
+      if (i === list.length - 1 && $('#moreWrong')) { $('#moreWrong').click(); list = main.querySelectorAll('.q'); }
+      scrollToQ(list[Math.min(list.length - 1, i + 1)]);
     } else if (e.key === 'k' || e.key === 'K') {
       e.preventDefault(); scrollToQ(list[Math.max(0, i - 1)]);
     }

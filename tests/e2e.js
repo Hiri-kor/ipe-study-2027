@@ -1,6 +1,6 @@
 // 브라우저 전체 동작 테스트 (index.html을 파일로 연다)
 // 사용: node tests/e2e.js [스크린샷 폴더]
-// E2E_PART=1(학습·채점·오답노트), 2(모의고사), 3(복습·출제·랜덤 풀기부터 끝까지)이면 그 부분만 돌린다. 부분마다 기록을 비우고 시작하므로 동시에 돌려도 된다.
+// E2E_PART=1(학습·채점·오답노트), 2(모의고사), 3(복습·출제·랜덤 풀기부터 인쇄까지), 4(실기 출제·부정형 밑줄·오답노트 나눠 보기·입력칸)이면 그 부분만 돌린다. 부분마다 기록을 비우고 시작하므로 동시에 돌려도 된다.
 const fs = require('fs'), path = require('path');
 const { loadIPE, allQuestions, launch, reporter, sleep, fileUrl } = require('./lib');
 const shots = process.argv[2] || null;
@@ -619,6 +619,94 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await page.emulateMediaType('print');
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('sidebar')).display === 'none' && getComputedStyle(document.querySelector('.topbar')).display === 'none'), '인쇄: 목차·상단바 숨김');
   await page.emulateMediaType('screen');
+
+  }
+  if (!PART || PART === '4') {
+  await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(300);
+  const pr = () => page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
+  // ---- 실기 랜덤·실기 모의고사도 안 푼 문제 → 오래전에 푼 문제 순
+  const pIds = QS.filter(q => q.sid === 'p').map(q => q.id);
+  const setSeen = (ids, unseen) => page.evaluate((ids, un) => { const s = IPEStore.get(); s.drafts.pmock = undefined; ids.forEach((q, i) => { s.stats[q] = un.includes(q) ? undefined : { c: 1, w: 0, s: 1, t: 1e12 + (i * 7919 % 1000) * 1e6 }; }); s.stats = JSON.parse(JSON.stringify(s.stats)); s.drafts = JSON.parse(JSON.stringify(s.drafts)); }, ids, unseen);
+  const keepP = await page.evaluate(() => JSON.stringify(IPEStore.get().stats));
+  const un20 = pIds.filter((q, i) => i % Math.floor(pIds.length / 20) === 0).slice(0, 20);
+  await setSeen(pIds, un20);
+  await go('#/drill'); const d1 = await pr();
+  ok([...d1].sort().join() === [...un20].sort().join(), '실기 랜덤: 안 푼 20문제가 먼저 나옴 ' + d1.filter(q => un20.includes(q)).length + '/20');
+  ok(/안 푼 문제 20개/.test(await page.$eval('.page .lead', e => e.textContent)), '실기 랜덤: 안 푼 문제 수 안내');
+  await page.click('#again'); await sleep(80); const d2 = await pr();
+  ok(d2.length === 20 && !d2.some(q => d1.includes(q)), '풀지 않고 "다른 문제 뽑기"를 눌러도 방금 본 문제는 다시 나오지 않음 ' + d2.filter(q => d1.includes(q)).length);
+  await go('#/drill/essay'); const e1 = await pr(); await page.click('#again'); await sleep(80); const e2 = await pr();
+  ok(e1.length === 20 && e2.length === 20 && e2.filter(q => !e1.includes(q)).length === Math.min(20, pIds.filter(q => q.startsWith('p-5-3#')).length - 20), '문제가 적은 영역도 못 본 문제부터 20문제');
+  const areas = await page.evaluate(() => EXAM.pmock.plan.map(pl => [pl[1], EXAM.drillAreas.find(a => a.id === pl[0]).pre]));
+  await setSeen(pIds, pIds.filter((q, i) => i % 10 === 0));
+  const badP = [], roundP = new Set();
+  for (let r = 0; r < 4; r++) {
+    await go('#/pmock');
+    const { ids, st } = await page.evaluate(() => ({ ids: [...document.querySelectorAll('.q')].map(q => q.dataset.qid), st: IPEStore.get().stats }));
+    const rank = q => st[q] ? st[q].t : 0; roundP.add(ids.join());
+    for (const [n, pre] of areas) {
+      const P = QS.filter(q => q.sid === 'p' && q.type && pre.some(x => x.endsWith('-') ? q.pid.startsWith(x) : q.pid === x)).map(q => q.id), inn = P.filter(q => ids.includes(q)), out = P.filter(q => !ids.includes(q));
+      if (inn.length !== n) badP.push(pre + ' ' + inn.length + '문제'); else if (Math.max(...inn.map(rank)) > Math.min(...out.map(rank))) badP.push(pre + ' 푼 문제가 먼저 나옴');
+    }
+    await go('#/');
+  }
+  ok(!badP.length && roundP.size > 1, '실기 모의고사: 영역마다 안 푼 문제 → 오래된 문제 순 ' + badP.slice(0, 4).join(' | '));
+  await page.evaluate(k => { IPEStore.get().stats = JSON.parse(k); }, keepP);
+
+  // ---- 부정형 문제: 묻는 말("아닌 것은?")에 밑줄. 설명에 들어간 부정어("후보키가 아닌 것을 제거한")와 단답에는 긋지 않는다
+  const NEG = /(아닌|틀린|먼|않은|않는|없는) (것|경우)은\?/, neg = { hit: 0, miss: [], extra: [] };
+  for (const p of pageInfo) {
+    await go('#/p/' + p.id);
+    const rows = await page.$$eval('.q', qs => qs.map(q => { const h = q.querySelector('.q-head > div'); return [q.dataset.qid, h.textContent, [...h.querySelectorAll('.neg')].map(x => [x.textContent, getComputedStyle(x).textDecorationLine])]; }));
+    for (const [id, q, u] of rows) {
+      const want = ansOf[id] !== undefined && q.match(NEG);
+      if (!want) { if (u.length) neg.extra.push(id + ' ' + u); continue; }
+      neg.hit++;
+      if (u.length !== 1 || !u[0][0].endsWith(want[1]) || u[0][1] !== 'underline') neg.miss.push(id + ' ' + u);
+    }
+  }
+  ok(neg.hit > 90 && !neg.miss.length && !neg.extra.length, `부정형 ${neg.hit}문제에 밑줄 ` + JSON.stringify([neg.miss.length, neg.miss.slice(0, 3), neg.extra.slice(0, 5)]));
+
+  // ---- 오답이 많으면 20문제씩 보여 주기
+  const keepW = await page.evaluate(() => JSON.stringify([IPEStore.get().wrong, IPEStore.get().stats]));
+  const many = QS.filter(q => q.sid === 's1' && q.o).slice(0, 45).map(q => q.id);
+  await page.evaluate(ids => { const s = IPEStore.get(); s.wrong = {}; ids.forEach(q => { s.wrong[q] = { t: Date.now() }; s.stats[q] = { c: 0, w: 1, s: 0, t: Date.now() }; }); }, many);
+  await go('#/'); await go('#/wrong');
+  const nums = () => page.$$eval('.q .n', es => es.map(e => parseInt(e.textContent)));
+  const upTo = n => Array.from({ length: n }, (_, i) => i + 1).join();
+  const moreT = () => page.$eval('#moreWrong', e => e.textContent).catch(() => '');
+  ok((await nums()).join() === upTo(20) && /25문제/.test(await moreT()), '오답 45개: 처음에는 20문제와 "더 보기" ' + await moreT());
+  ok(await page.$eval('.drill-areas a.on .n', e => e.textContent) === '45', '칩에는 전체 오답 수');
+  if (await page.$('#moreWrong')) await page.click('#moreWrong');
+  await sleep(80);
+  ok((await nums()).join() === upTo(40) && /5문제/.test(await moreT()) && await page.evaluate(() => document.activeElement === document.querySelectorAll('.q')[20]), '더 보기: 번호가 이어지고 21번으로 초점 이동');
+  if ((await nums()).length === 40) {
+    // 새로 나온 문제도 한 번만 채점되고, 앞에서 푼 결과는 그대로 남는다
+    const id21 = await page.$$eval('.q', qs => qs[20].dataset.qid);
+    await page.evaluate((id, a) => [...document.querySelectorAll(`.q[data-qid="${id}"] .opts button`)].find(b => +b.dataset.i === a).click(), id21, ansOf[id21]); await sleep(40);
+    ok((await store()).stats[id21].c === 1 && await page.$$eval('.q', qs => qs.every(q => q.querySelectorAll('.wrong-bar').length === 1)), '더 보기로 나온 문제도 한 번만 채점');
+    await page.evaluate(() => { document.activeElement.blur(); const q = document.querySelectorAll('.q'); q[39].click(); q[39].scrollIntoView(); });
+    await page.keyboard.press('j'); await sleep(80);
+    ok((await nums()).join() === upTo(45) && !(await page.$('#moreWrong')) && await page.$eval('.q.cur .n', e => e.textContent) === '41.' && await page.$eval(`.q[data-qid="${id21}"] .explain`, e => !e.hidden), '마지막 문제에서 J: 나머지를 보여 주고 41번으로 이동, 푼 결과는 유지');
+  } else ok(false, '더 보기로 나온 문제 채점·키보드');
+  await page.select('#wrongSort', 'many'); await sleep(80);
+  ok((await nums()).join() === upTo(20), '정렬을 바꾸면 처음 20문제부터');
+  await page.select('#wrongSort', 'std'); await sleep(80);
+  await go('#/wrong/print');
+  ok((await page.$$('.ps-item')).length === 45 && await page.$$eval('.ps-q', es => { const n = es.filter(e => /(아닌|틀린|먼|않은|않는) 것은\?/.test(e.textContent)); return n.length > 0 && n.every(e => e.querySelector('.neg')); }), '인쇄 화면은 오답 전체, 부정어 밑줄도 같음');
+  await go('#/');
+  await page.evaluate(k => { const s = IPEStore.get(), v = JSON.parse(k); s.wrong = v[0]; s.stats = v[1]; }, keepW);
+
+  // ---- 휴대폰: 입력칸 글자가 16px보다 작으면 iPhone Safari가 누를 때 화면을 확대한다
+  await page.setViewport({ width: 390, height: 800 });
+  const small = new Set(); let fields = 0;
+  for (const h of ['#/', '#/wrong', '#/mine', '#/pmock', '#/drill/essay', '#/p/p-3-1', '#/p/p-5-1']) {
+    await go(h);
+    const r = await page.$$eval('input, select, textarea', es => es.filter(e => !/^(checkbox|radio|file)$/.test(e.type)).map(e => [e.tagName + (e.id || e.name || e.className), parseFloat(getComputedStyle(e).fontSize)]));
+    fields += r.length; r.filter(x => x[1] < 16).forEach(x => small.add(h + ' ' + x));
+  }
+  ok(fields > 40 && !small.size, '휴대폰 입력칸 글자 16px 이상 ' + JSON.stringify([fields, small.size, [...small].slice(0, 3)]));
+  await go('#/'); await page.setViewport({ width: 1280, height: 900 });
 
   }
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
