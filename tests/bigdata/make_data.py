@@ -276,9 +276,73 @@ def bike(rng):
     return split(df, 'count', 800, rng, 'rent_id')
 
 
+def noshow(rng):
+    """병원 예약 부도(이진 분류, 평가는 ROC-AUC). 예약한 날과 진료일의 간격을 뽑아 써야 잘 맞는다."""
+    n = 2800
+    visit = pd.Timestamp('2025-01-02') + pd.to_timedelta(rng.integers(0, 360, n), unit='D')
+    gap = np.clip(np.round(rng.gamma(1.6, 11, n)), 0, 90).astype(int)
+    booked = visit - pd.to_timedelta(gap, unit='D')
+    age = rng.integers(5, 86, n)
+    past = rng.poisson(0.5, n)
+    sms = rng.choice(['Y', 'N'], n, p=[.6, .4])
+    z = -2.0 + 0.06 * gap + 0.8 * past - 0.9 * (sms == 'Y') - 0.012 * (age - 45)
+    df = pd.DataFrame({
+        'appt_id': ['A%04d' % (i + 1) for i in range(n)],
+        'booked_date': booked.strftime('%Y-%m-%d'), 'visit_date': visit.strftime('%Y-%m-%d'),
+        'age': age, 'dept': rng.choice(['internal', 'ortho', 'derma', 'eye'], n, p=[.4, .25, .2, .15]),
+        'sms': sms, 'past_noshow': past,
+        'distance_km': na(rng, np.round(np.clip(rng.gamma(2, 3, n), 0.2, None), 1), .06),
+        'noshow': (rng.random(n) < sigmoid(z)).astype(int),
+    })
+    return split(df, 'noshow', 800, rng, 'appt_id')
+
+
+def energy(rng):
+    """건물 월 전력 사용량(회귀, 평가는 R2). area가 '1,250'처럼 쉼표가 든 글자라 숫자로 바꿔야 한다."""
+    n = 2000
+    kind = rng.choice(['office', 'shop', 'school', 'hospital'], n, p=[.4, .3, .2, .1])
+    area = np.round(np.clip(rng.lognormal(7.3, 0.6, n), 200, 12000), -1).astype(int)
+    built = rng.integers(1980, 2025, n)
+    insul = rng.choice(['high', 'mid', 'low'], n, p=[.3, .45, .25])
+    month = rng.integers(1, 13, n)
+    use = pd.Series(kind).map({'office': 11, 'shop': 14, 'school': 8, 'hospital': 21}).to_numpy()
+    season = 1 + 0.25 * np.cos(2 * np.pi * (month - 1) / 6)   # 1월·7월에 많다
+    ins = pd.Series(insul).map({'high': 0.85, 'mid': 1.0, 'low': 1.2}).to_numpy()
+    kwh = area * use * season * ins * (1 + 0.006 * (2025 - built)) * rng.lognormal(0, 0.12, n)
+    df = pd.DataFrame({
+        'bldg_id': ['E%04d' % (i + 1) for i in range(n)],
+        'type': kind, 'area': ['{:,}'.format(a) for a in area], 'built_year': built, 'month': month,
+        'insulation': insul, 'occupancy': na(rng, np.round(rng.uniform(0.5, 1, n), 2), .07),
+        'kwh': np.round(kwh).astype(int),
+    })
+    return split(df, 'kwh', 600, rng, 'bldg_id')
+
+
+def parcel(rng):
+    """택배 지연(이진 분류, 평가는 정확도). 평가 데이터에만 있는 물류센터(H6)와 범주형 결측값(weather)이 있다."""
+    n = 2700
+    hub = rng.choice(['H1', 'H2', 'H3', 'H4', 'H5'], n, p=[.3, .25, .2, .15, .1])
+    weather = rng.choice(['clear', 'rain', 'snow'], n, p=[.65, .25, .1])
+    dist = np.round(np.clip(rng.gamma(2.2, 70, n), 3, 500)).astype(int)
+    hour = rng.integers(8, 23, n)
+    weight = np.round(np.clip(rng.gamma(2, 2.5, n), 0.1, 30), 1)
+    z = (-3.4 + 0.016 * dist + (hour >= 17) * 2.2
+         + pd.Series(weather).map({'clear': 0, 'rain': 1.2, 'snow': 2.8}).to_numpy()
+         + pd.Series(hub).map({'H1': -0.6, 'H2': 0, 'H3': 0.3, 'H4': 0.8, 'H5': 1.4}).to_numpy())
+    df = pd.DataFrame({
+        'parcel_id': ['P%04d' % (i + 1) for i in range(n)],
+        'hub': hub, 'distance_km': dist, 'pickup_hour': hour, 'weight_kg': weight,
+        'weather': na(rng, weather, .06), 'late': (rng.random(n) < sigmoid(z * 1.3)).astype(int),
+    })
+    train, test, ans = split(df, 'late', 700, rng, 'parcel_id')
+    test.loc[rng.choice(len(test), 35, replace=False), 'hub'] = 'H6'   # 새로 생긴 물류센터
+    return train, test, ans
+
+
 SINGLE = [('shop', shop), ('students', students), ('air', air), ('bp', bp), ('survey', survey),
           ('crop', crop), ('house', house), ('admit', admit)]
-TRIPLE = [('churn', churn), ('loan', loan), ('tier', tier), ('usedcar', usedcar), ('bike', bike)]
+TRIPLE = [('churn', churn), ('loan', loan), ('tier', tier), ('usedcar', usedcar), ('bike', bike),
+          ('noshow', noshow), ('energy', energy), ('parcel', parcel)]
 
 
 def build():

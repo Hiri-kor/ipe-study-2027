@@ -502,7 +502,121 @@ print('검증 MAE:', round(mean_absolute_error(y_val, model.predict(X_val)), 2))
 
 model.fit(X, y)
 pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
-          e: '대여 수는 출퇴근 시간(평일 8시·18시)과 주말 오후에 몰립니다. datetime 글자를 그대로 두면 모형이 쓸 수 없으므로 시간·요일을 뽑는 것이 점수를 가장 크게 올립니다.' }
+          e: '대여 수는 출퇴근 시간(평일 8시·18시)과 주말 오후에 몰립니다. datetime 글자를 그대로 두면 모형이 쓸 수 없으므로 시간·요일을 뽑는 것이 점수를 가장 크게 올립니다.' },
+        { type: 'project', q: '병원 예약 자료다. <code>noshow_train.csv</code>(2,000건)로 예약 부도 여부(<code>noshow</code>, 1이 오지 않음)를 예측하는 모형을 만들고, <code>noshow_test.csv</code>(800건)의 부도 <b>확률</b>을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. <code>booked_date</code>는 예약한 날, <code>visit_date</code>는 진료일이다. 평가지표는 ROC-AUC다.',
+          files: ['noshow_train.csv', 'noshow_test.csv'], answer: 'noshow_answer.csv', goal: { metric: 'roc_auc', min: 0.72 },
+          checks: [
+            { t: 'id 열(appt_id)을 특성에서 빼고 X와 y(noshow)를 나눴다', pts: 5 },
+            { t: '예약한 날과 진료일의 간격(일)을 파생 변수로 만들고 원래 날짜 글자 열은 뺐다', pts: 10 },
+            { t: '결측값(distance_km)을 채우고 범주형 열(dept, sms)을 인코딩했으며 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 ROC-AUC를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0~1의 부도 확률, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 ROC-AUC가 0.72 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score
+
+y = noshow_train['noshow']
+X = noshow_train.drop(columns=['appt_id', 'noshow'])
+X_test = noshow_test.drop(columns=['appt_id'])
+
+def prep(d):
+    d = d.copy()
+    booked, visit = pd.to_datetime(d['booked_date']), pd.to_datetime(d['visit_date'])
+    d['gap'] = (visit - booked).dt.days   # 예약하고 며칠 뒤에 진료인지
+    d['weekday'] = visit.dt.day_of_week
+    return d.drop(columns=['booked_date', 'visit_date'])
+
+X, X_test = prep(X), prep(X_test)
+med = X['distance_km'].median()
+X['distance_km'] = X['distance_km'].fillna(med)
+X_test['distance_km'] = X_test['distance_km'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['dept', 'sms'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=10, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 ROC-AUC:', round(roc_auc_score(y_val, model.predict_proba(X_val)[:, 1]), 4))
+
+model.fit(X, y)
+pred = model.predict_proba(X_test)[:, 1]
+pd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)`,
+          e: '날짜가 두 개면 각각의 월·요일보다 둘의 간격이 중요할 때가 많습니다. 날짜끼리 빼면 기간(timedelta)이 되고 .dt.days로 일수만 꺼냅니다. 오래전에 잡은 예약일수록 오지 않을 확률이 높습니다.' },
+        { type: 'project', q: '건물 전력 자료다. <code>energy_train.csv</code>(1,400건)로 월 전력 사용량(<code>kwh</code>)을 예측하는 모형을 만들고, <code>energy_test.csv</code>(600건)의 사용량을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 결정계수(R²)다.',
+          files: ['energy_train.csv', 'energy_test.csv'], answer: 'energy_answer.csv', goal: { metric: 'r2', min: 0.8 },
+          checks: [
+            { t: 'id 열(bldg_id)을 특성에서 빼고 X와 y(kwh)를 나눴다', pts: 5 },
+            { t: '쉼표가 든 글자인 area를 숫자로 바꿨다(학습·평가 데이터 모두)', pts: 10 },
+            { t: '결측값(occupancy)을 채우고 범주형 열(type, insulation)을 인코딩했으며 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 R²를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 600행, 사용량 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 R²가 0.8 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score
+
+y = energy_train['kwh']
+X = energy_train.drop(columns=['bldg_id', 'kwh'])
+X_test = energy_test.drop(columns=['bldg_id'])
+
+# '1,250' 같은 글자 → 1250 (info()로 자료형을 보면 area가 object로 나온다)
+X['area'] = X['area'].str.replace(',', '').astype(int)
+X_test['area'] = X_test['area'].str.replace(',', '').astype(int)
+
+med = X['occupancy'].median()
+X['occupancy'] = X['occupancy'].fillna(med)
+X_test['occupancy'] = X_test['occupancy'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['type', 'insulation'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 R2:', round(r2_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '숫자여야 할 열이 글자(object)로 읽히면 쉼표나 단위가 섞였는지 봅니다. 이런 열을 그대로 원-핫 인코딩하면 값마다 열이 생겨 넓이의 크고 작음을 배우지 못합니다. 읽을 때 pd.read_csv(..., thousands=\',\')를 써도 됩니다. R²는 1에 가까울수록 좋습니다.' },
+        { type: 'project', q: '택배 자료다. <code>parcel_train.csv</code>(2,000건)로 지연 여부(<code>late</code>, 1이 지연)를 예측하는 모형을 만들고, <code>parcel_test.csv</code>(700건)의 지연 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 정확도(accuracy)다.',
+          files: ['parcel_train.csv', 'parcel_test.csv'], answer: 'parcel_answer.csv', goal: { metric: 'accuracy', min: 0.8 },
+          checks: [
+            { t: 'id 열(parcel_id)을 특성에서 빼고 X와 y(late)를 나눴다', pts: 5 },
+            { t: '범주형 열(weather)의 결측값을 최빈값이나 별도의 값(unknown 등)으로 채웠다', pts: 5 },
+            { t: '평가 데이터에만 있는 물류센터(H6)가 있어도 오류 없이 인코딩했고 학습·평가 데이터의 열이 같다', pts: 10 },
+            { t: '검증 데이터를 떼어 정확도를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 정확도가 0.8 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+
+y = parcel_train['late']
+X = parcel_train.drop(columns=['parcel_id', 'late'])
+X_test = parcel_test.drop(columns=['parcel_id'])
+print('평가 데이터에만 있는 물류센터:', set(X_test['hub']) - set(X['hub']))
+
+# 범주형의 결측값은 '모름'이라는 값으로 둔다
+X['weather'] = X['weather'].fillna('unknown')
+X_test['weather'] = X_test['weather'].fillna('unknown')
+
+# 합쳐서 인코딩하면 H6 열이 양쪽에 모두 생긴다(학습 데이터에서는 전부 0)
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['hub', 'weather'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 정확도:', round(accuracy_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '학습 데이터로만 LabelEncoder를 맞추면 처음 보는 H6에서 오류가 납니다. 두 데이터를 합쳐서 get_dummies를 쓰거나, OneHotEncoder(handle_unknown=\'ignore\')를 쓰면 됩니다. 정확도로 채점하므로 확률이 아니라 predict의 0·1 값을 냅니다.' }
       ]
     }
   ]},
