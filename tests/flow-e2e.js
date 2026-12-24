@@ -186,7 +186,63 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   }
 
-  const jobs = [batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  // ---- 모의고사 문항 필터(전체·안 푼 문제·다시 볼 문제 → 채점 뒤 틀린 문제·직접 채점 남음)
+  const seen = p => p.$$eval('.q', a => a.filter(q => q.offsetParent).map(q => q.dataset.qid));
+  const chipN = (p, f) => p.$eval(`#mockFilter [data-f="${f}"]`, b => b.offsetParent ? b.textContent.replace(/\s+/g, ' ').trim() : '').catch(() => null);
+  const key = async (p, k) => { await p.keyboard.press(k); await sleep(40); };
+  const cur = p => p.$eval('.q.cur', q => q.dataset.qid).catch(() => '');
+  async function mockFilter() {
+    const ex = EXAMS[0], p = await open(ex, { hash: '#/mock' }), ids = await qids(p);
+    ok(await chipN(p, 'all') === '전체 80' && await chipN(p, 'todo') === '안 푼 문제 80' && await chipN(p, 'flag') === '다시 볼 문제 0' && !(await chipN(p, 'bad')), '[mock] 채점 전 필터와 개수');
+    // 1과목 20문제를 모두 풀고(둘은 정답), 21번과 3번에 별표
+    for (let i = 0; i < 20; i++) await pick(p, ex.Q[ids[i]], i < 2);
+    await click(p, inQ(ids[2], '.flag')); await click(p, inQ(ids[20], '.flag'));
+    await click(p, '#mockFilter [data-f="todo"]');
+    ok((await seen(p)).join() === ids.slice(20).join() && await chipN(p, 'todo') === '안 푼 문제 60', '[mock] 안 푼 문제만 ' + (await seen(p)).length);
+    ok(await p.$$eval('section.quiz', a => a.map(s => !!s.offsetParent).join()) === 'false,true,true,true', '[mock] 보일 문항이 없는 과목은 제목도 숨김');
+    ok(await p.$eval('#mockFilter [data-f="todo"]', b => b.getAttribute('aria-pressed')) === 'true' && await p.$eval('#mockFilter [data-f="all"]', b => b.getAttribute('aria-pressed')) === 'false', '[mock] 고른 필터 표시(aria-pressed)');
+    await pick(p, ex.Q[ids[20]], true);
+    ok((await seen(p)).includes(ids[20]) && await chipN(p, 'todo') === '안 푼 문제 59', '[mock] 답을 골라도 바로 사라지지 않고 개수만 줄어듦');
+    await click(p, '#mockFilter [data-f="todo"]');
+    ok(!(await seen(p)).includes(ids[20]), '[mock] 필터를 다시 누르면 빠짐');
+    await p.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+    await key(p, 'j'); const first = await cur(p); await key(p, 'j');
+    ok([ids[21], ids[22]].includes(first) && await cur(p) === ids[ids.indexOf(first) + 1], '[mock] 키보드는 보이는 문항만 옮겨 다님 ' + ids.indexOf(first));
+    await click(p, '#mockFilter [data-f="flag"]');
+    ok((await seen(p)).join() === [ids[2], ids[20]].join(), '[mock] 다시 볼 문제만');
+    await p.evaluate(() => { document.activeElement.blur(); }); await click(p, inQ(ids[2])); await key(p, 'j'); ok(await cur(p) === ids[20], '[mock] 숨은 문항을 건너뛰어 다음 문항으로');
+    await key(p, 'k'); ok(await cur(p) === ids[2], '[mock] 이전 문항도');
+    await click(p, `#mockGrid [data-go="${ids[50]}"]`);
+    ok((await seen(p)).length === 80 && await cur(p) === ids[50] && await p.$eval('#mockFilter [data-f="all"]', b => b.getAttribute('aria-pressed')) === 'true', '[mock] 번호판에서 숨은 문항을 누르면 전체로 돌아가 그 문항으로');
+    // 채점: 필터는 전체로 돌아가고 틀린 문제를 고를 수 있다
+    await click(p, '#mockFilter [data-f="flag"]'); await click(p, '#submitMock');
+    ok((await seen(p)).length === 80 && await chipN(p, 'bad') === '틀린 문제 77' && !(await chipN(p, 'todo')) && await chipN(p, 'flag') === '다시 볼 문제 2', '[mock] 채점하면 전체가 보이고 필터가 바뀜 ' + await chipN(p, 'bad'));
+    await click(p, '#mockFilter [data-f="bad"]');
+    ok((await seen(p)).length === 77 && !(await seen(p)).includes(ids[0]) && (await p.$('#mockResult .result')), '[mock] 틀린 문제만(점수 표는 그대로)');
+    await p.setViewport({ width: 320, height: 800 });
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '[mock] 320px에서 넘치지 않음');
+    await p.ctx.close();
+  }
+  async function pmockFilter() {
+    const ex = EXAMS[1], p = await open(ex, { hash: '#/pmock' }), ids = await qids(p), pj = ids.find(x => /^p-3-/.test(x)), t1 = ids.filter(x => /^p-2-/.test(x));
+    await p.type(inQ(t1[0], '.pm-field input'), String(ex.Q[t1[0]].parts[0].ans[0])); await p.click(inQ(pj, '.pm-field input'));
+    ok(await chipN(p, 'todo') === '안 푼 문제 4', '[pmock] 안 푼 문제 수 ' + await chipN(p, 'todo'));
+    await click(p, '#mockFilter [data-f="todo"]');
+    ok((await seen(p)).length === 4 && !(await seen(p)).includes(pj), '[pmock] 안 푼 문제만');
+    // 마지막 답칸에서 Enter: 숨은 문항을 건너뛴다
+    await p.focus(inQ(t1[1], '.pm-field input')); await key(p, 'Enter');
+    ok(await cur(p) === (await seen(p))[1], '[pmock] Enter도 보이는 다음 문항으로');
+    await click(p, '#submitMock');
+    ok(await chipN(p, 'pend') === '직접 채점 남음 1' && await chipN(p, 'bad') === '틀린 문제 4', '[pmock] 채점 뒤 직접 채점 남음·틀린 문제 ' + [await chipN(p, 'pend'), await chipN(p, 'bad')]);
+    await click(p, '#mockFilter [data-f="pend"]'); ok((await seen(p)).join() === pj, '[pmock] 직접 채점 남은 문제만');
+    await p.evaluate(s => document.querySelectorAll(s).forEach(b => b.click()), inQ(pj, '.checks input')); await click(p, inQ(pj, '.proj-rec'));
+    ok(!(await chipN(p, 'pend')) && (await seen(p)).includes(pj), '[pmock] 채점을 마치면 칩은 사라지고 보던 문제는 남음');
+    await p.ctx.close();
+    const q = await open(EXAMS[0], { hash: '#/pmock' }); await click(q, '#submitMock');
+    ok(!(await chipN(q, 'pend')) && await chipN(q, 'bad') === '틀린 문제 20', '[pmock] 직접 채점할 것이 없으면 그 칩은 없음'); await q.ctx.close();
+  }
+
+  const jobs = [mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

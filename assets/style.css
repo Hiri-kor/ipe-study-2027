@@ -259,6 +259,11 @@ a.btn { display: inline-block; text-decoration: none; }
 .timer { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; }
 .timer.low { color: var(--bad); }
 .mock-grid { flex-basis: 100%; max-height: 50vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.mock-filter { flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 2px; }
+.mock-filter button, .q-filter button { flex: none; font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.mock-filter button:hover, .q-filter button:hover { border-color: var(--blue); }
+.mock-filter button[aria-pressed="true"], .q-filter button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--on-strong); }
+.mock-filter button[hidden] { display: none; }
 .grid-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
 .grid-row > span { flex: none; width: 44px; font-size: 13px; font-weight: 700; color: var(--muted); padding-top: 4px; }
 .grid-row > div { display: flex; flex-wrap: wrap; gap: 4px; }

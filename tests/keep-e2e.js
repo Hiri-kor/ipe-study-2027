@@ -31,7 +31,7 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
   const text = (p, sel) => p.$eval(sel, e => e.textContent).catch(() => '');
   const toast = p => p.$eval('#toast', e => e.classList.contains('show') ? e.textContent : '').catch(() => '');
   const click = (p, sel) => p.$eval(sel, e => { e.click(); }).then(() => sleep(80), () => ok(false, '누를 것이 없음 ' + sel));
-  const pick = (p, q, right) => p.evaluate((id, a, r) => { [...document.querySelectorAll(`.q[data-qid="${id}"] .opts button`)].find(b => (+b.dataset.i === a) === r).click(); }, q.id, q.a, right).then(() => sleep(60));
+  const pick = (p, q, right) => p.waitForSelector(`.q[data-qid="${q.id}"] .opts button`, { timeout: 5000 }).then(() => p.evaluate((id, a, r) => { [...document.querySelectorAll(`.q[data-qid="${id}"] .opts button`)].find(b => (+b.dataset.i === a) === r).click(); }, q.id, q.a, right)).then(() => sleep(60));   // 컴퓨터가 바쁘면 화면이 늦게 그려지므로 나올 때까지 기다린다
   // 내려받는 파일을 파일로 저장하지 않고 가로챈다
   const grab = async (p, sel) => {
     await p.evaluate(() => { window.saved = null; const o = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => { window.saved = t; }); return o.call(URL, b); }; HTMLAnchorElement.prototype.click = function () { window.savedName = this.download; }; });
