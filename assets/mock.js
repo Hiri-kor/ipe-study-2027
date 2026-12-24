@@ -115,8 +115,8 @@ window.IPEParts.mock = function (A) {
       '풀던 답과 남은 시간은 자동 저장되어 다른 화면에 다녀오거나 창을 닫아도 이어서 풀 수 있습니다. ' + KBD_HINT + '</p>' +
       (resumed ? '<div class="note resume">이전에 풀던 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
       '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
-      '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid">문항 번호판</button>' +
-      '<button class="btn primary" id="submitMock" type="button">제출하고 채점</button>' + FILTER_BOX +
+      '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid"><span class="wide">문항 </span>번호판</button>' +
+      '<button class="btn primary" id="submitMock" type="button">제출<span class="wide">하고 채점</span></button>' + FILTER_BOX +
       '<div class="mock-grid" id="mockGrid" hidden></div></div><div id="mockResult"></div><div class="empty" id="mockEmpty" hidden>해당하는 문항이 없습니다.</div>';
     var n = 0, grid = '';
     sets.forEach(function (x) {
@@ -316,8 +316,8 @@ window.IPEParts.mock = function (A) {
       '쓰던 답과 남은 시간은 자동 저장되어 이어서 풀 수 있습니다. 답칸에서 Enter를 누르면 다음 ' + (list.some(function (en) { return en.item.type === 'task'; }) ? '답칸으' : '문제') + '로 갑니다.</p>' +
       (resumed ? '<div class="note resume">이전에 풀던 실기 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
       '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
-      '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid">문항 번호판</button>' +
-      '<button class="btn primary" id="submitMock" type="button">제출하고 채점</button>' + FILTER_BOX +
+      '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid"><span class="wide">문항 </span>번호판</button>' +
+      '<button class="btn primary" id="submitMock" type="button">제출<span class="wide">하고 채점</span></button>' + FILTER_BOX +
       '<div class="mock-grid" id="mockGrid" hidden><div class="grid-row"><span>실기</span><div>' +
       list.map(function (en, k) { return '<button type="button" data-go="' + en.qid + '">' + (k + 1) + '</button>'; }).join('') +
       '</div></div><p class="grid-legend"><i class="g-done"></i>답함 <i class="g-flag"></i>다시 볼 문제 <i class="g-none"></i>안 푼 문제</p></div></div><div id="mockResult"></div><div class="empty" id="mockEmpty" hidden>해당하는 문항이 없습니다.</div>' +
