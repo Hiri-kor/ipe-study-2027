@@ -118,10 +118,4 @@ jobs:
       - name: 게시
         run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project ipe-study-2027 --non-interactive --message "$GITHUB_SHA"
       - name: 게시된 파일이 이 커밋과 같은지 확인(두 주소 모두)
-        run: |
-          for host in gisa-note.web.app ipe-study-2027.web.app; do
-            for f in index.html sw.js assets/app.js assets/mock.js assets/mine.js assets/core.js assets/move.js assets/changelog.js bigdata/index.html bigdata/sw.js; do
-              curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "https://$host/$f?v=$GITHUB_SHA" | cmp - "$f"
-            done
-          done
-          echo "게시 확인 완료"
+        run: node tests/live-check.js https://gisa-note.web.app https://ipe-study-2027.web.app   # 옛 파일이 오면 2분까지 다시 비교
