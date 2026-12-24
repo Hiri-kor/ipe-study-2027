@@ -3,7 +3,7 @@
 importScripts('../assets/sw-common.js');
 startSW({
   prefix: 'bigdata2027-',
-  version: 'v3',
+  version: 'v4',
   core: [
     './',
     'index.html',
@@ -22,6 +22,8 @@ startSW({
     'icons/apple-touch-icon.png',
     '../assets/style.css',
     '../assets/core.js',
+    '../assets/mock.js',
+    '../assets/mine.js',
     '../assets/app.js',
     '../assets/firebase-config.js',
     '../assets/import.js',

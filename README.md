@@ -33,7 +33,7 @@
 |---|---|
 | `index.html`, `data/` | 정처기 페이지와 문제 |
 | `bigdata/` | 빅분기 페이지(`bigdata/data/`), 실기 데이터(`bigdata/files/`, 모두 가상 데이터), 설정(`bigdata/exam.js`), 서비스 워커 |
-| `assets/` | 두 시험이 함께 쓰는 화면(`app.js`), 시험별 설정(`exam-ipe.js`), 동기화(`sync*.js`), 내 문제 해석기(`import.js`), 주소 옮기기(`move.js`) |
+| `assets/` | 두 시험이 함께 쓰는 화면(`app.js`, 모의고사·랜덤 `mock.js`, 내 문제 올리기 `mine.js`), 시험별 설정(`exam-ipe.js`), 동기화(`sync*.js`), 내 문제 해석기(`import.js`), 주소 옮기기(`move.js`) |
 | `firestore.rules` | 계정 기록 저장 규칙(자기 기록만 읽고 쓰기) |
 | `tests/` | 자동 테스트 — [tests/README.md](tests/README.md) |
 | `docs/` | 설정·배포 안내와 작업 계획 |

@@ -148,6 +148,7 @@
   function optionOrder(it) { return fixedOrder(it) || shuffle(it.o.map(function (_, i) { return i; })); }
   var norm = IPEGrade.norm;   // 약술형 키워드 비교용. 단답 채점은 IPEGrade.short
   function strip(html) { return prep(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' '); }
+  function hourText(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : ''); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function mmss(ms) { var m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return pad2(m) + ':' + pad2(s); }
   function dateStr(t) { var d = new Date(t); return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
@@ -202,6 +203,7 @@
       if (c && c.q) qById['c:' + id] = { page: minePage(c), item: mineItem(c), index: c.t || 0, mine: id, pg: pageOf(c.pg) ? c.pg : '' };
     });
   }
+  function pageOf(id) { return (id && pageById[id]) || null; }
   rebuildMine();
 
   function subjectPages(s) { return pages.filter(function (p) { return p.subject === s; }); }
@@ -333,7 +335,7 @@
     });
     html += '<section class="tree-group"><h2>도구</h2><details class="tree-subject" open><summary><span>문제 풀기</span></summary>' +
       '<div class="tree-major"><ul><li><a href="#/mock">필기 모의고사 (' + writtenSubjects.length * EXAM.mock.per + '문항)</a></li><li><a href="#/practice">필기 랜덤 ' + PRACTICE_N + '문제</a></li>' +
-      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + PMOCK_N + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/memo">시험 직전 요약</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/backup">기록 백업·불러오기</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
+      (EXAM.pmock ? '<li><a href="#/pmock">실기 모의고사 (' + mock.pmockCount + '문제)</a></li><li><a href="#/drill">실기 랜덤 20문제</a></li>' : '') + '<li><a href="#/memo">시험 직전 요약</a></li><li><a href="#/wrong">오답노트</a></li><li><a href="#/wrong/print">오답노트 인쇄·PDF</a></li><li><a href="#/mine">내 문제 올리기 (CBT 오답)</a></li><li><a href="#/backup">기록 백업·불러오기</a></li><li><a href="#/">처음 화면 · 진도·통계</a></li><li><a href="#/changes">변경 내역</a></li></ul></div></details></section>';
     sidebar.innerHTML = html;
     var act = sidebar.querySelector('a.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
@@ -528,11 +530,53 @@
   }
   function entriesOf(page) { return (page.sub.quiz || []).map(function (item, i) { return { qid: page.id + '#' + i, item: item, page: page }; }); }
 
+  // 문항 필터(모의고사 #mockFilter, 개념 페이지 #qFilter). box: 칩을 넣을 곳, empty: 해당하는 문항이 없을 때 보일 안내
+  // 모의고사는 채점 전에는 안 푼 문제·다시 볼 문제, 채점 뒤에는 틀린 문제·직접 채점 남은 문제만 볼 수 있다.
+  // kinds는 [id, 이름, 해당하는지(문제 id)]의 목록. 고른 뒤 답을 쓰거나 채점해도 보던 문항은 그대로 두고 개수만 바꾼다(다시 누르면 새로 거른다)
+  function mockFilter(box, empty) {
+    var on = 'all', kinds = [], qs = Array.prototype.slice.call(main.querySelectorAll('.q'));
+    var hits = function (k) { return k[2] ? qs.filter(function (q) { return k[2](q.getAttribute('data-qid')); }) : qs; };
+    function count() {
+      kinds.forEach(function (k) {
+        var b = box.querySelector('[data-f="' + k[0] + '"]'), n = hits(k).length;
+        b.querySelector('.n').textContent = n;
+        b.setAttribute('aria-pressed', k[0] === on ? 'true' : 'false');
+        b.hidden = k[0] === 'pend' && !n;
+      });
+    }
+    function show(id) {
+      on = id;
+      var list = hits(kinds.filter(function (k) { return k[0] === id; })[0]);
+      qs.forEach(function (q) { q.hidden = list.indexOf(q) < 0; });
+      main.querySelectorAll('section.quiz').forEach(function (s) { s.hidden = !s.contains(box) && !s.querySelector('.q:not([hidden])'); });
+      empty.hidden = list.length > 0;
+      count();
+    }
+    return {
+      count: count,
+      set: function (list) {
+        kinds = [['all', '전체']].concat(list);
+        box.innerHTML = kinds.map(function (k) { return '<button type="button" data-f="' + k[0] + '">' + k[1] + ' <span class="n"></span></button>'; }).join('');
+        show('all');
+      },
+      // 숨은 문항으로 갈 때는 전체로 되돌린다
+      reveal: function (q) { if (q.hidden) show('all'); },
+      bind: function () {
+        box.onclick = function (e) {
+          var b = e.target.closest('[data-f]'); if (!b) return;
+          show(b.getAttribute('data-f'));
+          setCur(null);
+          // 아래쪽을 보다가 걸러서 화면이 짧아지면 첫 문항으로 올라간다
+          var q = main.querySelector('.q:not([hidden])'), y = q ? q.getBoundingClientRect().top + window.pageYOffset - headBottom() - 60 : 0;
+          if (window.pageYOffset > y) window.scrollTo(0, Math.max(0, y));
+        };
+      }
+    };
+  }
+
   // ---------- 화면들 ----------
   var main = $('#main');
-  var timerId = null;
   var PRACTICE_N = 20, WEAK_MAX = 5;   // 필기 랜덤 문제 수 · 약한 세부항목을 몇 개까지 볼지
-  var mockLive = false;   // 채점 전 모의고사 화면에 있으면 그 경로('mock' 필기 · 'pmock' 실기)
 
   // 약한 세부항목: 3번 이상 풀어 본 페이지(와 내 문제 회차) 중 정답률 80% 미만, 낮은 순
   function weakList() {
@@ -745,7 +789,7 @@
   }
   function quickHTML() {
     var list = [['mock', '필기 모의고사', writtenSubjects.length * EXAM.mock.per + '문항 · ' + hourText(EXAM.mock.minutes)], ['practice', '필기 랜덤', PRACTICE_N + '문제씩 바로 채점']]
-      .concat(EXAM.pmock ? [['pmock', '실기 모의고사', PMOCK_N + '문제 · ' + hourText(EXAM.pmock.minutes)], ['drill', '실기 랜덤', '20문제씩 바로 채점']] : []);
+      .concat(EXAM.pmock ? [['pmock', '실기 모의고사', mock.pmockCount + '문제 · ' + hourText(EXAM.pmock.minutes)], ['drill', '실기 랜덤', '20문제씩 바로 채점']] : []);
     return '<nav class="quick" id="quick" aria-label="문제 풀기">' + list.map(function (x) { return '<a href="#/' + x[0] + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></a>'; }).join('') + '</nav>';
   }
 
@@ -1014,554 +1058,22 @@
     renderSidebar(null);
   }
 
-  // ---------- 모의고사 ----------
-  // 풀던 모의고사는 state.drafts에 저장해 두고(문항·보기 순서·선택·표시·남은 시간), 다시 들어오면 이어서 푼다.
-  // 답을 고르거나 쓸 때는 save()로 저장해 로그인한 경우 다른 기기에도 보내고, 남은 시간은 15초마다 이 기기에만 저장한다
-  // (매초 보내면 동기화가 끝없이 미뤄지므로). 화면을 떠나거나 창을 닫을 때도 저장한다.
-  var MOCK_MS = EXAM.mock.minutes * 60000, PMOCK_MS = EXAM.pmock ? EXAM.pmock.minutes * 60000 : 0;
-  var live = null;   // 풀고 있는 모의고사 { kind, d }
-  function getDraft(kind) { var d = state.drafts[kind]; return d ? JSON.parse(JSON.stringify(d)) : null; }
-  // u는 늘 앞으로만 간다: 시계가 빠른 다른 기기에서 받은 draft라도 이어서 저장하거나 지운 것이 이기도록
-  function putDraft(kind, d, push) {
-    var cur = state.drafts[kind], del = state.del['drafts:' + kind] || 0;
-    d.u = Math.max(Date.now(), (d.u || 0) + 1, ((cur && cur.u) || 0) + 1, del + 1); setItem('drafts', kind, d);
-    if (push) save(); else saveLocal();
-  }
-  // 화면을 열기만 하고 아직 아무것도 고르거나 쓰지 않은 새 모의고사는 저장하지 않는다.
-  // 저장하면 다른 기기에서 풀던 모의고사(아직 못 받은 것)를 빈 답안이 덮어쓰기 때문. 그 사이 받으면 softRefresh가 그것으로 바꾼다.
-  function untouched() { return !!live && !live.d.u && !live.touched; }
-  // 화면이 가려지면 브라우저가 타이머를 늦추거나 멈추므로, 남은 시간은 종료 시각(live.end)으로 다시 계산한다
-  function syncLeft() { if (live && live.end) live.d.left = Math.max(0, live.end - Date.now()); }
-  function saveLive(push) { if (mockLive && live && !untouched()) { syncLeft(); putDraft(live.kind, live.d, push); } }
-  // 저장된 모의고사가 없어 새로 만들었을 때: 직접 '새로 시작'을 눌렀으면 저장, 그냥 열었으면 계정에 풀던 것이 있는지 확인
-  function beginDraft(kind, d, fresh) {
-    if (fresh) putDraft(kind, d, true);
-    else if (window.IPEStore && window.IPEStore.syncNow) window.IPEStore.syncNow();
-  }
-  function dropDraft(kind) {
-    var d = state.drafts[kind]; if (!d) return;
-    unsetItem('drafts', kind);
-    state.del['drafts:' + kind] = Math.max(state.del['drafts:' + kind], (d.u || 0) + 1);
-  }
-  function clearDraft() { dropDraft('mock'); dropDraft('pmock'); dropLegacyDraft(); }
-  function hourText(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : ''); }
-  // 남은 시간 타이머(창을 닫으면 그 시점에서 멈춤). 15초마다 이 기기에 저장
-  function startTimer(d, onEnd) {
-    var n = 0;
-    live.end = Date.now() + d.left;
-    live.tick = function () {
-      var t = $('#timer'); if (!t) { clearInterval(timerId); return; }
-      syncLeft();
-      t.textContent = mmss(d.left);
-      t.classList.toggle('low', d.left < 10 * 60 * 1000);
-      if (!d.left) { clearInterval(timerId); onEnd(); }
-    };
-    clearInterval(timerId);
-    timerId = setInterval(function () { if (++n % 15 === 0) saveLive(false); live.tick(); }, 1000);
-  }
-  // 번호판 칸: 색만으로 구분하지 않도록 화면 읽기 프로그램용 설명을 붙인다
-  function gridMark(b, done, flag) {
-    b.className = (done ? 'g-done' : '') + (flag ? ' g-flag' : '');
-    b.setAttribute('aria-label', b.textContent + '번, ' + (done ? '답함' : '안 푼 문제') + (flag ? ', 다시 볼 문제' : ''));
-  }
-  // 문항 필터(모의고사 #mockFilter, 개념 페이지 #qFilter). box: 칩을 넣을 곳, empty: 해당하는 문항이 없을 때 보일 안내
-  // 모의고사는 채점 전에는 안 푼 문제·다시 볼 문제, 채점 뒤에는 틀린 문제·직접 채점 남은 문제만 볼 수 있다.
-  // kinds는 [id, 이름, 해당하는지(문제 id)]의 목록. 고른 뒤 답을 쓰거나 채점해도 보던 문항은 그대로 두고 개수만 바꾼다(다시 누르면 새로 거른다)
-  var FILTER_BOX = '<div class="mock-filter" id="mockFilter" role="group" aria-label="보여 줄 문항"></div>';
-  function mockFilter(box, empty) {
-    var on = 'all', kinds = [], qs = Array.prototype.slice.call(main.querySelectorAll('.q'));
-    var hits = function (k) { return k[2] ? qs.filter(function (q) { return k[2](q.getAttribute('data-qid')); }) : qs; };
-    function count() {
-      kinds.forEach(function (k) {
-        var b = box.querySelector('[data-f="' + k[0] + '"]'), n = hits(k).length;
-        b.querySelector('.n').textContent = n;
-        b.setAttribute('aria-pressed', k[0] === on ? 'true' : 'false');
-        b.hidden = k[0] === 'pend' && !n;
-      });
-    }
-    function show(id) {
-      on = id;
-      var list = hits(kinds.filter(function (k) { return k[0] === id; })[0]);
-      qs.forEach(function (q) { q.hidden = list.indexOf(q) < 0; });
-      main.querySelectorAll('section.quiz').forEach(function (s) { s.hidden = !s.contains(box) && !s.querySelector('.q:not([hidden])'); });
-      empty.hidden = list.length > 0;
-      count();
-    }
-    return {
-      count: count,
-      set: function (list) {
-        kinds = [['all', '전체']].concat(list);
-        box.innerHTML = kinds.map(function (k) { return '<button type="button" data-f="' + k[0] + '">' + k[1] + ' <span class="n"></span></button>'; }).join('');
-        show('all');
-      },
-      // 숨은 문항으로 갈 때는 전체로 되돌린다
-      reveal: function (q) { if (q.hidden) show('all'); },
-      bind: function () {
-        box.onclick = function (e) {
-          var b = e.target.closest('[data-f]'); if (!b) return;
-          show(b.getAttribute('data-f'));
-          setCur(null);
-          // 아래쪽을 보다가 걸러서 화면이 짧아지면 첫 문항으로 올라간다
-          var q = main.querySelector('.q:not([hidden])'), y = q ? q.getBoundingClientRect().top + window.pageYOffset - headBottom() - 60 : 0;
-          if (window.pageYOffset > y) window.scrollTo(0, Math.max(0, y));
-        };
-      }
-    };
-  }
-  function gridResult(b, ok) {
-    b.className = ok === true ? 'g-ok' : ok === false ? 'g-bad' : 'g-pend';
-    b.setAttribute('aria-label', b.textContent + '번, ' + (ok === true ? '맞힘' : ok === false ? '틀림' : '직접 채점 남음'));
-  }
-  // 안 푼 문제를 먼저(무작위), 그다음 푼 지 오래된 순서로 늘어놓는다.
-  // shown: 방금 보여 준 문제 id 배열. 풀지 않고 다시 뽑을 때 같은 문제가 또 나오지 않게 맨 뒤로 보낸다
-  function freshFirst(list, shown) {
-    var t = function (en) { return (state.stats[en.qid] || {}).t || 0; };
-    var late = function (en) { return shown && shown.indexOf(en.qid) >= 0 ? 1 : 0; };
-    return shuffle(list).sort(function (a, b) { return late(a) - late(b) || t(a) - t(b); });
-  }
-  function qidsOf(list) { return list.map(function (en) { return en.qid; }); }
-  function unseenOf(list) { return list.filter(function (en) { return !state.stats[en.qid]; }); }
-  function majorOf(en) { return en.page.subject.id + '-' + en.page.major.no; }
-  // 묶음(주요항목)마다 문제 수에 비례해 고르게 n문제를 뽑는다. 묶음 안에서는 freshFirst 순서.
-  // 묶음을 섞어 한 줄로 늘어놓고 같은 간격으로 n번 찍어 몫을 정한다 → 어느 묶음이든 비율에서 1문제 이상 벗어나지 않는다
-  function pickSpread(pool, n, groupOf) {
-    var groups = {}, out = [], cum = 0, u = Math.random();
-    n = Math.min(n, pool.length);
-    pool.forEach(function (en) { var g = groupOf(en); (groups[g] || (groups[g] = [])).push(en); });
-    shuffle(Object.keys(groups)).forEach(function (g) {
-      var from = Math.ceil(cum * n / pool.length - u); cum += groups[g].length;
-      out = out.concat(freshFirst(groups[g]).slice(0, Math.ceil(cum * n / pool.length - u) - from));
-    });
-    return shuffle(out);
-  }
-  function newDraft() {
-    var d = { sets: [], orders: {}, picks: {}, flags: {}, left: MOCK_MS, started: Date.now() };
-    writtenSubjects.forEach(function (s) {
-      var pool = [];
-      subjectPages(s).forEach(function (p) { entriesOf(p).forEach(function (en) { if (en.item.o) pool.push(en); /* 객관식만 */ }); });
-      var list = pickSpread(pool, EXAM.mock.per, majorOf);
-      list.forEach(function (en) { d.orders[en.qid] = optionOrder(en.item); });
-      d.sets.push({ sid: s.id, qids: list.map(function (en) { return en.qid; }) });
-    });
-    return d;
-  }
+  // ---------- 나눠 둔 화면(assets/mock.js, assets/mine.js) ----------
+  // A: 두 파일이 함께 쓰는 공통 함수와 값. state는 통째로 바뀌므로(swapState) 읽을 때마다 지금 것을 돌려준다
+  var A = {
+    EXAM: EXAM, setItem: setItem, save: save, saveLocal: saveLocal, unsetItem: unsetItem, dropLegacyDraft: dropLegacyDraft, $: $, mmss: mmss,
+    shuffle: shuffle, writtenSubjects: writtenSubjects, subjectPages: subjectPages, entriesOf: entriesOf, optionOrder: optionOrder, draftOk: draftOk,
+    qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
+    scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
+    weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, codeBlock: codeBlock, filesHTML: filesHTML,
+    pmockAnswered: pmockAnswered, bindColab: bindColab, norm: norm, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
+    checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
+    pageOf: pageOf, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
+  };
+  Object.defineProperty(A, 'state', { get: function () { return state; } });
+  var mock = window.IPEParts.mock(A), mineView = window.IPEParts.mine(A);
 
-  function renderMock(fresh) {
-    var draft = fresh ? null : getDraft('mock');
-    if (!draftOk('mock', draft)) draft = null;
-    var resumed = !!draft;
-    if (!draft) { draft = newDraft(); beginDraft('mock', draft, fresh); }
-    var sets = draft.sets.map(function (x) {
-      return { s: IPE.subjects.filter(function (s) { return s.id === x.sid; })[0], list: x.qids.map(function (k) { var o = qById[k]; return { qid: k, item: o.item, page: o.page }; }) };
-    });
-    var all = []; sets.forEach(function (x) { all = all.concat(x.list); });
-    var html = '<article class="page mock" style="max-width:860px"><h1>필기 모의고사</h1><p class="lead">과목마다 문제은행에서 ' + EXAM.mock.per + '문항씩, 주요항목마다 고르게 뽑고 아직 안 푼 문제부터 냅니다(총 ' + all.length + '문항). 제한시간 ' + hourText(EXAM.mock.minutes) + '이고, 제출하면 과목별 점수와 합격 여부, 해설을 보여줍니다. ' +
-      '풀던 답과 남은 시간은 자동 저장되어 다른 화면에 다녀오거나 창을 닫아도 이어서 풀 수 있습니다. ' + KBD_HINT + '</p>' +
-      (resumed ? '<div class="note resume">이전에 풀던 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
-      '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
-      '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid">문항 번호판</button>' +
-      '<button class="btn primary" id="submitMock" type="button">제출하고 채점</button>' + FILTER_BOX +
-      '<div class="mock-grid" id="mockGrid" hidden></div></div><div id="mockResult"></div><div class="empty" id="mockEmpty" hidden>해당하는 문항이 없습니다.</div>';
-    var n = 0, grid = '';
-    sets.forEach(function (x) {
-      html += '<section class="quiz" style="margin-top:28px"><h2>' + x.s.no + '과목 ' + esc(x.s.title) + '</h2>' +
-        quizHTML(x.list, { instant: false, orders: draft.orders }).replace(/<span class="n">(\d+)\./g, function (_, d) { return '<span class="n">' + (n + (+d)) + '.'; }) + '</section>';
-      grid += '<div class="grid-row"><span>' + x.s.no + '과목</span><div>' + x.list.map(function (en, k) { return '<button type="button" data-go="' + en.qid + '">' + (n + k + 1) + '</button>'; }).join('') + '</div></div>';
-      n += x.list.length;
-    });
-    html += '</article>';
-    main.innerHTML = html;
-    $('#mockGrid').innerHTML = grid + '<p class="grid-legend"><i class="g-done"></i>답함 <i class="g-flag"></i>다시 볼 문제 <i class="g-none"></i>안 푼 문제</p>';
-
-    // 문항마다 "다시 볼 문제" 표시 버튼
-    main.querySelectorAll('.q').forEach(function (qEl) {
-      var qid = qEl.getAttribute('data-qid');
-      var f = document.createElement('button');
-      f.type = 'button'; f.className = 'flag';
-      var paint = function () { var on = !!draft.flags[qid]; f.setAttribute('aria-pressed', on ? 'true' : 'false'); f.textContent = on ? '★ 다시 볼 문제' : '☆ 다시 볼 문제로 표시'; qEl.classList.toggle('flagged', on); };
-      f.onclick = function () { if (graded) return; if (draft.flags[qid]) delete draft.flags[qid]; else draft.flags[qid] = 1; putDraft('mock', draft, true); paint(); refresh(); };
-      paint();
-      qEl.insertBefore(f, qEl.querySelector('.explain'));
-      // 저장된 선택 복원
-      if (draft.picks[qid] != null) {
-        var b = qEl.querySelector('.opts button[data-i="' + draft.picks[qid] + '"]');
-        if (b) { b.classList.add('picked'); qEl.setAttribute('data-pick', draft.picks[qid]); }
-      }
-    });
-    var graded = false, wrongIds = {}, filter = mockFilter($('#mockFilter'), $('#mockEmpty')), flagged = ['flag', '다시 볼 문제', function (k) { return !!draft.flags[k]; }];
-    filter.bind(); filter.set([['todo', '안 푼 문제', function (k) { return draft.picks[k] == null; }], flagged]);
-    function refresh() {
-      filter.count();
-      var done = main.querySelectorAll('.q[data-pick]').length;
-      $('#answered').textContent = done + ' / ' + all.length + ' 답함';
-      $('#mockGrid').querySelectorAll('[data-go]').forEach(function (b) {
-        var qEl = main.querySelector('.q[data-qid="' + b.getAttribute('data-go') + '"]');
-        if (!graded) gridMark(b, qEl.hasAttribute('data-pick'), draft.flags[b.getAttribute('data-go')]);
-      });
-    }
-    bindQuiz(main, { instant: false, onPick: function (qEl, pick) { draft.picks[qEl.getAttribute('data-qid')] = pick; putDraft('mock', draft, true); refresh(); } });
-    refresh();
-    mockLive = 'mock'; live = { kind: 'mock', d: draft };
-
-    $('#gridBtn').onclick = function () {
-      var g = $('#mockGrid'); g.hidden = !g.hidden; this.setAttribute('aria-expanded', g.hidden ? 'false' : 'true');
-    };
-    $('#mockGrid').onclick = function (e) {
-      var b = e.target.closest('[data-go]'); if (!b) return;
-      var qEl = main.querySelector('.q[data-qid="' + b.getAttribute('data-go') + '"]');
-      filter.reveal(qEl); scrollToQ(qEl);
-      if (window.innerWidth < 900) { $('#mockGrid').hidden = true; $('#gridBtn').setAttribute('aria-expanded', 'false'); }
-    };
-    if ($('#restartMock')) $('#restartMock').onclick = function () {
-      if (confirm('풀던 모의고사를 버리고 새로 시작할까요?')) { mockLive = false; live = null; renderMock(true); window.scrollTo(0, 0); }
-    };
-
-    startTimer(draft, function () { grade(true); });
-    if (draft.left <= 0) grade(true);
-
-    $('#submitMock').onclick = function () {
-      var un = all.length - main.querySelectorAll('.q[data-pick]').length;
-      var fl = Object.keys(draft.flags).length;
-      if ((un || fl) && !confirm((un ? '아직 ' + un + '문항을 풀지 않았습니다. ' : '') + (fl ? '다시 볼 문제로 표시한 문항이 ' + fl + '개 있습니다. ' : '') + '그래도 제출할까요?')) return;
-      grade(false);
-    };
-    function grade(timeUp) {
-      if (graded) return; syncLeft(); graded = true; mockLive = false; live = null; clearInterval(timerId);
-      var rows = '', total = 0, cnt = 0, allPass = true, scores = [];
-      sets.forEach(function (x) {
-        var right = 0;
-        x.list.forEach(function (en) {
-          var qEl = main.querySelector('.q[data-qid="' + en.qid + '"]');
-          var pick = qEl.hasAttribute('data-pick') ? +qEl.getAttribute('data-pick') : null;
-          var ok = pick === en.item.a;
-          if (ok) right++; else wrongIds[en.qid] = true;
-          record(en.qid, ok, true);
-          reveal(qEl, en.item, pick, ok ? guessHTML(en.qid) : '');
-          var g = $('#mockGrid [data-go="' + en.qid + '"]'); if (g) gridResult(g, ok);
-        });
-        var score = x.list.length ? Math.round(right / x.list.length * 100) : 0;
-        if (score < 40) allPass = false;
-        total += score; cnt++; scores.push(score);
-        rows += '<tr><td>' + x.s.no + '과목 ' + esc(x.s.title) + '</td><td>' + right + ' / ' + x.list.length + '</td><td>' + score + '점</td><td>' + (score < 40 ? '<span class="fail">과락</span>' : '통과') + '</td></tr>';
-      });
-      var avg = cnt ? Math.round(total / cnt) : 0, pass = allPass && avg >= 60;
-      var used = Math.round((MOCK_MS - draft.left) / 1000);
-      state.mocks.push({ t: Date.now(), avg: avg, pass: pass, s: scores, used: used });
-      if (state.mocks.length > 50) state.mocks = state.mocks.slice(-50);
-      dropDraft('mock'); save(); updateWrongCount();
-      var prev = state.mocks.length > 1 ? state.mocks[state.mocks.length - 2] : null;
-      $('#mockResult').innerHTML = '<div class="result">' + (timeUp ? '<p class="fail" style="margin:0 0 6px">시간이 끝나 자동으로 제출했습니다.</p>' : '') +
-        '<div style="font-size:20px">평균 <b>' + avg + '점</b> · <span class="' + (pass ? 'pass">합격' : 'fail">불합격') + '</span></div>' +
-        '<p class="muted" style="margin:4px 0 0;font-size:14px">걸린 시간 ' + Math.floor(used / 60) + '분 ' + (used % 60) + '초' + (prev ? ' · 지난번 평균 ' + prev.avg + '점 (' + (avg - prev.avg >= 0 ? '+' : '') + (avg - prev.avg) + ')' : '') + '</p>' +
-        '<table><thead><tr><th>과목</th><th>맞힌 수</th><th>점수</th><th>과락</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<p style="margin:10px 0 0" class="muted">틀린 문제는 오답노트에 넣었습니다. 번호판에서 맞힌 문제는 초록, 틀린 문제는 빨강으로 표시됩니다. 지난 기록은 처음 화면의 학습 통계에 있습니다.</p><p style="margin-top:10px"><button class="btn" type="button" id="newMock">새 모의고사 보기</button></p></div>';
-      $('#newMock').onclick = function () { renderMock(true); window.scrollTo(0, 0); };
-      $('#submitMock').disabled = true;
-      main.querySelectorAll('.flag').forEach(function (f) { f.disabled = true; });
-      filter.set([['bad', '틀린 문제', function (k) { return !!wrongIds[k]; }], flagged]);
-      $('#mockResult').scrollIntoView({ behavior: 'smooth' });
-    }
-    renderSidebar(null);
-  }
-
-  // 실기 영역(페이지 id로 나눔)
-  var DRILL_AREAS = EXAM.drillAreas;
-  function drillHit(area, pid) { return area.pre.some(function (x) { return x.slice(-1) === '-' ? pid.indexOf(x) === 0 : pid === x; }); }
-  function drillPool(area) {
-    var pool = [];
-    IPE.subjects.filter(function (s) { return s.kind === 'practical'; }).forEach(function (s) {
-      subjectPages(s).forEach(function (p) { if (drillHit(area, p.id)) pool = pool.concat(entriesOf(p)); });
-    });
-    return pool;
-  }
-  function areaById(id) { return DRILL_AREAS.filter(function (a) { return a.id === id; })[0]; }
-  // 문제가 속한 가장 좁은 영역(다른 영역을 묶은 group은 빼고)
-  function areaOf(qid) {
-    var pid = qid.split('#')[0];
-    return DRILL_AREAS.filter(function (a) { return !a.group && drillHit(a, pid); })[0] || DRILL_AREAS[0];
-  }
-
-  // shown: "다른 문제 뽑기"를 눌렀을 때 화면에 있던 문제 id
-  // 실제 시험과 형식이 다른 문제가 섞여 있으면 알려 준다(필기 랜덤의 단답형, 실기 랜덤의 객관식). 모의고사에는 넣지 않는다
-  function mixedText(pool, practical) {
-    var n = pool.filter(function (en) { return !!en.item.o === practical; }).length;
-    return !n ? '' : (practical ? '객관식도 ' : '단답형도 ') + n + '문제 섞여 있습니다. 실제 ' + (practical ? '실기' : '필기') + '와 형식이 다른 개념 확인용이고, 모의고사에는 나오지 않습니다. ';
-  }
-  function renderDrill(areaId, shown) {
-    var area = DRILL_AREAS.filter(function (a) { return a.id === areaId; })[0] || DRILL_AREAS[0];
-    var pool = drillPool(area);
-    var list = shuffle(freshFirst(pool, shown).slice(0, 20));
-    var chips = '<nav aria-label="실기 영역 선택"><ul class="topics drill-areas">' + DRILL_AREAS.map(function (a) {
-      var on = a.id === area.id;
-      return '<li><a href="#/drill/' + a.id + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + a.name + ' <span class="n">' + drillPool(a).length + '</span></a></li>';
-    }).join('') + '</ul></nav>';
-    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역에서 안 푼 문제부터 뽑고, 다 풀었으면 푼 지 오래된 문제부터 나옵니다. 안 푼 문제 ' + unseenOf(pool).length + '개 / 전체 ' + pool.length + '개. ' + mixedText(pool, true) + EXAM.drillLead + '</p>' +
-      chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
-    bindQuiz(main, { instant: true });
-    $('#again').onclick = function () { renderDrill(area.id, qidsOf(list)); window.scrollTo(0, 0); };
-    renderSidebar(null);
-  }
-
-  // ---------- 필기 랜덤 풀기 (#/practice[/all·과목 id·weak]) ----------
-  // 안 푼 문제가 PRACTICE_N개 이상이면 안 푼 문제만 고르게, 모자라면 푼 지 오래된 문제로 채운다. 한 문제씩 바로 채점한다.
-  function renderPractice(filter, shown) {
-    var entriesIn = function (ps) { return ps.reduce(function (a, p) { return a.concat(entriesOf(p)); }, []); };
-    var weak = weakWritten();
-    var areas = [{ id: 'all', name: '전체', pool: entriesIn(writtenSubjects.reduce(function (a, s) { return a.concat(subjectPages(s)); }, [])) }]
-      .concat(writtenSubjects.map(function (s) { return { id: s.id, name: subjectName(s), pool: entriesIn(subjectPages(s)) }; }))
-      .concat([{ id: 'weak', name: '약한 세부항목', pool: entriesIn(weak) }]);
-    var area = areas.filter(function (a) { return a.id === filter; })[0] || areas[0];
-    var unseen = unseenOf(area.pool);
-    var list = unseen.length >= PRACTICE_N ? pickSpread(unseen, PRACTICE_N, area.id === 'weak' ? function (en) { return en.page.id; } : majorOf) : shuffle(freshFirst(area.pool, shown).slice(0, PRACTICE_N));
-    var html = '<article class="page"><h1>필기 랜덤 ' + (list.length || PRACTICE_N) + '문제' + (area.id === 'all' ? '' : ' · ' + esc(area.name)) + '</h1>' +
-      '<p class="lead">고른 범위에서 안 푼 문제부터 고르게 뽑고, 풀면 바로 채점합니다. 안 푼 문제 ' + unseen.length + '개 / 전체 ' + area.pool.length + '개. ' + mixedText(area.pool, false) + KBD_HINT + '</p>' +
-      '<nav aria-label="필기 범위 선택"><ul class="topics drill-areas">' + areas.map(function (a) {
-        return '<li><a href="#/practice/' + a.id + '"' + (a === area ? ' class="on" aria-current="true"' : '') + '>' + esc(a.name) + ' <span class="n">' + a.pool.length + '</span></a></li>';
-      }).join('') + '</ul></nav>';
-    if (area.id === 'weak') html += weak.length ? '<p class="muted">정답률이 낮은 순: ' + weak.map(function (p) { return '<a href="#/p/' + p.id + '">' + esc(p.code + ' ' + p.sub.title) + '</a>'; }).join(' · ') + '</p>' :
-      '<div class="empty">약한 세부항목이 아직 없습니다. 3번 이상 푼 필기 세부항목 중 정답률이 80% 미만인 것이 여기에 모입니다.</div>';
-    if (list.length) html += '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section>';
-    main.innerHTML = html + '</article>';
-    if (list.length) {
-      bindQuiz(main, { instant: true });
-      $('#again').onclick = function () { renderPractice(area.id, qidsOf(list)); window.scrollTo(0, 0); };
-    }
-    renderSidebar(null);
-  }
-
-  // ---------- 실기 모의고사 ----------
-  // 문제 수·점수·시간은 EXAM.pmock에서 정하고, 100점 만점에 60점 이상이면 합격이다.
-  // 제출하면 단답·코드는 자동 채점(직접 고칠 수 있음), 약술형은 모범 답안과 비교해 직접 채점한다. 고치면 점수와 기록도 바뀐다.
-  // 빅분기: 작업형(task)은 소문항마다 채점해 부분 점수를 주고(고치기도 소문항마다), 제2유형(project)은 체크리스트 점수를 직접 매긴다.
-  // 쓴 답 draft.ans[qid]: 단답·약술형은 글, task는 소문항 답의 배열, project는 예측 파일을 만들었으면 '1'
-  var PMOCK_PLAN = EXAM.pmock ? EXAM.pmock.plan : [];
-  var PMOCK_N = PMOCK_PLAN.reduce(function (n, pl) { return n + pl[1]; }, 0);
-  // 문제의 배점: 그 문제가 속한 영역의 점수
-  function pmPts(qid) { var a = areaOf(qid).id, pl = PMOCK_PLAN.filter(function (x) { return x[0] === a; })[0] || PMOCK_PLAN[0]; return pl[2]; }
-  var pmTypeTimer = null, pmPend = 0, pmPendName = '';   // pmPend: 채점 결과 화면에서 아직 직접 채점하지 않은 문제(약술형·제2유형) 수
-  function pendMsg() { return pmPendName + ' ' + pmPend + '문제를 아직 직접 채점하지 않았습니다. 이 화면을 떠나면 나중에 채점할 수 없고 0점으로 남습니다.\n\n그래도 떠날까요?'; }
-  function pmPool(area) { return drillPool(area).filter(function (en) { return en.item.type; /* 객관식 제외 */ }); }
-  function newPDraft() {
-    var used = {}, qids = [];
-    var take = function (en) { if (qids.length < PMOCK_N && !used[en.qid]) { used[en.qid] = 1; qids.push(en.qid); return true; } return false; };
-    PMOCK_PLAN.forEach(function (pl) { var n = 0; freshFirst(pmPool(areaById(pl[0]))).forEach(function (en) { if (n < pl[1] && take(en)) n++; }); });
-    freshFirst(pmPool(DRILL_AREAS[0])).forEach(take);   // 어느 영역 문제가 모자라면 나머지 실기 문제로 채운다
-    return { qids: qids, ans: {}, flags: {}, left: PMOCK_MS, started: Date.now() };
-  }
-  function renderPMock(fresh) {
-    clearTimeout(pmTypeTimer); pmPend = 0;
-    var draft = fresh ? null : getDraft('pmock');
-    if (!draftOk('pmock', draft)) draft = null;
-    var resumed = !!draft;
-    if (!draft) { draft = newPDraft(); beginDraft('pmock', draft, fresh); }
-    draft.ans = draft.ans || {}; draft.flags = draft.flags || {};
-    var list = draft.qids.map(function (k) { return { qid: k, item: qById[k].item, page: qById[k].page }; });
-    var html = '<article class="page mock pmock" style="max-width:860px"><h1>실기 모의고사</h1><p class="lead">' + EXAM.pmock.lead.replace('{n}', list.length) +
-      '쓰던 답과 남은 시간은 자동 저장되어 이어서 풀 수 있습니다. 답칸에서 Enter를 누르면 다음 ' + (list.some(function (en) { return en.item.type === 'task'; }) ? '답칸으' : '문제') + '로 갑니다.</p>' +
-      (resumed ? '<div class="note resume">이전에 풀던 실기 모의고사를 이어서 풉니다. <button class="btn" type="button" id="restartMock">새 모의고사로 다시 시작</button></div>' : '') +
-      '<div class="mock-head" id="mockHead"><span class="timer" id="timer">' + mmss(draft.left) + '</span><span id="answered"></span>' +
-      '<button class="btn" type="button" id="gridBtn" aria-expanded="false" aria-controls="mockGrid">문항 번호판</button>' +
-      '<button class="btn primary" id="submitMock" type="button">제출하고 채점</button>' + FILTER_BOX +
-      '<div class="mock-grid" id="mockGrid" hidden><div class="grid-row"><span>실기</span><div>' +
-      list.map(function (en, k) { return '<button type="button" data-go="' + en.qid + '">' + (k + 1) + '</button>'; }).join('') +
-      '</div></div><p class="grid-legend"><i class="g-done"></i>답함 <i class="g-flag"></i>다시 볼 문제 <i class="g-none"></i>안 푼 문제</p></div></div><div id="mockResult"></div><div class="empty" id="mockEmpty" hidden>해당하는 문항이 없습니다.</div>' +
-      '<section class="quiz" style="margin-top:28px">' + list.map(function (en, k) {
-        var it = en.item, val = draft.ans[en.qid] || '', a = areaOf(en.qid);
-        var field = it.type === 'task' ? it.parts.map(function (p, j) {
-            return '<label class="part"><span class="part-q"><b>(' + (j + 1) + ')</b> ' + p.q + '</span><input type="text" aria-label="' + (k + 1) + '번 (' + (j + 1) + ') 답" placeholder="' + (p.kind === 'num' ? '숫자로 입력' : '답을 입력하세요') + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((val && val[j]) || '') + '"></label>';
-          }).join('')
-          : it.type === 'project' ? '<label class="pm-done"><input type="checkbox"' + (val ? ' checked' : '') + '> <span>예측 파일을 만들어 저장했습니다(제출한 뒤 정답 파일·체크리스트로 채점)</span></label>'
-          : it.type === 'essay'
-          ? '<textarea rows="4" aria-label="' + (k + 1) + '번 답안" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요">' + esc(val) + '</textarea>'
-          : '<input type="text" aria-label="' + (k + 1) + '번 답" placeholder="' + shortHint(it) + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '">';
-        return '<div class="q" tabindex="-1" data-qid="' + en.qid + '"><div class="q-head"><span class="n">' + (k + 1) + '.</span><div>' + it.q + '</div><span class="tag">' + esc(a.tag || a.name) + ' · ' + pmPts(en.qid) + '점</span></div>' +
-          codeBlock(it.code) + filesHTML(it) + '<div class="pm-field">' + field + '</div><div class="explain" hidden></div></div>';
-      }).join('') + '</section></article>';
-    main.innerHTML = html;
-    var graded = false, res = {}, pts = {}, parts = {}, before = {}, rec = null;   // pts: 얻은 점수, parts: task의 소문항별 맞음·틀림
-    var qEl = function (qid) { return main.querySelector('.q[data-qid="' + qid + '"]'); };
-    var answered = function (qid) { return pmockAnswered(draft, qid); };
-    var filter = mockFilter($('#mockFilter'), $('#mockEmpty')), flagged = ['flag', '다시 볼 문제', function (k) { return !!draft.flags[k]; }];
-    filter.bind(); filter.set([['todo', '안 푼 문제', function (k) { return !answered(k); }], flagged]);
-    function refresh() {
-      if (graded) return;
-      filter.count();
-      $('#answered').textContent = list.filter(function (en) { return answered(en.qid); }).length + ' / ' + list.length + ' 답함';
-      $('#mockGrid').querySelectorAll('[data-go]').forEach(function (b) { var k = b.getAttribute('data-go'); gridMark(b, answered(k), draft.flags[k]); });
-    }
-    main.querySelectorAll('.q').forEach(function (el) {
-      var qid = el.getAttribute('data-qid'), f = document.createElement('button');
-      f.type = 'button'; f.className = 'flag';
-      var paint = function () { var on = !!draft.flags[qid]; f.setAttribute('aria-pressed', on ? 'true' : 'false'); f.textContent = on ? '★ 다시 볼 문제' : '☆ 다시 볼 문제로 표시'; el.classList.toggle('flagged', on); };
-      f.onclick = function () { if (graded) return; if (draft.flags[qid]) delete draft.flags[qid]; else draft.flags[qid] = 1; putDraft('pmock', draft, true); paint(); refresh(); };
-      paint();
-      el.insertBefore(f, el.querySelector('.explain'));
-      bindColab(el, qById[qid].item);
-      var type = qById[qid].item.type, ins = el.querySelectorAll('.pm-field input, .pm-field textarea');
-      ins.forEach(function (inp, j) {
-        inp.addEventListener('input', function () {
-          if (graded) return;
-          draft.ans[qid] = type === 'task' ? Array.prototype.map.call(ins, function (x) { return x.value; }) : type === 'project' ? (inp.checked ? '1' : '') : inp.value; if (live) live.touched = true; refresh();
-          clearTimeout(pmTypeTimer); pmTypeTimer = setTimeout(function () { if (mockLive === 'pmock') putDraft('pmock', draft, true); }, 800);
-        });
-        if (inp.tagName === 'INPUT') inp.addEventListener('keydown', function (e) {
-          if (e.key !== 'Enter' || e.isComposing) return;
-          e.preventDefault();
-          if (ins[j + 1]) { ins[j + 1].focus(); return; }
-          var nx = el.nextElementSibling; while (nx && nx.hidden) nx = nx.nextElementSibling; if (nx) scrollToQ(nx);
-        });
-      });
-    });
-    refresh();
-    mockLive = 'pmock'; live = { kind: 'pmock', d: draft };
-
-    $('#gridBtn').onclick = function () { var g = $('#mockGrid'); g.hidden = !g.hidden; this.setAttribute('aria-expanded', g.hidden ? 'false' : 'true'); };
-    $('#mockGrid').onclick = function (e) {
-      var b = e.target.closest('[data-go]'); if (!b) return;
-      var to = qEl(b.getAttribute('data-go')); filter.reveal(to); scrollToQ(to);
-      if (window.innerWidth < 900) { $('#mockGrid').hidden = true; $('#gridBtn').setAttribute('aria-expanded', 'false'); }
-    };
-    if ($('#restartMock')) $('#restartMock').onclick = function () {
-      if (confirm('풀던 실기 모의고사를 버리고 새로 시작할까요?')) { mockLive = false; live = null; renderPMock(true); window.scrollTo(0, 0); }
-    };
-    startTimer(draft, function () { grade(true); });
-    $('#submitMock').onclick = function () {
-      var un = list.filter(function (en) { return !answered(en.qid); }).length, fl = Object.keys(draft.flags).length;
-      if ((un || fl) && !confirm((un ? '아직 ' + un + '문제를 쓰지 않았습니다. ' : '') + (fl ? '다시 볼 문제로 표시한 문제가 ' + fl + '개 있습니다. ' : '') + '그래도 제출할까요?')) return;
-      grade(false);
-    };
-
-    // 채점 결과 표시(문제마다). 직접 채점 버튼으로 언제든 바꿀 수 있다.
-    function paintQ(en) {
-      var el = qEl(en.qid), it = en.item, r = res[en.qid], ex = el.querySelector('.explain');
-      gridResult($('#mockGrid [data-go="' + en.qid + '"]'), r);
-      if (it.type === 'task') { paintTask(en, el, ex); return; }
-      if (it.type === 'project') { paintProject(en, el, ex); return; }
-      var mine = String(draft.ans[en.qid] || '').trim(), inp = el.querySelector('input, textarea');
-      if (inp.tagName === 'INPUT') inp.className = r === true ? 'correct' : r === false ? 'wrong' : '';
-      var h = r === null ? '<span class="verdict pend">직접 채점</span>' : '<span class="verdict ' + (r ? 'ok">정답 · ' + pmPts(en.qid) + '점' : 'bad">' + (mine ? '오답' : '미응답') + ' · 0점') + '</span>';
-      if (it.type === 'essay') {
-        var m = norm(mine), hit = 0;
-        var keys = (it.keys || []).map(function (k) {
-          var ok = m && k.split('|').some(function (alt) { return m.indexOf(norm(alt)) >= 0; });
-          if (ok) hit++;
-          return '<li class="' + (ok ? 'hit' : 'miss') + '">' + (ok ? '✓ ' : '· ') + esc(k.split('|')[0]) + '</li>';
-        });
-        h += (keys.length ? '<div><b>핵심 키워드</b> ' + hit + ' / ' + keys.length + '개 포함</div><ul class="keys">' + keys.join('') + '</ul>' : '') +
-          '<div class="model"><b>모범 답안</b><p>' + prep(it.model) + '</p></div>';
-      } else {
-        h += '<b>정답:</b> ' + esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '') +
-          (mine ? '<div class="muted">내 답: ' + esc(mine) + '</div>' : '');
-      }
-      h += (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') +
-        '<div class="self">' + (r === null ? '모범 답안과 비교해 직접 채점하세요.' : it.type === 'essay' ? '채점을 바꾸려면 고르세요.' : '자동 채점이 실제와 다르면 고르세요.') +
-        ' <button type="button" class="btn" data-self="1" aria-pressed="' + (r === true) + '">맞혔음</button><button type="button" class="btn" data-self="0" aria-pressed="' + (r === false) + '">틀렸음</button></div>' + guess(en);
-      ex.hidden = false; ex.innerHTML = h;
-      ex.querySelectorAll('[data-self]').forEach(function (b) {
-        b.onclick = function () {
-          var ok = b.getAttribute('data-self') === '1';
-          if (res[en.qid] === ok) return;
-          setRes(en, ok, ok ? pmPts(en.qid) : 0);
-          paintQ(en); score(false);
-        };
-      });
-    }
-    function guess(en) { return res[en.qid] === true ? guessHTML(en.qid) : ''; }   // 맞힌 문제에만. 채점을 바꾸면 누른 것도 되돌아간다(setRes)
-    // 채점 결과를 정하고 학습 기록에 남긴다. 고칠 때는 앞의 기록을 되돌리고 새로 기록한다. 저장은 뒤이어 부르는 score()가 한 번에 한다
-    function setRes(en, ok, p) { restore(en.qid, before[en.qid]); record(en.qid, ok, true); res[en.qid] = ok; pts[en.qid] = p; }
-    function setParts(en) {
-      var ps = parts[en.qid], n = ps.filter(Boolean).length;
-      setRes(en, n === ps.length, pmPts(en.qid) * n / ps.length);
-    }
-    function paintTask(en, el, ex) {
-      var it = en.item, ps = parts[en.qid], v = draft.ans[en.qid] || [], p = pts[en.qid];
-      el.querySelectorAll('.pm-field input').forEach(function (x, j) { x.className = ps[j] ? 'correct' : 'wrong'; });
-      ex.hidden = false;
-      ex.innerHTML = '<span class="verdict ' + (res[en.qid] ? 'ok">정답' : 'bad">' + (p ? '부분 점수' : v.some(filled) ? '오답' : '미응답')) + ' · ' + p + '점</span>' +
-        '<ul class="part-ans">' + it.parts.map(function (q, j) {
-          return '<li class="' + (ps[j] ? 'hit' : 'miss') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(q.ans[0]) + (q.tol ? ' <span class="muted">(±' + q.tol + '까지 인정)</span>' : '') +
-            ' · ' + (ps[j] ? '맞음' : '틀림') + ' · 내 답 ' + (filled(v[j]) ? esc(v[j].trim()) : '(빈칸)') +
-            ' <button type="button" class="btn fix" data-fix="' + j + '" aria-label="(' + (j + 1) + ') ' + (ps[j] ? '틀림' : '맞음') + '으로 고치기">' + (ps[j] ? '틀림' : '맞음') + '으로 고치기</button></li>';
-        }).join('') + '</ul>' + modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + guess(en);
-      ex.querySelectorAll('[data-fix]').forEach(function (b) {
-        b.onclick = function () {
-          var j = +b.getAttribute('data-fix');
-          ps[j] = !ps[j]; setParts(en); paintQ(en); score(false);
-          ex.querySelector('[data-fix="' + j + '"]').focus({ preventScroll: true });
-        };
-      });
-    }
-    // 제2유형: 체크리스트를 고르고 점수를 기록한다. 기록한 뒤에는 고른 것을 그대로 두고 판정만 바꾼다
-    function paintProject(en, el, ex) {
-      var it = en.item, r = res[en.qid], head = r === null ? '<span class="verdict pend">직접 채점</span>'
-        : '<span class="verdict ' + (r ? 'ok">정답' : 'bad">' + (pts[en.qid] ? '부분 점수' : answered(en.qid) ? '오답' : '미응답')) + ' · ' + pts[en.qid] + '점</span>';
-      if (!ex.hidden) { ex.querySelector('.proj-head').innerHTML = head; return; }
-      ex.hidden = false;
-      ex.innerHTML = '<div class="proj-head">' + head + '</div><p>정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>과 내 예측 파일을 비교해 평가지표를 계산한 뒤 체크리스트로 채점하세요.</p>' +
-        modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + checksHTML(it);
-      bindChecks(ex, it, function (got) {
-        setRes(en, got >= projPass(it), Math.round(pmPts(en.qid) * got / projTotal(it)));
-        paintQ(en); score(false);
-        ex.querySelector('.proj-note').innerHTML = '<p>' + pts[en.qid] + '점으로 기록했습니다. 고른 것을 바꾸고 다시 누르면 점수가 바뀝니다.</p>' + guess(en);
-      });
-    }
-    function score(first) {
-      var right = 0, pend = 0, got = 0, total = 0, byArea = [], idx = {};
-      pmPendName = '약술형';
-      list.forEach(function (en) {
-        var a = areaOf(en.qid), g = idx[a.id], full = pmPts(en.qid);
-        if (!g) { g = idx[a.id] = { name: a.name, n: 0, r: 0, got: 0, total: 0 }; byArea.push(g); }
-        g.n++; g.total += full; total += full; g.got += pts[en.qid]; got += pts[en.qid];
-        if (res[en.qid] === true) { right++; g.r++; } else if (res[en.qid] === null) { pend++; if (en.item.type === 'project') pmPendName = '제2유형'; }
-      });
-      var sc = Math.round(got / total * 100), pass = sc >= 60;
-      pmPend = pend;
-      filter.count();
-      rec.score = sc; rec.pass = pass; rec.right = right; rec.n = list.length; rec.pend = pend; rec.u = Date.now();
-      var at = -1;
-      state.pmocks.forEach(function (m, i) { if (m.t === rec.t) at = i; });
-      if (at < 0) state.pmocks.push(JSON.parse(JSON.stringify(rec))); else state.pmocks[at] = JSON.parse(JSON.stringify(rec));
-      if (state.pmocks.length > 50) state.pmocks = state.pmocks.slice(-50);
-      save(); updateWrongCount();
-      var prev = state.pmocks.filter(function (m) { return m.t < rec.t; }).pop();
-      $('#mockResult').innerHTML = '<div class="result" aria-live="polite">' + (rec.timeUp ? '<p class="fail" style="margin:0 0 6px">시간이 끝나 자동으로 제출했습니다.</p>' : '') +
-        '<div style="font-size:20px">점수 <b>' + sc + '점</b> · <span class="' + (pass ? 'pass">합격' : 'fail">불합격') + '</span></div>' +
-        '<p class="muted" style="margin:4px 0 0;font-size:14px">맞힌 문제 ' + right + ' / ' + list.length + ' · 걸린 시간 ' + Math.floor(rec.used / 60) + '분 ' + (rec.used % 60) + '초' +
-        (prev ? ' · 지난번 ' + prev.score + '점 (' + (sc - prev.score >= 0 ? '+' : '') + (sc - prev.score) + ')' : '') + '</p>' +
-        (pend ? '<p class="note">' + pmPendName + ' ' + pend + '문제를 아직 채점하지 않았습니다. 문제 아래에서 직접 채점하면 점수에 들어갑니다(채점 전에는 0점).</p>' : '') +
-        '<table><thead><tr><th>영역</th><th>맞힌 수</th><th>점수</th></tr></thead><tbody>' + byArea.map(function (g) {
-          return '<tr><td>' + esc(g.name) + '</td><td>' + g.r + ' / ' + g.n + '</td><td>' + Math.round(g.got / total * 100) + ' / ' + Math.round(g.total / total * 100) + '점</td></tr>';
-        }).join('') + '</tbody></table>' +
-        '<p style="margin:10px 0 0" class="muted">틀린 문제는 오답노트에 넣었습니다. 자동 채점이 실제와 다르면 문제 아래에서 고칠 수 있고, 점수와 기록도 함께 바뀝니다. 지난 기록은 처음 화면의 학습 통계에 있습니다.</p>' +
-        '<p style="margin-top:10px"><button class="btn" type="button" id="newMock">새 실기 모의고사 보기</button></p></div>';
-      $('#newMock').onclick = function () { if (pmPend && !confirm(pendMsg())) return; renderPMock(true); window.scrollTo(0, 0); };
-      if (first) $('#mockResult').scrollIntoView({ behavior: 'smooth' });
-    }
-    function grade(timeUp) {
-      if (graded) return; syncLeft(); graded = true; mockLive = false; live = null; clearInterval(timerId); clearTimeout(pmTypeTimer);
-      list.forEach(function (en) {
-        var it = en.item, self = it.type === 'essay' || it.type === 'project';
-        before[en.qid] = snapshot(en.qid);
-        qEl(en.qid).querySelectorAll('.pm-field input, .pm-field textarea').forEach(function (x) { if (x.type === 'checkbox') x.disabled = true; else x.readOnly = true; });
-        if (it.type === 'task') {
-          var v = draft.ans[en.qid] || [];
-          parts[en.qid] = it.parts.map(function (p, j) { return IPEGrade.part(p, v[j]); });
-          setParts(en);
-        } else if (self && answered(en.qid)) { res[en.qid] = null; pts[en.qid] = 0; }   // 직접 채점 대기
-        else { var ok = !self && answered(en.qid) && IPEGrade.short(it, draft.ans[en.qid]); setRes(en, ok, ok ? pmPts(en.qid) : 0); }
-      });
-      rec = { t: Date.now(), used: Math.round((PMOCK_MS - draft.left) / 1000), timeUp: timeUp || undefined };
-      dropDraft('pmock');
-      list.forEach(paintQ);
-      filter.set([['bad', '틀린 문제', function (k) { return res[k] === false; }], ['pend', '직접 채점 남음', function (k) { return res[k] === null; }], flagged]);
-      score(true);
-      $('#submitMock').disabled = true;
-      main.querySelectorAll('.flag').forEach(function (f) { f.disabled = true; });
-    }
-    if (draft.left <= 0) grade(true);
-    renderSidebar(null);
-  }
-
+  // ---------- 검색 ----------
   // 띄어쓰기와 -·을 뺀 글로 비교한다. at[i]는 뺀 글의 i번째 글자가 원래 글의 어디인지(강조 표시용)
   function squash(t) {
     var s = '', at = [];
@@ -1715,342 +1227,6 @@
   if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', function () { if (!savedTheme()) applyTheme(); });
   applyTheme();
 
-  // ---------- 내 문제 올리기 (#/mine) ----------
-  // 다른 CBT에서 틀린 문제를 붙여넣기(글)·JSON·직접 입력으로 올린다. 해석은 assets/import.js(IPEImport).
-  var mineTab = 'text', minePreview = null, mineSeq = 0, mineLast = { set: '', subj: '' };   // 회차·기본 과목은 이어서 올리기 쉽게 기억
-  var subjNames = IPE.subjects.map(function (s) { return { id: s.id, name: s.kind === 'written' ? s.no + '과목 ' + s.title : '실기' }; });
-  var SUBJ_OPTS = [['', '과목 없음']].concat(subjNames.map(function (s) { return [s.id, s.name]; }));
-  if (window.IPEImport) IPEImport.setup(EXAM.importer, subjNames, EXAM.id);
-  function subjLabel(id) { for (var i = 0; i < SUBJ_OPTS.length; i++) if (SUBJ_OPTS[i][0] === (id || '')) return SUBJ_OPTS[i][1]; return '과목 없음'; }
-  function mineSets() {
-    var sets = {};
-    Object.keys(state.custom).forEach(function (id) { var c = state.custom[id]; if (c && c.q) (sets[c.set || ''] = sets[c.set || ''] || []).push(id); });
-    return Object.keys(sets).sort().map(function (k) { return { name: k, ids: sets[k].sort() }; });
-  }
-  function newMineId(i) { return Date.now().toString(36) + '-' + ('00' + (mineSeq++ % 1000)).slice(-3) + Math.random().toString(36).slice(2, 5) + (i || ''); }
-  function sameKey(c) { return (c.set || '') + '\n' + c.q + '\n' + (c.o || c.ans || []).join('\n'); }
-  // 바이트 수(UTF-8). 서버 문서 한도가 약 1MB(바이트)이고 한글은 한 글자가 3바이트라서 글자 수로 재면 안 된다
-  function byteLen(v) { return new Blob([JSON.stringify(v)]).size; }
-  function stateSize(extra) { return byteLen(state) + (extra ? byteLen(extra) : 0); }
-  var SIZE_MAX = 850000;   // 계정 동기화 한 문서(Firestore 약 1,048,000바이트, firestore.rules 900000자) 안에 들어가도록
-  function addMine(items, toWrong) {
-    var have = {}, now = Date.now(), added = 0, dup = 0;
-    Object.keys(state.custom).forEach(function (id) { if (state.custom[id]) have[sameKey(state.custom[id])] = 1; });
-    var fresh = items.filter(function (it) { var k = sameKey(it); if (have[k]) { dup++; return false; } have[k] = 1; return true; });
-    if (stateSize(fresh) > SIZE_MAX) { alert('저장 공간이 부족합니다. 오래된 회차를 지우거나 JSON으로 내보낸 뒤 지우고 다시 올려 주세요.'); return null; }
-    fresh.forEach(function (it, i) {
-      var id = newMineId(i), c = JSON.parse(JSON.stringify(it));
-      c.t = now;
-      setItem('custom', id, c);
-      if (toWrong) { setItem('wrong', 'c:' + id, { t: now }); setItem('stats', 'c:' + id, { c: 0, w: 1, s: 0, t: now }); }
-      added++;
-    });
-    save(); rebuildMine(); updateWrongCount();
-    return { added: added, dup: dup };
-  }
-  // 세부항목 연결: 문제 글로 페이지를 추천하고(IPEImport.suggestPage), 사용자가 확인·변경한다
-  var pageIdx = null;
-  function pageOf(id) { return (id && pageById[id]) || null; }
-  function pageIndex() {
-    if (!pageIdx) pageIdx = IPEImport.pageIndex(pages.map(function (p) { return { id: p.id, sub: p.subject.id, head: p.sub.title + ' ' + (p.sub.topics || []).join(' '), body: p.text }; }));
-    return pageIdx;
-  }
-  function suggestFor(it) { return IPEImport.suggestPage(pageIndex(), it); }
-  // 점수가 높은 세부항목 3개(선택 목록 맨 위 "비슷한 세부항목"). 첫 추천이 틀려도 정답이 대개 이 안에 있다
-  function nearFor(it) { return IPEImport.rankPages(pageIndex(), it).slice(0, 3).map(function (r) { return r.id; }).filter(pageOf); }
-  // 없는 페이지는 지우고, auto면 비어 있을 때 추천한다
-  function linkPage(it, auto) {
-    if (it.pg && !pageOf(it.pg)) delete it.pg;
-    if (auto && !it.pg) { var g = suggestFor(it); if (g) it.pg = g; }
-    return it;
-  }
-  // 저장할 때: 과목이 비어 있으면 연결한 페이지의 과목으로
-  function fixPage(it, auto) {
-    linkPage(it, auto);
-    if (it.pg && !it.sub) it.sub = pageOf(it.pg).subject.id;
-    return it;
-  }
-  // 미리 보기의 과목 표시. 과목을 모르는 문제는 고른 세부항목의 과목으로 저장되므로 '(자동)'을 붙여 보인다
-  function previewSubj(it) { return it.sub || !it.pg ? subjLabel(it.sub) : subjLabel(pageOf(it.pg).subject.id) + ' (자동)'; }
-  // near: 맨 위에 따로 보여 줄 페이지 id들(같은 페이지가 아래 과목 목록에도 있지만, 고른 표시는 위쪽에만)
-  function pageOptions(sub, val, auto, near) {
-    near = near || [];
-    var opt = function (p, sel) { return '<option value="' + p.id + '"' + (sel ? ' selected' : '') + '>' + esc(p.code + ' ' + p.sub.title) + '</option>'; };
-    var h = (auto ? '<option value="*"' + (val === '*' ? ' selected' : '') + '>자동 추천</option>' : '') + '<option value=""' + (val ? '' : ' selected') + '>세부항목 연결 안 함</option>';
-    if (near.length) h += '<optgroup label="비슷한 세부항목">' + near.map(function (id) { return opt(pageOf(id), id === val); }).join('') + '</optgroup>';
-    // 다른 과목의 세부항목이 연결되어 있으면(실기 문제에 필기 개념 등) 과목 목록에 없으므로 따로 보인다
-    var cur = pageOf(val);
-    if (cur && sub && cur.subject.id !== sub && near.indexOf(val) < 0) h += '<optgroup label="지금 연결한 세부항목">' + opt(cur, true) + '</optgroup>';
-    IPE.subjects.forEach(function (s) {
-      if (sub && s.id !== sub) return;
-      var ps = subjectPages(s);
-      if (ps.length) h += '<optgroup label="' + esc(subjectName(s) + ' ' + s.title) + '">' + ps.map(function (p) { return opt(p, p.id === val && near.indexOf(p.id) < 0); }).join('') + '</optgroup>';
-    });
-    return h;
-  }
-  // 다른 시험 문제로 보이면 그 시험의 #/mine으로 붙여 넣은 내용을 옮긴다(같은 사이트라 sessionStorage를 함께 씀)
-  var CARRY = 'mine-carry';
-  function isOther(src) { var o = EXAM.other; return !!(o && o.detect && src && o.detect.test(src)); }
-  function otherPath() { return EXAM.other.path + (/^https?:$/.test(location.protocol) ? '' : 'index.html') + '#/mine'; }
-  function removeMine(id) { unsetItem('custom', id); unsetItem('wrong', 'c:' + id); unsetItem('stats', 'c:' + id); }
-  function exportItem(c) {
-    var o = { exam: EXAM.id, subject: /^s[1-4]$/.test(c.sub) ? +c.sub.charAt(1) : c.sub === 'p' ? '실기' : undefined, q: c.q };
-    if (c.code) o.code = c.code;
-    if (c.type === 'short') { o.type = 'short'; o.ans = c.ans; if (c.myText) o.my = c.myText; }
-    else { o.o = c.o; o.a = c.a; if (c.my) o.my = c.my; }
-    if (c.e) o.e = c.e;
-    if (c.pg) o.page = c.pg;
-    return o;
-  }
-  function download(name, text) {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    a.download = name.replace(/[\\/:*?"<>|]+/g, '_') + '.json';
-    document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  }
-  function copyText(text, msg) {
-    var done = function () { toast(msg || '복사했습니다. AI 대화창에 붙여 넣고 문제를 이어 붙이세요.'); };
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
-    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
-  }
-
-  function renderMine(arg) {
-    if (!window.IPEImport) { main.innerHTML = '<div class="empty">문제 해석기를 불러오지 못했습니다. 새로고침해 주세요.</div>'; return; }
-    if (arg.indexOf('solve/') === 0) return renderMineSolve(arg.slice(6));
-    var editId = arg.indexOf('edit/') === 0 ? arg.slice(5) : '', edit = editId && Object.prototype.hasOwnProperty.call(state.custom, editId) && state.custom[editId];
-    if (editId && !edit) { main.innerHTML = '<div class="empty">없는 문제입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
-    if (edit) mineTab = 'form';
-    var carry = null;
-    if (!edit) {
-      try { carry = JSON.parse(sessionStorage.getItem(CARRY) || 'null'); sessionStorage.removeItem(CARRY); } catch (e) { carry = null; }
-      if (carry && (carry.tab === 'text' || carry.tab === 'json') && typeof carry.text === 'string') { mineTab = carry.tab; if (carry.set) mineLast.set = String(carry.set).slice(0, 60); }
-      else carry = null;
-    }
-    var sets = mineSets(), total = 0;
-    sets.forEach(function (x) { total += x.ids.length; });
-    var subjSel = function (name, val) { return '<select name="' + name + '" id="' + (name === 'sub' ? 'mfSub' : 'mSubj') + '">' + SUBJ_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (val || '') ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
-    // 탭: 고른 탭만 Tab 키로 들어가고(나머지 tabindex=-1), ←/→/Home/End로 옮긴다(WAI-ARIA 탭 패턴)
-    var tab = function (id, label) { var on = mineTab === id; return '<button type="button" role="tab" id="mtab-' + id + '" aria-controls="mpane-' + id + '" class="mine-tab' + (on ? ' on' : '') + '" data-tab="' + id + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + label + '</button>'; };
-    var pane = function (id) { return '<div class="mine-pane"' + (edit ? '' : ' role="tabpanel" aria-labelledby="mtab-' + id + '"') + ' id="mpane-' + id + '" data-pane="' + id + '"' + (mineTab === id ? '' : ' hidden') + '>'; };
-    var ev = function (v) { return esc(v == null ? '' : v); };
-    var c = edit || { type: 'mc', o: [], a: 0, my: 0 };
-    var html = '<article class="page mine"><h1>' + (edit ? '내 문제 고치기' : '내 문제 올리기') + '</h1>' +
-      '<p class="lead">다른 CBT(이기적 CBT 등)에서 틀린 문제를 올리면 오답노트에 들어가 이 사이트 문제처럼 다시 풀 수 있습니다. 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 오답노트에서 빠지고, 문제는 아래 목록에 남아 언제든 다시 풀 수 있습니다.</p>' +
-      '<section class="mine-add">' +
-      (edit ? '' : '<div class="mine-common"><label>회차 이름 <input id="mSet" list="mSetList" maxlength="60" placeholder="예: 2024년 2회 필기" autocomplete="off" value="' + ev(mineLast.set) + '"></label>' +
-        '<datalist id="mSetList">' + sets.map(function (x) { return '<option value="' + ev(x.name) + '">'; }).join('') + '</datalist>' +
-        '<label>기본 과목 ' + subjSel('subj', mineLast.subj) + '</label></div>' +
-        '<div class="mine-tabs" role="tablist" aria-label="올리는 방법">' + tab('text', '붙여넣기') + tab('json', 'JSON') + tab('form', '직접 입력') + '</div>') +
-      pane('text') +
-        '<p class="muted">CBT 결과·해설 화면에서 문제부터 해설까지 복사해 붙여 넣으세요. <b>1. 문제</b>, <b>① 보기</b>, <b>정답: ③</b>, <b>내 답: ②</b>, <b>해설: …</b> 같은 줄을 찾아 읽고, <b>' + EXAM.importer.headExample + '</b> 같은 줄로 과목을 나눕니다. 형식이 달라 못 읽으면 JSON이나 직접 입력을 쓰세요.</p>' +
-        '<textarea id="mText" rows="10" aria-label="CBT 문제 붙여넣기" placeholder="1. 문제 내용&#10;① 보기1&#10;② 보기2&#10;③ 보기3&#10;④ 보기4&#10;정답: ③&#10;내 답: ②&#10;해설: …"></textarea>' +
-        '<p><button class="btn primary" type="button" id="mParseText">읽어 오기</button></p></div>' +
-      pane('json') +
-        '<p class="muted">정해진 형식의 JSON 파일을 고르거나 내용을 붙여 넣으세요. CBT 화면을 캡처해 AI에게 바꿔 달라고 할 때는 요청 문구를 복사해 쓰면 됩니다.</p>' +
-        '<p class="tools"><button class="btn" type="button" id="mTemplate">양식 받기</button><button class="btn" type="button" id="mPrompt">AI 요청 문구 복사</button>' +
-        '<label class="btn file-btn">파일 고르기<input type="file" id="mFile" accept=".json,application/json,text/plain"></label></p>' +
-        '<textarea id="mJson" rows="10" class="mono" aria-label="JSON 붙여넣기" placeholder="{&quot;title&quot;: &quot;2024년 2회 필기&quot;, &quot;items&quot;: [ … ]}"></textarea>' +
-        '<p><button class="btn primary" type="button" id="mParseJson">읽어 오기</button></p></div>' +
-      pane('form') +
-        '<form id="mForm" class="mine-form" novalidate>' +
-        (edit ? '<label>회차 이름 <input name="set" maxlength="60" value="' + ev(c.set) + '"></label>' : '') +
-        '<div class="row"><label>과목 ' + subjSel('sub', edit ? c.sub : '') + '</label>' +
-        '<span class="radio-row"><label><input type="radio" name="type" value="mc"' + (c.type !== 'short' ? ' checked' : '') + '> 객관식</label><label><input type="radio" name="type" value="short"' + (c.type === 'short' ? ' checked' : '') + '> 단답형</label></span></div>' +
-        '<label>문제<textarea name="q" rows="3">' + ev(c.q) + '</textarea></label>' +
-        '<details' + (c.code ? ' open' : '') + '><summary>코드 (문제에 코드가 있을 때만)</summary><textarea name="code" rows="5" class="mono" aria-label="코드">' + ev(c.code) + '</textarea></details>' +
-        '<fieldset class="mf-mc"' + (c.type === 'short' ? ' hidden' : '') + '><legend>보기 · 정답에 표시</legend>' +
-        [1, 2, 3, 4].map(function (i) {
-          return '<div class="mf-opt"><label class="mf-a" title="정답"><input type="radio" name="a" value="' + i + '"' + (c.a === i ? ' checked' : '') + '><span>' + '①②③④'[i - 1] + '</span></label><input name="o' + i + '" aria-label="보기 ' + i + '" placeholder="보기 ' + i + '" value="' + ev(c.o && c.o[i - 1]) + '"></div>';
-        }).join('') +
-        '<label>CBT에서 고른 답 <select name="my"><option value="0">모름·생략</option>' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (c.my === i ? ' selected' : '') + '>' + '①②③④'[i - 1] + '</option>'; }).join('') + '</select></label></fieldset>' +
-        '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
-        '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
-        '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
-        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (pageOf(c.pg) ? c.pg : '') : '*', true, edit ? nearFor(c) : null) + '</select></label>' +
-        (edit ? '' : '<label class="check"><input type="checkbox" name="wrong" checked> 오답노트에 넣기</label>') +
-        '<div class="mf-err" role="alert"></div>' +
-        '<div class="actions">' + (edit ? '<a class="btn" href="#/mine">취소</a><button class="btn primary" type="submit">고친 내용 저장</button>' : '<button class="btn primary" type="submit">추가</button>') + '</div></form></div>' +
-      '<div id="mPreview"></div></section>';
-    if (!edit) {
-      html += '<section class="mine-list"><h2>올린 문제 <span class="muted">' + total + '문제</span></h2>';
-      if (!sets.length) html += '<div class="empty">아직 올린 문제가 없습니다.</div>';
-      sets.forEach(function (x, si) {
-        var inWrong = x.ids.filter(function (id) { return state.wrong['c:' + id]; }).length;
-        html += '<div class="mine-set"><div class="mine-set-head"><b>' + ev(x.name || '이름 없는 회차') + '</b><span class="muted">' + x.ids.length + '문제 · 오답노트 ' + inWrong + '</span>' +
-          '<span class="mine-set-btns"><a class="btn primary" href="#/mine/solve/' + encodeURIComponent(x.name) + '">풀기</a><button class="btn" type="button" data-export="' + si + '">JSON</button><button class="btn" type="button" data-delset="' + si + '">회차 삭제</button></span></div>' +
-          '<details><summary>문제 목록</summary><ol class="mine-items">' + x.ids.map(function (id) {
-            var it = state.custom[id];
-            return '<li><span class="tag">' + subjLabel(it.sub) + '</span>' + (pageOf(it.pg) ? '<a class="tag" href="#/p/' + it.pg + '">' + esc(pageOf(it.pg).code) + '</a>' : '') + '<span class="qt">' + ev(it.q.split('\n')[0].slice(0, 80)) + '</span>' + (state.wrong['c:' + id] ? '<span class="tag bad">오답</span>' : '') +
-              '<span class="mine-item-btns"><a class="btn" href="#/mine/edit/' + id + '">고치기</a><button class="btn" type="button" data-del="' + id + '">삭제</button></span></li>';
-          }).join('') + '</ol></details></div>';
-      });
-      if (sets.length) {
-        var pctUsed = Math.min(100, Math.round(stateSize() / SIZE_MAX * 100)), pctMine = Math.min(pctUsed, Math.round(byteLen(state.custom) / SIZE_MAX * 100));
-        html += '<p class="tools"><button class="btn" type="button" id="mExportAll">전체 JSON 내보내기(백업)</button></p><p class="muted mine-size"><span class="acc"><i style="width:' + pctUsed + '%"></i></span> 저장 공간 ' + pctUsed + '% 사용 · 그중 올린 문제 ' + pctMine + '% (로그인 동기화 한도 기준)' +
-          (pctUsed >= 80 ? '<br>공간이 얼마 남지 않았습니다. 오래된 회차를 JSON으로 내보낸 뒤 지우면 공간이 생깁니다.' : '') + '</p>';
-      }
-      html += '</section>';
-    }
-    main.innerHTML = html + '</article>';
-    renderSidebar(null);
-
-    var setIn = $('#mSet'), subjIn = $('#mSubj'), preview = $('#mPreview');
-    var defaults = function () { return { set: setIn ? setIn.value.trim() : '', subject: subjIn ? subjIn.value : '' }; };
-    if (setIn) { setIn.oninput = function () { mineLast.set = setIn.value; }; subjIn.onchange = function () { mineLast.subj = subjIn.value; }; }
-    // 탭
-    var tabs = Array.prototype.slice.call(main.querySelectorAll('.mine-tab'));
-    var pick = function (b) {
-      mineTab = b.getAttribute('data-tab');
-      tabs.forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
-      main.querySelectorAll('.mine-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== mineTab; });
-      preview.innerHTML = ''; minePreview = null;
-    };
-    tabs.forEach(function (b, i) {
-      b.onclick = function () { pick(b); };
-      b.onkeydown = function (e) {
-        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
-        if (j === null) return;
-        e.preventDefault();
-        var t = tabs[(j + tabs.length) % tabs.length]; pick(t); t.focus();
-      };
-    });
-    // 미리 보기 → 추가
-    function showPreview(r, src) {
-      var d = defaults();
-      r.items.forEach(function (it) {
-        if (!it.set) it.set = d.set || r.set || (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
-        if (!it.sub) it.sub = d.subject;
-        linkPage(it, true);
-      });
-      minePreview = r;
-      var h = '<div class="mine-preview" aria-live="polite">';
-      var o = EXAM.other;
-      if (isOther(src)) h += '<div class="note mine-other"><b>' + esc(o.name) + ' 문제로 보입니다.</b> 여기서 추가하면 이 시험의 오답노트에 들어갑니다. ' + esc(o.name) + ' 오답노트에 넣으려면 아래 버튼을 누르세요. 붙여 넣은 내용을 그대로 가져갑니다.' +
-        '<p><button class="btn" type="button" id="mOther">' + esc(o.name) + '에서 올리기</button></p></div>';
-      h += '<p><b>' + r.items.length + '문제</b>를 읽었습니다.' + (r.errors.length ? ' <span class="bad-text">못 읽은 문제 ' + r.errors.filter(function (e) { return e.n; }).length + '개</span>' : '') + '</p>';
-      if (r.errors.length) h += '<div class="note"><ul>' + r.errors.map(function (e) { return '<li>' + (e.n ? e.n + '번: ' : '') + esc(e.msg) + (e.q ? ' — ' + esc(e.q) : '') + '</li>'; }).join('') + '</ul>' + (r.items.length ? '읽은 문제만 추가하거나, ' : '') + '글을 고쳐 다시 읽어 오거나 직접 입력으로 넣으세요.</div>';
-      if (r.items.length) {
-        h += '<ol class="mine-items">' + r.items.map(function (it, i) {
-          var ans = it.type === 'short' ? it.ans.join(' / ') : '①②③④⑤'[it.a - 1] + ' ' + it.o[it.a - 1];
-          return '<li><span class="tag">' + previewSubj(it) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span>' +
-            '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false, nearFor(it)) + '</select></li>';
-        }).join('') + '</ol>';
-        h += '<p class="muted">세부항목은 문제 글을 보고 추천했습니다. 다르면 바꾸세요. 연결하면 오답노트의 "개념 다시 보기"로 그 페이지에 가고, 학습 통계의 약한 세부항목에도 함께 셉니다.</p>';
-        h += '<p class="muted">회차: ' + esc(r.items[0].set) + ' · 추가하면 저장 공간 약 ' + Math.min(100, Math.round(stateSize(r.items) / SIZE_MAX * 100)) + '%</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +
-          '<div class="actions"><button class="btn primary" type="button" id="mAdd">' + r.items.length + '문제 추가</button></div>';
-      }
-      preview.innerHTML = h + '</div>';
-      preview.querySelectorAll('.mine-pg').forEach(function (sel) {
-        sel.onchange = function () { var it = minePreview.items[+sel.getAttribute('data-i')]; if (sel.value) it.pg = sel.value; else delete it.pg; sel.parentNode.querySelector('.tag').textContent = previewSubj(it); };
-      });
-      var mo = $('#mOther');
-      if (mo) mo.onclick = function () {
-        try { sessionStorage.setItem(CARRY, JSON.stringify({ tab: mineTab, text: src, set: setIn ? setIn.value.trim() : '' })); } catch (e) {}
-        location.href = otherPath();
-      };
-      var add = $('#mAdd');
-      if (add) add.onclick = function () {
-        var res = addMine(minePreview.items.map(function (it) { return fixPage(it, false); }), $('#mToWrong').checked);
-        if (!res) return;
-        mineLast.set = minePreview.items.length ? minePreview.items[0].set : mineLast.set;
-        minePreview = null;
-        toast(res.added + '문제를 추가했습니다.' + (res.dup ? ' 이미 있는 ' + res.dup + '문제는 건너뛰었습니다.' : ''));
-        renderMine('');
-      };
-      preview.scrollIntoView({ block: 'nearest' });
-    }
-    function readJSON(v) { showPreview(IPEImport.parseJSON(v, { foreign: isOther(v) }), v); }
-    var pt = $('#mParseText');
-    if (pt) pt.onclick = function () { var v = $('#mText').value; showPreview(IPEImport.parseText(v, defaults()), v); };
-    var pj = $('#mParseJson');
-    if (pj) pj.onclick = function () { var v = $('#mJson').value; readJSON(v); };
-    var tp = $('#mTemplate');
-    if (tp) tp.onclick = function () { download('내문제-양식', IPEImport.TEMPLATE); };
-    var pr = $('#mPrompt');
-    if (pr) pr.onclick = function () { copyText(IPEImport.PROMPT); };
-    var fi = $('#mFile');
-    if (fi) fi.onchange = function () {
-      var f = fi.files && fi.files[0];
-      if (!f) return;
-      if (f.size > 2000000) { alert('파일이 너무 큽니다(2MB까지).'); return; }
-      var rd = new FileReader();
-      rd.onload = function () { var v = String(rd.result); $('#mJson').value = v; readJSON(v); };
-      rd.readAsText(f, 'utf-8');
-    };
-    // 직접 입력
-    var form = $('#mForm');
-    form.querySelectorAll('input[name=type]').forEach(function (r) {
-      r.onchange = function () { var short = form.type.value === 'short'; form.querySelector('.mf-mc').hidden = short; form.querySelector('.mf-short').hidden = !short; };
-    });
-    form.onsubmit = function (e) {
-      e.preventDefault();
-      var short = form.type.value === 'short', pgSel = form.pg.value, raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value, page: pgSel === '*' ? '' : pgSel };
-      if (short) { raw.type = 'short'; raw.ans = form.ans.value.split('|'); raw.my = form.myText.value; }
-      else {
-        raw.o = [1, 2, 3, 4].map(function (i) { return form['o' + i].value; });
-        while (raw.o.length > 2 && !raw.o[raw.o.length - 1].trim()) raw.o.pop();   // 보기가 2~3개인 문제
-        raw.a = +((form.querySelector('input[name=a]:checked') || {}).value || 0);
-        raw.my = +form.my.value;
-      }
-      var r = IPEImport.check(raw, edit ? { set: form.set.value } : defaults());
-      if (!r.item.set) r.item.set = edit ? '' : (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
-      if (r.errors.length) { form.querySelector('.mf-err').textContent = r.errors.join(', '); return; }
-      fixPage(r.item, pgSel === '*');
-      if (edit) {
-        r.item.t = Date.now();
-        setItem('custom', editId, r.item); save(); rebuildMine();
-        toast('고친 내용을 저장했습니다.');
-        location.hash = '#/mine';
-        return;
-      }
-      var res = addMine([r.item], form.wrong.checked);
-      if (!res) return;
-      toast(res.added ? '1문제를 추가했습니다.' : '이미 있는 문제입니다.');
-      var keepSub = form.sub.value;
-      mineLast.set = r.item.set;
-      renderMine('');
-      $('#mForm').sub.value = keepSub;   // 같은 회차·과목을 이어서 입력하기 쉽게
-      $('#mForm').q.focus();
-    };
-    // 목록
-    main.querySelectorAll('[data-del]').forEach(function (b) {
-      b.onclick = function () { if (!confirm('이 문제를 지울까요?')) return; removeMine(b.getAttribute('data-del')); save(); rebuildMine(); updateWrongCount(); renderMine(''); };
-    });
-    main.querySelectorAll('[data-delset]').forEach(function (b) {
-      b.onclick = function () {
-        var x = sets[+b.getAttribute('data-delset')];
-        if (!confirm('"' + (x.name || '이름 없는 회차') + '" ' + x.ids.length + '문제를 모두 지울까요? 오답노트와 풀이 기록에서도 빠집니다.')) return;
-        x.ids.forEach(removeMine); save(); rebuildMine(); updateWrongCount(); renderMine('');
-      };
-    });
-    main.querySelectorAll('[data-export]').forEach(function (b) {
-      b.onclick = function () { var x = sets[+b.getAttribute('data-export')]; download(x.name || '내문제', JSON.stringify({ title: x.name, items: x.ids.map(function (id) { return exportItem(state.custom[id]); }) }, null, 2)); };
-    });
-    var ea = $('#mExportAll');
-    if (ea) ea.onclick = function () {
-      // 회차가 여럿이면 문제마다 set을 넣어 한 파일로
-      download('내문제-전체-' + new Date().toISOString().slice(0, 10), JSON.stringify({ title: '', items: sets.reduce(function (a, x) { return a.concat(x.ids.map(function (id) { var o = exportItem(state.custom[id]); o.set = x.name; return o; })); }, []) }, null, 2));
-    };
-    if (edit) form.q.focus();
-    if (carry) {
-      $(carry.tab === 'json' ? '#mJson' : '#mText').value = carry.text;
-      $(carry.tab === 'json' ? '#mParseJson' : '#mParseText').click();
-      toast('가져온 내용을 읽었습니다. 확인하고 추가하세요.');
-    }
-  }
-  function renderMineSolve(enc) {
-    var name; try { name = decodeURIComponent(enc); } catch (e) { name = enc; }
-    var x = mineSets().filter(function (s) { return s.name === name; })[0];
-    if (!x) { main.innerHTML = '<div class="empty">없는 회차입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
-    var entries = x.ids.map(function (id) { var q = qById['c:' + id]; return { qid: 'c:' + id, item: q.item, page: q.page }; });
-    main.innerHTML = '<article class="page"><div class="crumb"><a href="#/mine">내 문제</a></div><h1>' + esc(name || '이름 없는 회차') + '</h1>' +
-      '<p class="lead">' + entries.length + '문제 · 틀리면 오답노트에 들어가고, 오답노트 문제는 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 빠집니다. ' + KBD_HINT + '</p>' +
-      '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: false }) + '</section></article>';
-    bindQuiz(main, { instant: true });
-    renderSidebar(null);
-  }
-
   // ---------- 개인정보 안내 ----------
   // 로그인(기기 간 동기화)을 켰을 때 무엇을 저장하는지 알린다. 운영자·문의처는 assets/firebase-config.js에서 정한다.
   function renderPrivacy() {
@@ -2113,14 +1289,20 @@
     if (!action || ms) toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
   }
 
+  function copyText(text, msg) {
+    var done = function () { toast(msg || '복사했습니다. AI 대화창에 붙여 넣고 문제를 이어 붙이세요.'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+  }
+
   // ---------- 기기 간 동기화용 연결부(assets/sync.js가 사용) ----------
   // 기록을 통째로 바꾼다(동기화·로그아웃, 다른 탭에서 바뀐 기록).
   // 주인이 바뀌면(로그아웃, 계정 전환, 이 기기 기록 버리기) 풀던 모의고사와 채점 결과 화면도 끝낸다. 그대로 두면 이전 계정의 답과 점수가 다시 저장된다.
   function swapState(next) {
     var was = state.owner, stop = next.owner !== was &&
-      (mockLive && live ? !next.drafts[live.kind] && (was || !untouched()) : was && /^#\/p?mock$/.test(location.hash));
+      (mock.kind() ? !next.drafts[mock.kind()] && (was || !mock.untouched()) : was && /^#\/p?mock$/.test(location.hash));
     state = next;
-    if (stop) { mockLive = false; live = null; pmPend = 0; clearInterval(timerId); clearTimeout(pmTypeTimer); history.replaceState(null, '', '#/'); }
+    if (stop) { mock.leave(); history.replaceState(null, '', '#/'); }
   }
   window.IPEStore = {
     get: function () { return state; },
@@ -2131,30 +1313,28 @@
       swapState(s); saveLocal(); softRefresh();
     },
     onChange: function (fn) { listeners.push(fn); },
-    clearDraft: function () { clearDraft(); dropBroken(); },   // 기록을 버릴 때(로그아웃, 계정이 바뀜) 부른다
+    clearDraft: function () { mock.clearDraft(); dropBroken(); },   // 기록을 버릴 때(로그아웃, 계정이 바뀜) 부른다
     dropBroken: dropBroken,
     toast: toast,
-    isBusy: function () { return !!mockLive; }
+    isBusy: function () { return !!mock.kind(); }
   };
 
   // ---------- 라우팅 ----------
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     // 채점 전 모의고사에서 나갈 때 확인(답과 남은 시간은 저장되어 있어 이어 풀 수 있다)
-    if (pmPend) {
-      if (h !== 'pmock' && !confirm(pendMsg())) { history.replaceState(null, '', '#/pmock'); return; }
+    if (mock.ungraded()) {
+      if (h !== 'pmock' && !confirm(mock.ungraded())) { history.replaceState(null, '', '#/pmock'); return; }
       if (h === 'pmock') return;
-      pmPend = 0;
     }
-    if (mockLive && h !== mockLive && !untouched()) {
+    if (mock.kind() && h !== mock.kind() && !mock.untouched()) {
       if (!confirm('모의고사를 풀고 있습니다. 지금까지 쓴 답과 남은 시간은 저장되어, 다시 모의고사에 들어오면 이어서 풀 수 있습니다.\n\n다른 화면으로 이동할까요?')) {
-        history.replaceState(null, '', '#/' + mockLive);
+        history.replaceState(null, '', '#/' + mock.kind());
         return;
       }
-      saveLive(true);
+      mock.save(true);
     }
-    mockLive = false; live = null;
-    clearInterval(timerId); clearTimeout(pmTypeTimer);
+    mock.leave();
     setSidebar(false);
     render(h);
     window.scrollTo(0, 0);
@@ -2168,14 +1348,14 @@
     else if (h === 'changes') renderChanges();
     else if (h === 'move' && window.IPEMove) { IPEMove.render(main); renderSidebar(null); }
     else if (h === 'backup' && window.IPEMove) { IPEMove.backup(main); renderSidebar(null); }
-    else if (h === 'mine' || h.indexOf('mine/') === 0) renderMine(h.slice(5));
+    else if (h === 'mine' || h.indexOf('mine/') === 0) mineView.renderMine(h.slice(5));
     else if (h === 'wrong/print' || h.indexOf('wrong/print/') === 0) renderWrongPrint(h.slice(12));
     else if (h === 'wrong' || h.indexOf('wrong/') === 0) renderWrong(h.slice(6));
     else if (h === 'memo' || h.indexOf('memo/') === 0) renderMemo(h.slice(5));
-    else if (h === 'mock') renderMock(false);
-    else if (h === 'practice' || h.indexOf('practice/') === 0) renderPractice(h.slice(9));
-    else if (h === 'pmock' && EXAM.pmock) renderPMock(false);
-    else if (EXAM.pmock && (h === 'drill' || h.indexOf('drill/') === 0)) renderDrill(h.slice(6) || 'all');
+    else if (h === 'mock') mock.renderMock(false);
+    else if (h === 'practice' || h.indexOf('practice/') === 0) mock.renderPractice(h.slice(9));
+    else if (h === 'pmock' && EXAM.pmock) mock.renderPMock(false);
+    else if (EXAM.pmock && (h === 'drill' || h.indexOf('drill/') === 0)) mock.renderDrill(h.slice(6) || 'all');
     else if (h.indexOf('search/') === 0) { var q; try { q = decodeURIComponent(h.slice(7)); } catch (e) { q = h.slice(7); } renderSearch(q); }
     else renderHome();
     // 화면마다 다른 탭 제목(방문 기록·즐겨찾기에서 구분). 페이지는 번호까지
@@ -2205,9 +1385,9 @@
   function softRefresh() {
     rebuildMine();
     updateWrongCount();
-    if (mockLive) {
+    if (mock.kind()) {
       // 아직 손대지 않은 새 모의고사를 보고 있는데 다른 기기에서 풀던 것이 도착하면 그것을 이어서 푼다
-      if (untouched() && state.drafts[live.kind]) { if (live.kind === 'mock') renderMock(false); else renderPMock(false); toast('다른 기기에서 풀던 모의고사를 불러왔습니다.'); }
+      if (mock.untouched() && state.drafts[mock.kind()]) { if (mock.kind() === 'mock') mock.renderMock(false); else mock.renderPMock(false); toast('다른 기기에서 풀던 모의고사를 불러왔습니다.'); }
       return;
     }
     var h = location.hash.replace(/^#\/?/, '');
@@ -2217,12 +1397,12 @@
   // 같은 브라우저의 다른 탭에서 기록이 바뀌면 이 탭도 따라간다(안 그러면 이 탭이 저장할 때 덮어씀)
   window.addEventListener('storage', function (e) { if (e.key === KEY) { swapState(load()); softRefresh(); warnBroken(); } });
   window.addEventListener('hashchange', route);
-  window.addEventListener('beforeunload', function (e) { if ((mockLive && !untouched()) || pmPend) { saveLive(false); e.preventDefault(); e.returnValue = ''; } });
-  window.addEventListener('pagehide', function () { saveLive(false); });
+  window.addEventListener('beforeunload', function (e) { if ((mock.kind() && !mock.untouched()) || mock.ungraded()) { mock.save(false); e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('pagehide', function () { mock.save(false); });
   // 다른 앱으로 가거나 화면을 끄면 풀던 모의고사를 저장한다(로그인했으면 assets/sync.js가 곧바로 계정에 보냄 — 이 리스너가 먼저 등록되어 먼저 실행됨)
   document.addEventListener('visibilitychange', function () { 
-    if (document.visibilityState === 'hidden') saveLive(true);
-    else if (mockLive && live && live.tick) live.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
+    if (document.visibilityState === 'hidden') mock.save(true);
+    else mock.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
   });
   $('#searchForm').onsubmit = function (e) {
     e.preventDefault();
@@ -2242,9 +1422,9 @@
       if (!e.data || e.data.type !== 'updated' || updateShown) return;
       updateShown = true;
       toast('새 버전이 게시되었습니다.', 0, { label: '새로고침', fn: function () {
-        if (mockLive && !confirm('풀던 모의고사는 저장되어 이어서 풀 수 있습니다. 새로고침할까요?')) { updateShown = false; return; }
-        if (pmPend && !confirm(pendMsg())) { updateShown = false; return; }
-        saveLive(false); mockLive = false; pmPend = 0; location.reload();
+        if (mock.kind() && !confirm('풀던 모의고사는 저장되어 이어서 풀 수 있습니다. 새로고침할까요?')) { updateShown = false; return; }
+        if (mock.ungraded() && !confirm(mock.ungraded())) { updateShown = false; return; }
+        mock.save(false); mock.leave(); location.reload();
       } });
     });
   }

@@ -3,7 +3,7 @@
 importScripts('assets/sw-common.js');
 startSW({
   prefix: 'ipe2027-',
-  version: 'v9',
+  version: 'v10',
   skip: /^\/bigdata(\/|$)/,   // 빅분기는 자기 서비스 워커(bigdata/sw.js)가 맡는다
   core: [
     './',
@@ -12,6 +12,8 @@ startSW({
     'assets/style.css',
     'assets/core.js',
     'assets/exam-ipe.js',
+    'assets/mock.js',
+    'assets/mine.js',
     'assets/app.js',
     'assets/firebase-config.js',
     'assets/import.js',
