@@ -11,7 +11,7 @@ const steps = [
   ['grade', '실기 작업형 채점'],
   ['sync', '동기화 합치기 규칙'],
   ['import', '내 문제 해석기'],
-  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애'], ['sync-e2e', '로그인·동기화 화면'], ['mine-e2e', '내 문제 올리기 화면'], ['bigdata-e2e', '빅분기 화면'], ['study-e2e', '시험 직전 요약·헷갈림 표시'], ['keep-e2e', '기록 보호·처음 화면 바로가기'], ['bigdata-pmock-e2e', '빅분기 실기 모의고사'], ['move-e2e', '주소 옮기기 화면'], ['rules', '저장 규칙(에뮬레이터)']])
+  ...(process.env.QUICK ? [] : [['e2e', '브라우저 전체 동작'], ['pwa', '오프라인 사용(PWA)'], ['fonts', '글꼴 CDN 장애'], ['sync-e2e', '로그인·동기화 화면'], ['mine-e2e', '내 문제 올리기 화면'], ['bigdata-e2e', '빅분기 화면'], ['study-e2e', '시험 직전 요약·헷갈림 표시'], ['keep-e2e', '기록 보호·처음 화면 바로가기'], ['flow-e2e', '풀이 흐름'], ['bigdata-pmock-e2e', '빅분기 실기 모의고사'], ['move-e2e', '주소 옮기기 화면'], ['rules', '저장 규칙(에뮬레이터)']])
 ];
 const results = [];
 for (const [name, label] of steps) {

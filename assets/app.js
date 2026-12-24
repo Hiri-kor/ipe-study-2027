@@ -216,7 +216,8 @@
   // 틀리면 오답노트에 넣고 연속 정답을 0으로, 맞히면 연속 정답 +1. 오답노트 문제는 연속 STREAK_OUT번 맞히면 자동으로 뺀다.
   // 같은 날 다시 맞힌 것은 방금 본 답을 기억한 것일 수 있어 연속 정답으로 세지 않는다(맞힌 횟수에는 넣음).
   // 돌려주는 값: 'out' 오답노트에서 뺌 · 'same' 오늘 이미 푼 문제라 연속 정답에 안 넣음 · '' 그 밖
-  function record(qid, ok) {
+  // quiet: 저장하지 않는다. 모의고사처럼 여러 문제를 한꺼번에 기록할 때 쓰고, 끝난 뒤 save()와 updateWrongCount()를 한 번 부른다
+  function record(qid, ok, quiet) {
     if (!state.stats[qid]) setItem('stats', qid, { c: 0, w: 0, s: 0 });
     var st = state.stats[qid], same = !!st.t && dayNo(st.t) === dayNo(Date.now()), how = '';
     st.t = Date.now();
@@ -228,7 +229,7 @@
       st.w++; st.s = 0;
       setItem('wrong', qid, { t: st.t });
     }
-    save(); updateWrongCount();
+    if (!quiet) { save(); updateWrongCount(); }
     return how;
   }
   // 자동 채점 결과를 사용자가 고칠 때, 채점 직전 상태로 되돌린 뒤 다시 기록한다.
@@ -254,6 +255,9 @@
   }
   var guessBefore = Object.create(null);   // 문제id → 누르기 전 상태(취소용)
   function toggleGuess(box, qid) {
+    // 바로 앞의 안내("오답노트에서 뺐습니다", "연속 정답 2/3")는 누르면 맞지 않는 말이 되므로 취소할 때까지 숨긴다
+    var before = box.previousElementSibling;
+    if (before && before.classList.contains('note')) before.hidden = !box.hasAttribute('data-on');
     if (box.hasAttribute('data-on')) {
       restore(qid, guessBefore[qid]);
       state.stats[qid].t = Date.now();   // 다른 기기에 먼저 간 표시보다 늦은 기록으로
@@ -690,12 +694,18 @@
     if (kind === 'mock') return !!d && (d.sets || []).every(function (x) { return x.qids.every(has('o')); });
     return !!d && (d.qids || []).every(has('type'));
   }
+  // 실기 모의고사에서 답한 문제인지: 작업형은 소문항을 모두 썼을 때. 이어 풀기 카드와 모의고사 화면이 함께 쓴다
+  function filled(v) { return !!String(v || '').trim(); }
+  function pmockAnswered(d, qid) {
+    var v = (d.ans || {})[qid], it = qById[qid].item;
+    return it.type === 'task' ? it.parts.every(function (p, j) { return filled(v && v[j]); }) : filled(v);
+  }
   function resumeHTML() {
     return [['mock', '필기'], ['pmock', '실기']].map(function (x) {
       var kind = x[0], d = state.drafts[kind], n, total;
       if (!d || (kind === 'pmock' && !EXAM.pmock) || !draftOk(kind, d)) return '';
       if (kind === 'mock') { n = Object.keys(d.picks || {}).length; total = (d.sets || []).reduce(function (a, s) { return a + s.qids.length; }, 0); }
-      else { n = Object.keys(d.ans || {}).filter(function (k) { return String(d.ans[k]).replace(/[\s,]/g, ''); }).length; total = (d.qids || []).length; }
+      else { n = (d.qids || []).filter(function (k) { return pmockAnswered(d, k); }).length; total = (d.qids || []).length; }
       if (!total) return '';
       return '<section class="resume-card"><span><b>풀던 ' + x[1] + ' 모의고사</b> ' + n + ' / ' + total + ' 답함 · 남은 시간 ' + (hourText(Math.ceil(d.left / 60000)) || '없음') + '</span><a class="btn primary" href="#/' + kind + '">이어 풀기</a></section>';
     }).join('');
@@ -784,9 +794,23 @@
     var subj = IPE.subjects.filter(function (s) { return s.id === filter; })[0];
     return subj ? subjectName(subj) : filter === 'mine' ? '내가 올린 문제' : filter === 'due' ? '오늘 복습할 오답' : '';
   }
+  function allWrong() { return Object.keys(state.wrong).filter(function (k) { return qById[k]; }); }
+  // 과목 칩(문제를 빼면 이것만 다시 그려 숫자를 맞춘다)
+  function wrongChips(filter) {
+    var all = allWrong(), dueN = dueWrong().length;
+    var chip = function (id, name, n) { return '<li><a href="#/wrong' + (id ? '/' + id : '') + '"' + ((filter || '') === id ? ' class="on" aria-current="true"' : '') + '>' + name + ' <span class="n">' + n + '</span></a></li>'; };
+    return '<nav aria-label="과목 선택"><ul class="topics drill-areas">' + chip('', '전체', all.length) +
+      (dueN || filter === 'due' ? chip('due', '오늘 복습', Math.min(dueN, REVIEW_MAX)) : '') +
+      IPE.subjects.map(function (s) {
+        var n = all.filter(function (k) { return qById[k].page.subject === s; }).length;
+        return n || filter === s.id ? chip(s.id, subjectName(s), n) : '';
+      }).join('') + (function () {
+        var n = all.filter(function (k) { return qById[k].mine; }).length;
+        return n || filter === 'mine' ? chip('mine', '내가 올린 문제', n) : '';
+      })() + '</ul></nav>';
+  }
   function renderWrong(filter) {
-    var all = Object.keys(state.wrong).filter(function (k) { return qById[k]; });
-    var subj = IPE.subjects.filter(function (s) { return s.id === filter; })[0] || null;
+    var all = allWrong();
     var ids = wrongIds(filter), due = filter === 'due';
     var stOf = function (k) { return state.stats[k] || { c: 0, w: 1, s: 0, t: 0 }; };
     if (due && wrongSort === 'std') ids.sort(function (a, b) { return lastTouch(a) - lastTouch(b); });   // 복습은 기본으로 오래된 것부터
@@ -795,35 +819,26 @@
     else if (wrongSort === 'many') ids.sort(function (a, b) { var x = stOf(a), y = stOf(b); return y.w - x.w || (x.c / (x.c + x.w)) - (y.c / (y.c + y.w)); });
     else if (wrongSort === 'recent') ids.sort(function (a, b) { return (state.wrong[b].t || 0) - (state.wrong[a].t || 0); });
     var dueN = dueWrong().length;
-    var chips = '<nav aria-label="과목 선택"><ul class="topics drill-areas"><li><a href="#/wrong"' + (subj || filter ? '' : ' class="on" aria-current="true"') + '>전체 <span class="n">' + all.length + '</span></a></li>' +
-      (dueN || due ? '<li><a href="#/wrong/due"' + (due ? ' class="on" aria-current="true"' : '') + '>오늘 복습 <span class="n">' + Math.min(dueN, REVIEW_MAX) + '</span></a></li>' : '') +
-      IPE.subjects.map(function (s) {
-        var n = all.filter(function (k) { return qById[k].page.subject === s; }).length;
-        return n || subj === s ? '<li><a href="#/wrong/' + s.id + '"' + (subj === s ? ' class="on" aria-current="true"' : '') + '>' + subjectName(s) + ' <span class="n">' + n + '</span></a></li>' : '';
-      }).join('') + (function () {
-        var n = all.filter(function (k) { return qById[k].mine; }).length;
-        return n || filter === 'mine' ? '<li><a href="#/wrong/mine"' + (filter === 'mine' ? ' class="on" aria-current="true"' : '') + '>내가 올린 문제 <span class="n">' + n + '</span></a></li>' : '';
-      })() + '</ul></nav>';
     var html = '<article class="page"><h1>오답노트' + (wrongTitle(filter) ? ' · ' + wrongTitle(filter) : '') + '</h1>' +
       (due ? '<p class="note resume">복습할 날이 된 오답을 오래된 순서로 최대 ' + REVIEW_MAX + '문제 보여 줍니다' + (dueN > REVIEW_MAX ? ' (남은 문제 ' + dueN + '개)' : '') + '. 틀린 문제는 다음 날, 맞힌 문제는 ' + REVIEW_STEPS.slice(1).join('일, ') + '일 뒤로 간격을 늘려 다시 나옵니다. 풀면 목록에서 빠지고, 다음에 들어오면 다음 문제가 나옵니다.</p>' : '') +
       '<p class="lead">틀린 문제가 모입니다. 다시 풀어서 <b>서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠지고</b>, 확실히 알게 된 문제는 "오답노트에서 빼기"로 바로 뺄 수 있습니다. ' + KBD_HINT + '</p>';
     if (!all.length) { main.innerHTML = html + '<div class="empty">아직 틀린 문제가 없습니다. 페이지 끝의 연습문제나 모의고사를 풀면 여기에 쌓입니다. 다른 CBT에서 틀린 문제는 <a href="#/mine">내 문제 올리기</a>로 넣을 수 있습니다.</div></article>'; renderSidebar(null); return; }
     var SORTS = [['std', '출제기준 순서'], ['old', '오래 안 푼 문제 먼저'], ['many', '많이 틀린 문제 먼저'], ['recent', '최근 틀린 문제 먼저'], ['shuffle', '섞어서']];
     if (due) { SORTS.shift(); if (wrongSort === 'std') SORTS[0][0] = 'std'; }   // 복습 목록의 기본은 오래 안 푼 순서
-    html += chips + '<p class="tools"><label class="sort-label">정렬 <select id="wrongSort">' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (wrongSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    html += wrongChips(filter) + '<p class="tools"><label class="sort-label">정렬 <select id="wrongSort">' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (wrongSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       (wrongSort === 'shuffle' ? '<button class="btn" type="button" id="wrongReshuffle">다시 섞기</button>' : '') + '<a class="btn" href="#/wrong/print' + (filter ? '/' + filter : '') + '">인쇄·PDF</a><a class="btn" href="#/mine">CBT 오답 올리기</a></p>';
     if (!ids.length) { main.innerHTML = html + '<div class="empty">' + (due ? '오늘 복습할 오답이 없습니다. ' + nextReviewText(all) : '이 과목에는 틀린 문제가 없습니다.') + '</div></article>'; }
     else {
       var entries = ids.map(function (k) { var x = qById[k]; return { qid: k, item: x.item, page: x.page }; });
       main.innerHTML = html + '<section class="quiz" style="margin-top:0"></section></article>';
-      showWrong(entries, 0);
+      showWrong(entries, 0, filter);
     }
     $('#wrongSort').onchange = function () { wrongSort = this.value; renderWrong(filter); };
     if ($('#wrongReshuffle')) $('#wrongReshuffle').onclick = function () { renderWrong(filter); };
     renderSidebar(null);
   }
   // entries의 from번째부터 WRONG_PAGE문제를 목록 끝에 붙인다. 앞에서 푼 문제는 다시 그리지 않아 채점 결과가 남는다
-  function showWrong(entries, from) {
+  function showWrong(entries, from, filter) {
     var box = document.createElement('div'), to = Math.min(from + WRONG_PAGE, entries.length);
     box.innerHTML = quizHTML(entries.slice(from, to), { instant: true, showSource: true, from: from });
     box.querySelectorAll('.q').forEach(function (qEl) {
@@ -831,7 +846,12 @@
       var bar = document.createElement('div');
       bar.className = 'wrong-bar';
       bar.innerHTML = '<span class="muted">' + wrongTimes(qid).replace(/\d$/, '$&회') + ' · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
-      bar.querySelector('.btn.ok').onclick = function () { unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove(); };
+      bar.querySelector('.btn.ok').onclick = function () {
+        unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove();
+        // 보이던 문제를 다 뺐으면 남은 문제나 빈 안내를 다시 그린다
+        if (!main.querySelector('.q')) { renderWrong(filter); main.focus({ preventScroll: true }); }
+        else $('.drill-areas', main).parentNode.outerHTML = wrongChips(filter);
+      };
       qEl.appendChild(bar);
     });
     bindQuiz(box, { instant: true });
@@ -839,7 +859,7 @@
       var more = document.createElement('button');
       more.type = 'button'; more.id = 'moreWrong'; more.className = 'btn';
       more.textContent = '더 보기 (남은 ' + (entries.length - to) + '문제)';
-      more.onclick = function () { more.remove(); var q = showWrong(entries, to); setCur(q); q.focus({ preventScroll: true }); };   // 답칸이 아니라 문제에 초점을 둔다(휴대폰 자판이 올라오지 않게)
+      more.onclick = function () { more.remove(); var q = showWrong(entries, to, filter); setCur(q); q.focus({ preventScroll: true }); };   // 답칸이 아니라 문제에 초점을 둔다(휴대폰 자판이 올라오지 않게)
       box.appendChild(more);
     }
     $('.quiz', main).appendChild(box);
@@ -935,7 +955,9 @@
   // 화면을 열기만 하고 아직 아무것도 고르거나 쓰지 않은 새 모의고사는 저장하지 않는다.
   // 저장하면 다른 기기에서 풀던 모의고사(아직 못 받은 것)를 빈 답안이 덮어쓰기 때문. 그 사이 받으면 softRefresh가 그것으로 바꾼다.
   function untouched() { return !!live && !live.d.u && !live.touched; }
-  function saveLive(push) { if (mockLive && live && !untouched()) putDraft(live.kind, live.d, push); }
+  // 화면이 가려지면 브라우저가 타이머를 늦추거나 멈추므로, 남은 시간은 종료 시각(live.end)으로 다시 계산한다
+  function syncLeft() { if (live && live.end) live.d.left = Math.max(0, live.end - Date.now()); }
+  function saveLive(push) { if (mockLive && live && !untouched()) { syncLeft(); putDraft(live.kind, live.d, push); } }
   // 저장된 모의고사가 없어 새로 만들었을 때: 직접 '새로 시작'을 눌렀으면 저장, 그냥 열었으면 계정에 풀던 것이 있는지 확인
   function beginDraft(kind, d, fresh) {
     if (fresh) putDraft(kind, d, true);
@@ -950,17 +972,17 @@
   function hourText(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : ''); }
   // 남은 시간 타이머(창을 닫으면 그 시점에서 멈춤). 15초마다 이 기기에 저장
   function startTimer(d, onEnd) {
-    var end = Date.now() + d.left, n = 0;
-    clearInterval(timerId);
-    timerId = setInterval(function () {
-      var left = Math.max(0, end - Date.now());
+    var n = 0;
+    live.end = Date.now() + d.left;
+    live.tick = function () {
       var t = $('#timer'); if (!t) { clearInterval(timerId); return; }
-      t.textContent = mmss(left);
-      t.classList.toggle('low', left < 10 * 60 * 1000);
-      d.left = left;
-      if (++n % 15 === 0) saveLive(false);
-      if (!left) { clearInterval(timerId); onEnd(); }
-    }, 1000);
+      syncLeft();
+      t.textContent = mmss(d.left);
+      t.classList.toggle('low', d.left < 10 * 60 * 1000);
+      if (!d.left) { clearInterval(timerId); onEnd(); }
+    };
+    clearInterval(timerId);
+    timerId = setInterval(function () { if (++n % 15 === 0) saveLive(false); live.tick(); }, 1000);
   }
   // 번호판 칸: 색만으로 구분하지 않도록 화면 읽기 프로그램용 설명을 붙인다
   function gridMark(b, done, flag) {
@@ -1083,7 +1105,7 @@
       grade(false);
     };
     function grade(timeUp) {
-      if (graded) return; graded = true; mockLive = false; live = null; clearInterval(timerId);
+      if (graded) return; syncLeft(); graded = true; mockLive = false; live = null; clearInterval(timerId);
       var rows = '', total = 0, cnt = 0, allPass = true, scores = [];
       sets.forEach(function (x) {
         var right = 0;
@@ -1092,7 +1114,7 @@
           var pick = qEl.hasAttribute('data-pick') ? +qEl.getAttribute('data-pick') : null;
           var ok = pick === en.item.a;
           if (ok) right++;
-          record(en.qid, ok);
+          record(en.qid, ok, true);
           reveal(qEl, en.item, pick, ok ? guessHTML(en.qid) : '');
           var g = $('#mockGrid [data-go="' + en.qid + '"]'); if (g) gridResult(g, ok);
         });
@@ -1231,12 +1253,7 @@
     main.innerHTML = html;
     var graded = false, res = {}, pts = {}, parts = {}, before = {}, rec = null;   // pts: 얻은 점수, parts: task의 소문항별 맞음·틀림
     var qEl = function (qid) { return main.querySelector('.q[data-qid="' + qid + '"]'); };
-    // 답함: 작업형은 소문항을 모두 썼을 때
-    var filled = function (v) { return !!String(v || '').trim(); };
-    var answered = function (qid) {
-      var v = draft.ans[qid], it = qById[qid].item;
-      return it.type === 'task' ? it.parts.every(function (p, j) { return filled(v && v[j]); }) : filled(v);
-    };
+    var answered = function (qid) { return pmockAnswered(draft, qid); };
     function refresh() {
       if (graded) return;
       $('#answered').textContent = list.filter(function (en) { return answered(en.qid); }).length + ' / ' + list.length + ' 답함';
@@ -1319,8 +1336,8 @@
         };
       });
     }
-    // 채점 결과를 정하고 학습 기록에 남긴다. 고칠 때는 앞의 기록을 되돌리고 새로 기록한다
-    function setRes(en, ok, p) { restore(en.qid, before[en.qid]); record(en.qid, ok); res[en.qid] = ok; pts[en.qid] = p; }
+    // 채점 결과를 정하고 학습 기록에 남긴다. 고칠 때는 앞의 기록을 되돌리고 새로 기록한다. 저장은 뒤이어 부르는 score()가 한 번에 한다
+    function setRes(en, ok, p) { restore(en.qid, before[en.qid]); record(en.qid, ok, true); res[en.qid] = ok; pts[en.qid] = p; }
     function setParts(en) {
       var ps = parts[en.qid], n = ps.filter(Boolean).length;
       setRes(en, n === ps.length, pmPts(en.qid) * n / ps.length);
@@ -1389,7 +1406,7 @@
       if (first) $('#mockResult').scrollIntoView({ behavior: 'smooth' });
     }
     function grade(timeUp) {
-      if (graded) return; graded = true; mockLive = false; live = null; clearInterval(timerId); clearTimeout(pmTypeTimer);
+      if (graded) return; syncLeft(); graded = true; mockLive = false; live = null; clearInterval(timerId); clearTimeout(pmTypeTimer);
       list.forEach(function (en) {
         var it = en.item, self = it.type === 'essay' || it.type === 'project';
         before[en.qid] = snapshot(en.qid);
@@ -1452,12 +1469,13 @@
       title: squash(p.sub.title), topics: squash((p.sub.topics || []).join(' ')), body: squash(p.text),
       quiz: (p.sub.quiz || []).map(function (it) {
         var q = strip(it.q);
-        return { q: squash(q), all: squash([q, it.code || '', strip([].concat(it.o || [], (it.parts || []).map(function (x) { return x.q; }), it.e || '').join(' ')), (it.ans || []).join(' ')].join(' ')) };
+        return { q: squash(q), all: squash([q, it.code || '', strip([].concat(it.o || [], (it.parts || []).map(function (x) { return x.q; }), it.e || '').join(' ')), (it.ans || []).join(' '), (it.keys || []).join(' '), it.type === 'essay' ? strip(it.model) : it.model || ''].join(' ')) };
       })
     };
     return p.idx;
   }
   function renderSearch(q) {
+    $('#searchInput').value = q;   // 새로고침하거나 뒤로 가도 지금 검색어가 보이게
     var words = q.trim().split(/\s+/).map(function (w) { return squash(w).s; }).filter(Boolean);
     var f = { words: words.map(sameWords), whole: sameWords(squash(q).s) }, hits = [];
     if (words.length) pages.forEach(function (p, i) {
@@ -1476,7 +1494,7 @@
       // 문제에만 나오면 문제 글을 보여 준다. 정답이 드러나지 않게 보기·해설은 보여 주지 않는다
       var p = h.p, inQ = h.qs.filter(function (z) { return matchOf(z.q, f); })[0];
       html += '<a class="search-hit" href="#/p/' + p.id + '"><small>' + esc(p.code + ' · ' + p.subject.title + ' › ' + p.major.title) + '</small><b>' + esc(p.sub.title) + '</b>' +
-        '<p>' + (h.body ? snippet(p.idx.body, f) : '연습문제 ' + h.qs.length + '개에 나옵니다' + (inQ ? ': ' + snippet(inQ.q, f) : '(보기나 해설)')) + '</p></a>';
+        '<p>' + (h.body ? snippet(p.idx.body, f) : '연습문제 ' + h.qs.length + '개에 나옵니다' + (inQ ? ': ' + snippet(inQ.q, f) : '(보기·해설·모범 답안)')) + '</p></a>';
     });
     if (mineHits.length) html += '<h2 class="search-sub">내가 올린 문제</h2>';
     mineHits.slice(0, 50).forEach(function (id) {
@@ -2064,7 +2082,10 @@
   window.addEventListener('beforeunload', function (e) { if ((mockLive && !untouched()) || pmPend) { saveLive(false); e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('pagehide', function () { saveLive(false); });
   // 다른 앱으로 가거나 화면을 끄면 풀던 모의고사를 저장한다(로그인했으면 assets/sync.js가 곧바로 계정에 보냄 — 이 리스너가 먼저 등록되어 먼저 실행됨)
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveLive(true); });
+  document.addEventListener('visibilitychange', function () { 
+    if (document.visibilityState === 'hidden') saveLive(true);
+    else if (mockLive && live && live.tick) live.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
+  });
   $('#searchForm').onsubmit = function (e) {
     e.preventDefault();
     var v = $('#searchInput').value.trim();
@@ -2084,7 +2105,8 @@
       updateShown = true;
       toast('새 버전이 게시되었습니다.', 0, { label: '새로고침', fn: function () {
         if (mockLive && !confirm('풀던 모의고사는 저장되어 이어서 풀 수 있습니다. 새로고침할까요?')) { updateShown = false; return; }
-        saveLive(false); mockLive = false; location.reload();
+        if (pmPend && !confirm(pendMsg())) { updateShown = false; return; }
+        saveLive(false); mockLive = false; pmPend = 0; location.reload();
       } });
     });
   }

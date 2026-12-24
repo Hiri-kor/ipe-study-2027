@@ -120,13 +120,15 @@
     if (p.owner.length) h += '<p class="muted">로그인해서 쓴 ' + p.owner.map(function (id) { return esc(EXAM_NAMES[id]); }).join('·') + ' 기록은 계정에 저장되어 있으므로, 새 주소에서 같은 Google 계정으로 로그인하면 그대로 이어집니다.</p>';
     return h;
   }
-  // 받은 기록을 이 주소의 기록에 합친다 → 합친 시험 수.
+  // 받은 기록을 이 주소의 기록에 합친다 → 다른 계정의 기록이 남아 있어 합치지 못한 시험 id 목록.
   // 옛 주소에서 지운 기록(del)은 쓰지 않는다(guestValues). 옛 주소에서 지운 것이 새 주소에 따로 쌓은 기록을 지우면 안 되므로
   // revive: 이 기기에서 지운 기록도 되살린다(백업 불러오기)
   function apply(p, revive) {
-    var n = 0;
+    var left = [], me = (read(EXAM_KEYS[window.EXAM.id]) || {}).owner;   // 이 기기에 로그인한 계정(지금 시험 기록의 주인)
     Object.keys(p.exams).forEach(function (id) {
-      var key = EXAM_KEYS[id], cur = read(key) || {}, owner = cur.owner, got = sync.guestValues(p.exams[id]);
+      // 로그인해 있으면 아직 열지 않은 다른 시험의 기록에도 주인을 적는다. 안 적으면 로그아웃할 때 지워지지 않고 공용 기기에 남는다
+      var key = EXAM_KEYS[id], cur = read(key) || {}, owner = cur.owner || me, got = sync.guestValues(p.exams[id]);
+      if (me && owner !== me) { left.push(id); return; }   // 다른 계정의 기록이 남아 있으면 섞지 않는다
       if (revive) buried(cur, got, function (map, k, d) {
         // 계정에도 지운 표시가 남아 있으므로, 로그인한 기기에서는 값의 시각을 지운 시각으로 맞춰야 동기화 뒤에도 남는다(merge: 같으면 값이 이김)
         if (owner && map === 'done') got.done[k] = d;
@@ -137,10 +139,15 @@
       if (owner) merged.owner = owner;
       localStorage.setItem(key, JSON.stringify(merged));
       if (id === window.EXAM.id) store.replace(merged, owner);
-      n++;
     });
     try { if (p.theme && !localStorage.getItem(THEME_KEY)) localStorage.setItem(THEME_KEY, p.theme); } catch (e) {}
-    return n;
+    return left;
+  }
+  // 불러온 뒤의 알림. left: 합치지 못한 시험
+  function doneText(what, left) {
+    if (!left.length) return what + '을 불러왔습니다.';
+    var names = left.map(function (id) { return EXAM_NAMES[id]; }).join('·');
+    return names + ' 기록은 빼고 불러왔습니다. 이 기기에 다른 계정의 ' + names + ' 기록이 남아 있습니다. ' + names + ' 화면을 한 번 연 뒤 다시 불러오세요.';
   }
   // 불러올 기록(got) 가운데 이 기기에서 더 나중에 지운 것의 수. 있으면 fn(묶음, id, 지운 시각).
   // 풀던 모의고사는 채점하면 지워지므로 세지 않는다. 모의고사 점수는 지운 시각 하나로 다루고, 계정에 남은 그 표시는 여기서 없앨 수 없어 로그인한 기기에서는 되살리지 못한다.
@@ -239,10 +246,10 @@
         (has ? '<div class="actions"><button class="btn primary" type="button" id="moveApply">합치기</button></div>' : '');
       var b = box.querySelector('#moveApply');
       if (b) b.onclick = function () {
-        var n;
-        try { n = apply(p); } catch (e) { box.insertAdjacentHTML('beforeend', '<p class="bad-text">저장하지 못했습니다(기기 저장 공간 부족?).</p>'); return; }
-        if (reply) try { reply({ type: 'move-done', n: n }); } catch (e) {}
-        store.toast('옛 주소의 기록을 합쳤습니다.');
+        var left;
+        try { left = apply(p); } catch (e) { box.insertAdjacentHTML('beforeend', '<p class="bad-text">저장하지 못했습니다(기기 저장 공간 부족?).</p>'); return; }
+        if (reply) try { reply({ type: 'move-done', n: Object.keys(p.exams).length - left.length }); } catch (e) {}
+        store.toast(left.length ? doneText('', left) : '옛 주소의 기록을 합쳤습니다.');
         history.replaceState(null, '', location.pathname + '#/');
         location.reload();   // 지금 시험의 기록도 새로 읽는다(로그인해 있으면 다시 읽은 뒤 계정과 동기화)
       };
@@ -300,14 +307,15 @@
           '<div class="actions"><button class="btn primary" type="button" id="backupApply">불러오기</button></div>' : '');
       on('#backupApply', function () {
         var r = main.querySelector('#backupRevive');
-        try { apply(got, !!(r && r.checked)); } catch (e) { box.insertAdjacentHTML('beforeend', '<p class="bad-text">저장하지 못했습니다(기기 저장 공간 부족?).</p>'); return; }
-        try { sessionStorage.setItem(RESTORED, '1'); } catch (e) {}
+        var left;
+        try { left = apply(got, !!(r && r.checked)); } catch (e) { box.insertAdjacentHTML('beforeend', '<p class="bad-text">저장하지 못했습니다(기기 저장 공간 부족?).</p>'); return; }
+        try { sessionStorage.setItem(RESTORED, doneText('백업한 기록', left)); } catch (e) {}
         history.replaceState(null, '', location.pathname + '#/');
         location.reload();
       });
     });
   }
-  try { if (sessionStorage.getItem(RESTORED)) { sessionStorage.removeItem(RESTORED); store.toast('백업한 기록을 불러왔습니다.'); } } catch (e) {}
+  try { var note = sessionStorage.getItem(RESTORED); if (note) { sessionStorage.removeItem(RESTORED); store.toast(note, note.length > 30 ? 9000 : 0); } } catch (e) {}
 
   window.IPEMove = {
     backup: function (main) { listening = null; renderBackup(main); },
