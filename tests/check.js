@@ -187,6 +187,14 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('
 }
 
 // 실기 모의고사: 영역이 있고 문제가 모자라지 않으며 총점이 100점. 작업형은 소문항마다 점수가 나누어떨어지고, 제2유형은 체크리스트 합이 배점과 같아야 한다
+// 처음 화면의 시험 회차 버튼: 날짜 모양과 순서, 기간의 앞뒤
+(EXAM.schedules || []).forEach((s, i, all) => {
+  const day = v => { const d = new Date(v + 'T00:00:00Z'); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+  if (!s.name || !['필기', '실기'].includes(s.kind) || !s.name.includes(s.kind)) err('시험 회차의 이름·종류', JSON.stringify(s));
+  if (!day(s.v) || (s.end && (!day(s.end) || s.end <= s.v))) err('시험 회차의 날짜', JSON.stringify(s));
+  if (i && all[i - 1].v >= s.v) err('시험 회차가 날짜 순서가 아님', s.name);
+});
+if (!EXAM.schedules || !EXAM.schedules.length) err('시험 회차(schedules)가 없음');
 if (EXAM.pmock) {
   const plan = EXAM.pmock.plan;
   if (plan.reduce((n, x) => n + x[1] * x[2], 0) !== 100) err('실기 모의고사 총점이 100점이 아님');

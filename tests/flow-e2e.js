@@ -242,7 +242,127 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     ok(!(await chipN(q, 'pend')) && await chipN(q, 'bad') === '틀린 문제 20', '[pmock] 직접 채점할 것이 없으면 그 칩은 없음'); await q.ctx.close();
   }
 
-  const jobs = [mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  // ---- 개념 페이지 연습문제: 풀이 상태 배지와 필터
+  const fchip = (p, f) => p.$eval(`#qFilter [data-f="${f}"]`, b => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => null);
+  const badge = (p, id) => p.$eval(inQ(id, '.q-state'), e => e.textContent).catch(() => '');
+  const pageFilter = ex => async () => {
+    const say = m => `[${ex.name}] ${m}`, pid = 's4-1-1', qs = ex.QS.filter(q => q.pid === pid && q.o), t = Date.now() - 3 * DAY, n = ex.QS.filter(q => q.pid === pid).length;
+    const p = await open(ex, { hash: '#/p/' + pid, state: { wrong: { [qs[1].id]: { t } }, stats: { [qs[0].id]: { c: 1, w: 0, s: 1, t }, [qs[1].id]: { c: 0, w: 1, s: 0, t } } } });
+    ok(new RegExp(`푼 문제 2 / ${n}`).test(await text(p, '#qFilter')) && await fchip(p, 'todo') === '안 푼 문제 ' + (n - 2) && await fchip(p, 'wrong') === '오답노트 1', say('풀이 현황과 필터 ' + await text(p, '#qFilter')));
+    ok(await badge(p, qs[0].id) === '풀이함' && await badge(p, qs[1].id) === '오답노트' && !(await badge(p, qs[2].id)), say('푼 문제에만 배지'));
+    ok(await p.$$eval('.opts .correct, .explain:not([hidden])', a => a.length) === 0, say('배지가 정답을 드러내지 않음'));
+    await click(p, '#qFilter [data-f="todo"]');
+    ok((await seen(p)).length === n - 2 && !(await seen(p)).includes(qs[0].id), say('안 푼 문제만'));
+    await pick(p, qs[2], false); await sleep(30);
+    ok((await seen(p)).includes(qs[2].id) && await p.$eval(inQ(qs[2].id, '.explain'), e => !!e.offsetParent) && await fchip(p, 'todo') === '안 푼 문제 ' + (n - 3), say('푼 문제는 바로 사라지지 않고 해설이 보임'));
+    ok(await badge(p, qs[2].id) === '오답노트' && await fchip(p, 'wrong') === '오답노트 2' && new RegExp(`푼 문제 3 / ${n}`).test(await text(p, '#qFilter')), say('풀면 배지와 숫자가 바로 바뀜'));
+    await click(p, '#qFilter [data-f="todo"]'); ok(!(await seen(p)).includes(qs[2].id), say('필터를 다시 누르면 빠짐'));
+    await click(p, '#qFilter [data-f="wrong"]'); ok((await seen(p)).sort().join() === [qs[1].id, qs[2].id].sort().join(), say('오답노트에 있는 문제만'));
+    await click(p, '#qFilter [data-f="all"]'); await pick(p, qs[3], true); await click(p, inQ(qs[3].id, '.guess button')); await sleep(30);
+    ok(await badge(p, qs[3].id) === '오답노트' && await fchip(p, 'wrong') === '오답노트 3', say('헷갈렸어요도 배지에 반영'));
+    await p.setViewport({ width: 320, height: 800 });
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('320px에서 넘치지 않음'));
+    await p.ctx.close();
+  };
+
+  // ---- 처음 화면: 과목 카드는 아직 안 끝낸 첫 페이지로, 오늘 푼 문제 수
+  const home = ex => async () => {
+    const say = m => `[${ex.name}] ${m}`, ids = [...new Set(ex.QS.filter(q => q.sid === 's1').map(q => q.pid))], t = Date.now(), all2 = [...new Set(ex.QS.filter(q => q.sid === 's2').map(q => q.pid))];
+    const done = {}; [ids[0], ids[1], ids[3], ...all2].forEach(x => { done[x] = t; });
+    const q = ex.QS.filter(x => x.o), stats = { [q[0].id]: { c: 1, w: 0, s: 1, t }, [q[1].id]: { c: 0, w: 1, s: 0, t }, [q[2].id]: { c: 1, w: 0, s: 1, t: t - 2 * DAY } };
+    let p = await open(ex); ok(!(await p.$('#today')), say('푼 적이 없으면 오늘 푼 문제를 보이지 않음'));
+    ok(await p.$eval('.subject-row', a => a.getAttribute('href')) === '#/p/' + ids[0], say('처음이면 첫 페이지로')); await p.ctx.close();
+    // 방금 올린 CBT 오답(틀린 횟수 1로 시작)은 오늘 푼 것이 아니다
+    p = await open(ex, { state: { done, stats: { ...stats, 'c:m1': { c: 0, w: 1, s: 0, t } }, custom: { m1: { t, set: '회차', sub: 's1', type: 'mc', q: '올린 문제', o: ['가', '나'], a: 1 } } } });
+    const rows = await p.$$eval('.subject-row', a => a.map(x => [x.getAttribute('href'), x.textContent]));
+    ok(rows[0][0] === '#/p/' + ids[2] && /다음: /.test(rows[0][1]), say('과목 카드가 아직 안 끝낸 첫 페이지로 ' + rows[0][0]));
+    ok(rows[1][0] === '#/p/' + all2[0] && !/다음: /.test(rows[1][1]), say('모두 끝낸 과목은 첫 페이지로'));
+    ok(/오늘 푼 문제 2개/.test(await text(p, '#today')), say('오늘 푼 문제 수 ' + await text(p, '#today')));
+    await p.setViewport({ width: 320, height: 800 });
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('320px에서 넘치지 않음'));
+    await p.ctx.close();
+  };
+
+  // ---- 시험 회차 고르기: 오늘 이후 회차만, 누르면 바로 저장
+  const at = (y, m, d) => `(function(){var R=Date,o=new R(${y},${m - 1},${d},9).getTime()-R.now();class F extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+o);}static now(){return R.now()+o;}}window.Date=F;})()`;
+  async function rounds() {
+    for (const [ex, first, rest] of [[EXAMS[0], ['1회 필기', '필기', '2027-02-12'], 6], [EXAMS[1], ['14회 필기', '필기', '2027-04-10'], 4]]) {
+      const say = m => `[${ex.name}] ${m}`; let p = await open(ex, { init: at(2027, 1, 5), width: 390 });
+      await click(p, '#ddayEdit');
+      const bs = await p.$$eval('#ddayForm [data-round]', a => a.map(b => b.textContent));
+      ok(bs.length === rest && bs[0].includes(first[0]), say('회차 버튼 ' + bs.join(' / ')));
+      ok(await p.$eval('#ddayForm input[type=date]', e => !!e.offsetParent), say('날짜 직접 입력도 그대로'));
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('390px에서 넘치지 않음'));
+      await click(p, '#ddayForm [data-round]');
+      const e = (await get(p, ex.key)).prefs.examDate;
+      ok(e.v === first[2] && e.kind === first[1] && /D-\d+/.test(await text(p, '#dday')), say('누르면 바로 저장하고 D-day 표시 ' + JSON.stringify(e)));
+      await p.ctx.close();
+      p = await open(ex, { init: at(2027, 7, 1) }); await click(p, '#ddayEdit');
+      const later = await p.$$eval('#ddayForm [data-round]', a => a.map(b => b.textContent));
+      ok(later.length === (ex === EXAMS[0] ? 3 : 2), say('지난 회차는 빠짐 ' + later.join(' / '))); await p.ctx.close();
+      p = await open(ex, { init: at(2028, 1, 2) }); await click(p, '#ddayEdit');
+      ok(!(await p.$('#ddayForm [data-round]')) && await p.$('#ddayForm input[type=date]'), say('남은 회차가 없으면 직접 입력만')); await p.ctx.close();
+    }
+  }
+
+  // ---- 모범 코드 복사, 실기 모의고사의 "헷갈렸어요", 기록 표와 점수 추이, 인쇄 정렬
+  async function copy() {
+    const ex = EXAMS[1], q = ex.QS.find(x => x.type === 'task'), pj = ex.QS.find(x => x.type === 'project');
+    const p = await open(ex, { hash: '#/p/' + q.pid, init: `navigator.clipboard.writeText=function(t){window.copied=t;return Promise.resolve();}` });
+    await click(p, inQ(q.id, '.reveal')); await click(p, inQ(q.id, '.copy-model'));
+    const trim = s => s.replace(/^\n/, '').replace(/\n\s*$/, '');
+    ok(await p.evaluate(() => window.copied) === trim(q.model) && /모범 코드를 복사했습니다/.test(await text(p, '#toast')), '모범 코드를 그대로 복사');
+    await go(p, '#/p/' + pj.pid); await click(p, inQ(pj.id, 'form button[type=submit]')); await click(p, inQ(pj.id, '.copy-model'));
+    ok(await p.evaluate(() => window.copied) === trim(pj.model), '제2유형 모범 코드도');
+    await p.ctx.close();
+  }
+  async function pmockGuess() {
+    const p = await open(EXAMS[1], { hash: '#/pmock' }), ex = EXAMS[1], ids = await qids(p), t1 = ids.filter(x => /^p-2-/.test(x)), pj = ids.find(x => /^p-3-/.test(x));
+    await p.evaluate((s, v) => document.querySelectorAll(s).forEach((i, j) => { i.value = v[j]; i.dispatchEvent(new Event('input', { bubbles: true })); }), inQ(t1[0], '.pm-field input'), ex.Q[t1[0]].parts.map(x => x.ans[0]));
+    await p.click(inQ(pj, '.pm-field input')); await click(p, '#submitMock');
+    ok((await p.$$('.guess')).length === 1 && await p.$(inQ(t1[0], '.guess')), '[pmock] 맞힌 문제에만 헷갈렸어요(직접 채점 전에는 없음)');
+    await click(p, inQ(t1[0], '.guess button')); let s = await get(p, ex.key);
+    ok(s.wrong[t1[0]] && s.stats[t1[0]].c === 1 && s.stats[t1[0]].s === 0 && s.pmocks[0].right === 1, '[pmock] 오답노트에 넣어도 점수는 그대로');
+    await click(p, inQ(t1[0], '[data-fix="0"]')); ok(!(await p.$(inQ(t1[0], '.guess'))), '[pmock] 틀림으로 고치면 버튼이 사라짐');
+    await click(p, inQ(t1[0], '[data-fix="0"]')); s = await get(p, ex.key);
+    ok(await p.$(inQ(t1[0], '.guess')) && !s.wrong[t1[0]] && s.stats[t1[0]].c === 1 && s.stats[t1[0]].w === 0, '[pmock] 다시 맞음으로 고치면 처음 상태로');
+    await p.evaluate(s => document.querySelectorAll(s).forEach(b => b.click()), inQ(pj, '.checks input')); await click(p, inQ(pj, '.proj-rec'));
+    ok(await p.$(inQ(pj, '.guess')), '[pmock] 제2유형도 맞힌 것으로 채점하면 버튼'); await p.ctx.close();
+    const e = EXAMS[0], g = await open(e, { hash: '#/pmock' }), sh = (await qids(g)).find(x => e.Q[x].type === 'short');
+    await g.type(inQ(sh, 'input'), e.Q[sh].ans[0]); await click(g, '#submitMock');
+    ok((await g.$$('.guess')).length === 1 && await g.$(inQ(sh, '.guess')), '[pmock] 정처기 단답도'); await g.ctx.close();
+  }
+  async function trend() {
+    const t = Date.now() - 20 * DAY, mk = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+    const mocks = mk(12, i => ({ t: t + i * DAY, avg: 40 + i * 4, pass: i > 5, s: [50, 50, 50, 50], used: 3600 + i * 60 })), pmocks = mk(2, i => ({ t: t + i, score: 55 + i * 10, pass: i > 0, right: 10, n: 20, used: 1830, pend: 0, u: t }));
+    delete mocks[11].used;
+    const p = await open(EXAMS[0], { state: { mocks, pmocks } });
+    const st = await p.$eval('.stats', e => e.innerText);
+    ok(/걸린 시간/.test(st) && /70분/.test(st) && /31분/.test(st), '모의고사 기록에 걸린 시간');
+    const svgs = await p.$$eval('.stats svg.fig', a => a.map(s => ({ role: s.getAttribute('role'), label: s.getAttribute('aria-label'), pts: s.querySelectorAll('circle').length, raw: s.outerHTML })));
+    ok(svgs.length === 2 && svgs[0].pts === 10 && svgs[1].pts === 2 && svgs.every(s => s.role === 'img' && /합격선 60점/.test(s.label)) && /84점/.test(svgs[0].label), '점수 추이 그림(최근 10회, 합격선) ' + svgs.map(s => s.label));
+    ok(svgs.every(s => !/#[0-9a-f]{3,6}\b|rgb\(/i.test(s.raw)), '색을 직접 적지 않음');
+    await p.setViewport({ width: 320, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px에서 넘치지 않음');
+    await p.ctx.close();
+    const o = await open(EXAMS[0], { state: { mocks: mocks.slice(0, 1) } }); ok(!(await o.$('.stats svg')), '기록이 1회면 그림 없음'); await o.ctx.close();
+  }
+  async function printSort() {
+    const ex = EXAMS[0], q = ex.QS.filter(x => x.o && x.sid === 's1').slice(0, 5), t = Date.now(), wrong = {}, stats = {};
+    q.forEach((x, i) => { wrong[x.id] = { t: t - i * 1000 }; stats[x.id] = { c: 0, w: [1, 5, 2, 4, 3][i], s: 0, t: t - i * 1000 }; });
+    const p = await open(ex, { state: { wrong, stats }, hash: '#/wrong' });
+    const order = () => p.$$eval('.ps-item .ps-q', a => a.map(e => e.textContent)), plain = x => x.q.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    await p.select('#wrongSort', 'many'); await sleep(60); const screen = await qids(p);
+    await go(p, '#/wrong/print');
+    ok((await order()).join('|') === screen.map(id => plain(ex.Q[id])).join('|') && screen[0] === q[1].id, '인쇄도 오답노트에서 고른 순서대로');
+    ok(await p.$eval('#printSort', e => e.value) === 'many', '인쇄 화면의 정렬 선택도 같음');
+    await p.select('#printSort', 'std'); await sleep(60);
+    ok((await order()).join('|') === q.map(plain).join('|'), '인쇄 화면에서 정렬 바꾸기');
+    await go(p, '#/wrong'); await p.select('#wrongSort', 'shuffle'); await sleep(60); const mixed = await qids(p);
+    await go(p, '#/wrong/print'); ok((await order()).join('|') === mixed.map(id => plain(ex.Q[id])).join('|'), '섞은 순서도 화면과 같게 인쇄');
+    await p.ctx.close();
+  }
+
+  const jobs = [pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

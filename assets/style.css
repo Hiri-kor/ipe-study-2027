@@ -264,6 +264,13 @@ a.btn { display: inline-block; text-decoration: none; }
 .mock-filter button:hover, .q-filter button:hover { border-color: var(--blue); }
 .mock-filter button[aria-pressed="true"], .q-filter button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--on-strong); }
 .mock-filter button[hidden] { display: none; }
+/* 개념 페이지 연습문제: 푼 문제 수와 필터, 문제마다 풀이 상태 */
+.q-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 16px; font-size: 14px; }
+.q-filter .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.q-state { flex: none; margin-left: auto; align-self: flex-start; font-size: 12px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+.q-state.noted { color: var(--ink); border-color: var(--muted); }
+.q-state[hidden] { display: none; }
+.copy-model { margin-left: 6px; padding: 3px 10px; font-size: 13px; }
 .grid-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
 .grid-row > span { flex: none; width: 44px; font-size: 13px; font-weight: 700; color: var(--muted); padding-top: 4px; }
 .grid-row > div { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -352,6 +359,10 @@ a.btn { display: inline-block; text-decoration: none; }
 .dday-form { display: flex; gap: 6px; flex-wrap: wrap; }
 .dday-form[hidden] { display: none; }
 .dday-form select, .dday-form input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.rounds { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.rounds-or { flex-basis: 100%; font-size: 13.5px; }
+.today { max-width: 900px; margin: 0 0 12px; font-size: 14.5px; }
+.meter-label.next { overflow-wrap: anywhere; }
 /* 오답노트 정렬 */
 .sort-label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .sort-label select { font: inherit; font-size: 14px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
