@@ -234,6 +234,7 @@ IPE.add({
 <tr><td>워프스-브록(Wirfs-Brock)</td><td>분석과 설계 구분 없이 고객 명세서 평가부터 연속 수행</td></tr>
 </table>
 <div class="memo"><strong>럼바우 순서</strong><span class="mnemo">객동기</span> — 객체(정보) → 동적(상태) → 기능(DFD)</div>
+<div class="trap"><strong>함정</strong>럼바우의 <b>기능 모델링은 DFD</b>, <b>동적 모델링은 상태 다이어그램</b>입니다. 두 도구를 바꿔 놓은 보기에 주의하세요. 유스케이스를 강조한 방법은 럼바우가 아니라 <b>야콥슨(OOSE)</b>입니다.</div>
 
 <h2>분석자동화 도구</h2>
 <p><mark>CASE</mark>(Computer Aided Software Engineering)는 소프트웨어 개발 과정을 자동화·지원하는 도구입니다.</p>
@@ -583,6 +584,8 @@ IPE.add({
 <tr><td>Visitor</td><td>구조를 바꾸지 않고 <b>새 연산을 추가</b> (처리 기능을 별도 클래스로 분리)</td></tr>
 </table>
 <div class="memo"><strong>행위 패턴 암기</strong><span class="mnemo">책커인이미메옵스스템비</span> — Chain·Command·Interpreter·Iterator·Mediator·Memento·Observer·State·Strategy·Template·Visitor</div>
+<div class="trap"><strong>비슷한 패턴 구분</strong>감싸는 패턴: <b>어댑터</b>는 인터페이스를 바꾸고, <b>데코레이터</b>는 기능을 더하고, <b>프록시</b>는 접근을 제어합니다. / 생성 패턴: <b>추상 팩토리</b>는 관련 객체의 <b>묶음</b>을 만들고, <b>팩토리 메소드</b>는 어떤 객체를 만들지 <b>서브클래스</b>가 정합니다. / 행위 패턴: <b>상태</b>는 객체의 상태에 따라 행위가 달라지고, <b>전략</b>은 알고리즘을 골라 갈아 끼웁니다.</div>
+<div class="trap"><strong>함정</strong><b>오버로딩</b>은 이름이 같고 매개변수가 다른 것, <b>오버라이딩</b>은 상속받은 메소드를 이름과 매개변수까지 같게 다시 정의하는 것입니다.</div>
 `,
       quiz: [
         { q: 'GoF 디자인 패턴 중 생성 패턴이 아닌 것은?', o: ['Singleton', 'Builder', 'Prototype', 'Adapter'], a: 3, e: 'Adapter는 호환되지 않는 인터페이스를 이어 주는 구조 패턴입니다. 생성 패턴은 Abstract Factory, Builder, Factory Method, Prototype, Singleton의 다섯 가지입니다.' },
@@ -767,6 +770,7 @@ IPE.add({
 <tr><td>Legacy Wrapper</td><td>오래된 시스템(레거시)을 감싸 새 시스템과 연동</td></tr>
 </table>
 <div class="memo"><strong>헷갈리는 짝</strong>비동기 메시지 = <b>MOM</b> / 트랜잭션 감시·빠른 응답 = <b>TP-Monitor</b> / 객체 통신·CORBA = <b>ORB</b> / 원격 함수 호출 = <b>RPC</b></div>
+<div class="trap"><strong>함정</strong><b>웹 서비스와 소켓은 간접 연계</b>, <b>API·DB Link·JDBC는 직접 연계</b>입니다. 웹 서비스에서 <b>WSDL</b>은 명세, <b>UDDI</b>는 등록·검색하는 저장소, <b>SOAP</b>은 메시지 교환 프로토콜입니다. EAI의 Hybrid는 그룹 <b>안</b>이 Hub &amp; Spoke, 그룹 <b>사이</b>가 Message Bus입니다.</div>
 `,
       quiz: [
         { q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어로, 이기종 분산 데이터 시스템의 동기화를 위해 사용되는 것은?', o: ['RPC', 'MOM', 'ORB', 'TP-Monitor'], a: 1, e: "MOM(Message Oriented Middleware)은 메시지를 큐에 넣어 비동기로 전달합니다. RPC는 원격 프로시저를 로컬처럼 호출하고, ORB는 분산 객체를 연결하며, TP-Monitor는 온라인 트랜잭션을 감시·제어합니다." },
@@ -798,6 +802,7 @@ IPE.add({
 <tr><td>애자일</td><td>짧은 반복, 고객 협업, 변화 대응 (XP, 스크럼 등 — 1.1.1 참고)</td></tr>
 </table>
 <div class="memo"><strong>나선형 4단계</strong><span class="mnemo">계위개고</span> — 계획 수립 → 위험 분석 → 개발·검증 → 고객 평가</div>
+<div class="trap"><strong>함정</strong>"위험 분석"이 나오면 나선형, "시제품"이 나오면 프로토타입, "개발 단계와 테스트 단계를 짝지음"이 나오면 V 모델입니다. 폭포수는 앞 단계로 돌아가기 <b>어려운</b> 모델입니다.</div>
 
 <h2>소프트웨어 개발 방법론</h2>
 <table>
@@ -837,6 +842,7 @@ IPE.add({
 <li><b>생산성</b> = LOC / 노력(MM)</li>
 </ul>
 <div class="memo"><strong>계산 예</strong>LOC 30,000라인, 개발자 5명, 1인당 월평균 300라인 → 노력 = 30000/300 = 100 MM, 기간 = 100/5 = <b>20개월</b>.</div>
+<div class="trap"><strong>함정</strong><b>노력(인월)은 기간이 아닙니다.</b> 100인월을 5명이 하면 20개월입니다. 하향식 산정은 전문가 감정·델파이, 상향식 산정은 LOC·개발 단계별 인월수입니다. 임계 경로는 가장 <b>긴</b> 경로이고, 그 길이가 프로젝트의 <b>최소</b> 완료 기간입니다.</div>
 <p><b>개발 단계별 인월수 기법</b>: LOC를 보완해 각 기능을 구현하는 데 필요한 노력을 생명주기 단계별로 산정. 더 정확.</p>
 <h3>수학적 산정 기법</h3>
 <p><mark>COCOMO</mark>(보헴): LOC를 기반으로 비용 산정. 결과는 프로그램 개발 노력(MM)으로 나타남.</p>

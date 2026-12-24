@@ -105,7 +105,7 @@ DROP PROCEDURE 급여인상;
         { q: '일련의 SQL 처리 후 결과를 단일 값으로 반환하며 SELECT 문 안에서 호출할 수 있는 절차형 SQL은?', o: ['트리거', '프로시저', '사용자 정의 함수', '이벤트'], a: 2, e: "사용자 정의 함수는 RETURN으로 값 하나를 돌려주므로 SELECT 문 안에서 쓸 수 있습니다. 프로시저는 직접 호출해 작업을 처리하고, 트리거와 이벤트는 자동으로 실행되며 값을 반환하지 않습니다." },
         { q: '프로시저 구성 요소 중 필수인 것으로 묶인 것은?', o: ['DECLARE, BEGIN/END', 'CONTROL, SQL', 'EXCEPTION, TRANSACTION', 'SQL, EXCEPTION'], a: 0, e: "선언부인 DECLARE와 시작·끝을 나타내는 BEGIN/END는 반드시 있어야 합니다. CONTROL, SQL, EXCEPTION, TRANSACTION은 필요할 때 넣는 구성 요소입니다." },
         { q: '쿼리 결과를 한 행씩 순차적으로 처리하기 위한 포인터로, OPEN → FETCH → CLOSE 순서로 사용하는 것은?', o: ['커서', '인덱스', '뷰', '시퀀스'], a: 0, e: "커서는 쿼리 결과를 한 행씩 가리키는 포인터로, 명시적 커서는 DECLARE로 선언한 뒤 OPEN → FETCH → CLOSE로 씁니다. 인덱스는 검색을 빠르게 하고, 시퀀스는 일련번호를 만들며, 뷰는 가상 테이블입니다." },
-        { type: 'short', q: '트리거에서 UPDATE 또는 DELETE 되기 <b>전</b>의 값을 참조할 때 사용하는 키워드는?', ans: ['OLD', ':OLD'], e: 'NEW는 새 값, OLD는 변경 전 값입니다.' },
+        { type: 'short', q: '트리거에서 UPDATE 또는 DELETE 되기 <b>전</b>의 값을 참조할 때 사용하는 키워드는?', ans: ['OLD', ':OLD'], e: 'OLD는 바뀌기 전의 값, NEW는 바뀐 뒤의 값입니다. INSERT에는 NEW만, DELETE에는 OLD만 있고 UPDATE에는 둘 다 있습니다. Oracle에서는 앞에 콜론을 붙여 :OLD로 씁니다.' },
         { q: "트리거 구성 요소 중 트리거가 실행되는 조건(이벤트)을 명시하는 부분은?", o: ["DECLARE", "EXCEPTION", "EVENT", "CONTROL"], a: 2, e: "구성: DECLARE, EVENT, BEGIN/END, CONTROL, SQL, EXCEPTION." },
         { q: "사용자 정의 함수에 대한 설명으로 틀린 것은?", o: ["INSERT, UPDATE로 테이블 내용을 바꿀 수 있다.", "프로시저와 달리 반드시 값을 반환한다.", "SELECT 문 안에서 호출해 사용할 수 있다.", "RETURN으로 단일 값을 반환한다."], a: 0, e: "사용자 정의 함수는 SELECT 조회만 가능하고 DML로 테이블을 조작할 수 없습니다." },
         { q: "이벤트(EVENT)에 대한 설명으로 옳은 것은?", o: ["단일 값을 반환하는 함수이다.", "정해진 시간이나 주기에 맞춰 자동으로 실행된다.", "데이터가 변경될 때마다 자동으로 실행된다.", "쿼리 결과를 한 행씩 처리하는 포인터이다."], a: 1, e: "이벤트는 정해진 시간이나 주기에 맞춰 실행됩니다. 데이터가 바뀔 때 실행되는 것은 트리거, 값 하나를 반환하는 것은 사용자 정의 함수, 한 행씩 가리키는 것은 커서입니다." },
@@ -270,7 +270,7 @@ END;
         { q: 'LIKE 연산자에서 정확히 한 글자를 대신하는 와일드카드는?', o: ['%', '_', '*', '?'], a: 1, e: "_는 글자 하나, %는 글자가 없거나 여러 개인 경우까지 대신합니다. 예를 들어 '김_'는 두 글자 이름, '김%'는 김으로 시작하는 모든 이름입니다. *와 ?는 LIKE의 와일드카드가 아닙니다." },
         { q: '집계 함수에 대한 설명으로 옳은 것은?', o: ['WHERE 절에 집계 함수를 사용할 수 있다.', 'COUNT(컬럼)은 NULL을 포함해 센다.', 'COUNT(*)는 NULL 값을 가진 행도 포함해 센다.', 'AVG는 NULL을 0으로 계산한다.'], a: 2, e: 'COUNT(*)는 모든 행, COUNT(컬럼)·AVG 등은 NULL을 제외합니다.' },
         { type: 'short', q: '트랜잭션 중간에 ROLLBACK할 위치를 지정하는 명령어는?', ans: ['SAVEPOINT', '세이브포인트'], e: 'SAVEPOINT 이름; 후 ROLLBACK TO 이름;' },
-        { type: 'short', q: '학생 테이블에서 학과별 평균 점수가 80 이상인 학과만 출력하려 한다. 빈칸에 들어갈 절은?<br><code>SELECT 학과, AVG(점수) FROM 학생 GROUP BY 학과 (    ) AVG(점수) &gt;= 80;</code>', ans: ['HAVING'], e: '그룹에 대한 조건은 HAVING 절에 씁니다.' },
+        { type: 'short', q: '학생 테이블에서 학과별 평균 점수가 80 이상인 학과만 출력하려 한다. 빈칸에 들어갈 절은?<br><code>SELECT 학과, AVG(점수) FROM 학생 GROUP BY 학과 (    ) AVG(점수) &gt;= 80;</code>', ans: ['HAVING'], e: 'AVG(점수)는 그룹으로 묶은 뒤에 나오는 값이므로 HAVING 절에 씁니다. WHERE는 묶기 전에 행을 거르는 절이라 집계 함수를 쓸 수 없습니다.' },
         { q: '여러 권한을 하나로 묶어 이름을 붙이고, 사용자에게 한 번에 부여할 수 있게 하는 데이터베이스 객체는?', o: ['역할(ROLE)', '뷰(VIEW)', '시노님(SYNONYM)', '시퀀스(SEQUENCE)'], a: 0, e: 'CREATE ROLE로 정의하고 GRANT 역할 TO 사용자로 부여합니다.' },
         { q: "점수가 100, 90, 90, 80인 네 학생을 RANK()로 순위를 매길 때 80점 학생의 순위는?", o: ['2', '3', '4', '1'], a: 2, e: "RANK는 공동 순위가 있으면 그 수만큼 다음 순위를 건너뛰어 1, 2, 2, 4가 됩니다. 따라서 80점은 4위입니다. DENSE_RANK로 매기면 건너뛰지 않아 3위입니다." },
         { q: "GROUP BY ROLLUP(부서, 직급)으로 만들어지는 집계 수준의 개수는?", o: ['5', '3', '4', '6'], a: 1, e: "ROLLUP은 오른쪽 열부터 하나씩 빼며 집계하므로 열이 n개면 n + 1개입니다. (부서, 직급), (부서), 전체 합계로 3개이며, CUBE라면 (직급) 소계까지 더해 4개입니다." },
@@ -364,6 +364,26 @@ TRUNCATE TABLE 학생;         -- 구조는 남기고 모든 데이터 삭제
 <tr><td>철회(Aborted)</td><td>비정상 종료로 ROLLBACK 수행</td></tr>
 </table>
 <p>흐름: 활동 → 부분 완료 → 완료 / 활동 → 실패 → 철회 / 부분 완료 → 실패 → 철회</p>
+<svg class="fig" viewBox="0 0 340 128" width="340" role="img" aria-label="트랜잭션 상태: 활동에서 부분 완료를 거쳐 완료로 가고, 활동이나 부분 완료에서 오류가 나면 실패를 거쳐 철회로 간다">
+<rect class="n" x="2" y="49" width="54" height="30" rx="4"/>
+<text x="29.0" y="68.5" text-anchor="middle">활동</text>
+<rect class="n" x="100" y="8" width="72" height="30" rx="4"/>
+<text x="136.0" y="27.5" text-anchor="middle">부분 완료</text>
+<rect class="n" x="264" y="8" width="72" height="30" rx="4"/>
+<text x="300.0" y="27.5" text-anchor="middle">완료</text>
+<rect class="n" x="100" y="90" width="72" height="30" rx="4"/>
+<text x="136.0" y="109.5" text-anchor="middle">실패</text>
+<rect class="n" x="264" y="90" width="72" height="30" rx="4"/>
+<text x="300.0" y="109.5" text-anchor="middle">철회</text>
+<line class="l" x1="56" y1="57" x2="91.3" y2="35.7"/><path class="k" d="M99 31L93.6 39.5L89 31.8Z"/>
+<line class="l" x1="56" y1="71" x2="91.3" y2="92.3"/><path class="k" d="M99 97L89 96.2L93.6 88.5Z"/>
+<line class="l" x1="172" y1="23" x2="254" y2="23"/><path class="k" d="M263 23L254 27.5L254 18.5Z"/>
+<line class="l" x1="136" y1="38" x2="136" y2="80"/><path class="k" d="M136 89L131.5 80L140.5 80Z"/>
+<line class="l" x1="172" y1="105" x2="254" y2="105"/><path class="k" d="M263 105L254 109.5L254 100.5Z"/>
+<text x="214" y="17" text-anchor="middle">COMMIT</text>
+<text x="214" y="99" text-anchor="middle">ROLLBACK</text>
+<text x="142" y="68" text-anchor="start">오류</text>
+</svg>
 <h3>회복 기법</h3>
 <ul>
 <li><b>로그 기반 회복</b>: <b>지연 갱신</b>(Deferred Update: 트랜잭션 완료 전까지 DB에 기록하지 않음 → 장애 시 REDO만, UNDO 불필요) / <b>즉시 갱신</b>(Immediate Update: 즉시 DB에 반영 → 장애 시 REDO와 UNDO 모두 필요)</li>
@@ -436,7 +456,7 @@ TRUNCATE TABLE 학생;         -- 구조는 남기고 모든 데이터 삭제
         { q: '지연 갱신(Deferred Update) 회복 기법에서 장애 발생 시 필요한 연산은?', o: ['UNDO만', 'REDO만', 'UNDO와 REDO', '필요 없음'], a: 1, e: '완료 전에는 DB에 반영하지 않으므로 UNDO가 필요 없고 REDO만 수행합니다.' },
         { q: '시스템 카탈로그(데이터 사전)에 대한 설명으로 틀린 것은?', o: ['데이터베이스 객체에 대한 메타데이터를 저장한다.', 'DBMS가 스스로 생성·유지한다.', '사용자가 UPDATE 문으로 직접 갱신할 수 있다.', '사용자는 SQL로 내용을 조회할 수 있다.'], a: 2, e: "시스템 카탈로그는 DBMS가 만들고 유지하므로 사용자는 SELECT로 조회만 할 수 있습니다. 테이블을 만들거나 바꾸는 DDL을 실행하면 DBMS가 내용을 자동으로 갱신합니다." },
         { q: '참조되는 테이블의 튜플이 삭제되면 이를 참조하는 튜플도 함께 삭제되도록 하는 옵션은?', o: ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'], a: 1, e: '외래키에 ON DELETE CASCADE를 지정하면 참조하는 튜플도 함께 삭제됩니다. SET NULL은 외래키를 NULL로 바꾸고, RESTRICT와 NO ACTION은 참조하는 튜플이 있으면 삭제를 막습니다.' },
-        { type: 'short', q: '테이블 구조는 남기고 모든 데이터를 한 번에 삭제하는 DDL 명령어는?', ans: ['TRUNCATE', 'TRUNCATE TABLE'], e: 'TRUNCATE는 롤백이 불가능합니다.' },
+        { type: 'short', q: '테이블 구조는 남기고 모든 데이터를 한 번에 삭제하는 DDL 명령어는?', ans: ['TRUNCATE', 'TRUNCATE TABLE'], e: 'TRUNCATE는 테이블 구조를 남기고 모든 행을 지우는 DDL이라, 보통 실행하면 바로 확정되어 되돌릴 수 없습니다. DELETE는 DML이라 롤백할 수 있고, DROP은 테이블 구조까지 없앱니다.' },
         { q: "DROP TABLE 학생 CASCADE;의 의미로 옳은 것은?", o: ["학생 테이블의 데이터만 삭제하고 구조는 남긴다.", "학생 테이블을 참조하는 객체가 있으면 삭제를 거부한다.", "학생 테이블의 이름만 바꾼다.", "학생 테이블과 이를 참조하는 제약 조건 등 관련 객체까지 함께 삭제한다."], a: 3, e: "CASCADE는 테이블을 참조하는 제약 조건 등 관련 객체까지 함께 없앱니다. 참조 중일 때 삭제를 거부하는 것은 RESTRICT이고, 구조는 남기고 데이터만 모두 지우는 것은 TRUNCATE입니다." },
         { q: "트랜잭션 상태 중 실행 중 오류가 발생해 실행이 중단된 상태는?", o: ["완료(Committed)", "실패(Failed)", "부분 완료(Partially Committed)", "철회(Aborted)"], a: 1, e: "실행 중 오류로 더 진행할 수 없게 된 상태가 실패입니다. 그 뒤 ROLLBACK으로 되돌린 상태가 철회이고, 부분 완료는 마지막 연산까지 끝냈지만 COMMIT하기 전의 상태입니다." },
         { q: "DELETE, TRUNCATE, DROP에 대한 설명으로 옳은 것은?", o: ["DELETE는 DDL에 속한다.", "DROP한 테이블은 ROLLBACK으로 되돌릴 수 있다.", "TRUNCATE는 WHERE 절로 일부 행만 삭제할 수 있다.", "DROP은 테이블 구조까지 삭제한다."], a: 3, e: "DELETE(DML, 행 단위, 조건 가능) / TRUNCATE(DDL, 전체 행) / DROP(DDL, 구조까지)." },
@@ -532,6 +552,32 @@ SELECT 학번 FROM 수강 WHERE 과목 = 'OS';
 <tr><td><mark>셀프 조인</mark>(SELF JOIN)</td><td>같은 테이블을 별칭으로 두 번 사용 (사원-관리자)</td></tr>
 <tr><td>세미 조인 / 안티 조인</td><td>EXISTS / NOT EXISTS 서브쿼리로 존재 여부만 확인</td></tr>
 </table>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 132 76" width="132" role="img" aria-label="내부 조인: 두 원이 겹치는 부분만 칠함">
+<path class="sl" d="M66 15A28 28 0 0 1 66 61A28 28 0 0 1 66 15Z"/>
+<circle class="l" cx="50" cy="38" r="28"/><circle class="l" cx="82" cy="38" r="28"/>
+<text x="35" y="42" text-anchor="middle">A</text>
+<text x="97" y="42" text-anchor="middle">B</text>
+</svg><figcaption><b>INNER</b>: 조건이 맞는 행만</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 132 76" width="132" role="img" aria-label="왼쪽 외부 조인: 왼쪽 원 A 전체를 칠함">
+<circle class="sl" cx="50" cy="38" r="28"/>
+<circle class="l" cx="50" cy="38" r="28"/><circle class="l" cx="82" cy="38" r="28"/>
+<text x="35" y="42" text-anchor="middle">A</text>
+<text x="97" y="42" text-anchor="middle">B</text>
+</svg><figcaption><b>LEFT</b>: A의 모든 행. 짝이 없으면 B 쪽은 NULL</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 132 76" width="132" role="img" aria-label="오른쪽 외부 조인: 오른쪽 원 B 전체를 칠함">
+<circle class="sl" cx="82" cy="38" r="28"/>
+<circle class="l" cx="50" cy="38" r="28"/><circle class="l" cx="82" cy="38" r="28"/>
+<text x="35" y="42" text-anchor="middle">A</text>
+<text x="97" y="42" text-anchor="middle">B</text>
+</svg><figcaption><b>RIGHT</b>: B의 모든 행. 짝이 없으면 A 쪽은 NULL</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 132 76" width="132" role="img" aria-label="완전 외부 조인: 두 원 전체를 칠함">
+<path class="sl" d="M66 15A28 28 0 1 0 66 61A28 28 0 1 0 66 15Z"/>
+<circle class="l" cx="50" cy="38" r="28"/><circle class="l" cx="82" cy="38" r="28"/>
+<text x="35" y="42" text-anchor="middle">A</text>
+<text x="97" y="42" text-anchor="middle">B</text>
+</svg><figcaption><b>FULL</b>: 양쪽의 모든 행</figcaption></figure>
+</div>
 [[code]]
 -- 동등 조인 (두 가지 표기)
 SELECT s.이름, d.학과명 FROM 학생 s, 학과 d WHERE s.학과코드 = d.학과코드;
@@ -577,6 +623,7 @@ SELECT 이름 FROM 학생 s WHERE EXISTS (SELECT 1 FROM 수강 c WHERE c.학번 
 SELECT 이름 FROM 학생 a WHERE 점수 > (SELECT AVG(점수) FROM 학생 b WHERE b.학과 = a.학과);
 [[/code]]
 <div class="memo"><strong>ANY / ALL 정리</strong><code>&gt; ANY</code> = 최솟값보다 크면 / <code>&gt; ALL</code> = 최댓값보다 크면 / <code>&lt; ANY</code> = 최댓값보다 작으면 / <code>&lt; ALL</code> = 최솟값보다 작으면 / <code>= ANY</code> = IN과 같음</div>
+<div class="trap"><strong>함정</strong><b>UNION</b>은 중복을 없애고 <b>UNION ALL</b>은 그대로 둡니다. LEFT JOIN에서 오른쪽 테이블의 조건을 ON이 아닌 <b>WHERE</b>에 쓰면 NULL인 행이 빠져 내부 조인과 같은 결과가 됩니다. NOT IN 서브쿼리의 결과에 <b>NULL</b>이 있으면 한 행도 나오지 않습니다. 뷰는 독립적인 인덱스를 가질 수 <b>없습니다</b>.</div>
 `,
       quiz: [
         { q: '뷰(View)에 대한 설명으로 틀린 것은?', o: ['가상 테이블로 물리적으로 존재하지 않는다.', '논리적 데이터 독립성을 제공한다.', 'ALTER 문으로 뷰의 정의를 변경할 수 있다.', '기본 테이블이 삭제되면 뷰도 삭제된다.'], a: 2, e: '뷰는 ALTER로 변경할 수 없고 DROP 후 다시 CREATE 합니다.' },
@@ -762,6 +809,45 @@ SELECT 이름 FROM 학생 a WHERE 점수 > (SELECT AVG(점수) FROM 학생 b WHE
 <p>1:1(일대일), 1:N(일대다), N:M(다대다). 관계형 모델로 변환 시 <b>N:M 관계는 별도의 관계 테이블</b>(교차 엔터티)로 만듭니다.</p>
 <h3>정보공학 표기법(IE, 까마귀발)</h3>
 <p>관계선 끝에 | (하나), ○ (선택, 0), 까마귀발 (다수) 기호로 관계 차수와 선택성을 표현합니다.</p>
+<div class="figs">
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="일대일 관계: 양쪽 끝에 세로 막대">
+<rect class="n" x="2" y="9" width="54" height="28" rx="4"/>
+<text x="29.0" y="27.5" text-anchor="middle">사원</text>
+<rect class="n" x="124" y="9" width="54" height="28" rx="4"/>
+<text x="151.0" y="27.5" text-anchor="middle">사원증</text>
+<line class="l" x1="56" y1="23" x2="124" y2="23"/>
+<line class="l" x1="64" y1="16" x2="64" y2="30"/>
+<line class="l" x1="116" y1="16" x2="116" y2="30"/>
+</svg><figcaption><b>1:1</b>: 양쪽 끝이 막대(하나)</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="일대다 관계: 학과 쪽은 세로 막대, 학생 쪽은 까마귀발">
+<rect class="n" x="2" y="9" width="54" height="28" rx="4"/>
+<text x="29.0" y="27.5" text-anchor="middle">학과</text>
+<rect class="n" x="124" y="9" width="54" height="28" rx="4"/>
+<text x="151.0" y="27.5" text-anchor="middle">학생</text>
+<line class="l" x1="56" y1="23" x2="124" y2="23"/>
+<line class="l" x1="64" y1="16" x2="64" y2="30"/>
+<path class="l" d="M112 23L124 14M112 23L124 32"/>
+</svg><figcaption><b>1:N</b>: 여럿인 쪽 끝이 까마귀발</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="다대다 관계: 양쪽 끝이 모두 까마귀발">
+<rect class="n" x="2" y="9" width="54" height="28" rx="4"/>
+<text x="29.0" y="27.5" text-anchor="middle">학생</text>
+<rect class="n" x="124" y="9" width="54" height="28" rx="4"/>
+<text x="151.0" y="27.5" text-anchor="middle">과목</text>
+<line class="l" x1="56" y1="23" x2="124" y2="23"/>
+<path class="l" d="M68 23L56 14M68 23L56 32"/>
+<path class="l" d="M112 23L124 14M112 23L124 32"/>
+</svg><figcaption><b>N:M</b>: 양쪽이 까마귀발. 교차 엔터티로 나눔</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 180 46" width="180" role="img" aria-label="선택 관계: 주문 쪽 까마귀발 앞에 동그라미">
+<rect class="n" x="2" y="9" width="54" height="28" rx="4"/>
+<text x="29.0" y="27.5" text-anchor="middle">고객</text>
+<rect class="n" x="124" y="9" width="54" height="28" rx="4"/>
+<text x="151.0" y="27.5" text-anchor="middle">주문</text>
+<line class="l" x1="56" y1="23" x2="124" y2="23"/>
+<line class="l" x1="64" y1="16" x2="64" y2="30"/>
+<path class="l" d="M112 23L124 14M112 23L124 32"/>
+<circle class="n" cx="107" cy="23" r="4.5"/>
+</svg><figcaption><b>○ + 까마귀발</b>: 없을 수도 있음(0개 이상)</figcaption></figure>
+</div>
 <h3>속성의 종류</h3>
 <ul>
 <li>단일 값 속성 / 다중 값 속성(전화번호 여러 개)</li>
@@ -814,6 +900,27 @@ SELECT 이름 FROM 학생 a WHERE 점수 > (SELECT AVG(점수) FROM 학생 b WHE
 <tr><td><mark>5NF</mark></td><td>4NF + <b>조인 종속 제거</b> (후보키를 통하지 않는 조인 종속 제거, PJ/NF)</td></tr>
 </table>
 <div class="memo"><strong>정규화 단계 암기</strong><span class="mnemo">도부이결다조</span> — 도메인 원자값 → 부분 종속 제거 → 이행 종속 제거 → 결정자=후보키 → 다치 종속 제거 → 조인 종속 제거</div>
+<svg class="fig" viewBox="0 0 250 242" width="250" role="img" aria-label="정규화 순서: 비정규형에서 원자값만 남기면 1NF, 부분 함수적 종속을 없애면 2NF, 이행적 함수적 종속을 없애면 3NF, 후보키가 아닌 결정자를 없애면 BCNF">
+<rect class="n" x="4" y="2" width="74" height="28" rx="4"/>
+<text x="41.0" y="20.5" text-anchor="middle">비정규형</text>
+<line class="l" x1="41" y1="30" x2="41" y2="44"/><path class="k" d="M41 53L36.5 44L45.5 44Z"/>
+<text x="54" y="46" text-anchor="start">원자값만 남김(반복 그룹 제거)</text>
+<rect class="n" x="4" y="54" width="74" height="28" rx="4"/>
+<text x="41.0" y="72.5" text-anchor="middle">1NF</text>
+<line class="l" x1="41" y1="82" x2="41" y2="96"/><path class="k" d="M41 105L36.5 96L45.5 96Z"/>
+<text x="54" y="98" text-anchor="start">부분 함수적 종속 제거</text>
+<rect class="n" x="4" y="106" width="74" height="28" rx="4"/>
+<text x="41.0" y="124.5" text-anchor="middle">2NF</text>
+<line class="l" x1="41" y1="134" x2="41" y2="148"/><path class="k" d="M41 157L36.5 148L45.5 148Z"/>
+<text x="54" y="150" text-anchor="start">이행적 함수적 종속 제거</text>
+<rect class="n" x="4" y="158" width="74" height="28" rx="4"/>
+<text x="41.0" y="176.5" text-anchor="middle">3NF</text>
+<line class="l" x1="41" y1="186" x2="41" y2="200"/><path class="k" d="M41 209L36.5 200L45.5 200Z"/>
+<text x="54" y="202" text-anchor="start">후보키가 아닌 결정자 제거</text>
+<rect class="n" x="4" y="210" width="74" height="28" rx="4"/>
+<text x="41.0" y="228.5" text-anchor="middle">BCNF</text>
+</svg>
+<div class="trap"><strong>함정</strong><b>부분</b> 종속 제거가 2NF, <b>이행</b> 종속 제거가 3NF입니다. 둘을 바꾼 보기가 자주 나옵니다. 정규화는 개념적·물리적 설계가 아니라 <b>논리적 설계</b> 단계에서 합니다. 개념 스키마가 바뀌어도 외부 스키마에 영향이 없으면 <b>논리적</b> 독립성, 내부 스키마가 바뀌어도 개념 스키마에 영향이 없으면 <b>물리적</b> 독립성입니다.</div>
 <h4>예: 2NF 위반</h4>
 <p>수강(<u>학번</u>, <u>과목코드</u>, 성적, 학생이름) — 학생이름은 학번에만 종속(부분 종속) → 수강(<u>학번</u>, <u>과목코드</u>, 성적) + 학생(<u>학번</u>, 학생이름)으로 분해.</p>
 <h4>예: 3NF 위반</h4>

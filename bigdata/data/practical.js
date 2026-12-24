@@ -144,7 +144,7 @@ s.rolling(7).mean()      # 7개씩 이동평균(처음 6개는 결측)
         { type: 'task', q: '<code>region</code>이 <code>Seoul</code>인 주문의 <code>price</code> 평균을 구하시오. (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
           parts: [{ q: 'price 평균', kind: 'num', ans: ['55296.42'], tol: 0.01 }],
           model: R`print(round(df[df['region'] == 'Seoul']['price'].mean(), 2))`,
-          e: '조건으로 행을 고른 뒤 열의 평균을 구합니다.' },
+          e: 'df[&#39;region&#39;] == &#39;Seoul&#39;로 참인 행만 고르고, 그 행의 price 열에 mean()을 씁니다. 반올림은 평균을 구한 뒤 마지막에 한 번만 round(값, 2)로 합니다.' },
         { type: 'task', q: '<code>discount</code>(할인율, %)의 결측값을 0으로 채우고 매출액 = <code>price</code> × <code>qty</code> × (1 − <code>discount</code>/100)을 만드시오. 카테고리(<code>category</code>)별 매출액 합계가 <b>두 번째로 큰</b> 카테고리 이름은?', files: ['shop.csv'],
           parts: [{ q: '카테고리 이름', kind: 'text', ans: ['Fashion'] }],
           model: R`df['discount'] = df['discount'].fillna(0)
@@ -241,7 +241,7 @@ print(round(n.groupby(n['date'].dt.month)['pm10'].mean().max(), 2))`,
           parts: [{ q: '날 수의 차이', kind: 'num', ans: ['25'] }],
           model: R`c = df[df['pm25'] > 35].groupby('station').size()
 print(c['North'] - c['South'])`,
-          e: '결측은 비교 결과가 거짓이 되어 자동으로 빠집니다.' },
+          e: '결측(NaN)은 35와 비교하면 거짓이 되어 따로 지우지 않아도 빠집니다. 남은 행을 station으로 묶어 size()로 날 수를 세고 North에서 South를 뺍니다.' },
         { type: 'task', q: '월로 계절을 만드시오(3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울). 두 측정소를 합쳐 계절별 <code>pm10</code> 평균(결측 제외)이 가장 높은 계절의 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['air.csv'],
           parts: [{ q: '가장 높은 계절 평균', kind: 'num', ans: ['63.87'], tol: 0.01 }],
           model: R`m = pd.to_datetime(df['date']).dt.month

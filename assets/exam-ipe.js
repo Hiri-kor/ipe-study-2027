@@ -86,7 +86,13 @@ window.EXAM = {
     ['세마포어', '세마포', 'Semaphore'], ['교착상태', '데드락', 'Deadlock'], ['라운드 로빈', 'Round Robin'], ['스래싱', '스레싱', '쓰레싱', 'Thrashing'],
     ['외래키', '외부키', 'Foreign Key'], ['기본키', 'Primary Key'], ['정규화', 'Normalization'], ['반정규화', '비정규화', '역정규화'], ['트랜잭션', 'Transaction'],
     ['경계값', '경곗값'], ['스니핑', 'Sniffing'], ['스푸핑', 'Spoofing'], ['랜섬웨어', 'Ransomware'], ['워터링 홀', 'Watering Hole'], ['제로데이', 'Zero Day'],
-    ['애니캐스트', 'Anycast'], ['커버로스', '케르베로스', 'Kerberos'], ['도커', 'Docker'], ['쿠버네티스', 'Kubernetes'], ['쉘', '셸', 'Shell']
+    ['애니캐스트', 'Anycast'], ['커버로스', '케르베로스', 'Kerberos'], ['도커', 'Docker'], ['쿠버네티스', 'Kubernetes'], ['쉘', '셸', 'Shell'],
+    // IPS처럼 다른 영어 낱말(Relationships) 속에 들어 있는 짧은 약어는 엉뚱한 쪽이 나오므로 넣지 않는다
+    ['애자일', 'Agile'], ['스크럼', 'Scrum'], ['유스케이스', 'Use Case'], ['캡슐화', 'Encapsulation'], ['다형성', 'Polymorphism'],
+    ['화이트박스', 'White-box'], ['블랙박스', 'Black-box'], ['결합도', 'Coupling'], ['응집도', 'Cohesion'], ['오버로딩', 'Overloading'],
+    ['오버라이딩', 'Overriding'], ['프록시', 'Proxy'], ['퍼사드', '파사드', 'Facade'], ['데코레이터', 'Decorator'], ['파티셔닝', 'Partitioning'],
+    ['트리거', 'Trigger'], ['커밋', 'Commit'], ['롤백', 'Rollback'], ['무결성', 'Integrity'], ['방화벽', 'Firewall'],
+    ['침입 탐지 시스템', '침입 탐지', 'IDS'], ['침입 방지 시스템', '침입 방지'], ['전자서명', '디지털 서명', 'Digital Signature'], ['스레드', '쓰레드', 'Thread']
   ],
   searchHint: '예: ERD, OSPF',
   // 다른 시험으로 가는 버튼 { name, path, detect }. detect는 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지 알아보는 정규식(과목 이름·시험 이름)

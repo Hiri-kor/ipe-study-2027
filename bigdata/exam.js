@@ -67,10 +67,17 @@ window.EXAM = {
   synonyms: [
     ['결측값', '결측치', 'Missing Value'], ['이상값', '이상치', 'Outlier'], ['과대적합', '과적합', '오버피팅', 'Overfitting'], ['과소적합', '언더피팅', 'Underfitting'],
     ['의사결정나무', '의사결정트리', 'Decision Tree'], ['랜덤 포레스트', 'Random Forest'], ['과대표집', '오버샘플링', 'Over-sampling'], ['과소표집', '언더샘플링', 'Under-sampling'],
-    ['k-평균', 'k-means'], ['주성분분석', 'PCA'], ['F1 점수', 'F1 스코어', 'F1-score'], ['t-검정', 't 검정', 't-test'], ['분산분석', 'ANOVA'], ['카이제곱', 'chi-square'],
+    ['k-평균', 'k-means'], ['주성분분석', 'PCA'], ['F1 점수', 'F1 스코어', 'F1-score'], ['t-검정', 't-test'], ['분산분석', 'ANOVA'], ['카이제곱', 'chi-square'],
     ['교차 검증', 'Cross Validation'], ['앙상블', 'Ensemble'], ['배깅', 'Bagging'], ['부스팅', 'Boosting'], ['원-핫', 'One-Hot'], ['정규화', 'Normalization'], ['표준화', 'Standardization'],
     ['유의확률', 'p-value', 'p값'], ['맵리듀스', 'MapReduce'], ['하둡', 'Hadoop'], ['스파크', 'Spark'], ['경사하강법', 'Gradient Descent'], ['혼동행렬', 'Confusion Matrix'],
-    ['재현율', 'Recall', '민감도'], ['정밀도', 'Precision'], ['정확도', 'Accuracy'], ['다중공선성', 'Multicollinearity'], ['로지스틱 회귀', 'Logistic Regression'], ['군집', '클러스터링', 'Clustering']
+    ['재현율', 'Recall', '민감도'], ['정밀도', 'Precision'], ['정확도', 'Accuracy'], ['다중공선성', 'Multicollinearity'], ['로지스틱 회귀', 'Logistic Regression'], ['군집', '클러스터링', 'Clustering'],
+    // ANN처럼 다른 영어 낱말(channel) 속에 들어 있는 짧은 약어는 엉뚱한 쪽이 나오므로 넣지 않는다
+    ['특이도', 'Specificity'], ['피어슨', 'Pearson'], ['스피어만', '스피어먼', 'Spearman'], ['차원축소', '차원 감소', 'Dimension Reduction', 'Dimensionality Reduction'], ['서포트벡터 머신', '서포트벡터', 'SVM'],
+    ['인공신경망', 'Artificial Neural Network'], ['연관규칙', '연관성 분석', '연관분석', '장바구니 분석', 'Association Rule'], ['Apriori', '아프리오리'], ['시계열', 'Time Series'], ['ARIMA', '자기회귀누적이동평균'],
+    ['비모수', 'Non-parametric'], ['샤피로', 'Shapiro'], ['레빈', '르빈', 'Levene'], ['오즈비', '승산비', 'Odds Ratio'], ['윌콕슨', 'Wilcoxon'],
+    ['크루스칼', 'Kruskal'], ['드롭아웃', 'Dropout'], ['조기 종료', 'Early Stopping'], ['실루엣', 'Silhouette'], ['엘보', '팔꿈치', 'Elbow'],
+    ['향상도', 'Lift'], ['포아송', '푸아송', 'Poisson'], ['중심극한정리', 'Central Limit Theorem'], ['상자그림', '박스플롯', 'Box Plot'], ['히트맵', 'Heatmap'],
+    ['산점도', 'Scatter Plot'], ['데이터 마트', 'Data Mart']
   ],
   searchHint: '예: PCA, SVM',
   // detect: 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지(과목 이름·시험 이름). 맞으면 그 시험에서 올리라고 안내한다

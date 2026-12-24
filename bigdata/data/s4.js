@@ -152,6 +152,69 @@ IPE.add({
 <tr><td>LpOCV</td><td>p건을 평가용으로 두는 모든 조합</td><td>매우 많음</td></tr>
 <tr><td>부트스트랩</td><td>복원추출로 학습 데이터를 만들고 뽑히지 않은 데이터(약 36.8%)로 평가</td><td>반복 횟수만큼</td></tr>
 </table>
+<svg class="fig" viewBox="0 0 290 156" width="290" role="img" aria-label="5-겹 교차 검증: 데이터를 5겹으로 나눠 1회에는 1겹, 2회에는 2겹처럼 한 겹씩 돌아가며 평가에 쓰고 나머지 네 겹으로 학습한다">
+<text x="59" y="14" text-anchor="middle">1겹</text>
+<text x="109" y="14" text-anchor="middle">2겹</text>
+<text x="159" y="14" text-anchor="middle">3겹</text>
+<text x="209" y="14" text-anchor="middle">4겹</text>
+<text x="259" y="14" text-anchor="middle">5겹</text>
+<text x="2" y="39" text-anchor="start">1회</text>
+<rect class="sl" x="36" y="24" width="46" height="21" rx="3"/>
+<text x="59" y="39" text-anchor="middle">평가</text>
+<rect class="n" x="86" y="24" width="46" height="21" rx="3"/>
+<text x="109" y="39" text-anchor="middle">학습</text>
+<rect class="n" x="136" y="24" width="46" height="21" rx="3"/>
+<text x="159" y="39" text-anchor="middle">학습</text>
+<rect class="n" x="186" y="24" width="46" height="21" rx="3"/>
+<text x="209" y="39" text-anchor="middle">학습</text>
+<rect class="n" x="236" y="24" width="46" height="21" rx="3"/>
+<text x="259" y="39" text-anchor="middle">학습</text>
+<text x="2" y="65" text-anchor="start">2회</text>
+<rect class="n" x="36" y="50" width="46" height="21" rx="3"/>
+<text x="59" y="65" text-anchor="middle">학습</text>
+<rect class="sl" x="86" y="50" width="46" height="21" rx="3"/>
+<text x="109" y="65" text-anchor="middle">평가</text>
+<rect class="n" x="136" y="50" width="46" height="21" rx="3"/>
+<text x="159" y="65" text-anchor="middle">학습</text>
+<rect class="n" x="186" y="50" width="46" height="21" rx="3"/>
+<text x="209" y="65" text-anchor="middle">학습</text>
+<rect class="n" x="236" y="50" width="46" height="21" rx="3"/>
+<text x="259" y="65" text-anchor="middle">학습</text>
+<text x="2" y="91" text-anchor="start">3회</text>
+<rect class="n" x="36" y="76" width="46" height="21" rx="3"/>
+<text x="59" y="91" text-anchor="middle">학습</text>
+<rect class="n" x="86" y="76" width="46" height="21" rx="3"/>
+<text x="109" y="91" text-anchor="middle">학습</text>
+<rect class="sl" x="136" y="76" width="46" height="21" rx="3"/>
+<text x="159" y="91" text-anchor="middle">평가</text>
+<rect class="n" x="186" y="76" width="46" height="21" rx="3"/>
+<text x="209" y="91" text-anchor="middle">학습</text>
+<rect class="n" x="236" y="76" width="46" height="21" rx="3"/>
+<text x="259" y="91" text-anchor="middle">학습</text>
+<text x="2" y="117" text-anchor="start">4회</text>
+<rect class="n" x="36" y="102" width="46" height="21" rx="3"/>
+<text x="59" y="117" text-anchor="middle">학습</text>
+<rect class="n" x="86" y="102" width="46" height="21" rx="3"/>
+<text x="109" y="117" text-anchor="middle">학습</text>
+<rect class="n" x="136" y="102" width="46" height="21" rx="3"/>
+<text x="159" y="117" text-anchor="middle">학습</text>
+<rect class="sl" x="186" y="102" width="46" height="21" rx="3"/>
+<text x="209" y="117" text-anchor="middle">평가</text>
+<rect class="n" x="236" y="102" width="46" height="21" rx="3"/>
+<text x="259" y="117" text-anchor="middle">학습</text>
+<text x="2" y="143" text-anchor="start">5회</text>
+<rect class="n" x="36" y="128" width="46" height="21" rx="3"/>
+<text x="59" y="143" text-anchor="middle">학습</text>
+<rect class="n" x="86" y="128" width="46" height="21" rx="3"/>
+<text x="109" y="143" text-anchor="middle">학습</text>
+<rect class="n" x="136" y="128" width="46" height="21" rx="3"/>
+<text x="159" y="143" text-anchor="middle">학습</text>
+<rect class="n" x="186" y="128" width="46" height="21" rx="3"/>
+<text x="209" y="143" text-anchor="middle">학습</text>
+<rect class="sl" x="236" y="128" width="46" height="21" rx="3"/>
+<text x="259" y="143" text-anchor="middle">평가</text>
+</svg>
+<p>위는 5-겹(k = 5) 교차 검증입니다. 다섯 번 평가한 값의 <b>평균</b>을 모형의 성능으로 봅니다.</p>
 <p>예: 1,000건으로 5-겹 교차 검증을 하면 한 번에 800건으로 학습하고 200건으로 평가하며, 이를 5번 합니다.</p>
 <div class="trap"><strong>헷갈리는 점</strong>시계열 데이터는 무작위로 섞어 나누면 미래 정보로 과거를 예측하게 됩니다. 앞 기간으로 학습하고 바로 뒤 기간으로 평가하는 방식으로 창을 옮겨 가며 검증합니다.</div>
 
@@ -293,6 +356,7 @@ IPE.add({
 <tr><td><b>Adam</b></td><td>모멘텀 + RMSProp</td></tr>
 </table>
 <div class="memo"><strong>외우기</strong>방향을 고친 것은 <b>모멘텀</b>, 보폭(학습률)을 고친 것은 <b>AdaGrad → RMSProp</b>, 둘을 합친 것이 <b>Adam</b>. 탐색은 그리드(모든 조합) · 랜덤(일부만) · 베이지안(앞 결과를 이용).</div>
+<div class="trap"><strong>헷갈리는 점</strong>가중치와 회귀계수는 <b>매개변수</b>, 학습률·k-최근접 이웃의 k·나무 깊이는 사람이 정하는 <b>초매개변수</b>입니다. <b>L1</b>은 일부 가중치를 정확히 0으로 만들고, <b>L2</b>는 0에 가깝게 줄입니다. 드롭아웃은 <b>학습할 때만</b> 노드를 끄고 예측할 때는 모두 씁니다. 초매개변수는 <b>검증 데이터</b>로 고르고, 평가 데이터는 마지막 확인에만 씁니다.</div>
 <h3>초매개변수 찾기</h3>
 <ul>
 <li><b>그리드 탐색</b>: 후보 값의 모든 조합을 시험합니다. 예: 후보 3개 × 4개 = 12개 조합을 5-겹 교차 검증하면 60번 학습합니다.</li>

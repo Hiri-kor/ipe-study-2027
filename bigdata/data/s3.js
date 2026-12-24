@@ -134,6 +134,17 @@ IPE.add({
 <li>손실 함수: 회귀는 평균제곱오차(MSE), 분류는 교차 엔트로피.</li>
 <li>전체 학습 데이터를 한 번 다 쓰면 1 <b>에포크</b>, 가중치를 한 번 고칠 때 쓰는 데이터 묶음이 <b>배치</b>입니다.</li>
 </ul>
+<svg class="fig" viewBox="0 0 320 216" width="320" role="img" aria-label="다층 퍼셉트론: 입력층 3개, 은닉층 4개, 출력층 2개 노드가 층마다 모두 이어진다. 순전파는 입력에서 출력 쪽으로, 역전파는 출력에서 입력 쪽으로 간다">
+<path class="x" d="M50 62L160 43M50 62L160 81M50 62L160 119M50 62L160 157M50 100L160 43M50 100L160 81M50 100L160 119M50 100L160 157M50 138L160 43M50 138L160 81M50 138L160 119M50 138L160 157M160 43L270 81M160 43L270 119M160 81L270 81M160 81L270 119M160 119L270 81M160 119L270 119M160 157L270 81M160 157L270 119"/>
+<circle class="n" cx="50" cy="62" r="11"/><circle class="n" cx="50" cy="100" r="11"/><circle class="n" cx="50" cy="138" r="11"/><circle class="n" cx="160" cy="43" r="11"/><circle class="n" cx="160" cy="81" r="11"/><circle class="n" cx="160" cy="119" r="11"/><circle class="n" cx="160" cy="157" r="11"/><circle class="n" cx="270" cy="81" r="11"/><circle class="n" cx="270" cy="119" r="11"/>
+<text x="50" y="190" text-anchor="middle">입력층</text>
+<text x="160" y="190" text-anchor="middle">은닉층</text>
+<text x="270" y="190" text-anchor="middle">출력층</text>
+<line class="l" x1="110" y1="14" x2="201" y2="14"/><path class="k" d="M210 14L201 18.5L201 9.5Z"/>
+<text x="104" y="18" text-anchor="end">순전파</text>
+<line class="a d" x1="210" y1="206" x2="119" y2="206"/><path class="f" d="M110 206L119 201.5L119 210.5Z"/>
+<text x="216" y="210" text-anchor="start">역전파(오차)</text>
+</svg>
 <table>
 <tr><th>활성화 함수</th><th>출력</th><th>특징</th></tr>
 <tr><td>계단 함수</td><td>0 또는 1</td><td>초기 퍼셉트론. 미분할 수 없어 역전파에 못 씀</td></tr>
@@ -146,6 +157,20 @@ IPE.add({
 
 <h2>서포트벡터머신</h2>
 <p><mark>서포트벡터머신</mark>(SVM)은 두 범주를 나누는 경계(<b>초평면</b>) 가운데 <b>마진</b>(경계와 가장 가까운 데이터 사이의 거리)이 가장 큰 경계를 찾는 분류 모형입니다.</p>
+<svg class="fig" viewBox="0 0 340 184" width="340" role="img" aria-label="서포트벡터머신: 두 범주 사이에 초평면을 긋고, 양쪽에서 가장 가까운 점인 서포트벡터까지의 마진이 가장 넓게 한다">
+<line class="x d" x1="10" y1="160" x2="150" y2="20"/><line class="a" x1="40" y1="170" x2="190" y2="20"/><line class="x d" x1="80" y1="170" x2="230" y2="20"/>
+<circle class="f" cx="30" cy="100" r="4.5"/><circle class="f" cx="40" cy="60" r="4.5"/><circle class="f" cx="75" cy="35" r="4.5"/><circle class="f" cx="62" cy="68" r="4.5"/><circle class="f" cx="70" cy="100" r="4.5"/><circle class="f" cx="110" cy="60" r="4.5"/>
+<circle class="n" cx="165" cy="135" r="4.5"/><circle class="n" cx="205" cy="100" r="4.5"/><circle class="n" cx="190" cy="140" r="4.5"/><circle class="n" cx="222" cy="66" r="4.5"/><circle class="n" cx="130" cy="120" r="4.5"/><circle class="n" cx="180" cy="70" r="4.5"/>
+<circle class="l" cx="70" cy="100" r="9"/><circle class="l" cx="110" cy="60" r="9"/><circle class="l" cx="130" cy="120" r="9"/><circle class="l" cx="180" cy="70" r="9"/>
+<line class="l" x1="75" y1="135" x2="88.6" y2="148.6"/><path class="k" d="M95 155L85.5 151.8L91.8 145.5Z"/>
+<text x="106" y="160" text-anchor="start">마진</text>
+<line class="a" x1="244" y1="50" x2="264" y2="50"/>
+<text x="270" y="54" text-anchor="start">초평면</text>
+<circle class="l" cx="254" cy="78" r="9"/>
+<text x="270" y="82" text-anchor="start">서포트벡터</text>
+<circle class="f" cx="249" cy="106" r="4.5"/><circle class="n" cx="261" cy="106" r="4.5"/>
+<text x="270" y="110" text-anchor="start">두 범주</text>
+</svg>
 <ul>
 <li><b>서포트벡터</b>: 경계에 가장 가까이 있어 경계의 위치를 정하는 데이터. 나머지 데이터는 경계에 영향을 주지 않습니다.</li>
 <li><b>하드 마진</b>은 오분류를 하나도 허용하지 않고, <b>소프트 마진</b>은 일부 오분류를 허용합니다. 비용 <b>C</b>가 크면 오분류를 적게 허용해 마진이 좁아지고 과대적합 위험이 커지며, C가 작으면 마진이 넓어집니다.</li>

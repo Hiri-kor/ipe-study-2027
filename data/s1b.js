@@ -41,6 +41,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <tr><td>목 오브젝트(Mock Object)</td><td>사용자의 행위를 조건부로 사전에 입력해 두면 그 상황에 맞는 예정된 행위를 수행하는 객체</td></tr>
 </table>
 <div class="memo"><strong>드라이버·스텁 구분</strong>상향식 = <b>드라이버</b>(위를 흉내) / 하향식 = <b>스텁</b>(아래를 흉내)</div>
+<div class="trap"><strong>함정</strong>단위 테스트는 화이트박스만 쓴다는 보기는 틀립니다. 주로 화이트박스를 쓰지만 <b>블랙박스도 씁니다</b>. 모듈 사이 <b>인터페이스</b>의 결함은 단위 테스트가 아니라 <b>통합 테스트</b>에서 찾습니다. 테스트 하네스는 드라이버·스텁·테스트 케이스 등을 모두 묶은 말입니다.</div>
 <h3>단위 테스트 프레임워크 (xUnit)</h3>
 <p>JUnit(Java), NUnit(.NET), CppUnit(C++), pytest/unittest(Python), Jest(JavaScript). 공통 구조: 테스트 픽스처(setUp/tearDown), 테스트 케이스, 단언(assert).</p>
 `,
@@ -252,6 +253,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <tr><td><mark>이식성</mark>(Portability)</td><td>다른 환경에서도 사용 가능</td><td>적응성, 설치성, 대체성, 공존성</td></tr>
 </table>
 <div class="memo"><strong>9126 6대 특성</strong><span class="mnemo">기신사효유이</span> — 기능성·신뢰성·사용성·효율성·유지보수성·이식성</div>
+<div class="trap"><strong>함정</strong>보안성은 9126에서 <b>기능성의 부특성</b>이지만, 25010에서는 호환성과 함께 <b>독립된 특성</b>입니다. 9126·25010·12119·14598은 <b>제품</b> 품질 표준이고, 12207(생명주기)과 15504(SPICE)는 <b>프로세스</b> 표준입니다.</div>
 <h3>ISO/IEC 25010</h3>
 <p>9126을 대체한 SQuaRE 품질 모델. 8가지 특성: <b>기능 적합성, 성능 효율성, 호환성, 사용성, 신뢰성, 보안성, 유지보수성, 이식성</b>. (9126 대비 <b>호환성·보안성</b>이 독립 특성으로 추가)</p>
 <h3>기타 품질 표준</h3>
@@ -308,6 +310,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <tr><td><mark>Jenkins</mark></td><td>Java 기반 오픈소스 <b>CI 서버</b>. 서블릿 컨테이너에서 실행. Git·SVN 등 형상 관리 도구와 연동, 웹 UI, 플러그인으로 빌드·테스트·배포 자동화</td></tr>
 </table>
 <div class="memo"><strong>구분 포인트</strong>XML 스크립트 → Ant / pom.xml·의존성 → Maven / Groovy·안드로이드 → Gradle / CI 서버 → Jenkins</div>
+<div class="trap"><strong>함정</strong><b>SVN은 분산형이 아니라 클라이언트/서버 방식</b>이고, 분산형은 Git입니다. Git의 commit은 <b>로컬</b> 저장소에 기록하고, push를 해야 원격 저장소에 올라갑니다. Jenkins는 빌드 스크립트 도구가 아니라 빌드·테스트·배포를 이어 주는 <b>CI 서버</b>입니다.</div>
 `,
       quiz: [
         { q: 'Groovy 기반의 오픈소스 빌드 자동화 도구로, 안드로이드 앱 개발 환경에서 사용되는 것은?', o: ['Ant', 'Maven', 'Gradle', 'Jenkins'], a: 2, e: 'Groovy 기반이며 안드로이드 스튜디오의 공식 빌드 도구이면 Gradle입니다. Ant와 Maven은 XML 파일(build.xml, pom.xml)로 빌드를 설정하고, Jenkins는 빌드를 자동으로 돌리는 CI 서버입니다.' },
@@ -561,6 +564,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <tr><td>회귀 테스트</td><td>통합 시 새로 추가된 모듈 때문에 기존 기능에 문제가 없는지 재테스트</td></tr>
 </table>
 <div class="memo"><strong>상향식 순서</strong>하위 모듈을 클러스터로 결합 → 드라이버 작성 → 클러스터 테스트 → 드라이버 제거, 상위로 결합</div>
+<div class="trap"><strong>함정</strong>빅뱅은 드라이버와 스텁이 <b>둘 다 필요 없고</b>, 샌드위치는 <b>둘 다 필요</b>합니다. 회귀 테스트는 새 기능이 아니라 <b>기존 기능</b>이 그대로 동작하는지 봅니다. 결함 <b>분포</b>는 모듈별 개수, <b>추세</b>는 시간에 따른 개수, <b>에이징</b>은 결함이 머문 시간입니다.</div>
 `,
       quiz: [
         { q: '상향식 통합 테스트의 진행 순서로 옳은 것은?', o: ['드라이버 작성 → 클러스터 결합 → 테스트 → 드라이버 제거', '클러스터 결합 → 드라이버 작성 → 테스트 → 드라이버 제거', '스텁 작성 → 상위 모듈 테스트 → 스텁 교체', '모든 모듈을 한꺼번에 결합 → 테스트'], a: 1, e: '하위 모듈을 클러스터로 묶고, 이를 호출할 드라이버를 만들어 테스트한 뒤, 드라이버를 떼고 상위 모듈과 결합합니다. 스텁은 하향식에서 쓰고, 모든 모듈을 한꺼번에 결합하면 빅뱅 통합입니다.' },
@@ -651,6 +655,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <tr><td><mark>추상화</mark></td><td>상위 클래스·메소드·함수에서는 간략하게 특성만 나타내고, 상세 내용은 하위에서 구현</td></tr>
 </table>
 <div class="memo"><strong>클린 코드 원칙</strong><span class="mnemo">가단의중추</span> — 가독성·단순성·의존성 배제·중복성 최소화·추상화</div>
+<div class="trap"><strong>함정</strong>퀵 정렬은 평균 O(n log n)이지만 <b>최악은 O(n²)</b>이고, 힙·병합 정렬은 최악도 O(n log n)입니다. 이진 탐색은 <b>정렬된 자료</b>에만 씁니다. <b>응답 시간</b>은 출력이 시작될 때까지, <b>경과 시간</b>은 출력이 끝날 때까지입니다. 리팩토링은 기능을 더하는 일이 아닙니다.</div>
 <h3>나쁜 코드</h3>
 <ul>
 <li><b>스파게티 코드</b>: 소스 코드가 복잡하게 얽힌 코드</li>
@@ -697,6 +702,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <h3>인터페이스 기능 구현 정의 순서</h3>
 <p>컴포넌트 명세서 확인 → 인터페이스 명세서 확인 → 일관된 인터페이스 기능 구현 정의 → 정의된 인터페이스 기능 구현 정형화</p>
 <div class="memo"><strong>인터페이스 기능 구현 정의 순서</strong><span class="mnemo">컴포넌트 명세서 확인 → 인터페이스 명세서 확인 → 일관된 기능 구현 정의 → 구현 정형화</span> 순서를 섞은 보기가 나오면 <b>컴포넌트 명세서가 먼저</b>인지부터 봅니다.</div>
+<div class="trap"><strong>함정</strong>인터페이스 데이터 표준은 완전히 새로 만드는 것이 아니라, 기존 데이터에서 <b>공통 영역을 추출</b>하거나 <b>어느 한쪽 데이터를 변환</b>해 정합니다. EAI는 기업 <b>안의 애플리케이션 통합</b>, ESB는 <b>서비스 중심의 버스 통합</b>입니다.</div>
 
 <h2>데이터 표준 확인</h2>
 <p>모듈 간 교환 데이터의 형식·표준을 확인합니다. 인터페이스 데이터 표준은 기존 데이터 중에서 공통 영역을 추출하거나, 어느 한쪽 데이터를 변환해 정의합니다.</p>
@@ -789,6 +795,7 @@ IPE.subjects.filter(function (s) { return s.id === 's1'; })[0].majors.push(
 <tr><td><mark>watir</mark></td><td>Ruby를 사용하는 애플리케이션 테스트 프레임워크</td></tr>
 </table>
 <div class="memo"><strong>헷갈리는 도구</strong>데몬 사용 분산 테스트 = STAF / 웹 기반 테스트 케이스 = FitNesse / 둘의 통합 = NTAF / Ruby = watir</div>
+<div class="trap"><strong>함정</strong><b>스카우터·제니퍼는 검증 도구가 아니라 감시 도구(APM)</b>입니다. xUnit·STAF·FitNesse·NTAF·Selenium·watir가 검증 도구입니다. 오류 처리 보고서는 오류가 난 <b>즉시</b>는 조기 보고서, 처리가 길어지면 진행 보고서, 끝나면 완료 보고서입니다.</div>
 <h3>인터페이스 구현 감시 도구</h3>
 <p>APM(Application Performance Management)을 사용해 동작 상태를 감시합니다. 데이터베이스, 웹 애플리케이션의 트랜잭션, 변숫값, 호출 함수, 로그 및 시스템 부하 등 종합적인 정보를 조회·분석합니다. 도구: <b>스카우터</b>(Scouter), <b>제니퍼</b>(Jennifer) 등.</p>
 

@@ -269,8 +269,10 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   ok(/다른 탭에서 로그인/.test(await text(tabB, '#toast')), '새 탭에는 다른 탭에서 로그인해 쓰는 중이라고 안내');
   await page.reload({ waitUntil: 'load' }); await sleep(1800);
   ok((await local(page)).owner === 'uidB' && (await local(page)).done['s1-1-1'] && (await bd(page)).done['s3-1-1'], '공용 기기: 로그인한 탭을 새로고침해도 기록을 지우지 않음');
-  await page.close(); await sleep(1800);
-  L = await local(tabB);
+  // 앱은 탭이 닫히고 잠시 뒤에 지운다. 컴퓨터가 바쁘면 늦어지므로 지워질 때까지(최대 8초) 기다린다
+  await page.close();
+  for (let i = 0; i < 80 && (await local(tabB)).owner; i++) await sleep(100);
+  await sleep(200); L = await local(tabB);
   ok(!L.owner && !Object.keys(L.done || {}).length && !(await bd(tabB) || {}).owner, '공용 기기: 로그인한 탭을 닫으면 남은 탭이 계정 기록을 지움');
   await tabB.close();
   page = await open();

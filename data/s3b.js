@@ -105,12 +105,29 @@ IPE.subjects.filter(function (s) { return s.id === 's3'; })[0].majors.push(
 <p><mark>프로세스</mark>(Process)는 <b>실행 중인 프로그램</b>입니다. PCB를 가진 프로그램, 프로세서가 할당되는 실체, 비동기적 행위를 일으키는 주체.</p>
 <p><b>PCB</b>(Process Control Block): 운영체제가 프로세스에 대한 중요한 정보를 저장하는 곳. 프로세스 식별자, 현재 상태, 포인터, 우선순위, CPU 레지스터 정보, 메모리 관리 정보, 입출력 상태 정보, 계정 정보.</p>
 <h3>프로세스 상태 전이</h3>
-[[code]]
- 제출 → 접수 → 준비(Ready) ──Dispatch──→ 실행(Run) → 완료(Terminated)
-                  ↑   ←── Timer Run Out ──┘   │
-                  │                            │ Block (입출력 요청)
-                  └──── Wake Up ──── 대기(Wait/Block)
-[[/code]]
+<svg class="fig" viewBox="0 0 340 142" width="340" role="img" aria-label="프로세스 상태 전이: 접수에서 준비, Dispatch로 실행, 끝나면 완료. 실행에서 Timer Run Out이면 준비로, Block이면 대기로 가고, 대기에서 Wake Up이면 준비로 간다">
+<rect class="n" x="2" y="22" width="42" height="32" rx="4"/>
+<text x="23.0" y="42.5" text-anchor="middle">접수</text>
+<rect class="n" x="62" y="22" width="48" height="32" rx="4"/>
+<text x="86.0" y="42.5" text-anchor="middle">준비</text>
+<rect class="n" x="206" y="22" width="48" height="32" rx="4"/>
+<text x="230.0" y="42.5" text-anchor="middle">실행</text>
+<rect class="n" x="292" y="22" width="46" height="32" rx="4"/>
+<text x="315.0" y="42.5" text-anchor="middle">완료</text>
+<rect class="n" x="134" y="106" width="48" height="32" rx="4"/>
+<text x="158.0" y="126.5" text-anchor="middle">대기</text>
+<line class="l" x1="44" y1="38" x2="52" y2="38"/><path class="k" d="M61 38L52 42.5L52 33.5Z"/>
+<line class="l" x1="110" y1="31" x2="196" y2="31"/><path class="k" d="M205 31L196 35.5L196 26.5Z"/>
+<line class="l" x1="206" y1="45" x2="120" y2="45"/><path class="k" d="M111 45L120 40.5L120 49.5Z"/>
+<line class="l" x1="254" y1="38" x2="282" y2="38"/><path class="k" d="M291 38L282 42.5L282 33.5Z"/>
+<line class="l" x1="226" y1="54" x2="188.2" y2="106.7"/><path class="k" d="M183 114L184.6 104.1L191.9 109.3Z"/>
+<line class="l" x1="134" y1="114" x2="95.4" y2="62.2"/><path class="k" d="M90 55L99 59.5L91.8 64.9Z"/>
+<text x="158" y="24" text-anchor="middle">Dispatch</text>
+<text x="158" y="61" text-anchor="middle">Timer Run Out</text>
+<text x="216" y="90" text-anchor="start">Block</text>
+<text x="100" y="90" text-anchor="end">Wake Up</text>
+</svg>
+<p>작업은 제출 → 접수를 거쳐 준비 상태가 됩니다. 대기에서 실행으로 바로 가는 화살표는 없습니다.</p>
 <ul>
 <li><b>Dispatch</b>: 준비 상태의 프로세스 중 우선순위가 가장 높은 프로세스를 선정해 CPU 할당 (준비 → 실행)</li>
 <li><b>Timer Run Out</b>: 할당 시간을 다 써서 CPU를 반납 (실행 → 준비)</li>
@@ -134,6 +151,7 @@ IPE.subjects.filter(function (s) { return s.id === 's3'; })[0].majors.push(
 <tr><td>MLFQ</td><td>다단계 피드백 큐. 큐 간 이동 가능(에이징)</td></tr>
 </table>
 <div class="memo"><strong>에이징(Aging)</strong>오래 기다린 프로세스의 우선순위를 높여 <b>기아 현상</b>(무한 대기)을 방지하는 기법</div>
+<div class="trap"><strong>함정</strong><b>SJF와 HRN은 비선점</b>, <b>SRT와 RR은 선점</b>입니다. HRN은 값이 <b>클수록</b> 먼저 실행합니다. 은행원 알고리즘은 예방이 아니라 교착상태 <b>회피</b> 기법입니다. 페이징은 <b>내부</b> 단편화, 세그먼테이션은 <b>외부</b> 단편화가 생길 수 있습니다. LRU는 <b>오래</b> 안 쓴 것, LFU는 <b>적게</b> 쓴 것을 바꿉니다.</div>
 <h4>계산 예 — 모두 0초 도착, 실행 시간 P1=6, P2=3, P3=8, P4=2</h4>
 <ul>
 <li><b>FCFS</b>(P1→P2→P3→P4): 대기 시간 P1=0, P2=6, P3=9, P4=17 → 평균 (0+6+9+17)/4 = <b>8</b></li>
@@ -334,6 +352,7 @@ esac
 <tr><td>1. <mark>물리</mark></td><td>전송에 필요한 두 장치 간의 실제 접속과 절단 등 기계적·전기적·기능적·절차적 특성</td><td>비트</td><td>RS-232C, X.21 / 허브, 리피터</td></tr>
 </table>
 <div class="memo"><strong>OSI 7계층 암기 (1→7)</strong><span class="mnemo">물데네전세표응</span> — 물리·데이터링크·네트워크·전송·세션·표현·응용 / "All People Seem To Need Data Processing"(7→1)</div>
+<div class="trap"><strong>함정</strong>암호화·압축·코드 변환은 <b>표현</b> 계층, 대화 제어와 동기점은 <b>세션</b> 계층, 경로 설정은 <b>네트워크</b> 계층, 종단 간 전송은 <b>전송</b> 계층입니다. 데이터 단위는 전송이 세그먼트, 네트워크가 패킷, 데이터 링크가 프레임입니다. <b>ARP</b>는 IP를 MAC으로, <b>RARP</b>는 MAC을 IP로 바꿉니다. IPv6에는 <b>브로드캐스트가 없습니다</b>.</div>
 <h3>데이터 링크 계층의 오류 제어</h3>
 <table>
 <tr><th>방식</th><th>설명</th></tr>

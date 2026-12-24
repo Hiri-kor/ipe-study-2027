@@ -29,6 +29,7 @@ IPE.add({
 </table>
 <p>지식은 문서로 나타내기 어려운 <b>암묵지</b>와 문서·매뉴얼로 나타낸 <b>형식지</b>로 나뉩니다. 둘은 <b>공통화</b>(암묵지 → 암묵지, 함께 일하며 배움), <b>표출화</b>(암묵지 → 형식지, 문서로 만듦), <b>연결화</b>(형식지 → 형식지, 문서를 합침), <b>내면화</b>(형식지 → 암묵지, 문서를 익혀 몸에 붙임)를 거치며 순환합니다.</p>
 <div class="memo"><strong>외우기</strong><span class="mnemo">공표연내</span> 지식이 순환하는 순서: 공통화 → 표출화 → 연결화 → 내면화.</div>
+<div class="trap"><strong>헷갈리는 점</strong><b>표출화</b>는 암묵지를 문서로 만드는 것, <b>내면화</b>는 문서를 몸에 익히는 것으로 방향이 반대입니다. 빅데이터 시대에는 표본에서 <b>전수</b>로, 질에서 <b>양</b>으로, 인과관계에서 <b>상관관계</b>로 무게가 옮겨졌습니다. 분석 준비도가 높고 성숙도가 낮으면 <b>도입형</b>, 준비도가 낮고 성숙도가 높으면 <b>정착형</b>입니다.</div>
 
 <h2>빅데이터의 가치</h2>
 <p>빅데이터의 가치는 미리 정확히 재기 어렵습니다. 같은 데이터를 다른 목적에 <b>재사용</b>하고, 다른 데이터와 <b>재조합</b>하며, 처음 생각하지 못한 <b>새 가치</b>가 생기기 때문입니다. 분석 기술이 발전하면 지금은 쓸모없던 데이터도 가치가 생깁니다.</p>
@@ -268,6 +269,28 @@ IPE.add({
 <tr><td><b>플랫폼 계층</b></td><td><b>작업 스케줄링</b>, 데이터 및 자원 할당, 프로파일링, 데이터 관리</td><td>YARN, 작업 관리 도구</td></tr>
 <tr><td><b>인프라스트럭처 계층</b></td><td>자원 배치, <b>노드 관리</b>, 데이터 관리, <b>스토리지</b> 관리, 네트워크 관리</td><td>서버, 스토리지, 가상화·클라우드 자원</td></tr>
 </table>
+<svg class="fig" viewBox="0 0 340 150" width="340" role="img" aria-label="빅데이터 플랫폼: 데이터가 수집, 저장, 처리, 분석, 활용 순서로 흐르고, 이를 소프트웨어 계층, 플랫폼 계층, 인프라스트럭처 계층이 위에서부터 받친다">
+<rect class="n" x="2" y="2" width="48" height="28" rx="4"/>
+<text x="26.0" y="20.5" text-anchor="middle">수집</text>
+<line class="l" x1="50" y1="16" x2="64" y2="16"/><path class="k" d="M73 16L64 20.5L64 11.5Z"/>
+<rect class="n" x="74" y="2" width="48" height="28" rx="4"/>
+<text x="98.0" y="20.5" text-anchor="middle">저장</text>
+<line class="l" x1="122" y1="16" x2="136" y2="16"/><path class="k" d="M145 16L136 20.5L136 11.5Z"/>
+<rect class="n" x="146" y="2" width="48" height="28" rx="4"/>
+<text x="170.0" y="20.5" text-anchor="middle">처리</text>
+<line class="l" x1="194" y1="16" x2="208" y2="16"/><path class="k" d="M217 16L208 20.5L208 11.5Z"/>
+<rect class="n" x="218" y="2" width="48" height="28" rx="4"/>
+<text x="242.0" y="20.5" text-anchor="middle">분석</text>
+<line class="l" x1="266" y1="16" x2="280" y2="16"/><path class="k" d="M289 16L280 20.5L280 11.5Z"/>
+<rect class="n" x="290" y="2" width="48" height="28" rx="4"/>
+<text x="314.0" y="20.5" text-anchor="middle">활용</text>
+<rect class="n" x="2" y="44" width="336" height="32" rx="4"/>
+<text x="170" y="64.5" text-anchor="middle">소프트웨어 계층: 수집·분석·시각화 응용</text>
+<rect class="n" x="2" y="80" width="336" height="32" rx="4"/>
+<text x="170" y="100.5" text-anchor="middle">플랫폼 계층: 작업 스케줄링·자원 할당</text>
+<rect class="n" x="2" y="116" width="336" height="32" rx="4"/>
+<text x="170" y="136.5" text-anchor="middle">인프라스트럭처 계층: 서버·스토리지·네트워크</text>
+</svg>
 <h3>하둡 생태계</h3>
 <table>
 <tr><th>기능</th><th>도구</th><th>설명</th></tr>
@@ -287,6 +310,7 @@ IPE.add({
 </table>
 
 <div class="memo"><strong>도구와 일 짝짓기</strong>Sqoop은 <b>관계형 DB</b>, Flume은 <b>로그</b>, Kafka는 <b>실시간 메시지</b>, Hive는 <b>SQL</b>, YARN은 <b>자원 관리</b>, Zookeeper는 <b>조정</b>, Oozie는 <b>작업 흐름</b>.</div>
+<div class="trap"><strong>헷갈리는 점</strong><b>작업 스케줄링</b>은 플랫폼 계층, <b>노드와 스토리지 관리</b>는 인프라스트럭처 계층입니다. YARN은 저장이 아니라 <b>자원 관리</b>, HBase는 질의 도구가 아니라 <b>저장소</b>(NoSQL)입니다. MapReduce는 중간 결과를 디스크에 쓰는 배치 처리, Spark는 <b>인메모리</b> 처리입니다. PaaS 사용자는 운영체제를 관리하지 않습니다.</div>
 
 <h2>빅데이터 플랫폼 기술 동향</h2>
 <h3>클라우드 서비스 모델</h3>

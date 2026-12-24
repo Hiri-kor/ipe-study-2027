@@ -196,6 +196,41 @@ ps.setString(2, pw);
 <li><b>전자서명</b>: 송신자의 개인키로 서명, 수신자는 송신자의 공개키로 검증 → 인증·무결성·부인 방지</li>
 <li><b>PKI</b>(공개키 기반 구조): 인증기관(CA)이 공개키 인증서(X.509) 발급</li>
 </ul>
+<svg class="fig" viewBox="0 0 340 190" width="340" role="img" aria-label="암호화에 쓰는 키: 대칭키는 같은 비밀키로 암호화하고 복호화한다. 공개키의 기밀성은 수신자 공개키로 암호화하고 수신자 개인키로 복호화한다. 전자서명은 송신자 개인키로 서명하고 송신자 공개키로 검증한다">
+<text x="2" y="12" text-anchor="start">① 대칭키(기밀성)</text>
+<rect class="n" x="2" y="24" width="46" height="28" rx="4"/>
+<text x="25.0" y="42.5" text-anchor="middle">평문</text>
+<rect class="n" x="146" y="24" width="50" height="28" rx="4"/>
+<text x="171.0" y="42.5" text-anchor="middle">암호문</text>
+<rect class="n" x="292" y="24" width="46" height="28" rx="4"/>
+<text x="315.0" y="42.5" text-anchor="middle">평문</text>
+<line class="l" x1="48" y1="38" x2="136" y2="38"/><path class="k" d="M145 38L136 42.5L136 33.5Z"/>
+<line class="l" x1="196" y1="38" x2="282" y2="38"/><path class="k" d="M291 38L282 42.5L282 33.5Z"/>
+<text x="95" y="32" text-anchor="middle">비밀키</text>
+<text x="242" y="32" text-anchor="middle">같은 비밀키</text>
+<text x="2" y="78" text-anchor="start">② 공개키(기밀성)</text>
+<rect class="n" x="2" y="90" width="46" height="28" rx="4"/>
+<text x="25.0" y="108.5" text-anchor="middle">평문</text>
+<rect class="n" x="146" y="90" width="50" height="28" rx="4"/>
+<text x="171.0" y="108.5" text-anchor="middle">암호문</text>
+<rect class="n" x="292" y="90" width="46" height="28" rx="4"/>
+<text x="315.0" y="108.5" text-anchor="middle">평문</text>
+<line class="l" x1="48" y1="104" x2="136" y2="104"/><path class="k" d="M145 104L136 108.5L136 99.5Z"/>
+<line class="l" x1="196" y1="104" x2="282" y2="104"/><path class="k" d="M291 104L282 108.5L282 99.5Z"/>
+<text x="95" y="98" text-anchor="middle">수신자 공개키</text>
+<text x="242" y="98" text-anchor="middle">수신자 개인키</text>
+<text x="2" y="144" text-anchor="start">③ 공개키(전자서명)</text>
+<rect class="n" x="2" y="156" width="46" height="28" rx="4"/>
+<text x="25.0" y="174.5" text-anchor="middle">문서</text>
+<rect class="n" x="146" y="156" width="50" height="28" rx="4"/>
+<text x="171.0" y="174.5" text-anchor="middle">서명</text>
+<rect class="n" x="292" y="156" width="46" height="28" rx="4"/>
+<text x="315.0" y="174.5" text-anchor="middle">검증</text>
+<line class="l" x1="48" y1="170" x2="136" y2="170"/><path class="k" d="M145 170L136 174.5L136 165.5Z"/>
+<line class="l" x1="196" y1="170" x2="282" y2="170"/><path class="k" d="M291 170L282 174.5L282 165.5Z"/>
+<text x="95" y="164" text-anchor="middle">송신자 개인키</text>
+<text x="242" y="164" text-anchor="middle">송신자 공개키</text>
+</svg>
 <div class="trap"><strong>공개키 암호의 두 용도</strong>기밀성: 수신자의 <b>공개키</b>로 암호화 → 수신자의 개인키로 복호화 / 전자서명: 송신자의 <b>개인키</b>로 서명 → 송신자의 공개키로 검증</div>
 <div class="memo"><strong>암호 알고리즘 분류</strong><b>대칭키 블록</b>=DES, AES, SEED, ARIA, IDEA / <b>대칭키 스트림</b>=RC4 / <b>공개키</b>=RSA(소인수분해), ECC(타원곡선 이산대수), ElGamal(이산대수) / <b>해시</b>=MD5, SHA 계열.</div>
 <div class="trap"><strong>솔트 vs 키 스트레칭</strong><b>솔트</b>는 비밀번호에 <b>임의의 값을 붙여</b> 같은 비밀번호도 해시값이 달라지게 하고, <b>키 스트레칭</b>은 해시를 <b>여러 번 되풀이해</b> 공격에 걸리는 시간을 늘립니다.</div>
@@ -255,7 +290,7 @@ ps.setString(2, pw);
         { q: '시큐어 코딩 보안 약점 중 "제거되지 않고 남은 디버그 코드"가 속한 범주는?', o: ['코드 오류', '캡슐화', 'API 오용', '에러 처리'], a: 1, e: '디버그 코드가 남으면 숨겨야 할 내부 정보와 기능이 드러나므로 캡슐화 범주입니다. 코드 오류에는 널 포인터 역참조, API 오용에는 취약한 API 사용, 에러 처리에는 오류 메시지를 통한 정보 노출이 속합니다.' },
         { q: 'DNS lookup에 의존한 보안 결정 약점에 대한 대책은?', o: ['도메인 이름으로 비교한다.', 'IP 주소를 직접 비교한다.', 'DNS 캐시를 늘린다.', '오류 메시지를 숨긴다.'], a: 1, e: "공격자가 DNS 정보를 속일 수 있으므로 도메인 이름으로 접근을 허용하면 위험합니다. IP 주소를 직접 비교하는 것이 대책이며, 이 약점은 API 오용 범주에 속합니다." },
         { q: '이미 반환된 메모리를 참조해 예상치 못한 값이나 코드를 실행하게 되는 보안 약점은?', o: ['널 포인터 역참조', '해제된 자원 사용', '초기화되지 않은 변수 사용', '부적절한 자원 해제'], a: 1, e: "해제된 자원 사용(Use After Free)은 이미 돌려준 메모리를 다시 참조하는 코드 오류입니다. 널 포인터 역참조는 NULL을 참조하는 것, 부적절한 자원 해제는 쓰고 난 자원을 돌려주지 않는 것입니다." },
-        { type: 'short', q: '임의 길이의 입력을 고정 길이 값으로 변환하며 복호화가 거의 불가능한 일방향 함수를 무엇이라 하는가?', ans: ['해시', 'Hash', '해시 함수', '해시함수', 'Hash Function'], e: '해시(Hash): SHA, MD5 등.' },
+        { type: 'short', q: '임의 길이의 입력을 고정 길이 값으로 변환하며 복호화가 거의 불가능한 일방향 함수를 무엇이라 하는가?', ans: ['해시', 'Hash', '해시 함수', '해시함수', 'Hash Function'], e: '해시는 길이에 상관없이 입력을 고정 길이 값으로 바꾸고 되돌릴 수 없는 단방향 함수입니다(SHA-256, MD5 등). 비밀번호 저장과 무결성 확인에 씁니다. 대칭키·공개키 암호는 복호화할 수 있어 양방향입니다.' },
         { q: "다음 중 해시 알고리즘이 아닌 것은?", o: ["HAS-160", "SHA-256", "AES", "MD5"], a: 2, e: "AES는 키로 암호화하고 다시 복호화하는 대칭키 블록 암호입니다. HAS-160, SHA-256, MD5는 원래 값으로 되돌릴 수 없는 일방향 해시 알고리즘입니다." },
         { q: "블록 암호 운용 모드 중 평문 블록을 이전 암호문 블록과 XOR한 뒤 암호화하는 방식은?", o: ["CTR", "ECB", "CBC", "OFB"], a: 2, e: "CBC는 이전 암호문 블록과 XOR한 뒤 암호화해 같은 평문도 다른 암호문이 됩니다. ECB는 블록을 따로 암호화해 패턴이 드러나고, CTR은 카운터를, OFB는 암호화 출력을 되풀이해 만든 값을 평문과 XOR합니다." },
         { q: "아무 대상도 가리키지 않는 변수를 통해 메모리에 접근하려다 프로그램이 비정상 종료되는 보안 약점은?", o: ["정수 오버플로", "경쟁 조건", "널 포인터 역참조", "해제된 자원 사용"], a: 2, e: "NULL이 가리키는 곳을 읽거나 쓰려 하면 널 포인터 역참조이며, 쓰기 전에 NULL인지 확인해 막습니다. 해제된 자원 사용은 이미 반환한 메모리를 다시 쓰는 것으로, 둘 다 코드 오류 범주입니다." },

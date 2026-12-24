@@ -93,6 +93,7 @@ for (const p of pages) {
   for (const l of body.matchAll(/href="#\/p\/([^"]+)"/g)) if (!ids.has(l[1])) err('없는 페이지 링크', id, '->', l[1]);
   // 필기 쪽마다 외우기·함정 상자가 하나는 있어야 '시험 직전 요약' 화면에서 빠지지 않는다
   if (p.s.kind === 'written' && !/<div class="(memo|trap)"><strong>/.test(noCode)) err('외우기(memo)·함정(trap) 상자가 없음', id);
+  if (p.s.kind === 'written' && !/<div class="trap"><strong>/.test(noCode)) err('헷갈리는 점(trap) 상자가 없음', id);
   // 3) 문제 형식
   const st = stats[p.s.id] = stats[p.s.id] || { mc: 0, short: 0, essay: 0, task: 0, project: 0 };
   const str = x => typeof x === 'string' && !!x.trim();
@@ -143,7 +144,7 @@ for (const p of pages) {
     if (!q.e && q.type !== 'essay') warn('해설 없음', qid);
     // "Adapter."처럼 정답만 되풀이하는 해설 금지: 왜 맞는지, 다른 보기는 왜 아닌지 알 수 있어야 한다
     // 객관식은 왜 맞는지와 다른 보기가 왜 아닌지까지 쓰려면 40자는 필요하다
-    const min = q.o ? 40 : 20;
+    const min = q.o ? 40 : 30;   // 단답·작업형도 답만 되풀이하지 않고 까닭을 쓴다
     if (q.e && plain(q.e).length < min) err('해설이 너무 짧음(' + min + '자 이상으로 쓰기)', qid, q.e);
     // 정답만 유난히 길면 내용을 몰라도 고를 수 있다
     if (Array.isArray(q.o)) {
@@ -187,6 +188,15 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('
 }
 
 // 실기 모의고사: 영역이 있고 문제가 모자라지 않으며 총점이 100점. 작업형은 소문항마다 점수가 나누어떨어지고, 제2유형은 체크리스트 합이 배점과 같아야 한다
+// 검색 동의어: 띄어쓰기·하이픈·대소문자를 무시하면 같은 말이 겹치지 않고, 묶음마다 본문이나 문제에 실제로 쓴 말이 하나는 있다
+{
+  const sq = t => String(t).replace(/<[^>]+>/g, ' ').replace(/[\s\-‐–·]/g, '').toLowerCase(), seen = {};
+  const words = sq(IPE.subjects.map(s => s.majors.map(m => m.subs.map(u => u.title + ' ' + u.html + ' ' + JSON.stringify(u.quiz || []))).join(' ')).join(' '));
+  (EXAM.synonyms || []).forEach(g => {
+    if (g.length < 2 || !g.some(w => words.includes(sq(w)))) err('검색 동의어 묶음에 본문에 쓴 말이 없음', g.join(', '));
+    g.forEach(w => { if (seen[sq(w)]) err('검색 동의어가 겹침', w); seen[sq(w)] = 1; });
+  });
+}
 // 처음 화면의 시험 회차 버튼: 날짜 모양과 순서, 기간의 앞뒤
 (EXAM.schedules || []).forEach((s, i, all) => {
   const day = v => { const d = new Date(v + 'T00:00:00Z'); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(d) && d.toISOString().slice(0, 10) === v; };

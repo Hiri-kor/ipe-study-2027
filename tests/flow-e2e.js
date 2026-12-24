@@ -362,7 +362,46 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   }
 
-  const jobs = [pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  // ---- 그림: 좁은 화면에서 넘치지 않고, 그림 글자끼리 겹치거나 그림 밖으로 나가지 않는다
+  const FIGS = [{ 's2-2-1': 1, 's2-2-2': 4, 's2-3-2': 5, 's3-3-1': 1, 's4-2-2': 1 }, { 's1-1-4': 1, 's3-1-2': 2, 's4-1-1': 6 }]   // 쪽마다 있어야 하는 그림 수;
+  const figures = i => async () => {
+    const ex = EXAMS[i], p = await open(ex, { width: 360 });
+    for (const id in FIGS[i]) {
+      await go(p, '#/p/' + id);
+      const r = await p.evaluate(() => {
+        const bad = [], svgs = [...document.querySelectorAll('.content svg.fig')];
+        svgs.forEach(s => {
+          const b = s.getBoundingClientRect(), t = [...s.querySelectorAll('text')].map(x => [x.textContent, x.getBoundingClientRect()]);
+          if (b.right > innerWidth) bad.push('넘침');
+          t.forEach(([w, c], k) => {
+            if (c.left < b.left - 1 || c.right > b.right + 1 || c.top < b.top - 1 || c.bottom > b.bottom + 1) bad.push('그림 밖: ' + w);
+            t.slice(k + 1).forEach(([v, d]) => { if (Math.min(c.right, d.right) - Math.max(c.left, d.left) > 1 && Math.min(c.bottom, d.bottom) - Math.max(c.top, d.top) > 3) bad.push('겹침: ' + w + ' / ' + v); });
+          });
+        });
+        return { n: svgs.length, bad };
+      });
+      ok(r.n >= FIGS[i][id] && !r.bad.length, `[${ex.name}] ${id} 그림 ${r.n}개 ${r.bad.slice(0, 4).join(', ')}`);
+    }
+    await p.ctx.close();
+  };
+  // ---- 필기 랜덤의 단답형, 실기 랜덤의 객관식은 실제 시험과 다르다고 알려 준다
+  async function mixed() {
+    const p = await open(EXAMS[0], { hash: '#/practice' }), b = await open(EXAMS[1], { hash: '#/practice' });
+    ok(/단답형도 \d+문제/.test(await text(p, '.lead')) && !/단답형도/.test(await text(b, '.lead')), '필기 랜덤: 단답형이 섞인 시험에만 안내');
+    await go(p, '#/practice/s1'); ok(!/단답형도/.test(await text(p, '.lead')), '필기 랜덤: 단답형이 없는 과목에는 안내 없음');
+    await go(p, '#/drill/all'); await go(b, '#/drill/all');
+    ok(/객관식도 4문제/.test(await text(p, '.lead')) && !/객관식도/.test(await text(b, '.lead')), '실기 랜덤: 객관식이 섞인 시험에만 안내');
+    await p.ctx.close(); await b.ctx.close();
+  }
+  async function synonyms() {
+    for (const [ex, list] of [[EXAMS[0], [['Agile', '애자일'], ['White-box', '화이트박스'], ['침입탐지', 'IDS'], ['Rollback', '롤백']]], [EXAMS[1], [['스피어먼', '스피어만'], ['승산비', '오즈비'], ['서포트 벡터 머신', 'SVM'], ['연관성 분석', '연관규칙'], ['Kruskal', '크루스칼']]]]) {
+      const p = await open(ex), hits = async w => { await go(p, '#/search/' + encodeURIComponent(w)); return p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')).sort().join()); };
+      for (const [a, b] of list) { const x = await hits(a), y = await hits(b); ok(x && x === y, `[${ex.name}] ${a} = ${b} 검색 결과가 같음`); }
+      await p.ctx.close();
+    }
+  }
+
+  const jobs = [figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
