@@ -237,12 +237,12 @@ window.IPEParts.mock = function (A) {
     return DRILL_AREAS.filter(function (a) { return !a.group && drillHit(a, pid); })[0] || DRILL_AREAS[0];
   }
 
-  // shown: "다른 문제 뽑기"를 눌렀을 때 화면에 있던 문제 id
   // 실제 시험과 형식이 다른 문제가 섞여 있으면 알려 준다(필기 랜덤의 단답형, 실기 랜덤의 객관식). 모의고사에는 넣지 않는다
   function mixedText(pool, practical) {
     var n = pool.filter(function (en) { return !!en.item.o === practical; }).length;
     return !n ? '' : (practical ? '객관식도 ' : '단답형도 ') + n + '문제 섞여 있습니다. 실제 ' + (practical ? '실기' : '필기') + '와 형식이 다른 개념 확인용이고, 모의고사에는 나오지 않습니다. ';
   }
+  // shown: "다른 문제 뽑기"를 눌렀을 때 화면에 있던 문제 id
   function renderDrill(areaId, shown) {
     var area = DRILL_AREAS.filter(function (a) { return a.id === areaId; })[0] || DRILL_AREAS[0];
     var pool = drillPool(area);

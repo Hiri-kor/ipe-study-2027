@@ -1400,7 +1400,7 @@
   window.addEventListener('beforeunload', function (e) { if ((mock.kind() && !mock.untouched()) || mock.ungraded()) { mock.save(false); e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('pagehide', function () { mock.save(false); });
   // 다른 앱으로 가거나 화면을 끄면 풀던 모의고사를 저장한다(로그인했으면 assets/sync.js가 곧바로 계정에 보냄 — 이 리스너가 먼저 등록되어 먼저 실행됨)
-  document.addEventListener('visibilitychange', function () { 
+  document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') mock.save(true);
     else mock.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
   });
