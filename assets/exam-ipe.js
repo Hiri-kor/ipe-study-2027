@@ -92,7 +92,14 @@ window.EXAM = {
     ['화이트박스', 'White-box'], ['블랙박스', 'Black-box'], ['결합도', 'Coupling'], ['응집도', 'Cohesion'], ['오버로딩', 'Overloading'],
     ['오버라이딩', 'Overriding'], ['프록시', 'Proxy'], ['퍼사드', '파사드', 'Facade'], ['데코레이터', 'Decorator'], ['파티셔닝', 'Partitioning'],
     ['트리거', 'Trigger'], ['커밋', 'Commit'], ['롤백', 'Rollback'], ['무결성', 'Integrity'], ['방화벽', 'Firewall'],
-    ['침입 탐지 시스템', '침입 탐지', 'IDS'], ['침입 방지 시스템', '침입 방지'], ['전자서명', '디지털 서명', 'Digital Signature'], ['스레드', '쓰레드', 'Thread']
+    ['침입 탐지 시스템', '침입 탐지', 'IDS'], ['침입 방지 시스템', '침입 방지'], ['전자서명', '디지털 서명', 'Digital Signature'], ['스레드', '쓰레드', 'Thread'],
+    ['커맨드', 'Command'], ['메멘토', 'Memento'], ['반복자', 'Iterator'], ['방문자', '비지터', 'Visitor'], ['중재자', 'Mediator'],
+    ['템플릿 메소드', '템플릿 메서드', 'Template Method'], ['책임 연쇄', 'Chain of Responsibility'], ['플라이웨이트', 'Flyweight'], ['컴포지트', 'Composite'],
+    ['검사점', '체크포인트', 'Checkpoint'], ['갱신 분실', '갱신 손실', 'Lost Update'], ['더티 리드', '오손 읽기', 'Dirty Read'], ['카프카', 'Kafka'], ['스쿱', 'Sqoop'], ['타조', 'Tajo'],
+    ['디피-헬먼', '디피-헬만', 'Diffie-Hellman'], ['티어드롭', 'Teardrop'], ['이블 트윈', 'Evil Twin'], ['느린 시작', '슬로우 스타트', 'Slow Start'],
+    ['선택적 재전송', '선택적 반복', 'Selective Repeat'], ['크론', 'cron'], ['지그비', 'Zigbee'], ['스마트 계약', '스마트 컨트랙트', 'Smart Contract'],
+    ['윈도우 함수', '윈도 함수', 'Window Function'], ['목록 분할', '리스트 분할'], ['결정 커버리지', '분기 커버리지', 'Branch Coverage'], ['기수 정렬', 'Radix'],
+    ['요든', '요던', 'Yourdon'], ['버퍼 오버플로', '버퍼 오버플로우', 'Buffer Overflow'], ['하이퍼바이저', 'Hypervisor']
   ],
   searchHint: '예: ERD, OSPF',
   // 다른 시험으로 가는 버튼 { name, path, detect }. detect는 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지 알아보는 정규식(과목 이름·시험 이름)

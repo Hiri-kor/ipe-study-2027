@@ -77,7 +77,14 @@ window.EXAM = {
     ['비모수', 'Non-parametric'], ['샤피로', 'Shapiro'], ['레빈', '르빈', 'Levene'], ['오즈비', '승산비', 'Odds Ratio'], ['윌콕슨', 'Wilcoxon'],
     ['크루스칼', 'Kruskal'], ['드롭아웃', 'Dropout'], ['조기 종료', 'Early Stopping'], ['실루엣', 'Silhouette'], ['엘보', '팔꿈치', 'Elbow'],
     ['향상도', 'Lift'], ['포아송', '푸아송', 'Poisson'], ['중심극한정리', 'Central Limit Theorem'], ['상자그림', '박스플롯', 'Box Plot'], ['히트맵', 'Heatmap'],
-    ['산점도', 'Scatter Plot'], ['데이터 마트', 'Data Mart']
+    ['산점도', 'Scatter Plot'], ['데이터 마트', 'Data Mart'],
+    ['카프카', 'Kafka'], ['스쿱', 'Sqoop'], ['플룸', 'Flume'], ['척와', 'Chukwa'], ['하이브', 'Hive'], ['몽고DB', 'MongoDB'], ['카산드라', 'Cassandra'], ['주키퍼', 'ZooKeeper'],
+    ['머하웃', 'Mahout'], ['에이다부스트', '아다부스트', 'AdaBoost'], ['그리드 탐색', '그리드 서치', 'Grid Search'], ['랜덤 탐색', '랜덤 서치', '무작위 탐색', 'Random Search'],
+    ['맨-휘트니', '만-휘트니', '만-위트니', 'Mann-Whitney'], ['프리드먼', '프리드만', 'Friedman'], ['고립 포레스트', '아이솔레이션 포레스트', 'Isolation Forest'], ['내용 기반', '콘텐츠 기반'], ['절단평균', '절사평균', 'Trimmed Mean'], ['구간화', '비닝', 'Binning'], ['균일분포', '균등분포', 'Uniform Distribution'], ['박스-콕스', 'Box-Cox'],
+    ['혼합 분포', '가우시안 혼합', 'GMM'], ['연결정도 중심성', '연결 중심성'], ['층화 k-겹', '계층별 k-겹'], ['필터 방법', '필터 기법'],
+    ['오토인코더', '자기부호화기', 'Autoencoder'], ['합성곱', '컨볼루션'], ['단일 연결', '최단 연결'], ['완전 연결', '최장 연결'],
+    ['렐루', 'ReLU'], ['소프트맥스', 'Softmax'], ['시그모이드', 'Sigmoid'], ['트랜스포머', 'Transformer'], ['라쏘', 'Lasso'], ['릿지', 'Ridge'], ['지니', 'Gini'],
+    ['왜도', 'Skewness'], ['첨도', 'Kurtosis'], ['불용어', 'Stopword'], ['데이터 레이크', 'Data Lake'], ['데이터 웨어하우스', 'Data Warehouse']
   ],
   searchHint: '예: PCA, SVM',
   // detect: 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지(과목 이름·시험 이름). 맞으면 그 시험에서 올리라고 안내한다

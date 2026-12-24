@@ -393,15 +393,35 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     ok(/객관식도 4문제/.test(await text(p, '.lead')) && !/객관식도/.test(await text(b, '.lead')), '실기 랜덤: 객관식이 섞인 시험에만 안내');
     await p.ctx.close(); await b.ctx.close();
   }
+  // ---- 휴대폰 머리줄: 오답이 세 자리여도 검색칸이 눌릴 만큼 남고 "오답노트"와 겹치지 않는다. 모의고사의 고정 머리는 두 줄까지
+  const narrow = ex => async () => {
+    const wrong = {}; ex.QS.slice(0, 235).forEach(x => { wrong[x.id] = { t: Date.now() }; });
+    const p = await open(ex, { state: { wrong } });
+    for (const w of [320, 360, 390, 412]) {
+      await p.setViewport({ width: w, height: 800 }); await sleep(60);
+      const r = await p.evaluate(() => { const i = document.querySelector('#searchInput').getBoundingClientRect(), a = document.querySelector('.top-links a:last-child').getBoundingClientRect(); return [Math.round(i.width), Math.round(a.left - i.right)]; });
+      ok(r[0] >= 44 && r[1] >= 4, `[${ex.name}] ${w}px 검색칸 ${r[0]}px, 오답노트와 간격 ${r[1]}px`);
+    }
+    for (const h of ['#/mock', '#/pmock']) {
+      await go(p, h);
+      for (const w of [320, 360, 390]) {
+        await p.setViewport({ width: w, height: 800 }); await sleep(60);
+        const r = await p.evaluate(() => { const m = document.querySelector('#mockHead'); return { h: Math.round(document.querySelector('.topbar').getBoundingClientRect().height + m.getBoundingClientRect().height), btn: Math.min(...[...m.querySelectorAll('.btn')].map(b => b.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth }; });
+        ok(r.h <= 150 && r.btn >= 32 && !r.over, `[${ex.name}] ${h} ${w}px 고정 머리 ${r.h}px, 버튼 ${Math.round(r.btn)}px`);
+      }
+    }
+    await p.ctx.close();
+  };
   async function synonyms() {
-    for (const [ex, list] of [[EXAMS[0], [['Agile', '애자일'], ['White-box', '화이트박스'], ['침입탐지', 'IDS'], ['Rollback', '롤백']]], [EXAMS[1], [['스피어먼', '스피어만'], ['승산비', '오즈비'], ['서포트 벡터 머신', 'SVM'], ['연관성 분석', '연관규칙'], ['Kruskal', '크루스칼']]]]) {
+    for (const [ex, list] of [[EXAMS[0], [['Agile', '애자일'], ['White-box', '화이트박스'], ['침입탐지', 'IDS'], ['Rollback', '롤백'], ['커맨드', 'Command'], ['메멘토', 'Memento'], ['체크포인트', '검사점'], ['카프카', 'Kafka'], ['디피헬만', 'Diffie-Hellman'], ['더티 리드', 'Dirty Read'], ['분기커버리지', '결정커버리지']]], [EXAMS[1], [['스피어먼', '스피어만'], ['카프카', 'Kafka'], ['스쿱', 'Sqoop'], ['몽고DB', 'MongoDB'], ['에이다부스트', 'AdaBoost'], ['그리드 서치', '그리드 탐색'], ['박스-콕스', 'Box-Cox'], ['만-휘트니', '맨-휘트니'], ['절사평균', '절단평균'], ['승산비', '오즈비'], ['서포트 벡터 머신', 'SVM'], ['연관성 분석', '연관규칙'], ['Kruskal', '크루스칼']]]]) {
       const p = await open(ex), hits = async w => { await go(p, '#/search/' + encodeURIComponent(w)); return p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')).sort().join()); };
+      for (const w of ex === EXAMS[0] ? ['SSTF', 'C-SCAN', 'EIGRP', 'WEP', '공용체', '스캐터넷', '플룸', '스타 스키마', 'OCSP', '스모크 테스트'] : ['기하평균', '파이계수', '다항분포', '음이항', '베타분포', '딕슨', '합성 데이터', '포아송 회귀', 'He 초기화', '협업 필터링', '던 지수', 'F-베타', 'MCC', '로그 손실', '시계열 교차 검증']) ok(await hits(w), `[${ex.name}] ${w} 검색됨`);
       for (const [a, b] of list) { const x = await hits(a), y = await hits(b); ok(x && x === y, `[${ex.name}] ${a} = ${b} 검색 결과가 같음`); }
       await p.ctx.close();
     }
   }
 
-  const jobs = [figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [narrow(EXAMS[0]), narrow(EXAMS[1]), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
