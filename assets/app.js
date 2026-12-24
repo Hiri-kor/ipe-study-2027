@@ -831,7 +831,7 @@
         state = Object.assign(emptyState(), { del: del, owner: state.owner, prefs: state.prefs });
         dropLegacyDraft();
         save();
-        updateWrongCount(); route();
+        history.replaceState(null, ''); updateWrongCount(); route();   // 기록을 지우면 맨 위부터
       }
     };
     renderSidebar(null);
@@ -1319,28 +1319,49 @@
     isBusy: function () { return !!mock.kind(); }
   };
 
+  // ---------- 읽던 자리 ----------
+  // 스크롤 위치를 방문 기록마다 history.state.y에 적어 두었다가, 뒤로·앞으로 가거나 새로고침하면 그 자리로 돌아간다.
+  // 브라우저도 되돌리지만 화면을 다시 그리기 전이라 자리가 어긋난다(새로고침은 브라우저가 글꼴까지 기다려 맞춘다).
+  var shownHash = null, spotTimer = null, spotY = 0;
+  function keepSpot() {
+    clearTimeout(spotTimer);
+    if (location.hash !== shownHash) return;   // 주소만 바뀌고 화면은 아직 앞의 것
+    spotY = Math.round(window.pageYOffset);
+    if (((history.state || {}).y || 0) !== spotY) history.replaceState({ y: spotY }, '');
+  }
+  window.addEventListener('scroll', function () { clearTimeout(spotTimer); spotTimer = setTimeout(keepSpot, 120); }, { passive: true });
+  // 뒤로 가다가 취소했을 때: 브라우저가 이미 옮긴 자리를 되돌린다
+  function backToSpot() { window.scrollTo(0, spotY); keepSpot(); }
+  document.addEventListener('click', keepSpot, true);   // 스크롤하자마자 링크를 눌러도 적히게
+  window.addEventListener('pagehide', keepSpot);
+
   // ---------- 라우팅 ----------
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     // 채점 전 모의고사에서 나갈 때 확인(답과 남은 시간은 저장되어 있어 이어 풀 수 있다)
     if (mock.ungraded()) {
-      if (h !== 'pmock' && !confirm(mock.ungraded())) { history.replaceState(null, '', '#/pmock'); return; }
+      if (h !== 'pmock' && !confirm(mock.ungraded())) { history.replaceState(null, '', '#/pmock'); backToSpot(); return; }
       if (h === 'pmock') return;
     }
     if (mock.kind() && h !== mock.kind() && !mock.untouched()) {
       if (!confirm('모의고사를 풀고 있습니다. 지금까지 쓴 답과 남은 시간은 저장되어, 다시 모의고사에 들어오면 이어서 풀 수 있습니다.\n\n다른 화면으로 이동할까요?')) {
-        history.replaceState(null, '', '#/' + mock.kind());
+        history.replaceState(null, '', '#/' + mock.kind()); backToSpot();
         return;
       }
       mock.save(true);
     }
     mock.leave();
     setSidebar(false);
+    var first = shownHash === null;
     render(h);
-    window.scrollTo(0, 0);
+    // 처음 열거나 새로고침한 화면은 0으로 두면 브라우저가 글꼴까지 기다려 자리를 되돌린다(직접 옮기면 글꼴이 늦을 때 어긋남).
+    // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기는 문제가 새로 뽑히므로 늘 맨 위
+    window.scrollTo(0, first || /^(practice|drill)/.test(h) ? 0 : (history.state || {}).y || 0);
     main.focus({ preventScroll: true });
+    if (!first) keepSpot();
   }
   function render(h) {
+    shownHash = location.hash;
     pageMarks = null;
     rebuildMine();
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));

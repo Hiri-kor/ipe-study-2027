@@ -412,6 +412,29 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     }
     await p.ctx.close();
   };
+  // ---- 뒤로·앞으로 가면 읽던 자리로, 링크로 새로 열면 맨 위로. 새로고침해도 자리를 지킨다
+  const back = ex => async () => {
+    const p = await open(ex, { width: 390, hash: '#/p/s2-1-1' }), y = () => p.evaluate(() => Math.round(window.pageYOffset));
+    const near = (a, b) => Math.abs(a - b) <= 2, to = async v => { await p.evaluate(v => window.scrollTo(0, v), v); await sleep(150); };
+    const hist = async n => { await p.evaluate(n => history.go(n), n); await sleep(350); };
+    const say = m => `[${ex.name}] ${m}`;
+    // 실제처럼 링크를 눌러 옮긴다
+    const link = async h => { await p.evaluate(h => { const a = document.createElement('a'); a.href = h; document.body.appendChild(a); a.click(); a.remove(); }, h); await sleep(200); };
+    await to(1500); await link('#/search/' + encodeURIComponent('데이터')); ok(await y() === 0, say('링크로 새 화면을 열면 맨 위'));
+    await to(900); await link('#/memo'); await to(700); await link('#/p/s2-1-1'); ok(await y() === 0, say('전에 본 쪽도 링크로 열면 맨 위'));
+    await hist(-1); ok(near(await y(), 700), say('뒤로: 외우기 ' + await y()));
+    await hist(-1); ok(near(await y(), 900), say('뒤로: 검색 결과 ' + await y()));
+    await hist(-1); ok(near(await y(), 1500), say('뒤로: 개념 ' + await y()));
+    await hist(1); ok(near(await y(), 900), say('앞으로: 검색 결과 ' + await y()));
+    await hist(-1); await to(1300); await p.reload({ waitUntil: 'load' }); await sleep(400);
+    ok(near(await y(), 1300), say('새로고침해도 자리를 지킴 ' + await y()));
+    await link('#/changes'); await hist(-1); ok(near(await y(), 1300), say('새로고침한 뒤에도 뒤로 가면 읽던 자리 ' + await y()));
+    // 모의고사에서 나가기를 취소해도 자리와 기록이 어긋나지 않는다
+    await link('#/mock'); await pick(p, ex.Q[(await qids(p))[0]], true); await to(800);
+    p.answer = false; await hist(-1); ok(await p.evaluate(() => location.hash) === '#/mock' && near(await y(), 800), say('모의고사 나가기 취소: 그 자리 그대로 ' + await y()));
+    p.answer = true; await link('#/changes'); ok(await y() === 0, say('모의고사에서 나가면 맨 위'));
+    await p.ctx.close();
+  };
   async function synonyms() {
     for (const [ex, list] of [[EXAMS[0], [['Agile', '애자일'], ['White-box', '화이트박스'], ['침입탐지', 'IDS'], ['Rollback', '롤백'], ['커맨드', 'Command'], ['메멘토', 'Memento'], ['체크포인트', '검사점'], ['카프카', 'Kafka'], ['디피헬만', 'Diffie-Hellman'], ['더티 리드', 'Dirty Read'], ['분기커버리지', '결정커버리지']]], [EXAMS[1], [['스피어먼', '스피어만'], ['카프카', 'Kafka'], ['스쿱', 'Sqoop'], ['몽고DB', 'MongoDB'], ['에이다부스트', 'AdaBoost'], ['그리드 서치', '그리드 탐색'], ['박스-콕스', 'Box-Cox'], ['만-휘트니', '맨-휘트니'], ['절사평균', '절단평균'], ['승산비', '오즈비'], ['서포트 벡터 머신', 'SVM'], ['연관성 분석', '연관규칙'], ['Kruskal', '크루스칼']]]]) {
       const p = await open(ex), hits = async w => { await go(p, '#/search/' + encodeURIComponent(w)); return p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')).sort().join()); };
@@ -421,7 +444,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     }
   }
 
-  const jobs = [narrow(EXAMS[0]), narrow(EXAMS[1]), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
