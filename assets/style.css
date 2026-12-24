@@ -515,6 +515,12 @@ a.btn { display: inline-block; text-decoration: none; }
   .account-btn { padding: 0 5px; }
   .theme-btn { width: 30px; }
 }
+/* 글꼴을 받지 못해 폭이 넓은 기본 글꼴로 나와도 검색칸이 눌릴 만큼 남게 */
+@media (max-width: 340px) {
+  .brand { font-size: 15px; }
+  .menu-btn, .top-links { font-size: 13px; }
+  .top-links b { min-width: 18px; padding: 0 4px; font-size: 11px; }
+}
 /* 입력칸 글자가 16px보다 작으면 iPhone Safari가 칸을 누를 때 화면을 확대하고 되돌리지 않는다. 칸마다 정한 크기보다 먼저 적용한다 */
 @media (max-width: 900px), (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
 @media (min-width: 901px) { .backdrop { display: none; } }

@@ -12,12 +12,14 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
   const srv = await serve(), browser = await launch(), errs = [];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ipe-flow-'));
   // 시험마다 새 저장 공간에서 연다. state: 미리 넣을 기록
-  async function open(ex, { state, init, hash = '', width = 1280 } = {}) {
+  async function open(ex, { state, init, hash = '', width = 1280, noFont } = {}) {
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage();
     page.ctx = ctx; page.asked = []; page.answer = true;
     page.on('pageerror', e => errs.push(ex.name + ' ' + e.message));
+    page.on('requestfailed', r => { if (r.url().startsWith(srv.url) && !/ERR_ABORTED/.test(r.failure().errorText)) errs.push(`${ex.name} 파일을 받지 못함 ${r.url()} ${r.failure().errorText}`); });
     page.on('dialog', d => { page.asked.push(d.message()); return page.answer ? d.accept() : d.dismiss(); });
     await page.setViewport({ width, height: 900 });
+    if (noFont) { await page.setRequestInterception(true); page.on('request', r => r.url().includes('jsdelivr') ? r.abort() : r.continue()); }
     if (init) await page.evaluateOnNewDocument(init);
     if (state) await page.evaluateOnNewDocument((k, s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, s); } }, ex.key, JSON.stringify(state));
     await page.goto(srv.url + ex.dir + hash, { waitUntil: 'load' }); await sleep(120);
@@ -394,27 +396,29 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close(); await b.ctx.close();
   }
   // ---- 휴대폰 머리줄: 오답이 세 자리여도 검색칸이 눌릴 만큼 남고 "오답노트"와 겹치지 않는다. 모의고사의 고정 머리는 두 줄까지
-  const narrow = ex => async () => {
+  // noFont: 글꼴을 받지 못해 폭이 넓은 기본 글꼴로 나올 때
+  const narrow = (ex, noFont) => async () => {
     const wrong = {}; ex.QS.slice(0, 235).forEach(x => { wrong[x.id] = { t: Date.now() }; });
-    const p = await open(ex, { state: { wrong } });
+    const p = await open(ex, { state: { wrong }, noFont }), font = noFont ? ' 기본 글꼴' : '';
     for (const w of [320, 360, 390, 412]) {
       await p.setViewport({ width: w, height: 800 }); await sleep(60);
       const r = await p.evaluate(() => { const i = document.querySelector('#searchInput').getBoundingClientRect(), a = document.querySelector('.top-links a:last-child').getBoundingClientRect(); return [Math.round(i.width), Math.round(a.left - i.right)]; });
-      ok(r[0] >= 44 && r[1] >= 4, `[${ex.name}] ${w}px 검색칸 ${r[0]}px, 오답노트와 간격 ${r[1]}px`);
+      ok(r[0] >= 44 && r[1] >= 4, `[${ex.name}] ${w}px${font} 검색칸 ${r[0]}px, 오답노트와 간격 ${r[1]}px`);
     }
     for (const h of ['#/mock', '#/pmock']) {
       await go(p, h);
       for (const w of [320, 360, 390]) {
         await p.setViewport({ width: w, height: 800 }); await sleep(60);
         const r = await p.evaluate(() => { const m = document.querySelector('#mockHead'); return { h: Math.round(document.querySelector('.topbar').getBoundingClientRect().height + m.getBoundingClientRect().height), btn: Math.min(...[...m.querySelectorAll('.btn')].map(b => b.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth }; });
-        ok(r.h <= 150 && r.btn >= 32 && !r.over, `[${ex.name}] ${h} ${w}px 고정 머리 ${r.h}px, 버튼 ${Math.round(r.btn)}px`);
+        ok(r.h <= 150 && r.btn >= 32 && !r.over, `[${ex.name}] ${h} ${w}px${font} 고정 머리 ${r.h}px, 버튼 ${Math.round(r.btn)}px`);
       }
     }
     await p.ctx.close();
   };
   // ---- 뒤로·앞으로 가면 읽던 자리로, 링크로 새로 열면 맨 위로. 새로고침해도 자리를 지킨다
+  // 글꼴이 늦게 오면 브라우저가 보던 내용에 맞춰 스크롤 숫자를 바꾸므로, 숫자를 비교할 수 있게 글꼴을 막는다
   const back = ex => async () => {
-    const p = await open(ex, { width: 390, hash: '#/p/s2-1-1' }), y = () => p.evaluate(() => Math.round(window.pageYOffset));
+    const p = await open(ex, { width: 390, hash: '#/p/s2-1-1', noFont: true }), y = () => p.evaluate(() => Math.round(window.pageYOffset));
     const near = (a, b) => Math.abs(a - b) <= 2, to = async v => { await p.evaluate(v => window.scrollTo(0, v), v); await sleep(150); };
     const hist = async n => { await p.evaluate(n => history.go(n), n); await sleep(350); };
     const say = m => `[${ex.name}] ${m}`;
@@ -444,7 +448,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     }
   }
 
-  const jobs = [back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
