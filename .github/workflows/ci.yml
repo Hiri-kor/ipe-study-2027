@@ -50,6 +50,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+          cache: npm   # 받은 패키지를 package-lock.json 기준으로 저장해 두고 다음 실행에 쓴다
       - run: npm ci
       - name: 한글 글꼴 설치
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk

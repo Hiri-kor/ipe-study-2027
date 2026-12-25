@@ -141,7 +141,9 @@
     return a;
   }
   // 보기를 보여 줄 순서. 숫자 보기는 크기순(assets/grade.js), 나머지는 섞는다. 내가 올린 문제의 숫자 보기는 적은 순서 그대로(it.mine)
+  // 내가 올린 문제가 보기를 번호나 자리로 가리키면(it.keep) 섞으면 엉뚱해지므로 적은 순서 그대로
   function fixedOrder(it) {
+    if (it.keep) return it.o.map(function (_, i) { return i; });
     var od = IPEGrade.order(it.o);
     return od && it.mine ? it.o.map(function (_, i) { return i; }) : od;
   }
@@ -188,12 +190,16 @@
     return minePages[key] || (minePages[key] = { id: 'mine', code: '내 문제', subject: subjectById[c.sub] || ETC, sub: { title: c.set || '이름 없는 회차' }, mine: true });
   }
   function brText(t) { return esc(t || '').replace(/\n/g, '<br>'); }
+  // CBT에서 옮긴 글이 보기를 번호나 자리로 가리키는지: "②번은", "정답 3", "①, ② 모두", "위의 것 모두" 등
+  // (옛 Safari가 읽지 못해 app.js 전체가 멈추므로 뒤쪽 확인 (?<!) 은 쓰지 않는다)
+  var POINTS = /[①-⑩]|(^|[^\d.])[1-5]\s*번(?![지호째])|위의?\s*(것|보기|내용)|보기\s*모두|모두\s*(옳|맞|틀|정답|해당)|정답\s*[:：은는]?\s*[1-5]($|[^\d.])/;
+  function pointsAt(c) { return [c.q, c.e].concat(c.o).some(function (t) { return POINTS.test(String(t || '')); }); }
   function mineItem(c) {
     if (c.type === 'short') {
       return { type: 'short', q: brText(c.q), ans: c.ans, code: c.code,
         e: (c.myText ? '<p class="muted">CBT에서 쓴 답: ' + esc(c.myText) + '</p>' : '') + brText(c.e) };
     }
-    return { mine: true, q: brText(c.q), o: c.o.map(esc), a: c.a - 1, code: c.code,
+    return { mine: true, keep: pointsAt(c), q: brText(c.q), o: c.o.map(esc), a: c.a - 1, code: c.code,
       e: (c.my ? '<p class="muted">CBT에서 고른 답: ' + esc(c.o[c.my - 1]) + '</p>' : '') + brText(c.e) };
   }
   function rebuildMine() {

@@ -150,6 +150,9 @@
   - [x] `tests/lib.js`의 `launch`: 설치된 `puppeteer-core`가 `package-lock.json`과 다르면 "npm install을 실행하세요"로 멈춤
   - [x] 읽던 자리: 스크롤이 멈추고 0.12초 뒤에야 적어서, 스크롤하자마자 브라우저의 뒤로 버튼을 누르면 그 전 자리로 갔음 → 스크롤하는 동안에도 0.2초마다 적고(`replaceState`는 Safari 횟수 제한에 대비해 try), 나가기 취소 때 돌아갈 자리는 바로 바꿈. 테스트 `flow-e2e` "스크롤 직후 앞으로 갔다 돌아와도 그 자리"(고치기 전 코드에서 실패 확인). 화면 203개 그대로
   - [x] `firebase.json`: 화면 경로(`/`, `/bigdata/`, html·js·css·webmanifest)에 `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`. 로그인 창이 `ipe-study-2027.firebaseapp.com/__/auth/iframe`을 프레임으로 쓰므로 `/__/` 경로에는 넣지 않음. **게시 뒤 로그인이 되는지 확인 필요**
+- **두 번째 점검 후 고친 것 2가지(2026-12-26 사용자 승인, bigdata 브랜치. `main` 푸시·게시 전)**
+  - [x] 올린 문제의 보기 순서: CBT에서 옮긴 해설이 "②번은", "정답 3"처럼 번호로 가리키거나 보기가 "위의 것 모두", "①, ② 모두"이면 섞지 않고 적은 순서 그대로(assets/app.js `POINTS`·`pointsAt` → `it.keep` → `fixedOrder`). 나머지는 지금처럼 섞음. 정규식은 옛 Safari 때문에 `(?<!)`를 쓰지 않음. 테스트 `mine-e2e` 16)(고치기 전 코드에서 실패 확인). 화면 203개 그대로. 사이트 문제는 `check.js`가 이미 막고 있어 그대로
+  - [x] CI 브라우저 테스트 11개에 npm 캐시(`setup-node`의 `cache: npm`). 실제 효과는 다음 `main` 푸시 때 확인
 - [ ] 실제 Colab 화면에서 "Colab용 코드 복사" 한 번 실행해 보기(사용자)
 - 저장 규칙 테스트는 Java 25가 PATH에 있으면 이 PC에서도 돌아감(JRE 압축을 풀어 쓰면 되고 설치는 필요 없음)
 

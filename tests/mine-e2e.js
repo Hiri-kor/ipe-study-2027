@@ -317,6 +317,22 @@ const TEXT = `2024년 2회 필기
   await page.$eval('#mJson', (e, v) => { e.value = v; }, f15); await page.click('#mParseJson'); await sleep(150);
   ok((await page.$eval('#mPreview .mine-pg', e => e.value)) !== 's3-1-1', '다른 시험에서 내보낸 파일의 세부항목은 쓰지 않음');
 
+  // 16) 올린 문제가 보기를 번호나 자리로 가리키면 보기를 섞지 않고, 아니면 섞는다
+  await page.evaluate(() => {
+    const s = window.IPEStore.get(), t = Date.now(), o = ['가', '나', '다', '라', '마'];
+    s.custom.mix = { t, set: '순서', sub: 's1', type: 'mc', q: '섞는 문제', o, a: 1, my: 0, e: '다는 이렇고 라는 저렇다' };
+    s.custom.no = { t, set: '순서', sub: 's1', type: 'mc', q: '번호 해설', o, a: 1, my: 0, e: '②번은 이런 이유로 틀렸다' };
+    s.custom.all = { t, set: '순서', sub: 's1', type: 'mc', q: '모두 보기', o: ['가', '나', '다', '라', '위의 것 모두'], a: 5, my: 0, e: '' };
+    window.IPEStore.replace(s, s.owner);
+  });
+  const orders = { mix: new Set(), no: new Set(), all: new Set() };
+  for (let i = 0; i < 8; i++) {
+    await go('#/'); await go('#/mine/solve/' + encodeURIComponent('순서'));
+    for (const id in orders) orders[id].add(await page.$$eval(`.q[data-qid="c:${id}"] .opts button`, a => a.map(b => b.dataset.i).join('')));
+  }
+  ok([...orders.no].join() === '01234' && [...orders.all].join() === '01234', '보기를 번호("②번은")나 자리("위의 것 모두")로 가리키면 적은 순서 그대로 ' + [...orders.no, ...orders.all]);
+  ok(orders.mix.size > 1, '그 밖의 올린 문제는 보기를 섞음 ' + orders.mix.size + '가지');
+
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();
   fs.rmSync(dl, { recursive: true, force: true });
