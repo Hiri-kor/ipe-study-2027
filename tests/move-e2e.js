@@ -171,8 +171,10 @@ const LINE = /var SITE = \{[^\n]*\};/;
   const cdp = await oldPage.createCDPSession();
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
   await oldPage.evaluate(() => { location.hash = '#/'; }); await oldPage.evaluate(() => { location.hash = '#/move'; }); await sleep(150);
-  await oldPage.click('#moveSave'); await sleep(800);
-  const file = fs.readdirSync(dl).find(f => f.endsWith('.json'));
+  await oldPage.click('#moveSave');
+  // 다른 테스트와 함께 돌아 느릴 때를 위해 파일이 생길 때까지 10초까지 기다린다(받는 중에는 .crdownload)
+  let file;
+  for (let i = 0; i < 50 && !(file = fs.readdirSync(dl).find(f => f.endsWith('.json'))); i++) await sleep(200);
   ok(!!file && /^기록-옮기기-/.test(file), '기록 파일로 저장 ' + file);
   await newPage.bringToFront();   // 뒤에 있는 탭은 클릭이 멈출 수 있다
   await put(newPage, KEY, null); await put(newPage, KEY_BD, null);

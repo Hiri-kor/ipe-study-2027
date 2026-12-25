@@ -145,6 +145,11 @@
   - [x] "IPE is not defined"는 전체 3번·`flow-e2e` 단독 3번 돌리는 동안 다시 나오지 않음. 원인은 여전히 모름(파일을 받지 못하면 이유가 기록에 남음)
   - [x] 전체 테스트(`JOBS=8 bash tests/run-par.sh`) 두 번 연속 모두 통과, `flow-e2e` 248 통과. 두 changelog 버전 `2026.12.24-3` → `2026.12.25`
   - [x] 2026.12.25 게시(`main` 7570ab8, 사용자 허락): GitHub Actions 모든 작업 통과, "게시된 파일이 이 커밋과 같은지 확인(두 주소 모두)" 성공 — `tests/live-check.js`가 실제 Actions에서 처음 돈 것
+- **점검 후 고친 것 4가지(2026-12-26 사용자 승인, bigdata 브랜치. `main` 푸시·게시 전)**
+  - [x] `move-e2e` "파일로 옮기기": 0.8초 뒤 바로 읽던 것을 파일이 생길 때까지 10초까지 기다리게(`mine-e2e`와 같은 방식)
+  - [x] `tests/lib.js`의 `launch`: 설치된 `puppeteer-core`가 `package-lock.json`과 다르면 "npm install을 실행하세요"로 멈춤
+  - [x] 읽던 자리: 스크롤이 멈추고 0.12초 뒤에야 적어서, 스크롤하자마자 브라우저의 뒤로 버튼을 누르면 그 전 자리로 갔음 → 스크롤하는 동안에도 0.2초마다 적고(`replaceState`는 Safari 횟수 제한에 대비해 try), 나가기 취소 때 돌아갈 자리는 바로 바꿈. 테스트 `flow-e2e` "스크롤 직후 앞으로 갔다 돌아와도 그 자리"(고치기 전 코드에서 실패 확인). 화면 203개 그대로
+  - [x] `firebase.json`: 화면 경로(`/`, `/bigdata/`, html·js·css·webmanifest)에 `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`. 로그인 창이 `ipe-study-2027.firebaseapp.com/__/auth/iframe`을 프레임으로 쓰므로 `/__/` 경로에는 넣지 않음. **게시 뒤 로그인이 되는지 확인 필요**
 - [ ] 실제 Colab 화면에서 "Colab용 코드 복사" 한 번 실행해 보기(사용자)
 - 저장 규칙 테스트는 Java 25가 PATH에 있으면 이 PC에서도 돌아감(JRE 압축을 풀어 쓰면 되고 설치는 필요 없음)
 

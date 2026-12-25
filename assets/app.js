@@ -1322,14 +1322,20 @@
   // ---------- 읽던 자리 ----------
   // 스크롤 위치를 방문 기록마다 history.state.y에 적어 두었다가, 뒤로·앞으로 가거나 새로고침하면 그 자리로 돌아간다.
   // 뒤로·앞으로는 브라우저도 되돌리지만 화면을 다시 그리기 전이라 자리가 어긋난다. 새로고침은 브라우저가 되돌린 자리를 그대로 쓴다.
-  var shownHash = null, spotTimer = null, spotY = 0;
+  var shownHash = null, spotTimer = null, spotY = 0, spotAt = 0;
   function keepSpot() {
     clearTimeout(spotTimer);
     if (location.hash !== shownHash) return;   // 주소만 바뀌고 화면은 아직 앞의 것
     spotY = Math.round(window.pageYOffset);
-    if (((history.state || {}).y || 0) !== spotY) history.replaceState({ y: spotY }, '');
+    if (((history.state || {}).y || 0) !== spotY) { try { history.replaceState({ y: spotY }, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
   }
-  window.addEventListener('scroll', function () { clearTimeout(spotTimer); spotTimer = setTimeout(keepSpot, 120); }, { passive: true });
+  // 스크롤하는 동안에도 0.2초마다 적는다. 멈추자마자 브라우저의 뒤로 버튼을 눌러도(클릭이 없어도) 자리가 크게 어긋나지 않게.
+  // 나가기를 취소하면 돌아갈 자리(spotY)는 바로 바꾼다
+  window.addEventListener('scroll', function () {
+    if (location.hash === shownHash) spotY = Math.round(window.pageYOffset);
+    clearTimeout(spotTimer);
+    spotTimer = setTimeout(function () { spotAt = Date.now(); keepSpot(); }, Math.max(0, 200 - (Date.now() - spotAt)));
+  }, { passive: true });
   // 뒤로 가다가 취소했을 때: 브라우저가 이미 옮긴 자리를 되돌린다
   function backToSpot() { window.scrollTo(0, spotY); keepSpot(); }
   document.addEventListener('click', keepSpot, true);   // 스크롤하자마자 링크를 눌러도 적히게

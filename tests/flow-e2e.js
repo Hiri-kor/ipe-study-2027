@@ -434,6 +434,9 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await hist(-1); await to(1300); await p.reload({ waitUntil: 'load' }); await sleep(400);
     ok(near(await y(), 1300), say('새로고침해도 자리를 지킴 ' + await y()));
     await link('#/changes'); await hist(-1); ok(near(await y(), 1300), say('새로고침한 뒤에도 뒤로 가면 읽던 자리 ' + await y()));
+    // 스크롤하자마자 브라우저의 앞으로·뒤로 버튼을 눌러도(클릭 없음) 그 자리를 적어 둔다
+    await p.evaluate(() => window.scrollTo(0, 600)); await sleep(60); await hist(1); await hist(-1);
+    ok(near(await y(), 600), say('스크롤 직후 앞으로 갔다 돌아와도 그 자리 ' + await y()));
     // 모의고사에서 나가기를 취소해도 자리와 기록이 어긋나지 않는다
     await link('#/mock'); await pick(p, ex.Q[(await qids(p))[0]], true); await to(800);
     p.answer = false; await hist(-1); ok(await p.evaluate(() => location.hash) === '#/mock' && near(await y(), 800), say('모의고사 나가기 취소: 그 자리 그대로 ' + await y()));

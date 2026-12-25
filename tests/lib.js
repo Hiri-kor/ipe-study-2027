@@ -49,6 +49,10 @@ function chromePath() {
 async function launch(opts = {}) {
   let puppeteer;
   try { puppeteer = require('puppeteer-core'); } catch (e) { throw new Error('puppeteer-core가 없습니다. 저장소 폴더에서 npm install 을 실행하세요.'); }
+  // pull로 package-lock.json이 바뀌었는데 설치본이 옛것이면 엉뚱한 오류(Session with given id not found 등)가 나므로 먼저 알린다
+  const want = ((JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')).packages || {})['node_modules/puppeteer-core'] || {}).version;
+  const have = require('puppeteer-core/package.json').version;
+  if (want && have !== want) throw new Error(`puppeteer-core ${have}이(가) 설치되어 있지만 package-lock.json은 ${want}입니다. 저장소 폴더에서 npm install 을 실행하세요.`);
   const executablePath = chromePath();
   if (!executablePath) throw new Error('Chrome을 찾지 못했습니다. CHROME_PATH 환경변수로 chrome 실행 파일 경로를 알려 주세요.');
   return puppeteer.launch(Object.assign({ executablePath, headless: true }, opts));
