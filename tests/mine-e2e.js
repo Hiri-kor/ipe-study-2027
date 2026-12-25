@@ -33,6 +33,8 @@ const TEXT = `2024년 2회 필기
   page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
   const cdp = await page.createCDPSession();
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
+  // 받은 .json 파일 이름들. 다른 테스트와 함께 돌아 느릴 때를 위해 생길 때까지 10초까지 기다린다(받는 중에는 .crdownload)
+  const saved = async () => { for (let i = 0; i < 50; i++) { const a = fs.readdirSync(dl).filter(f => f.endsWith('.json')); if (a.length) return a; await sleep(200); } return []; };
   await page.setViewport({ width: 1280, height: 900 });
   await page.goto(fileUrl() + '#/mine', { waitUntil: 'load' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'load' }); await sleep(200);
@@ -150,8 +152,8 @@ const TEXT = `2024년 2회 필기
 
   // 6) 내보내기 → 다시 올리기
   for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
-  await page.click('#mExportAll'); await sleep(800);
-  const files = fs.readdirSync(dl).filter(f => f.endsWith('.json'));
+  await page.click('#mExportAll');
+  const files = await saved();
   const exported = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
   ok(exported && exported.items.some(x => x.page === 's1-1-2'), '내보낸 JSON에 연결한 세부항목(page)');
   ok(exported && exported.items.length === 4 && exported.items.every(x => x.set) && exported.items.some(x => x.type === 'short') && exported.items.some(x => x.code), '전체 JSON 내보내기(' + (exported ? exported.items.length : 0) + '문제)');
@@ -173,8 +175,8 @@ const TEXT = `2024년 2회 필기
 
   // 양식 받기
   for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
-  await page.click('[data-tab=json]'); await page.click('#mTemplate'); await sleep(800);
-  const tpl = fs.readdirSync(dl).find(f => f.endsWith('.json'));
+  await page.click('[data-tab=json]'); await page.click('#mTemplate');
+  const tpl = (await saved())[0];
   ok(tpl && JSON.parse(fs.readFileSync(path.join(dl, tpl), 'utf8')).items.length === 3, '양식 받기');
 
   // 7) 회차 삭제
@@ -307,9 +309,9 @@ const TEXT = `2024년 2회 필기
   // 15) 내보낸 파일에 시험을 적고, 다른 시험에서 읽으면 세부항목을 다시 추천
   for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
   await go('#/'); await go('#/mine');
-  await page.click('#mExportAll'); await sleep(800);
-  const f15 = fs.readFileSync(path.join(dl, fs.readdirSync(dl).find(f => f.endsWith('.json'))), 'utf8');
-  ok(JSON.parse(f15).items.every(x => x.exam === 'ipe'), '내보낸 JSON에 시험 표시');
+  await page.click('#mExportAll');
+  const n15 = (await saved())[0], f15 = n15 ? fs.readFileSync(path.join(dl, n15), 'utf8') : '{"items":[]}';
+  ok(n15 && JSON.parse(f15).items.every(x => x.exam === 'ipe'), '내보낸 JSON에 시험 표시');
   await page.goto(fileUrl(path.join(require('./lib').ROOT, 'bigdata')) + '#/mine', { waitUntil: 'load' }); await sleep(200);
   await page.click('[data-tab=json]');
   await page.$eval('#mJson', (e, v) => { e.value = v; }, f15); await page.click('#mParseJson'); await sleep(150);

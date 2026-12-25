@@ -1321,7 +1321,7 @@
 
   // ---------- 읽던 자리 ----------
   // 스크롤 위치를 방문 기록마다 history.state.y에 적어 두었다가, 뒤로·앞으로 가거나 새로고침하면 그 자리로 돌아간다.
-  // 브라우저도 되돌리지만 화면을 다시 그리기 전이라 자리가 어긋난다(새로고침은 브라우저가 글꼴까지 기다려 맞춘다).
+  // 뒤로·앞으로는 브라우저도 되돌리지만 화면을 다시 그리기 전이라 자리가 어긋난다. 새로고침은 브라우저가 되돌린 자리를 그대로 쓴다.
   var shownHash = null, spotTimer = null, spotY = 0;
   function keepSpot() {
     clearTimeout(spotTimer);
@@ -1354,7 +1354,7 @@
     setSidebar(false);
     var first = shownHash === null;
     render(h);
-    // 처음 열거나 새로고침한 화면은 0으로 두면 브라우저가 글꼴까지 기다려 자리를 되돌린다(직접 옮기면 글꼴이 늦을 때 어긋남).
+    // 처음 열거나 새로고침한 화면은 0으로 둔다. 새로고침이면 브라우저가 페이지를 다 불러온 뒤 적어 둔 자리로 되돌린다.
     // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기는 문제가 새로 뽑히므로 늘 맨 위
     window.scrollTo(0, first || /^(practice|drill)/.test(h) ? 0 : (history.state || {}).y || 0);
     main.focus({ preventScroll: true });

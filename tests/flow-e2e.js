@@ -19,7 +19,8 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     page.on('requestfailed', r => { if (r.url().startsWith(srv.url) && !/ERR_ABORTED/.test(r.failure().errorText)) errs.push(`${ex.name} 파일을 받지 못함 ${r.url()} ${r.failure().errorText}`); });
     page.on('dialog', d => { page.asked.push(d.message()); return page.answer ? d.accept() : d.dismiss(); });
     await page.setViewport({ width, height: 900 });
-    if (noFont) { await page.setRequestInterception(true); page.on('request', r => r.url().includes('jsdelivr') ? r.abort() : r.continue()); }
+    // 서비스 워커가 받는 요청은 여기서 막을 수 없으므로(새로고침 뒤 글꼴이 들어옴) 서비스 워커도 건너뛴다
+    if (noFont) { await page.setBypassServiceWorker(true); await page.setRequestInterception(true); page.on('request', r => r.url().includes('jsdelivr') ? r.abort() : r.continue()); }
     if (init) await page.evaluateOnNewDocument(init);
     if (state) await page.evaluateOnNewDocument((k, s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, s); } }, ex.key, JSON.stringify(state));
     await page.goto(srv.url + ex.dir + hash, { waitUntil: 'load' }); await sleep(120);
