@@ -77,10 +77,16 @@ function serve(root = ROOT, port = 0, rewrite = null) {
 }
 
 // 간단한 결과 집계
+// GitHub Actions에서는 실패한 검사를 ::error:: 줄로도 내보낸다. 그러면 로그인하지 않아도 공개 API(check-runs/<id>/annotations)로 어느 검사가 실패했는지 볼 수 있다
 function reporter(name) {
   let fails = 0, passes = 0;
+  const gha = msg => String(msg).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A').slice(0, 900);
   return {
-    ok(cond, msg) { if (cond) passes++; else fails++; if (!cond || process.env.VERBOSE) console.log((cond ? 'PASS ' : 'FAIL ') + msg); },
+    ok(cond, msg) {
+      if (cond) passes++; else fails++;
+      if (!cond || process.env.VERBOSE) console.log((cond ? 'PASS ' : 'FAIL ') + msg);
+      if (!cond && process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::${gha(msg)}`);
+    },
     done() { console.log(`[${name}] ${passes} 통과` + (fails ? `, ${fails} 실패` : '')); if (fails) process.exitCode = 1; return fails; }
   };
 }

@@ -106,7 +106,7 @@ DROP PROCEDURE 급여인상;
         { q: '프로시저 구성 요소 중 필수인 것으로 묶인 것은?', o: ['DECLARE, BEGIN/END', 'CONTROL, SQL', 'EXCEPTION, TRANSACTION', 'SQL, EXCEPTION'], a: 0, e: "선언부인 DECLARE와 시작·끝을 나타내는 BEGIN/END는 반드시 있어야 합니다. CONTROL, SQL, EXCEPTION, TRANSACTION은 필요할 때 넣는 구성 요소입니다." },
         { q: '쿼리 결과를 한 행씩 순차적으로 처리하기 위한 포인터로, OPEN → FETCH → CLOSE 순서로 사용하는 것은?', o: ['커서', '인덱스', '뷰', '시퀀스'], a: 0, e: "커서는 쿼리 결과를 한 행씩 가리키는 포인터로, 명시적 커서는 DECLARE로 선언한 뒤 OPEN → FETCH → CLOSE로 씁니다. 인덱스는 검색을 빠르게 하고, 시퀀스는 일련번호를 만들며, 뷰는 가상 테이블입니다." },
         { type: 'short', q: '트리거에서 UPDATE 또는 DELETE 되기 <b>전</b>의 값을 참조할 때 사용하는 키워드는?', ans: ['OLD', ':OLD'], e: 'OLD는 바뀌기 전의 값, NEW는 바뀐 뒤의 값입니다. INSERT에는 NEW만, DELETE에는 OLD만 있고 UPDATE에는 둘 다 있습니다. Oracle에서는 앞에 콜론을 붙여 :OLD로 씁니다.' },
-        { q: "트리거 구성 요소 중 트리거가 실행되는 조건(이벤트)을 명시하는 부분은?", o: ["DECLARE", "EXCEPTION", "EVENT", "CONTROL"], a: 2, e: "구성: DECLARE, EVENT, BEGIN/END, CONTROL, SQL, EXCEPTION." },
+        { q: "트리거 구성 요소 중 트리거가 실행되는 조건(이벤트)을 명시하는 부분은?", o: ["DECLARE", "EXCEPTION", "EVENT", "CONTROL"], a: 2, e: "트리거의 EVENT 부분에 BEFORE·AFTER INSERT처럼 언제 실행할지를 적습니다. DECLARE는 변수 선언, BEGIN/END는 본문의 시작과 끝, CONTROL은 조건·반복 제어, SQL은 실행할 문장, EXCEPTION은 예외 처리 부분입니다." },
         { q: "사용자 정의 함수에 대한 설명으로 틀린 것은?", o: ["INSERT, UPDATE로 테이블 내용을 바꿀 수 있다.", "프로시저와 달리 반드시 값을 반환한다.", "SELECT 문 안에서 호출해 사용할 수 있다.", "RETURN으로 단일 값을 반환한다."], a: 0, e: "사용자 정의 함수는 SELECT 조회만 가능하고 DML로 테이블을 조작할 수 없습니다." },
         { q: "이벤트(EVENT)에 대한 설명으로 옳은 것은?", o: ["단일 값을 반환하는 함수이다.", "정해진 시간이나 주기에 맞춰 자동으로 실행된다.", "데이터가 변경될 때마다 자동으로 실행된다.", "쿼리 결과를 한 행씩 처리하는 포인터이다."], a: 1, e: "이벤트는 정해진 시간이나 주기에 맞춰 실행됩니다. 데이터가 바뀔 때 실행되는 것은 트리거, 값 하나를 반환하는 것은 사용자 정의 함수, 한 행씩 가리키는 것은 커서입니다." },
         { q: "저장된 프로시저를 실행하는 명령어로 옳은 것은?", o: ["RUN", "START", "OPEN", "EXECUTE"], a: 3, e: "<code>EXECUTE 프로시저명;</code>처럼 실행하며 EXEC로 줄여 쓰거나 CALL을 쓰기도 합니다. RUN과 START는 프로시저 실행 명령이 아니고, OPEN은 커서를 열 때 씁니다." },
@@ -262,7 +262,7 @@ END;
 [[/code]]
 `,
       quiz: [
-        { q: 'SELECT 문의 논리적 처리 순서로 옳은 것은?', o: ['SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY', 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY', 'FROM → SELECT → WHERE → GROUP BY → ORDER BY → HAVING', 'WHERE → FROM → GROUP BY → SELECT → HAVING → ORDER BY'], a: 1, e: 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.' },
+        { q: 'SELECT 문의 논리적 처리 순서로 옳은 것은?', o: ['SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY', 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY', 'FROM → SELECT → WHERE → GROUP BY → ORDER BY → HAVING', 'WHERE → FROM → GROUP BY → SELECT → HAVING → ORDER BY'], a: 1, e: 'FROM에서 테이블을 정하고, WHERE로 행을 거른 뒤, GROUP BY로 묶고 HAVING으로 그룹을 거릅니다. 그다음 SELECT로 출력할 열을 만들고 마지막에 ORDER BY로 정렬합니다. 그래서 SELECT에서 붙인 별칭은 ORDER BY에서는 쓸 수 있지만 WHERE에서는 쓸 수 없습니다.' },
         { q: '다음 중 DCL에 해당하지 않는 것은?', o: ['GRANT', 'REVOKE', 'ROLLBACK', 'ALTER'], a: 3, e: 'ALTER는 테이블 구조를 바꾸는 DDL입니다. GRANT와 REVOKE는 권한을 다루는 DCL이고, ROLLBACK은 TCL로 따로 나누기도 하지만 시험에서는 COMMIT과 함께 DCL에 넣기도 합니다.' },
         { q: '권한을 부여받은 사용자가 그 권한을 다른 사용자에게 다시 부여할 수 있도록 하는 옵션은?', o: ['WITH GRANT OPTION', 'CASCADE', 'RESTRICT', 'GRANT OPTION FOR'], a: 0, e: '받은 권한을 남에게 다시 줄 수 있게 하려면 GRANT 문에 WITH GRANT OPTION을 붙입니다. GRANT OPTION FOR는 REVOKE 문에서 그 \'다시 줄 수 있는 권한\'만 거둘 때, CASCADE는 연쇄로 거둘 때 씁니다.' },
         { q: '점수가 100, 100, 90인 세 학생에 대해 DENSE_RANK()로 순위를 매긴 결과는?', o: ['1, 2, 3', '1, 1, 3', '1, 1, 2', '1, 2, 2'], a: 2, e: "DENSE_RANK는 공동 순위가 있어도 다음 순위를 건너뛰지 않아 1, 1, 2입니다. RANK는 건너뛰므로 1, 1, 3이고, ROW_NUMBER는 점수가 같아도 1, 2, 3으로 매깁니다." },

@@ -17,12 +17,12 @@
 - 주소: `https://gisa-note.web.app`(빅분기 `/bigdata/`). 옛 주소 `https://ipe-study-2027.web.app`은 새 주소로 자동 이동하고, 기록이 남은 기기는 옮기기 화면(`#/move`)을 먼저 보여 준다. 두 주소 모두 같은 파일을 게시한다
 - 외부 의존성: Firebase Auth/Firestore(Google 로그인·기기 간 동기화, 지연 로딩), Pretendard 웹폰트(막혀도 시스템 글꼴로 바로 표시)
 
-**규모(2026-12-26 실측, 버전 2026.12.26-5 기준)**
+**규모(2026-12-26 실측, 버전 2026.12.26-6 기준)**
 
 | 항목 | 정보처리기사 (`/`) | 빅데이터분석기사 (`/bigdata/`) |
 |---|---|---|
 | 페이지 | 64 (필기 53 · 실기 11) | 31 (필기 27 · 실기 4) |
-| 문제 | 1,238 — 필기 948(객관식 922·단답 26), 실기 290(객관식 4·단답 259·약술 27) | 929 — 필기 838(객관식), 실기 91(제1유형 40·제2유형 20·제3유형 31) |
+| 문제 | 1,252 — 필기 948(객관식 922·단답 26), 실기 304(객관식 4·단답 273·약술 27) | 929 — 필기 838(객관식), 실기 91(제1유형 40·제2유형 20·제3유형 31) |
 | 실기 CSV | 없음 | 69개(약 2.3MB). 모두 `tests/bigdata/make_data.py`가 시드로 만든 가상 데이터 |
 | 본문 SVG 그림 | 9페이지 24개 | 8페이지 32개 |
 
@@ -36,6 +36,7 @@
 - 작업은 `bigdata` 브랜치에서 하고, 게시 허락을 받으면 `origin/main`으로 fast-forward 푸시한다(`git push origin bigdata:main`). 로컬 `main`은 오래전 상태(`origin/main`보다 61커밋 뒤)라 쓰지 않는다
 - **`main`에 푸시하면 `.github/workflows/ci.yml`이 전체 테스트 뒤 두 사이트에 자동 게시한다.** `TODO.md`, `README.md`, `docs/**`만 바꾼 커밋은 CI를 건너뛴다
 - 게시 확인: `https://api.github.com/repos/Hiri-kor/ipe-study-2027/actions/runs?branch=main&per_page=1`로 실행 상태를 보고, 두 주소의 `/assets/changelog.js`·`/bigdata/changelog.js` 버전을 curl로 확인한 뒤 `TODO.md`에 적는다
+- CI가 실패하면: 작업 로그는 로그인이 필요하지만, 브라우저 테스트의 실패한 검사 이름은 `…/actions/runs/<실행 id>/jobs`에서 실패한 작업의 `id`를 찾아 `https://api.github.com/repos/Hiri-kor/ipe-study-2027/check-runs/<작업 id>/annotations`로 볼 수 있다(`tests/lib.js`의 `reporter`가 `::error`로 출력)
 
 ---
 
