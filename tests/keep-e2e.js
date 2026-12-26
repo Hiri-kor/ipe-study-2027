@@ -1,6 +1,7 @@
 // 두 시험에 함께 있는 기록 보호와 처음 화면 바로가기 테스트
 // - 저장 실패 안내, 읽을 수 없는 기록 따로 보관, 기록 백업·불러오기(#/backup), 로그아웃할 때 보관한 기록도 지우기
 // - 처음 화면에서 문제 풀기로 바로 가기, 풀던 모의고사 이어 풀기
+// - 앱으로 설치해 열었을 때(display-mode: standalone를 흉내 냄): 뒤로 버튼, 목차와 뒤로 가기, 이어 보기, 바닥글 버튼, 상태 표시줄 색
 // 사용: node tests/keep-e2e.js
 const fs = require('fs'), os = require('os'), path = require('path');
 const { ROOT, loadIPE, allQuestions, serve, launch, reporter, sleep } = require('./lib');
@@ -189,7 +190,58 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     await g.ctx.close();
   }
 
-  await Promise.all([run(EXAMS[0]), run(EXAMS[1]), account()]);
+  // 앱으로 설치해 열었을 때(display-mode: standalone): 뒤로 버튼, 목차와 뒤로 가기, 마지막 화면 이어 보기, 바닥글 버튼, 상태 표시줄 색
+  const APP = () => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, addListener() {} } : mm(q); };
+  async function appMode(ex) {
+    const say = m => `[${ex.name}] 앱: ${m}`;
+    const web = await open(ex.dir);
+    ok(!(await web.$('.back-btn')) && !(await web.$('#reloadApp')), say('웹에서는 뒤로 버튼·새로고침 버튼이 없음(브라우저에 있음)'));
+    await web.ctx.close();
+    const p = await open(ex.dir, APP);
+    const hash = () => p.evaluate(() => location.hash), shown = () => p.$eval('.back-btn', b => !b.hidden);
+    const menuOpen = () => p.$eval('#sidebar', s => s.classList.contains('open'));
+    const link = async h => { await p.evaluate(h => { const a = document.createElement('a'); a.href = h; document.body.appendChild(a); a.click(); a.remove(); }, h); await sleep(200); };
+    ok(await p.evaluate(() => document.documentElement.classList.contains('app-mode')) && !(await shown()), say('처음 화면에서는 뒤로 버튼을 숨김'));
+    ok(!!(await p.$('#shareHere')) && !!(await p.$('#reloadApp')), say('바닥글에 주소 공유·새로고침 버튼'));
+    const pages = await p.$$eval('#sidebar a[href^="#/p/"]', as => as.slice(0, 2).map(a => a.getAttribute('href')));
+    await link(pages[0]); await link('#/wrong');
+    ok(await shown(), say('다른 화면에서는 뒤로 버튼이 보임'));
+    await click(p, '.back-btn'); await sleep(300); ok(await hash() === pages[0], say('뒤로 버튼: 앞 화면으로 ' + await hash()));
+    // 목차를 열고 뒤로 가면(버튼·휴대폰 뒤로 제스처) 목차만 닫힌다
+    await click(p, '#menuBtn'); await sleep(250); ok(await menuOpen(), say('목차 열림'));
+    await click(p, '.back-btn'); await sleep(300); ok(!(await menuOpen()) && await hash() === pages[0], say('목차를 연 채 뒤로 버튼: 목차만 닫힘'));
+    await click(p, '#menuBtn'); await sleep(250); await p.evaluate(() => history.back()); await sleep(300);
+    ok(!(await menuOpen()) && await hash() === pages[0], say('목차를 연 채 휴대폰 뒤로: 목차만 닫힘'));
+    await click(p, '#menuBtn'); await sleep(250); await click(p, '#sidebar a[href="' + pages[1] + '"]'); await sleep(300);
+    ok(!(await menuOpen()) && await hash() === pages[1], say('목차 링크로 이동'));
+    await click(p, '.back-btn'); await sleep(400); ok(await hash() === pages[0], say('목차로 옮긴 뒤 뒤로 한 번에 앞 화면(목차 칸이 남지 않음) ' + await hash()));
+    await click(p, '.back-btn'); await sleep(400); ok(await hash() === '' || await hash() === '#/', say('한 번 더 뒤로: 처음 화면'));
+    // 바로 연 화면(돌아갈 기록 없음)에서 뒤로 버튼은 처음 화면으로
+    const d = await open(ex.dir + '#/wrong', APP);
+    ok(await d.$eval('.back-btn', b => !b.hidden), say('주소로 바로 연 화면에도 뒤로 버튼'));
+    await click(d, '.back-btn'); await sleep(700);
+    ok(await d.evaluate(() => location.hash) === '#/' && !!(await d.$('.hero')), say('돌아갈 기록이 없으면 처음 화면으로 ' + await d.evaluate(() => location.hash)));
+    await d.ctx.close();
+    // 아이콘으로 다시 열면 마지막 화면을 이어 볼 수 있다
+    await link(pages[1]); await p.evaluate(() => window.scrollTo(0, 500)); await sleep(300);
+    await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await p.goto(srv.url + ex.dir, { waitUntil: 'load' }); await sleep(300);
+    const t = await p.$eval('#toast', e => e.classList.contains('show') ? e.textContent : '').catch(() => '');
+    ok(/마지막으로 보던 화면/.test(t) && /이어 보기/.test(t), say('다시 열면 이어 보기 안내 ' + t));
+    await click(p, '.toast-btn'); await sleep(400);
+    ok(await hash() === pages[1] && Math.abs(await p.evaluate(() => window.pageYOffset) - 500) <= 2, say('이어 보기: 그 화면의 그 자리 ' + await hash()));
+    // 어두운 화면이면 상태 표시줄 색도 어둡게
+    const meta = () => p.$eval('meta[name="theme-color"]', m => m.content), base = await meta();
+    await click(p, '#themeBtn'); const dark = await meta(); await click(p, '#themeBtn');
+    ok(dark !== base && await meta() === base, say('테마에 따라 상태 표시줄 색 ' + base + ' / ' + dark));
+    // 좁은 화면에서 뒤로 버튼이 더해져도 위 막대가 넘치지 않는다
+    await p.setViewport({ width: 320, height: 700 }); await sleep(150);
+    const over = await p.evaluate(() => { const b = document.querySelector('.topbar'); return document.documentElement.scrollWidth > innerWidth + 1 || [].some.call(b.children, c => c.getBoundingClientRect().right > innerWidth + 1); });
+    ok(!over, say('320px에서 위 막대가 넘치지 않음'));
+    await p.ctx.close();
+  }
+
+  await Promise.all([run(EXAMS[0]), run(EXAMS[1]), account(), appMode(EXAMS[0]), appMode(EXAMS[1])]);
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close(); await srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
   T.done();

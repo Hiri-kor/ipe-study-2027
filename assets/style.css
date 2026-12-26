@@ -72,6 +72,13 @@ a { color: var(--blue); }
 }
 .theme-btn { flex: none; width: 34px; height: 34px; font-size: 17px; line-height: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .theme-btn:hover { border-color: var(--ink); }
+/* 앱으로 설치해 열었을 때만 보이는 뒤로 버튼(assets/app.js). 브라우저의 뒤로 버튼이 없어서 둔다 */
+.back-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-right: -4px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.back-btn[hidden] { display: none; }
+.back-btn:hover { border-color: var(--ink); }
+.app-tools { display: flex; gap: 8px; flex-basis: 100%; margin-top: 6px; }
+.foot-btn { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.foot-btn:hover { border-color: var(--ink); }
 .top-links { display: flex; gap: 14px; font-size: 14px; white-space: nowrap; }
 .top-links a { color: var(--ink); text-decoration: none; font-weight: 600; }
 .top-links b { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: var(--on-strong); font-size: 12px; text-align: center; }
@@ -518,7 +525,8 @@ a.btn { display: inline-block; text-decoration: none; }
   .topbar { gap: 5px; padding: 0 8px; }
   .menu-btn { padding: 4px 7px; }
   .account-btn { padding: 0 5px; }
-  .theme-btn { width: 30px; }
+  .theme-btn, .back-btn { width: 30px; }
+  .back-btn { margin-right: 0; }
 }
 /* 글꼴을 받지 못해 폭이 넓은 기본 글꼴로 나와도 검색칸이 눌릴 만큼 남게 */
 @media (max-width: 340px) {

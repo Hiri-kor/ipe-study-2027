@@ -338,10 +338,65 @@
 
   // ---------- 사이드바 ----------
   var sidebar = $('#sidebar'), backdrop = $('#backdrop'), menuBtn = $('#menuBtn');
+
+  // ---------- 앱으로 설치해 열었을 때(주소창·뒤로 버튼·새로고침이 없음) ----------
+  // 위 막대에 뒤로 버튼, 바닥글에 주소 공유·새로고침을 두고, 아이콘으로 다시 열면 마지막으로 보던 화면을 이어 볼 수 있게 한다
+  var APP = (function () {
+    try { if (navigator.standalone === true) return true; } catch (e) {}   // iPhone·iPad 홈 화면
+    return !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: window-controls-overlay)').matches));
+  })();
+  if (APP) document.documentElement.classList.add('app-mode');
+  var backBtn = null, popped = false, resumeY = null, LAST_KEY = KEY + '-last';
+  // 같은 사이트의 다른 문서(정처기 ↔ 빅분기)에서 넘어왔으면 그 화면으로 돌아갈 수 있다
+  function fromSite() { try { return history.length > 1 && !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { return false; } }
+  if (APP) {
+    backBtn = document.createElement('button');
+    backBtn.type = 'button'; backBtn.className = 'back-btn'; backBtn.hidden = true;
+    backBtn.setAttribute('aria-label', '뒤로'); backBtn.title = '뒤로';
+    backBtn.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+    menuBtn.parentNode.insertBefore(backBtn, menuBtn);
+    backBtn.onclick = function () {
+      if (sidebar.classList.contains('open')) { setSidebar(false); return; }
+      if (navDepth <= 0) { location.hash = '#/'; return; }
+      // 돌아갈 기록이 없으면(다른 곳에서 바로 연 화면) 0.5초 안에 아무 일도 없으므로 처음 화면으로 간다
+      var was = location.href; popped = false; history.back();
+      setTimeout(function () { if (!popped && location.href === was && document.visibilityState === 'visible') location.hash = '#/'; }, 500);
+    };
+  }
+  function saveLast() {
+    if (!APP) return;
+    var h = location.hash;
+    if (!/^#\/./.test(h) || /^#\/(move|backup|search\/)/.test(h)) h = '';   // 처음 화면·옮기기·검색은 이어 볼 것이 없음
+    try { if (h) localStorage.setItem(LAST_KEY, JSON.stringify({ h: h, t: document.title.split(' · ')[0], y: spotY })); else localStorage.removeItem(LAST_KEY); } catch (e) {}
+  }
+  // 앱 아이콘으로 열면 늘 처음 화면부터라(브라우저 탭과 다름) 마지막으로 보던 화면을 이어 볼지 묻는다
+  function offerResume() {
+    if (!APP || /^#\/./.test(location.hash)) return;
+    var last = null; try { last = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) {}
+    if (!last || !last.h || last.t === EXAM.title) return;
+    toast('마지막으로 보던 화면: ' + last.t, 10000, { label: '이어 보기', fn: function () { resumeY = last.y || 0; location.hash = last.h; } });
+  }
+  function reloadApp() {
+    if (mock.kind() && !confirm('풀던 모의고사는 저장되어 이어서 풀 수 있습니다. 새로고침할까요?')) return false;
+    if (mock.ungraded() && !confirm(mock.ungraded())) return false;
+    mock.save(false); mock.leave(); location.reload(); return true;
+  }
+  function shareHere() {
+    var url = location.href, title = document.title;
+    if (navigator.share) navigator.share({ title: title, url: url }).catch(function () {});
+    else copyText(url, '이 화면의 주소를 복사했습니다.');
+  }
+  // 목차를 열면 방문 기록에 한 칸을 넣어 둔다. 휴대폰의 뒤로 버튼·뒤로 제스처가 앞 화면으로 가지 않고 목차만 닫게(앱으로 설치하면 특히).
+  // 그 칸(menuMarked)은 목차를 닫을 때 지우고, 목차의 링크를 누르면 그 칸을 새 화면으로 바꾼다(아래 click). 그래서 뒤로 가기가 헛돌지 않는다
+  var menuMarked = false;
   function setSidebar(open) {
     sidebar.classList.toggle('open', open);
     backdrop.hidden = !open;
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && !menuMarked) {
+      menuMarked = true;
+      try { history.pushState({ y: spotY, d: navDepth, menu: 1 }, ''); } catch (e) { menuMarked = false; }
+    } else if (!open && menuMarked) { menuMarked = false; history.back(); }
   }
   // 다른 시험으로 가는 버튼(EXAM.other). 넓은 화면은 상단바, 좁은 화면은 목차 맨 위에 보인다(style.css)
   function switchHTML() {
@@ -1264,7 +1319,10 @@
     b.setAttribute('aria-label', t === 'dark' ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기');
     b.title = b.getAttribute('aria-label');
     b.textContent = t === 'dark' ? '☀' : '☾';
+    // 앱으로 열면 기기의 상태 표시줄·창 제목 막대가 이 색이 된다. 어두운 화면에서 밝은 파랑 막대가 튀지 않게
+    if (themeMeta) themeMeta.setAttribute('content', t === 'dark' ? '#171b23' : themeBase);
   }
+  var themeMeta = document.querySelector('meta[name="theme-color"]'), themeBase = themeMeta && themeMeta.getAttribute('content');
   $('#themeBtn').onclick = function () {
     var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
@@ -1307,7 +1365,9 @@
     var f = $('#siteFoot'); if (!f) return;
     f.innerHTML = '<span>' + esc(EXAM.title) + (VERSION ? ' · 버전 ' + esc(VERSION) : '') + '</span><a href="#/changes">변경 내역</a><a href="#/privacy">개인정보 안내</a>' +
       '<span class="muted">시험 일정·출제기준은 ' + esc(EXAM.source) + ' 공고로 확인하세요.</span>' +
-      '<span class="muted">학습 내용 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a> · 코드 MIT · 글꼴 Pretendard(OFL)</span>';
+      '<span class="muted">학습 내용 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a> · 코드 MIT · 글꼴 Pretendard(OFL)</span>' +
+      (APP ? '<span class="app-tools"><button type="button" class="foot-btn" id="shareHere">이 화면 주소 ' + (navigator.share ? '공유' : '복사') + '</button><button type="button" class="foot-btn" id="reloadApp">새로고침</button></span>' : '');
+    if (APP) { $('#shareHere').onclick = shareHere; $('#reloadApp').onclick = reloadApp; }
   }
   function announceVersion() {
     if (!VERSION) return;
@@ -1373,7 +1433,8 @@
     clearTimeout(spotTimer);
     if (location.hash !== shownHash) return;   // 주소만 바뀌고 화면은 아직 앞의 것
     spotY = Math.round(window.pageYOffset);
-    if (((history.state || {}).y || 0) !== spotY) { try { history.replaceState({ y: spotY }, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
+    var st = history.state || {};
+    if ((st.y || 0) !== spotY || st.d !== navDepth) { try { history.replaceState(st.menu ? { y: spotY, d: navDepth, menu: 1 } : { y: spotY, d: navDepth }, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
   }
   // 스크롤하는 동안에도 0.2초마다 적는다. 멈추자마자 브라우저의 뒤로 버튼을 눌러도(클릭이 없어도) 자리가 크게 어긋나지 않게.
   // 나가기를 취소하면 돌아갈 자리(spotY)는 바로 바꾼다
@@ -1388,8 +1449,14 @@
   window.addEventListener('pagehide', keepSpot);
 
   // ---------- 라우팅 ----------
-  function route() {
-    var h = location.hash.replace(/^#\/?/, '');
+  // navDepth: 이 사이트 안에서 몇 번 화면을 옮겨 왔는지(방문 기록마다 history.state.d에 적음). 앱으로 설치하면 브라우저의 뒤로 버튼이 없어
+  // 위 막대에 뒤로 버튼을 두는데, 0이면 돌아갈 화면이 없으므로 처음 화면으로 간다
+  var navDepth = 0;
+  function route(e) {
+    var h = location.hash.replace(/^#\/?/, ''), st = history.state || {};
+    if (typeof st.d === 'number') navDepth = st.d;
+    else if (shownHash === null) navDepth = fromSite() ? 1 : 0;
+    else if (e && e.isTrusted) navDepth++;   // 링크를 눌러 새로 연 화면(바꿔 쓰기만 한 주소는 그대로)
     // 채점 전 모의고사에서 나갈 때 확인(답과 남은 시간은 저장되어 있어 이어 풀 수 있다)
     if (mock.ungraded()) {
       if (h !== 'pmock' && !confirm(mock.ungraded())) { history.replaceState(null, '', '#/pmock'); backToSpot(); return; }
@@ -1403,12 +1470,15 @@
       mock.save(true);
     }
     mock.leave();
+    menuMarked = false;   // 목차를 연 채 다른 방법(검색 등)으로 옮겼으면 그 칸은 popstate가 건너뛴다
     setSidebar(false);
     var first = shownHash === null;
     render(h);
+    if (backBtn) backBtn.hidden = h === '' && navDepth === 0;
     // 처음 열거나 새로고침한 화면은 0으로 둔다. 새로고침이면 브라우저가 페이지를 다 불러온 뒤 적어 둔 자리로 되돌린다.
-    // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기는 문제가 새로 뽑히므로 늘 맨 위
-    window.scrollTo(0, first || /^(practice|drill)/.test(h) ? 0 : (history.state || {}).y || 0);
+    // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기는 문제가 새로 뽑히므로 늘 맨 위. 앱에서 "이어 보기"는 보던 자리로
+    var goY = resumeY; resumeY = null;
+    window.scrollTo(0, goY !== null ? goY : first || /^(practice|drill)/.test(h) ? 0 : (history.state || {}).y || 0);
     main.focus({ preventScroll: true });
     if (!first) keepSpot();
   }
@@ -1470,11 +1540,27 @@
   // 같은 브라우저의 다른 탭에서 기록이 바뀌면 이 탭도 따라간다(안 그러면 이 탭이 저장할 때 덮어씀)
   window.addEventListener('storage', function (e) { if (e.key === KEY) { swapState(load()); softRefresh(); warnBroken(); } });
   window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', function (e) {
+    popped = true;
+    var st = e.state || {};
+    if (sidebar.classList.contains('open')) { if (!st.menu) { menuMarked = false; setSidebar(false); } }
+    else if (st.menu) history.back();   // 목차를 연 채 다른 화면으로 옮겨 남은 칸: 건너뛴다
+  });
+  // 목차를 연 채 링크를 누르면 목차 칸을 그 화면으로 바꾼다(새 칸을 쌓지 않음)
+  document.addEventListener('click', function (e) {
+    if (!menuMarked || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var href = a.getAttribute('href');
+    e.preventDefault(); menuMarked = false;
+    if (href.charAt(0) === '#') { history.replaceState({ d: navDepth + 1 }, '', href); route(); }
+    else location.replace(a.href);
+  });
   window.addEventListener('beforeunload', function (e) { if ((mock.kind() && !mock.untouched()) || mock.ungraded()) { mock.save(false); e.preventDefault(); e.returnValue = ''; } });
-  window.addEventListener('pagehide', function () { mock.save(false); });
+  window.addEventListener('pagehide', function () { mock.save(false); saveLast(); });
   // 다른 앱으로 가거나 화면을 끄면 풀던 모의고사를 저장한다(로그인했으면 assets/sync.js가 곧바로 계정에 보냄 — 이 리스너가 먼저 등록되어 먼저 실행됨)
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') mock.save(true);
+    if (document.visibilityState === 'hidden') { mock.save(true); saveLast(); }   // 앱은 숨긴 뒤 그대로 닫히기도 한다
     else mock.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
   });
   $('#searchForm').onsubmit = function (e) {
@@ -1494,17 +1580,14 @@
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (!e.data || e.data.type !== 'updated' || updateShown) return;
       updateShown = true;
-      toast('새 버전이 게시되었습니다.', 0, { label: '새로고침', fn: function () {
-        if (mock.kind() && !confirm('풀던 모의고사는 저장되어 이어서 풀 수 있습니다. 새로고침할까요?')) { updateShown = false; return; }
-        if (mock.ungraded() && !confirm(mock.ungraded())) { updateShown = false; return; }
-        mock.save(false); mock.leave(); location.reload();
-      } });
+      toast('새 버전이 게시되었습니다.', 0, { label: '새로고침', fn: function () { if (!reloadApp()) updateShown = false; } });
     });
   }
 
   updateWrongCount();
   renderFoot();
   route();
+  offerResume();
   announceVersion();
   warnBroken();
 })();
