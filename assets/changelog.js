@@ -2,6 +2,11 @@
 // 새로 게시할 때 맨 위에 항목을 추가한다. v는 게시 날짜(YYYY.MM.DD, 같은 날 두 번이면 2026.12.22-2처럼). tests/check.js가 형식과 순서를 확인한다.
 // 사용자가 보는 글이므로 무엇이 바뀌었는지 쉬운 말로 쓴다.
 var IPE_CHANGES = [
+  { v: '2026.12.26-9', items: [
+    '실기 5.2(보안·네트워크·신기술)에 상황을 보고 이름을 쓰는 단답 27문제를 더했습니다. 필기 본문에는 있지만 실기 정답으로 나온 적 없던 Ping of Death, TearDrop, 스미싱, 파밍, 세션 하이재킹, CSRF, 루트킷, 제로데이 공격, 봇넷, NAC, UTM, WAF, 허니팟, HMAC, PKI, ECC, SEED, 듀얼 스택, BGP, 엣지 컴퓨팅, 블록체인, 디지털 트윈, 피코넷, FaaS(서버리스), Biba, DMZ, xferlog입니다. 실기 334 → 361문제',
+    '해설마다 헷갈리기 쉬운 짝(TearDrop과 Ping of Death, 파밍과 피싱, UTM과 ESM·SIEM, SEED와 ARIA, Biba와 BLP 등)을 함께 적었습니다',
+    '실기 5.2 본문에 "헷갈리는 짝 한 줄 정리" 표를 넣었습니다'
+  ] },
   { v: '2026.12.26-8', items: [
     '실기 5.1에 디자인 패턴 15문제를 더했습니다. 상황을 보고 이름을 쓰는 실기 형식이며, 전에 정답으로 나온 적 없던 Abstract Factory, Builder, Prototype, Composite, Decorator, Facade, Flyweight, Chain of Responsibility, Command, Interpreter, Iterator, Mediator, Memento, State, Template Method입니다. 이제 23개 패턴이 모두 실기 정답으로 나옵니다',
     '실기 5.1에 테스트 기법·용어 15문제를 더했습니다(결정 테이블, 상태 전이, 원인-결과 그래프, 오류 예측, 비교 검사, 결정 커버리지, MC/DC, 다중 조건 커버리지, 스텁, 베타 테스트, 기초 경로 검사, 페어와이즈, 스모크 테스트, 결함 집중, 오류-부재의 궤변). 실기 304 → 334문제',
