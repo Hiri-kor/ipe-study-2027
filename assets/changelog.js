@@ -2,6 +2,10 @@
 // 새로 게시할 때 맨 위에 항목을 추가한다. v는 게시 날짜(YYYY.MM.DD, 같은 날 두 번이면 2026.12.22-2처럼). tests/check.js가 형식과 순서를 확인한다.
 // 사용자가 보는 글이므로 무엇이 바뀌었는지 쉬운 말로 쓴다.
 var IPE_CHANGES = [
+  { v: '2026.12.26-11', items: [
+    '실기 4.1(SQL)에 결과 계산 8문제를 더했습니다: = NULL과 IS NULL의 차이, NULL이 있을 때 AVG와 SUM / COUNT(*)의 차이, LIKE의 _(한 글자), NULL이 낀 그룹의 HAVING, LEFT JOIN 뒤 COUNT(칼럼)과 COUNT(*), INTERSECT, EXCEPT, 상관 서브쿼리. 모두 예제 테이블에서 실제로 실행해 확인했습니다',
+    '실기 4.1에 SQL 작성 5문제를 더했습니다: FOREIGN KEY … REFERENCES, ON DELETE CASCADE, CHECK, ALTER TABLE … DROP COLUMN, INSERT … SELECT. 실기 379 → 392문제'
+  ] },
   { v: '2026.12.26-10', items: [
     '실기 코드 추적에 C·Java·Python 6문제씩, 18문제를 더했습니다. 실기 361 → 379문제',
     'C: 2차원 배열 포인터(*(*(a + 1) + 2)), 구조체 배열 포인터((p + 1)->), 원형 큐, 배열 스택, 회문 검사, 포인터로 배열 뒤집기',

@@ -214,7 +214,11 @@
   - [x] `check.js`가 변경 내역 버전을 글자 순서로 비교해 같은 날 `-10`을 `-9`보다 앞이라고 잘못 봄 → 날짜, 이어서 번호를 숫자로 비교(앱은 버전이 같은지만 보므로 영향 없음)
   - [x] 사용자 허락 후 `main` 푸시(d1ec1d5) → Actions의 `move-e2e`가 실패해 게시가 건너뛰어짐(사이트는 -9 그대로). 실패한 검사: "옛 주소: 다 옮겼다고 표시"와 그 뒤 "옮긴 뒤 옛 주소 자동 이동". 새 창이 합치기 직후 보내는 `move-done`이 뒤에 있는 옛 창에 200ms 안에 닿지 않은 것(앱은 다시 읽기 전에 보내므로 문제없음, b8fc501에 이어 두 번째). 고정 200ms 대신 표시가 바뀔 때까지 최대 5초 기다리게 고침
   - [x] 같은 -10에 빅분기 제3유형 8문제 추가(31 → 39): 윌콕슨 부호순위(bp), 웰치 t(shop의 Fashion·Beauty price, 레빈 p < 0.001), 바틀렛(crop), 이항검정(survey 만족 173/300), 피셔 정확 검정(students 성별×동아리, 오즈비 1.505), VIF(house), 켄달의 타우(students), AIC 모형 비교(house, rooms 뺀 모형이 더 작음). 모두 `verify.py` 통과, 배점 15가 나누어떨어지도록 소문항 3개씩. 4.1 "검정의 순서" 표에 6줄과 VIF·AIC 설명
+  - [x] 사용자 허락 후 `main` 푸시(488600f) 게시: Actions 15개 작업 모두 통과, 두 주소의 정처기·빅분기 changelog 모두 2026.12.26-10
   - 참고: 이 PC의 scipy 1.17.1은 정수(int64) 열을 `bartlett`에 넣으면 오류가 남(students의 math 등). 새 문제의 crop harvest는 실수라 괜찮음
+- **실기 SQL 보강(2026-12-26 사용자가 "찾아서 진행" 요청, 버전 2026.12.26-11)** — 결과 계산·작성 문제는 고루 있었지만 NULL 비교, `_` 와일드카드, 집합 연산, 상관 서브쿼리, 제약 조건 작성이 없었음
+  - [x] p-4-1 결과 계산 8문제: `= NULL`(0, IS NULL과 비교), AVG와 SUM / COUNT(*)의 차이(NULL), `LIKE '__'`, NULL이 낀 그룹의 HAVING AVG, LEFT JOIN 뒤 COUNT(칼럼)과 COUNT(*), INTERSECT, EXCEPT, 상관 서브쿼리. 모두 `tests/sql.js`가 sqlite로 실행해 확인(29문제 모두 일치). sqlite에 없는 ANY/ALL은 넣지 않음
+  - [x] p-4-1 작성 5문제: FOREIGN KEY … REFERENCES, ON DELETE CASCADE, CHECK, ALTER TABLE … DROP COLUMN, INSERT … SELECT(실기 379 → 392)
   - [ ] 사용자 허락 후 `main` 푸시(자동 게시)와 게시 확인
 - [ ] 실제 Colab 화면에서 "Colab용 코드 복사" 한 번 실행해 보기(사용자)
 - 저장 규칙 테스트는 Java 25가 PATH에 있으면 이 PC에서도 돌아감(JRE 압축을 풀어 쓰면 되고 설치는 필요 없음)
