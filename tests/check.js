@@ -186,7 +186,10 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('
   if (!Array.isArray(C) || !C.length) err('변경 내역이 비어 있음');
   else C.forEach((c, i) => {
     if (!/^\d{4}\.\d{2}\.\d{2}(-\d+)?$/.test(c.v)) err('변경 내역 버전 형식(YYYY.MM.DD)', c.v);
-    if (i && !(C[i - 1].v > c.v)) err('변경 내역은 최신 버전이 맨 위여야 함', C[i - 1].v, c.v);
+    // 같은 날 -10은 -9보다 나중이므로 글자 순서가 아니라 날짜, 이어서 번호(없으면 1)를 숫자로 비교
+    const key = v => { const m = /^(.*?)(?:-(\d+))?$/.exec(v); return [m[1], m[2] ? +m[2] : 1]; };
+    const newer = (a, b) => { const x = key(a), y = key(b); return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1]; };
+    if (i && !newer(C[i - 1].v, c.v)) err('변경 내역은 최신 버전이 맨 위여야 함', C[i - 1].v, c.v);
     if (!Array.isArray(c.items) || !c.items.length || c.items.some(t => typeof t !== 'string' || !t.trim())) err('변경 내역 항목', c.v);
   });
 }

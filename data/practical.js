@@ -683,7 +683,106 @@ int main() {
     for (int i = 0; i < 3; i++) col += a[i][1];
     printf("%d %d %d", best, bestSum, col);
     return 0;
-}`, ans: ['1 26 9'], e: '행의 합은 10, 26, 15이므로 가장 큰 행은 1번(두 번째 행)이고 합은 26입니다. 1번 열(두 번째 열)의 합은 a[0][1] + a[1][1] + a[2][1] = 2 + 6 + 1 = 9입니다.' }
+}`, ans: ['1 26 9'], e: '행의 합은 10, 26, 15이므로 가장 큰 행은 1번(두 번째 행)이고 합은 26입니다. 1번 열(두 번째 열)의 합은 a[0][1] + a[1][1] + a[2][1] = 2 + 6 + 1 = 9입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+    int *p = &a[0][0];
+    printf("%d ", *(*(a + 1) + 2));
+    printf("%d ", *(a[2] + 1));
+    printf("%d", *(p + 4) + **a);
+    return 0;
+}`, ans: ["6 8 6"], e: "*(a + 1)은 1행(4, 5, 6)이고 거기서 + 2 칸이면 a[1][2] = 6. a[2] + 1은 a[2][1] = 8. 2차원 배열은 메모리에 한 줄로 이어져 있으므로 p + 4는 다섯 번째 원소 a[1][1] = 5, **a는 a[0][0] = 1 → 6." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+struct emp {
+    char name[8];
+    int age;
+};
+int main() {
+    struct emp e[3] = {{"kim", 25}, {"lee", 31}, {"park", 28}};
+    struct emp *p = e;
+    p++;
+    printf("%s ", p->name);
+    printf("%d ", (p + 1)->age);
+    printf("%c", (*p).name[1] + 1);
+    return 0;
+}`, ans: ["lee 28 f"], e: "p++로 p는 e[1](lee, 31)을 가리킵니다. p->name = lee, (p + 1)->age는 e[2]의 나이 28. (*p).name[1]은 lee의 두 번째 글자 e이고, 문자 코드에 1을 더해 %c로 찍으면 f입니다. p->x와 (*p).x는 같은 뜻입니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#define N 4
+int q[N], front = 0, rear = 0;
+void enq(int x) {
+    if ((rear + 1) % N == front) { printf("F "); return; }
+    rear = (rear + 1) % N;
+    q[rear] = x;
+}
+int deq() {
+    front = (front + 1) % N;
+    return q[front];
+}
+int main() {
+    enq(1); enq(2); enq(3); enq(4);
+    printf("%d ", deq());
+    enq(5);
+    printf("%d ", deq());
+    printf("%d ", deq());
+    printf("%d", deq());
+    return 0;
+}`, ans: ["F 1 2 3 5"], e: "원형 큐는 한 칸을 비워 두어 가득 참과 빔을 구별하므로 크기 4에 3개만 들어갑니다. 1, 2, 3을 넣고(rear = 3) enq(4)에서 (3 + 1) % 4 = 0 = front라 F를 찍습니다. deq로 1을 빼면 front = 1, enq(5)는 rear가 0으로 돌아가 q[0]에 들어갑니다. 이어서 2, 3, 그리고 front가 0으로 돌아와 5가 나옵니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int st[10], top = -1;
+void push(int x) { st[++top] = x; }
+int pop() { return st[top--]; }
+int main() {
+    push(3);
+    push(5);
+    push(pop() * 2);
+    push(7);
+    int a = pop();
+    int b = pop();
+    push(a - b);
+    printf("%d %d", top, st[top]);
+    return 0;
+}`, ans: ["1 -3"], e: "스택: [3] → [3, 5] → 5를 꺼내 10을 넣어 [3, 10] → [3, 10, 7]. a = 7, b = 10을 꺼내면 [3], a - b = -3을 넣어 [3, -3]. top은 0부터 세므로 1, st[1] = -3입니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#include <string.h>
+int isPal(char *s) {
+    int i = 0, j = strlen(s) - 1;
+    while (i < j) {
+        if (s[i] != s[j]) return 0;
+        i++; j--;
+    }
+    return 1;
+}
+int main() {
+    char *w[] = {"level", "gisa", "noon", "abca"};
+    int i, c = 0;
+    for (i = 0; i < 4; i++) {
+        if (isPal(w[i])) { c++; printf("%c", w[i][0]); }
+    }
+    printf(" %d", c);
+    return 0;
+}`, ans: ["ln 2"], e: "isPal은 양 끝에서 안쪽으로 오며 글자를 비교해 회문(앞뒤가 같은 말)이면 1입니다. level과 noon만 회문이고 abca는 b와 c가 달라 0입니다. 회문인 단어의 첫 글자 l, n을 찍고 개수 2를 찍습니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+void rev(int *a, int n) {
+    int *l = a, *r = a + n - 1, t;
+    while (l < r) {
+        t = *l;
+        *l++ = *r;
+        *r-- = t;
+    }
+}
+int main() {
+    int a[] = {1, 2, 3, 4, 5, 6};
+    rev(a + 1, 4);
+    for (int i = 0; i < 6; i++) printf("%d", a[i]);
+    return 0;
+}`, ans: ["154326"], e: "rev(a + 1, 4)는 a[1]부터 4칸(2, 3, 4, 5)만 뒤집습니다. *l++ = *r는 *l에 대입한 뒤 l을 한 칸 옮깁니다. 2↔5, 3↔4를 바꾸면 1 5 4 3 2 6이 됩니다." },
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -1186,7 +1285,105 @@ public class Main {
         for (int[] row : t) s += row[1];
         System.out.print(t.length + " " + t[2][0] + " " + s);
     }
-}`, ans: ['3 3 15'], e: 't[j][i] = a[i][j]는 행과 열을 바꾸는 전치입니다. t는 {1, 4}, {2, 5}, {3, 6}의 3행이 되어 길이 3, t[2][0] = 3입니다. 각 행의 1번 값은 4 + 5 + 6 = 15입니다.' }
+}`, ans: ['3 3 15'], e: 't[j][i] = a[i][j]는 행과 열을 바꾸는 전치입니다. t는 {1, 4}, {2, 5}, {3, 6}의 3행이 되어 길이 3, t[2][0] = 3입니다. 각 행의 1번 값은 4 + 5 + 6 = 15입니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class Conn {
+    private static Conn inst;
+    private static int made = 0;
+    private int use = 0;
+    private Conn() { made++; }
+    static Conn get() {
+        if (inst == null) inst = new Conn();
+        return inst;
+    }
+    int hit() { return ++use; }
+    static int count() { return made; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Conn a = Conn.get();
+        Conn b = Conn.get();
+        a.hit();
+        b.hit();
+        System.out.print(Conn.get().hit() + " " + Conn.count() + " " + (a == b));
+    }
+}`, ans: ["3 1 true"], e: "싱글톤 패턴입니다. 생성자가 private이고 get()은 처음 한 번만 객체를 만들어 같은 객체를 돌려줍니다. a, b, Conn.get()이 모두 같은 객체라 hit()가 세 번 쌓여 3, 생성자는 한 번만 불려 1, a == b는 true입니다." },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    static String f(int k) {
+        String r = "";
+        try {
+            int[] a = new int[2];
+            if (k == 0) r += 10 / k;
+            a[k] = 1;
+            r += "A";
+        } catch (ArithmeticException e) {
+            r += "B";
+        } catch (Exception e) {
+            r += "C";
+        } finally {
+            r += "D";
+        }
+        return r + "E";
+    }
+    public static void main(String[] args) {
+        System.out.print(f(0) + f(1) + f(5));
+    }
+}`, ans: ["BDEADECDE"], e: "f(0)은 10 / 0에서 ArithmeticException → B, finally의 D, E. f(1)은 예외 없이 A, D, E. f(5)는 a[5]에서 ArrayIndexOutOfBoundsException이 나는데, ArithmeticException이 아니므로 위에서부터 맞는 catch를 찾아 Exception에서 C, 이어서 D, E. finally는 예외가 있든 없든 실행됩니다." },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class A {
+    String name() { return "A"; }
+    String who() { return "[" + name() + "]"; }
+}
+class B extends A {
+    String name() { return "B"; }
+    String who() { return super.who() + super.name(); }
+}
+class C extends B {
+    String name() { return "C"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        A x = new C();
+        System.out.print(x.who() + " " + new B().who());
+    }
+}`, ans: ["[C]A [B]A"], e: "x는 C 객체이고 C에는 who()가 없어 B의 who()가 실행됩니다. super.who()는 A의 who()인데, 그 안의 name()은 실제 객체(C)의 것이 불려 [C]가 됩니다(동적 바인딩). super.name()은 B의 부모인 A의 name()이라 A. new B()도 같은 방식으로 [B]A입니다." },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> list = new ArrayList<>(Arrays.asList(5, 1, 4, 2, 3));
+        list.remove(1);
+        list.remove(Integer.valueOf(2));
+        list.add(1, 9);
+        System.out.print(list + " " + list.indexOf(3));
+    }
+}`, ans: ["[5, 9, 4, 3] 3"], e: "remove(1)은 int 인자라 1번 위치의 원소(1)를 지워 [5, 4, 2, 3]. remove(Integer.valueOf(2))는 객체 인자라 값 2를 지워 [5, 4, 3]. add(1, 9)는 1번 위치에 끼워 넣어 [5, 9, 4, 3], 3의 위치는 3입니다." },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    static <T extends Comparable<T>> T max(T a, T b) {
+        return a.compareTo(b) >= 0 ? a : b;
+    }
+    public static void main(String[] args) {
+        System.out.print(max(3, 7) + max("apple", "banana") + max('x', 'b'));
+    }
+}`, ans: ["7bananax"], e: "제네릭 메서드 max는 compareTo로 더 큰 값을 돌려줍니다. 숫자는 7, 문자열은 사전 순으로 banana, 문자는 x. 왼쪽부터 더하므로 7(Integer) + \"banana\"에서 문자열이 되고, 이어서 x가 붙습니다." },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        String[] g = {"B", "A", "C", "F"};
+        int s = 0;
+        for (String x : g) {
+            switch (x) {
+                case "A": s += 4;
+                case "B": s += 3; break;
+                case "C": s += 2;
+                default: s += 1;
+            }
+        }
+        System.out.print(s);
+    }
+}`, ans: ["14"], e: "break가 없으면 아래 case로 계속 내려갑니다(fall-through). B는 3, A는 4 + 3 = 7, C는 2 + 1 = 3, F는 default의 1. 합은 3 + 7 + 3 + 1 = 14입니다." },
       ] },
     { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
       lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',
@@ -1453,7 +1650,60 @@ for i in range(10, 0, -3):
     if i % 2 == 0:
         continue
     s += i
-print(s, list(range(10, 0, -3)))`, ans: ["8 [10, 7, 4, 1]", "8 [10,7,4,1]"], e: "range(10, 0, -3)은 10에서 3씩 줄여 0 직전까지인 10, 7, 4, 1입니다. 짝수(10, 4)는 continue로 건너뛰고 7 + 1 = 8입니다." }
+print(s, list(range(10, 0, -3)))`, ans: ["8 [10, 7, 4, 1]", "8 [10,7,4,1]"], e: "range(10, 0, -3)은 10에서 3씩 줄여 0 직전까지인 10, 7, 4, 1입니다. 짝수(10, 4)는 continue로 건너뛰고 7 + 1 = 8입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+class Animal:
+    def __init__(self, name):
+        self.name = name
+    def sound(self):
+        return "..."
+    def speak(self):
+        return self.name + ":" + self.sound()
+class Dog(Animal):
+    def __init__(self, name, n):
+        super().__init__(name)
+        self.n = n
+    def sound(self):
+        return "W" * self.n
+class Puppy(Dog):
+    def sound(self):
+        return super().sound() + "!"
+pets = [Animal("A"), Dog("D", 2), Puppy("P", 1)]
+print(" ".join(p.speak() for p in pets))`, ans: ["A:... D:WW P:W!"], e: "speak()는 Animal에만 있지만 그 안의 self.sound()는 실제 객체의 메서드가 불립니다. Dog는 super().__init__으로 name을 정하고 sound는 W를 n번. Puppy는 Dog의 __init__을 물려받고, super().sound()로 Dog의 W에 !를 붙입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+from collections import deque
+st, q = [], deque()
+for x in [3, 1, 4, 1, 5]:
+    st.append(x)
+    q.append(x)
+st.pop()
+st.pop()
+q.popleft()
+print(st[-1], q[0], st + list(q))`, ans: ["4 1 [3, 1, 4, 1, 4, 1, 5]"], e: "리스트를 스택으로 쓰면 pop()은 맨 뒤(나중에 넣은 것)를 뺍니다: 5, 1을 빼 [3, 1, 4], 맨 위 st[-1] = 4. deque를 큐로 쓰면 popleft()는 맨 앞(먼저 넣은 것)을 빼 [1, 4, 1, 5], 맨 앞 q[0] = 1. 두 리스트를 + 로 이어 붙입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+items = [("pen", 1500, 3), ("note", 2000, 2)]
+total = 0
+for name, price, qty in items:
+    total += price * qty
+print(f"{total:,} {total / 3:.1f} {len(items):03d}")`, ans: ["8,500 2833.3 002"], e: "total = 1500 × 3 + 2000 × 2 = 8500. {:,}는 천 단위 쉼표, {:.1f}는 소수 첫째 자리까지(8500 / 3 = 2833.33…→ 2833.3), {:03d}는 세 자리로 맞추고 빈 곳을 0으로 채웁니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = [1, 2]
+b = a
+a += [3]
+a = a + [4]
+b.append([5, 6])
+b.extend([7])
+print(len(a), len(b), b[3])`, ans: ["4 5 [5, 6]"], e: "a += [3]은 같은 리스트를 고치므로 b도 [1, 2, 3]. a = a + [4]는 새 리스트를 만들어 a에만 붙여 a는 [1, 2, 3, 4]. b.append([5, 6])는 리스트 하나를 원소로 넣고, extend([7])는 원소를 하나씩 넣어 b는 [1, 2, 3, [5, 6], 7]입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+scores = {"kim": 85, "lee": 92, "park": 85, "choi": 70}
+passed = {k: v for k, v in scores.items() if v >= 80}
+rank = sorted(passed, key=lambda k: (-passed[k], k))
+print(rank, sum(passed.values()))`, ans: ["['lee', 'kim', 'park'] 262"], e: "딕셔너리 컴프리헨션으로 80점 이상만 남깁니다(kim, lee, park). 정렬 키 (-점수, 이름)은 점수 내림차순, 점수가 같으면 이름 오름차순이라 lee(92), kim(85), park(85). 합은 85 + 92 + 85 = 262입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+s = "  Data,Base,,SQL  "
+t = s.strip().split(",")
+u = [w.lower() for w in t if w]
+print(len(t), "/".join(u), s.count(" "), "sql" in u)`, ans: ["4 data/base/sql 4 True"], e: "strip()은 양 끝 공백만 지웁니다. 쉼표로 나누면 쉼표 두 개 사이의 빈 문자열까지 4개(Data, Base, 빈 문자열, SQL). if w로 빈 문자열을 빼고 소문자로 바꿔 /로 잇습니다. 원래 s의 공백은 앞 2개 + 뒤 2개 = 4개입니다." },
       ] }
   ] },
   // ============================================================ 4. SQL 작성

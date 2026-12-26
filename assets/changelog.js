@@ -2,6 +2,13 @@
 // 새로 게시할 때 맨 위에 항목을 추가한다. v는 게시 날짜(YYYY.MM.DD, 같은 날 두 번이면 2026.12.22-2처럼). tests/check.js가 형식과 순서를 확인한다.
 // 사용자가 보는 글이므로 무엇이 바뀌었는지 쉬운 말로 쓴다.
 var IPE_CHANGES = [
+  { v: '2026.12.26-10', items: [
+    '실기 코드 추적에 C·Java·Python 6문제씩, 18문제를 더했습니다. 실기 361 → 379문제',
+    'C: 2차원 배열 포인터(*(*(a + 1) + 2)), 구조체 배열 포인터((p + 1)->), 원형 큐, 배열 스택, 회문 검사, 포인터로 배열 뒤집기',
+    'Java: 싱글톤, 여러 catch의 순서와 finally, super 메서드 안의 동적 바인딩, remove(int)와 remove(Object)의 차이, 제네릭 메서드, String switch의 fall-through',
+    'Python: super().__init__과 메서드 재정의, 리스트 스택과 deque 큐, f-string 서식, +=와 a = a + [...]의 차이, append와 extend, 딕셔너리 컴프리헨션과 여러 기준 정렬, strip·split·join',
+    '새 문제는 모두 실제로 실행해 출력이 정답과 같은지 확인했습니다'
+  ] },
   { v: '2026.12.26-9', items: [
     '실기 5.2(보안·네트워크·신기술)에 상황을 보고 이름을 쓰는 단답 27문제를 더했습니다. 필기 본문에는 있지만 실기 정답으로 나온 적 없던 Ping of Death, TearDrop, 스미싱, 파밍, 세션 하이재킹, CSRF, 루트킷, 제로데이 공격, 봇넷, NAC, UTM, WAF, 허니팟, HMAC, PKI, ECC, SEED, 듀얼 스택, BGP, 엣지 컴퓨팅, 블록체인, 디지털 트윈, 피코넷, FaaS(서버리스), Biba, DMZ, xferlog입니다. 실기 334 → 361문제',
     '해설마다 헷갈리기 쉬운 짝(TearDrop과 Ping of Death, 파밍과 피싱, UTM과 ESM·SIEM, SEED와 ARIA, Biba와 BLP 등)을 함께 적었습니다',
