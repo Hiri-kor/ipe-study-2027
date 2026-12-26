@@ -190,7 +190,7 @@
   - [x] 정처기 실기 p-2-1 현행 시스템 분석·p-2-2 데이터 입출력 구현 13 → 20(실기 290 → 304). 본문에 있지만 문제로 안 나왔던 것: 1~3단계의 기능·소프트웨어·하드웨어 구성 현황, 비정형 명세, 요구사항 협상, BSD·MIT, DBMS 상호 호환성 / SET NULL, RESTRICT, 정적 SQL, EXPLAIN PLAN, RBO, 패러다임 불일치, executeQuery. 애매한 허용 답(NO ACTION, "실행 계획")은 넣지 않음
   - [x] 해설 보강: 정답을 되풀이하거나 약어만 적힌 정처기 12개(요구사항 개발 순서, FP 요소, Validation, 응답 시간, 트리거 EVENT, SELECT 처리 순서, RPO, 응용 프로그램 검증, DTO, DAC, utmp, 오용 탐지)와 빅분기 4개(검증용 데이터, 베르누이 분포, 사전확률, 표제어 추출). 계산 문제의 식만 있는 해설은 풀이가 보여 그대로 둠
   - [x] `tests/lib.js`의 `reporter`: GitHub Actions에서 실패한 검사를 `::error title=<테스트>::<검사>`로도 출력. 로그인 없이 `https://api.github.com/repos/Hiri-kor/ipe-study-2027/check-runs/<작업 id>/annotations`로 어느 검사가 실패했는지 볼 수 있음
-  - [ ] 사용자 허락 후 `main` 푸시(자동 게시)와 게시 확인
+  - [x] 사용자 허락 후 `main` 푸시(3230167) 게시: Actions 15개 작업 모두 통과(`move-e2e` 포함), 두 주소의 정처기·빅분기 changelog 모두 2026.12.26-6. 앞선 `move-e2e` 실패는 다시 나지 않아 원인 미상(가끔 실패하는 것으로 보임). 또 실패하면 위 annotations로 검사 이름을 확인
 - [ ] 실제 Colab 화면에서 "Colab용 코드 복사" 한 번 실행해 보기(사용자)
 - 저장 규칙 테스트는 Java 25가 PATH에 있으면 이 PC에서도 돌아감(JRE 압축을 풀어 쓰면 되고 설치는 필요 없음)
 
