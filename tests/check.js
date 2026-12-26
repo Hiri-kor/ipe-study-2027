@@ -62,7 +62,7 @@ for (const s of IPE.subjects) {
     });
   });
 }
-const stats = {};
+const stats = {}, seenQ = new Map();   // 같은 시험 안에서 문제 글(+코드)이 글자까지 같은 문제를 막는다
 for (const p of pages) {
   const { id, sub } = p;
   const body = sub.html || '';
@@ -105,6 +105,8 @@ for (const p of pages) {
   (sub.quiz || []).forEach((q, i) => {
     const qid = id + '#' + i;
     if (!q.q) err('문제 글 없음', qid);
+    const qkey = String(q.q + '\n' + (q.code || '')).replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+    if (seenQ.has(qkey)) err('같은 문제 글이 이미 있음(묻는 말을 바꾸기)', qid, seenQ.get(qkey)); else seenQ.set(qkey, qid);
     if (q.type === 'task') {
       st.task++;
       filesOk(q, qid);
