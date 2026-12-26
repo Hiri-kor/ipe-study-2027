@@ -132,7 +132,7 @@ IPE.add({
         { q: "HTTP 상태 코드 500의 의미는?", o: ["권한 없음", "요청 성공", "요청한 자원 없음", "서버 내부 오류"], a: 3, e: "200 성공, 401 인증 필요, 403 권한 없음, 404 없음, 500 서버 오류." },
         { q: "사용자 입력값을 검증하지 않고 system() 같은 함수에 넘겨, 공격자가 서버의 파일을 지우는 작업까지 실행할 수 있게 되는 보안 취약점은?", o: ["XSS", "운영체제 명령어 삽입", "메모리 버퍼 오버플로", "CSRF"], a: 1, e: "입력값이 명령어의 일부로 실행되는 운영체제 명령어 삽입입니다. 허용 목록으로 입력값을 검증해 막습니다. XSS는 브라우저에서 스크립트를 실행하고, CSRF는 사용자의 권한으로 원하지 않은 요청을 보냅니다." },
         { q: "REST API에서 자원을 삭제할 때 사용하는 HTTP 메소드는?", o: ["DELETE", "POST", "PUT", "GET"], a: 0, e: "REST에서는 DELETE로 자원을 삭제합니다. GET은 조회, POST는 생성, PUT은 자원 전체를 수정할 때 쓰며, 일부만 수정할 때는 PATCH를 씁니다." },
-        { q: "HTTP 상태 코드 중 요청이 정상적으로 처리되었음을 뜻하는 것은?", o: ["200", "301", "403", "503"], a: 0, e: "2xx 성공, 3xx 리다이렉션(301 영구 이동), 4xx 클라이언트 오류(403 접근 거부), 5xx 서버 오류(503 서비스 불가)." },
+        { q: "HTTP 상태 코드 중 요청이 정상적으로 처리되었음을 뜻하는 것은?", o: ["200", "301", "403", "503"], a: 0, e: "200 OK는 요청이 정상적으로 처리되었다는 응답입니다. 2xx는 성공, 3xx는 리다이렉션(301 영구 이동), 4xx는 클라이언트 오류(403 접근 거부, 404 없음), 5xx는 서버 오류(503 서비스 불가)입니다." },
         { q: "HTTP 상태 코드 403의 의미는?", o: ["요청한 자원을 찾을 수 없음", "권한이 없어 접근이 거부됨", "요청 성공", "서버 내부 오류"], a: 1, e: "403 Forbidden: 서버가 요청을 이해했지만 권한이 없어 거부합니다. 자원을 찾을 수 없으면 404, 성공이면 200, 서버 내부 오류이면 500입니다." },
         { q: "MVC 패턴에서 사용자의 요청을 받아 Model을 호출하고 결과를 View로 넘겨 흐름을 제어하는 구성 요소는?", o: ["Repository", "Controller", "View", "Model"], a: 1, e: "Model은 데이터·로직, View는 화면, Controller는 요청 처리와 흐름 제어." },
         { q: "업무 프로그램 구현에서 비즈니스 로직을 처리하며 Controller와 DAO 사이에 위치하는 계층은?", o: ["Service", "View", "DTO", "VO"], a: 0, e: "일반적인 흐름: Controller → Service(업무 로직) → DAO(DB 접근). View는 화면을 보여 주고, DTO와 VO는 계층 사이에서 값을 담아 나르는 객체입니다." },
@@ -521,7 +521,7 @@ public class Main {
         boolean r = x > 3 || ++y > 10;
         System.out.print(r + " " + y);
     }
-}`, o: ["true 11", "false 10", "false 11", "true 10"], a: 3, e: "||는 왼쪽이 참이면 오른쪽을 계산하지 않으므로(단락 평가) ++y가 실행되지 않습니다." },
+}`, o: ["true 11", "false 10", "false 11", "true 10"], a: 3, e: "||는 왼쪽이 참이면 오른쪽을 계산하지 않는 단락 평가를 합니다. x > 3이 참이라 ++y가 실행되지 않으므로 결과는 true이고 y는 처음 값 10 그대로입니다." },
         { q: "배열과 비교한 연결 리스트(Linked List)의 특징으로 옳은 것은?", o: ["다른 자료를 옮기지 않고 삽입·삭제할 수 있다.", "인덱스로 원하는 원소에 바로 접근할 수 있다.", "반드시 연속된 기억 공간에 저장해야 한다.", "포인터를 저장할 공간이 필요 없다."], a: 0, e: "연결 리스트는 노드의 포인터만 바꾸면 되지만, 원하는 원소를 찾으려면 처음부터 차례로 따라가야 하고 포인터를 저장할 공간이 더 필요합니다." },
         { q: "중위 표기식 (A+B)*C를 전위(Prefix) 표기식으로 바꾼 것은?", o: ["AB+C*", "+A*BC", "*+ABC", "*A+BC"], a: 2, e: "연산자를 피연산자 앞에 씁니다. (A+B) → +AB, 전체 → *+ABC. AB+C*는 후위 표기식입니다." }
       ] },
@@ -705,7 +705,7 @@ public class Main {
     public static void main(String[] args) {
         f(3); f(3.0); f("3");
     }
-}`, o: ["III", "DDS", "ISD", "IDS"], a: 3, e: "오버로딩된 메소드는 인수의 타입으로 고릅니다. 3은 int, 3.0은 double, \"3\"은 String입니다." },
+}`, o: ["III", "DDS", "ISD", "IDS"], a: 3, e: "오버로딩된 메소드는 인수의 타입으로 고릅니다. 3은 int 버전이라 I, 3.0은 double 버전이라 D, \"3\"은 String 버전이라 S를 출력해 IDS입니다." },
         { q: "다음 중 함수형 프로그래밍 언어가 아닌 것은?", o: ["LISP", "Haskell", "COBOL", "Scheme"], a: 2, e: "COBOL은 사무 처리용 절차적(명령형) 언어입니다. LISP, Scheme, Haskell은 함수형 언어로 분류합니다." },
         { q: "다음 Python 코드의 출력 결과는?", code: R`
 class A:
@@ -875,11 +875,11 @@ public class Main {
         { q: "C 언어 string.h에서 두 문자열을 이어 붙이는 함수는?", o: ["strcat", "strcpy", "strcmp", "strlen"], a: 0, e: "strcat 연결, strcpy 복사, strlen 길이, strcmp 비교." },
         { q: "Java에서 문자열 \"123\"을 정수 123으로 바꾸는 메소드는?", o: ["Math.round()", "Integer.parseInt()", "Integer.toString()", "String.valueOf()"], a: 1, e: "Integer.parseInt(\"123\") → 123. String.valueOf와 Integer.toString은 반대로 문자열을 만듭니다." },
         { q: "Python의 open() 함수에서 기존 내용을 지우고 새로 쓰는 파일 모드는?", o: ["w", "a", "rb", "r"], a: 0, e: "'r' 읽기, 'w' 쓰기(덮어쓰기), 'a' 이어 쓰기, 'rb' 바이너리 읽기." },
-        { q: "Java에서 정수를 0으로 나눌 때 발생하는 예외는?", o: ["ClassCastException", "ArithmeticException", "NumberFormatException", "NullPointerException"], a: 1, e: "NumberFormatException은 숫자가 아닌 문자열을 숫자로 바꿀 때, ClassCastException은 잘못된 형 변환 때 발생합니다." },
+        { q: "Java에서 정수를 0으로 나눌 때 발생하는 예외는?", o: ["ClassCastException", "ArithmeticException", "NumberFormatException", "NullPointerException"], a: 1, e: "정수를 0으로 나누면 ArithmeticException이 발생합니다. 실수끼리 나누면 예외 대신 Infinity가 됩니다. NumberFormatException은 숫자가 아닌 문자열을 숫자로 바꿀 때, ClassCastException은 잘못된 형 변환 때 발생합니다." },
         { q: "Python 예외 처리에서 try 블록에서 예외가 발생하지 않았을 때만 실행되는 블록은?", o: ["else", "finally", "raise", "except"], a: 0, e: "try → except(예외 시) → else(예외가 없을 때) → finally(항상)." },
         { q: "Python에서 외부 라이브러리(패키지)를 설치할 때 사용하는 도구는?", o: ["apt", "pip", "npm", "javac"], a: 1, e: "pip install 패키지명. apt는 리눅스 패키지, npm은 Node.js 패키지 관리 도구입니다." },
         { q: "C 언어에서 <code>char s[10] = \"HELLO\";</code>일 때 strlen(s)와 sizeof(s)의 값을 순서대로 나열한 것은?", o: ["5, 5", "5, 10", "6, 10", "10, 10"], a: 1, e: "strlen은 널 문자를 뺀 문자열 길이 5, sizeof는 배열 전체 크기 10바이트입니다." },
-        { q: "Java에서 null인 참조 변수로 메소드를 호출할 때 발생하는 예외는?", o: ["ClassCastException", "NumberFormatException", "ArithmeticException", "NullPointerException"], a: 3, e: "ClassCastException은 잘못된 형 변환, NumberFormatException은 숫자가 아닌 문자열을 숫자로 바꿀 때 발생합니다." },
+        { q: "Java에서 null인 참조 변수로 메소드를 호출할 때 발생하는 예외는?", o: ["ClassCastException", "NumberFormatException", "ArithmeticException", "NullPointerException"], a: 3, e: "참조 변수가 null이라 가리키는 객체가 없는데 메소드나 필드를 쓰면 NullPointerException이 발생합니다. ClassCastException은 잘못된 형 변환, NumberFormatException은 숫자가 아닌 문자열을 숫자로 바꿀 때 발생합니다." },
         { q: "C 언어에서 malloc으로 할당한 메모리를 반납하는 함수는?", o: ["free", "delete", "realloc", "calloc"], a: 0, e: "free를 호출하지 않으면 메모리 누수가 생깁니다. calloc은 0으로 초기화해 할당, realloc은 크기 변경, delete는 C++의 연산자입니다." },
         { q: "다음 C 코드의 출력 결과는?", code: R`
 #include <stdio.h>
