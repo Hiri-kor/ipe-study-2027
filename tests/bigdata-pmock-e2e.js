@@ -91,7 +91,9 @@ IPE.subjects.forEach(s => s.majors.forEach(m => m.subs.forEach(u => (u.quiz || [
     const fs = require('fs'), os = require('os'), it = QBY[ap];
     const lab = fs.readFileSync(path.join(ROOT, 'bigdata/files', it.answer), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(',')[1]);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-up-')), f = path.join(tmp, 'result.csv');
-    fs.writeFileSync(f, 'pred\n' + lab.join('\n') + '\n');
+    // ROC-AUC 문제는 0·1만 내면 형식 안내가 뜨므로 확률처럼 0.9·0.1로 낸다(모의고사는 문제를 무작위로 뽑음)
+    const pred = it.goal.metric === 'roc_auc' ? lab.map(v => (+v ? '0.9' : '0.1')) : lab;
+    fs.writeFileSync(f, 'pred\n' + pred.join('\n') + '\n');
     await (await page.$(Q(ap) + ' .proj-file input')).uploadFile(f);
     await page.waitForFunction(sel => /통과|미달|못했/.test(document.querySelector(sel).textContent), { timeout: 5000 }, Q(ap) + ' .proj-file-out').catch(() => {});
     const out = await text(Q(ap) + ' .proj-file-out');

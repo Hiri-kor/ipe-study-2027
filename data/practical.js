@@ -94,8 +94,8 @@ IPE.add({
 </table>
 `,
       quiz: [
-        { type: 'short', q: '현행 시스템 파악 절차 중 1단계에서 파악하는 3가지 현황은? (구성·기능·○○○○○ 현황)', ans: ['인터페이스', '시스템 인터페이스', '인터페이스 현황'], e: '1단계: 시스템 구성 현황, 기능 현황, 인터페이스 현황.' },
-        { type: 'short', q: '운영체제·DBMS 선정 시 구축 비용 측면에서 고려하는, 하드웨어·소프트웨어 도입부터 유지보수까지 드는 전체 비용을 뜻하는 영문 약어는?', ans: ['TCO'], e: 'TCO(Total Cost of Ownership, 총 소유 비용).' },
+        { type: 'short', q: '현행 시스템 파악 절차 중 1단계에서 파악하는 3가지 현황은? (구성·기능·○○○○○ 현황)', ans: ['인터페이스', '시스템 인터페이스', '인터페이스 현황'], e: '현행 시스템 파악의 1단계는 시스템 구성 현황, 시스템 기능 현황, 시스템 인터페이스 현황입니다. 2단계는 아키텍처 구성과 소프트웨어 구성, 3단계는 하드웨어 구성과 네트워크 구성을 파악합니다.' },
+        { type: 'short', q: '운영체제·DBMS 선정 시 구축 비용 측면에서 고려하는, 하드웨어·소프트웨어 도입부터 유지보수까지 드는 전체 비용을 뜻하는 영문 약어는?', ans: ['TCO'], e: 'TCO(Total Cost of Ownership, 총 소유 비용)는 도입 가격뿐 아니라 설치, 교육, 운영, 유지보수까지 사용 기간 전체에 드는 비용입니다. 운영체제·DBMS를 고를 때 초기 가격만 보지 않고 TCO를 비교합니다.' },
         { q: '오픈소스 라이선스 중 수정·배포 시 파생 저작물의 소스 코드도 같은 라이선스로 공개해야 하는 것은?', o: ['MIT', 'BSD', 'GPL', 'Apache'], a: 2, e: '파생 저작물의 소스까지 공개해야 하는 카피레프트 라이선스는 GPL입니다. MIT, BSD, Apache는 저작권 표시 등만 지키면 소스를 공개하지 않고도 배포할 수 있습니다.' },
         { q: '현행 시스템 파악 3단계에서 파악하는 것은?', o: ['시스템 기능 현황', '소프트웨어 구성 현황', '하드웨어·네트워크 구성 현황', '아키텍처 구성 현황'], a: 2, e: "1단계는 시스템 구성·기능·인터페이스, 2단계는 아키텍처와 소프트웨어 구성, 3단계는 하드웨어와 네트워크 구성을 파악합니다. 단계마다 무엇을 보는지 짝지어 외웁니다." },
         { type: 'short', q: "현행 시스템 파악 절차의 2단계에서 소프트웨어 구성 현황과 함께 파악하는 것으로, 계층별로 어떤 기술 요소를 쓰는지 나타낸 현황은? (○○○○ 구성 현황)", ans: ["아키텍처", "아키텍처 구성", "아키텍처 구성 현황", "Architecture", "아키텍쳐", "아키텍쳐 구성 현황"], e: "2단계에서는 아키텍처 구성과 소프트웨어 구성을 파악합니다. 1단계는 시스템 구성·기능·인터페이스, 3단계는 하드웨어와 네트워크 구성입니다." },
@@ -247,7 +247,7 @@ int f(int n) {
 int main() {
     printf("%d", f(7));
     return 0;
-}`, ans: ['13'], e: '피보나치: 1, 1, 2, 3, 5, 8, 13 → f(7) = 13.' },
+}`, ans: ['13'], e: 'f(1)과 f(2)는 1이고 그 뒤로는 앞의 두 값을 더하는 피보나치 수열입니다. f(3) = 2, f(4) = 3, f(5) = 5, f(6) = 8, f(7) = 5 + 8 = 13입니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 int counter() {
@@ -260,7 +260,7 @@ int main() {
     for (int i = 0; i < 3; i++) s += counter();
     printf("%d", s);
     return 0;
-}`, ans: ['12'], e: 'static 변수는 값을 유지: 2, 4, 6 → 합 12.' },
+}`, ans: ['12'], e: 'static 지역 변수는 처음 한 번만 0으로 초기화되고 함수가 끝나도 값이 남습니다. 그래서 counter()는 2, 4, 6을 돌려주고 합은 12입니다. static이 없으면 매번 0에서 시작해 2 × 3 = 6이 됩니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 struct st { char name[10]; int score; };
@@ -272,7 +272,7 @@ int main() {
         if ((p + i)->score > s[max].score) max = i;
     printf("%s %d", s[max].name, (p + 2)->score);
     return 0;
-}`, ans: ['lee 70'], e: '최고점은 lee(95), (p+2)->score는 park의 70.' },
+}`, ans: ['lee 70'], e: 'p는 배열 s의 첫 원소를 가리키므로 (p + i)->score는 s[i].score와 같습니다. 반복문이 점수가 가장 큰 lee(95)의 인덱스 1을 max에 남기고, (p + 2)->score는 세 번째 원소 park의 70입니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 #include <string.h>
@@ -296,7 +296,7 @@ int main() {
     }
     printf("%d", r);
     return 0;
-}`, ans: ['8'], e: 'case 3부터 break까지 실행: 3 + 5 = 8.' },
+}`, ans: ['8'], e: 'switch는 맞는 case에서 시작해 break를 만날 때까지 아래 case도 계속 실행합니다(fall-through). n = 3이라 case 3의 r += 3과 case 5의 r += 5를 실행하고 break로 빠져 8입니다.' },
         { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
 #include <stdio.h>
 int main() {
@@ -346,7 +346,7 @@ int main() {
     printf("%c", *(p + 3));
     printf("%s", p + 2);
     return 0;
-}`, ans: ['EREA'], e: '*(p+3) = E, p+2부터 문자열 REA → EREA.' },
+}`, ans: ['EREA'], e: 'p는 KOREA의 첫 글자를 가리킵니다. *(p + 3)은 인덱스 3의 문자 E, p + 2는 인덱스 2부터 널 문자 전까지의 문자열 REA라서 이어 출력하면 EREA입니다.' },
         { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
 #include <stdio.h>
 int main() {
@@ -396,7 +396,7 @@ void r(char *s) {
 int main() {
     r("ABCD");
     return 0;
-}`, ans: ["DCBA"], e: "재귀로 끝까지 들어간 뒤 돌아오면서 출력하므로 문자열이 거꾸로 출력됩니다." },
+}`, ans: ["DCBA"], e: "r은 먼저 r(s + 1)로 다음 글자로 들어가고, 돌아온 뒤에 자기 글자를 출력합니다. 가장 깊은 D부터 출력하며 돌아 나오므로 DCBA로 거꾸로 찍힙니다. printf가 재귀 호출보다 앞에 있었다면 ABCD입니다." },
         { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
 #include <stdio.h>
 int main() {
@@ -757,7 +757,7 @@ public class Main {
     public static void main(String[] args) {
         System.out.println(calc(2, 3) + " " + calc(2.0, 3.0) + " " + calc("2", 3));
     }
-}`, ans: ['5 6.0 23'], e: '오버로딩: 5, 6.0(double), "23"(문자열 연결).' },
+}`, ans: ['5 6.0 23'], e: '오버로딩은 인자의 타입으로 메소드를 고릅니다. calc(2, 3)은 int 버전으로 5, calc(2.0, 3.0)은 double 버전으로 곱한 6.0, calc("2", 3)은 String 버전이라 문자열 연결로 23입니다.' },
         { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
 abstract class Shape { abstract double area(); }
 class Rect extends Shape {
@@ -793,7 +793,7 @@ public class Main {
             System.out.print("D");
         }
     }
-}`, ans: ['CD'], e: '인덱스 3은 범위 초과 → C, finally → D.' },
+}`, ans: ['CD'], e: '길이 3인 배열의 인덱스는 0~2라 a[3]에서 ArrayIndexOutOfBoundsException이 발생해 A는 출력되지 않습니다. 첫 catch(ArithmeticException)는 맞지 않아 건너뛰고 둘째 catch에서 C, finally는 항상 실행되어 D입니다.' },
         { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
 public class Main {
     static int f(int n) {
@@ -821,7 +821,7 @@ public class Main {
     public static void main(String[] args) {
         System.out.print(1 + 2 + "A" + 1 + 2);
     }
-}`, ans: ['3A12'], e: '왼쪽부터: 1+2 = 3 → "3A" → "3A1" → "3A12".' },
+}`, ans: ['3A12'], e: '+는 왼쪽부터 계산합니다. 1 + 2는 숫자 덧셈으로 3, 여기에 "A"를 더하면 문자열 "3A"가 되고, 그 뒤의 1과 2는 문자열에 이어 붙어 "3A12"입니다. 문자열이 맨 앞에 오면 뒤의 숫자는 모두 이어 붙습니다.' },
         { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
 abstract class Shape { abstract int area(); }
 class Sq extends Shape {
@@ -959,7 +959,7 @@ public class Main {
         }
         System.out.print(s);
     }
-}`, ans: ["5"], e: "case \"B\"부터 break까지 실행: 2 + 3 = 5." },
+}`, ans: ["5"], e: "switch는 일치하는 case \"B\"에서 시작해 break까지 아래로 계속 실행합니다(fall-through). s += 2와 s += 3을 실행한 뒤 break로 빠져 5이고, case \"A\"와 default는 실행되지 않습니다." },
         { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
 import java.util.*;
 public class Main {
@@ -1220,7 +1220,7 @@ print(total)`, ans: ['15'], e: 'c에는 그때의 a와 b를 더한 값 3이 들�
         { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
 a = {1, 2, 3, 4}
 b = {3, 4, 5}
-print(len(a | b), len(a & b), sorted(a - b))`, ans: ['5 2 [1, 2]', '5 2 [1,2]'], e: '합집합 {1,2,3,4,5}, 교집합 {3,4}, 차집합 [1, 2].' },
+print(len(a | b), len(a & b), sorted(a - b))`, ans: ['5 2 [1, 2]', '5 2 [1,2]'], e: 'a | b는 합집합 {1, 2, 3, 4, 5}로 5개, a & b는 교집합 {3, 4}로 2개, a - b는 a에만 있는 {1, 2}입니다. 집합은 순서가 없으므로 sorted로 정렬해 리스트 [1, 2]로 출력합니다.' },
         { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
 r = [i * i for i in range(1, 8) if i % 3 == 1]
 print(r)`, ans: ['[1, 16, 49]', '[1,16,49]'], e: 'range(1, 8)은 1부터 7까지이고, 그중 3으로 나눈 나머지가 1인 수는 1, 4, 7입니다. 각각 제곱하면 1, 16, 49이고, 리스트라서 대괄호와 쉼표까지 출력됩니다.' },
@@ -1507,22 +1507,22 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
       quiz: [
         { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 학과 = \'컴퓨터\' AND 점수 &gt;= 80;</code>', ans: ['2', '2개', '2명'], e: '학과가 컴퓨터이면서 점수가 80 이상인 학생은 김가(85)와 정마(95) 두 명입니다. COUNT(*)는 조건에 맞는 행의 수를 세므로 2가 나옵니다.' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(점수) FROM 학생;</code>의 결과 값은?', ans: ['4', '4개'], e: 'COUNT(컬럼)은 NULL을 빼고 셉니다. 학생은 5명이지만 점수가 NULL인 학생이 1명 있어 4입니다. COUNT(*)는 NULL과 상관없이 행을 모두 세어 5입니다.' },
-        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT AVG(점수) FROM 학생 WHERE 학과 = \'전자\';</code>의 결과 값은?', ans: ['90', '90.0'], e: '최라의 NULL은 제외되어 이나(90)만 평균 → 90.' },
+        { type: 'short', q: '예제 학생 테이블에서 <code>SELECT AVG(점수) FROM 학생 WHERE 학과 = \'전자\';</code>의 결과 값은?', ans: ['90', '90.0'], e: 'AVG 같은 집계 함수는 NULL을 빼고 계산합니다. 전자과는 이나(90)와 최라(NULL)인데 최라를 빼고 90 하나로 평균을 내 90입니다. NULL을 0으로 보고 45로 계산하지 않습니다.' },
         { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과를 "학과 개수" 형식으로 쓰시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 HAVING COUNT(*) &gt;= 3;</code>', ans: ['컴퓨터 3'], e: '학과별로 묶으면 컴퓨터 3명, 전자 2명입니다. HAVING COUNT(*) &gt;= 3이 묶은 결과를 걸러 3명 이상인 컴퓨터만 남습니다.' },
         { type: 'short', q: '예제 학생(5행)과 학과(3행) 테이블을 조건 없이 CROSS JOIN 하면 결과 행 수는?', ans: ['15', '15행', '15개'], e: '조건 없이 CROSS JOIN 하면 학생 한 행마다 학과의 모든 행이 붙으므로 5 × 3 = 15행입니다. 두 행 수를 더하는 것이 아닙니다.' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT DISTINCT 학과 FROM 학생;</code>의 결과 행 수는?', ans: ['2', '2행', '2개'], e: 'DISTINCT는 중복된 값을 한 번만 남깁니다. 학생 테이블의 학과 값은 컴퓨터와 전자 두 가지이므로 2행입니다.' },
-        { type: 'short', q: '3학년 학생의 점수를 5점씩 올리는 SQL의 빈칸을 채우시오.<br><code>UPDATE 학생 (  ①  ) 점수 = 점수 + 5 WHERE 학년 = 3;</code>', ans: ['SET'], e: 'UPDATE 테이블 SET 컬럼 = 값 WHERE 조건;' },
+        { type: 'short', q: '3학년 학생의 점수를 5점씩 올리는 SQL의 빈칸을 채우시오.<br><code>UPDATE 학생 (  ①  ) 점수 = 점수 + 5 WHERE 학년 = 3;</code>', ans: ['SET'], e: 'UPDATE 문은 UPDATE 테이블 SET 컬럼 = 값 WHERE 조건; 형식입니다. SET 뒤에 바꿀 컬럼과 새 값을 적고, WHERE를 빼면 모든 행이 바뀌므로 조건을 꼭 확인합니다.' },
         { type: 'short', q: '이름이 "김"으로 시작하는 학생을 조회하는 조건의 빈칸을 채우시오.<br><code>SELECT * FROM 학생 WHERE 이름 (  ①  );</code>', ans: ["LIKE '김%'", 'LIKE "김%"', 'LIKE 김%'], e: "LIKE '김%'에서 %는 0글자 이상의 아무 문자열을 뜻합니다. 정확히 한 글자를 뜻하는 _를 쓰면 '김_'은 두 글자 이름만 찾고, 등호(=)로 쓰면 %를 글자 그대로 비교합니다." },
-        { type: 'short', q: '학생 테이블에 VARCHAR(20) 타입의 "주소" 컬럼을 추가하는 SQL을 쓰시오.', ans: ['ALTER TABLE 학생 ADD 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD 주소 VARCHAR(20)', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20)'], e: 'ALTER TABLE 학생 ADD 주소 VARCHAR(20);' },
+        { type: 'short', q: '학생 테이블에 VARCHAR(20) 타입의 "주소" 컬럼을 추가하는 SQL을 쓰시오.', ans: ['ALTER TABLE 학생 ADD 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD 주소 VARCHAR(20)', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20);', 'ALTER TABLE 학생 ADD COLUMN 주소 VARCHAR(20)'], e: '테이블 구조를 바꾸는 DDL은 ALTER TABLE입니다. 컬럼 추가는 ALTER TABLE 학생 ADD 주소 VARCHAR(20);이고, 컬럼을 바꿀 때는 MODIFY(또는 ALTER COLUMN), 지울 때는 DROP COLUMN을 씁니다.' },
         { type: 'short', q: '사용자 hong에게 학생 테이블의 SELECT 권한을 부여하는 SQL을 쓰시오.', ans: ['GRANT SELECT ON 학생 TO hong;', 'GRANT SELECT ON 학생 TO hong'], e: '권한을 줄 때는 GRANT 권한 ON 테이블 TO 사용자, 거둘 때는 REVOKE 권한 ON 테이블 FROM 사용자입니다. TO와 FROM을 바꿔 쓰지 않도록 주의하세요.' },
         { type: 'short', q: '학생 테이블에서 점수가 높은 순으로, 점수가 같으면 이름 오름차순으로 정렬하는 ORDER BY 절을 쓰시오.', ans: ['ORDER BY 점수 DESC, 이름 ASC', 'ORDER BY 점수 DESC, 이름', 'ORDER BY 점수 DESC, 이름 ASC;', 'ORDER BY 점수 DESC, 이름;'], e: '높은 순은 내림차순 DESC, 이름 순은 오름차순 ASC입니다. 먼저 쓴 점수로 정렬하고 점수가 같은 행만 이름으로 다시 정렬합니다. ASC는 기본값이라 생략할 수 있습니다.' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(*) FROM 학생 WHERE 점수 &gt; (SELECT AVG(점수) FROM 학생);</code>의 결과 값은?', ans: ['2', '2명', '2개'], e: '평균 = (85+90+70+95)/4 = 85. 85보다 큰 점수는 90, 95 → 2.' },
-        { type: 'short', q: '역할 <code>조회자</code>를 사용자 hong에게 부여하는 SQL을 쓰시오.', ans: ['GRANT 조회자 TO hong;', 'GRANT 조회자 TO hong'], e: 'GRANT 역할 TO 사용자; 회수는 REVOKE 조회자 FROM hong;' },
-        { type: 'short', q: "예제 수강 테이블에서 <code>SELECT COUNT(DISTINCT 학번) FROM 수강;</code>의 결과 값은?", ans: ["4", "4명", "4개"], e: "수강한 학번은 1, 2, 3, 5 → 중복을 빼면 4." },
+        { type: 'short', q: '역할 <code>조회자</code>를 사용자 hong에게 부여하는 SQL을 쓰시오.', ans: ['GRANT 조회자 TO hong;', 'GRANT 조회자 TO hong'], e: '권한이나 역할을 주는 DCL은 GRANT 역할 TO 사용자; 형식이라 GRANT 조회자 TO hong;입니다. 다시 빼앗을 때는 REVOKE 조회자 FROM hong;처럼 TO 대신 FROM을 씁니다.' },
+        { type: 'short', q: "예제 수강 테이블에서 <code>SELECT COUNT(DISTINCT 학번) FROM 수강;</code>의 결과 값은?", ans: ["4", "4명", "4개"], e: "수강 테이블에는 학번 1, 2, 3, 5가 여러 번 나오지만 DISTINCT가 중복을 빼고 세므로 4입니다. DISTINCT 없이 COUNT(학번)이면 수강 행의 수(NULL 제외)를 셉니다." },
         { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT s.이름 FROM 학생 s JOIN 수강 c ON s.학번 = c.학번 WHERE c.과목 = 'OS' ORDER BY s.이름;</code>", ans: ["김가, 정마", "김가 정마"], e: "수강 테이블에서 과목이 OS인 행의 학번은 1과 5입니다. 학번으로 조인하면 김가와 정마가 나오고, 이름 오름차순이라 김가가 먼저입니다." },
         { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 s LEFT JOIN 수강 c ON s.학번 = c.학번 WHERE c.학번 IS NULL;</code>", ans: ["1", "1명", "1개"], e: "LEFT JOIN은 수강 기록이 없는 학생도 남기고 수강 쪽 칼럼을 NULL로 채웁니다. 수강 기록이 없는 학생은 최라 1명." },
         { type: 'short', q: "예제 수강 테이블에서 다음 SQL의 결과를 \"학번 평균\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 학번, AVG(학점) FROM 수강 GROUP BY 학번 HAVING AVG(학점) &gt;= 3.5 ORDER BY 학번;</code>", ans: ["1 3.75, 3 4.5, 5 3.5"], e: "학번별 평균: 1 → (4.0 + 3.5) / 2 = 3.75, 2 → 3.0, 3 → 4.5, 5 → (4.5 + 2.5) / 2 = 3.5. 3.5 이상만 출력." },
-        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 학번 IN (SELECT 학번 FROM 수강 WHERE 과목 = 'DB') AND 학년 = 2 ORDER BY 학번;</code>", ans: ["김가, 정마", "김가 정마"], e: "DB를 수강한 학번 1, 2, 5 중 2학년은 김가(1), 정마(5)." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 학번 IN (SELECT 학번 FROM 수강 WHERE 과목 = 'DB') AND 학년 = 2 ORDER BY 학번;</code>", ans: ["김가, 정마", "김가 정마"], e: "서브쿼리가 먼저 DB를 수강한 학번 1, 2, 5를 돌려주고, 바깥 쿼리가 그중 2학년인 학생을 학번 순으로 고릅니다. 학번 2의 이나는 3학년이라 빠지고 학번 1의 김가와 학번 5의 정마가 남습니다." },
         { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학과 d WHERE NOT EXISTS (SELECT * FROM 학생 s WHERE s.학과 = d.학과);</code>", ans: ["1", "1개"], e: "NOT EXISTS는 서브쿼리 결과가 한 행도 없을 때 참입니다. 학과마다 소속 학생을 찾아보면 기계 학과만 학생이 없으므로 1입니다." },
         { type: 'short', q: "예제 수강 테이블에서 다음 SQL의 결과를 \"과목 최고학점\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 과목, MAX(학점) FROM 수강 GROUP BY 과목 ORDER BY 과목;</code>", ans: ["DB 4.5, NET 4.5, OS 3.5"], e: "DB: 4.0, 3.0, 4.5 → 4.5 / NET: 4.5 / OS: 3.5, 2.5 → 3.5." },
         { type: 'short', q: "예제 학생 테이블에서 다음 SQL을 차례로 실행했을 때 마지막 SELECT의 결과 값은?", code: R`
@@ -1532,18 +1532,18 @@ SELECT SUM(점수) FROM 학생;`, ans: ["360"], e: "컴퓨터학과이면서 90�
 DELETE FROM 수강 WHERE 학점 < 3.5;
 SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미만인 행(2번 DB 3.0, 5번 OS 2.5) 2개가 지워져 6 − 2 = 4." },
         { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 행 수는?<br><code>SELECT 학과 FROM 학생 UNION ALL SELECT 학과 FROM 학과;</code>", ans: ["8", "8행", "8개"], e: "UNION ALL은 중복을 제거하지 않아 5 + 3 = 8행. UNION이었다면 컴퓨터, 전자, 기계 3행." },
-        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 점수 BETWEEN 80 AND 90 ORDER BY 점수 DESC;</code>", ans: ["이나, 김가", "이나 김가"], e: "BETWEEN은 양 끝을 포함합니다. 90점 이나, 85점 김가 순." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 점수 BETWEEN 80 AND 90 ORDER BY 점수 DESC;</code>", ans: ["이나, 김가", "이나 김가"], e: "BETWEEN 80 AND 90은 80 이상 90 이하로 양 끝을 포함합니다. 해당하는 학생은 90점 이나와 85점 김가이고, ORDER BY 점수 DESC로 높은 점수부터 출력합니다." },
         { type: 'short', q: "학년이 3인 학생의 학번과 이름만 보여 주는 뷰 <code>V3</code>를 만드는 SQL을 쓰시오.", ans: ["CREATE VIEW V3 AS SELECT 학번, 이름 FROM 학생 WHERE 학년 = 3;", "CREATE VIEW V3 AS SELECT 학번, 이름 FROM 학생 WHERE 학년 = 3"], e: "뷰는 CREATE VIEW 뷰이름 AS 뒤에 SELECT 문을 붙여 만듭니다. 보여 줄 열(학번, 이름)은 SELECT에, 행의 조건(학년 = 3)은 WHERE에 씁니다." },
         { type: 'short', q: "수강 테이블에 학번 4, 과목 DB, 학점 4.0인 행을 추가하는 SQL을 쓰시오.", ans: ["INSERT INTO 수강 VALUES (4, 'DB', 4.0);", "INSERT INTO 수강 VALUES (4, 'DB', 4.0)", "INSERT INTO 수강(학번, 과목, 학점) VALUES (4, 'DB', 4.0);", "INSERT INTO 수강(학번, 과목, 학점) VALUES (4, 'DB', 4.0)"], e: "INSERT INTO 테이블 [(칼럼들)] VALUES (값들); 문자열은 작은따옴표." },
         { type: 'short', q: "학생 테이블에서 1학년 학생을 모두 삭제하는 SQL을 쓰시오.", ans: ["DELETE FROM 학생 WHERE 학년 = 1;", "DELETE FROM 학생 WHERE 학년 = 1", "DELETE 학생 WHERE 학년 = 1;"], e: "DELETE FROM 테이블 WHERE 조건; 조건을 빼면 모든 행이 삭제됩니다." },
-        { type: 'short', q: "학생 테이블의 이름 칼럼에 인덱스 <code>idx_name</code>을 만드는 SQL을 쓰시오.", ans: ["CREATE INDEX idx_name ON 학생(이름);", "CREATE INDEX idx_name ON 학생(이름)", "CREATE INDEX idx_name ON 학생 (이름);"], e: "CREATE [UNIQUE] INDEX 인덱스명 ON 테이블(칼럼);" },
-        { type: 'short', q: "학과별 학생 수를 구해 3명 이상인 학과만 출력하는 SQL의 빈칸을 채우시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 (  ①  ) COUNT(*) &gt;= 3;</code>", ans: ["HAVING"], e: "그룹에 대한 조건은 HAVING, 개별 행에 대한 조건은 WHERE." },
+        { type: 'short', q: "학생 테이블의 이름 칼럼에 인덱스 <code>idx_name</code>을 만드는 SQL을 쓰시오.", ans: ["CREATE INDEX idx_name ON 학생(이름);", "CREATE INDEX idx_name ON 학생(이름)", "CREATE INDEX idx_name ON 학생 (이름);"], e: "인덱스는 CREATE [UNIQUE] INDEX 인덱스명 ON 테이블(칼럼); 형식으로 만듭니다. 따라서 CREATE INDEX idx_name ON 학생(이름);이고, UNIQUE를 붙이면 중복 값을 막는 고유 인덱스가 됩니다." },
+        { type: 'short', q: "학과별 학생 수를 구해 3명 이상인 학과만 출력하는 SQL의 빈칸을 채우시오.<br><code>SELECT 학과, COUNT(*) FROM 학생 GROUP BY 학과 (  ①  ) COUNT(*) &gt;= 3;</code>", ans: ["HAVING"], e: "GROUP BY로 묶은 그룹에 조건을 걸 때는 HAVING을 씁니다. WHERE는 묶기 전의 개별 행에 조건을 걸므로 COUNT(*) 같은 집계 함수를 조건에 쓸 수 없습니다." },
         { type: 'short', q: "사용자 hong에게서 학생 테이블의 UPDATE 권한을 회수하는 SQL을 쓰시오.", ans: ["REVOKE UPDATE ON 학생 FROM hong;", "REVOKE UPDATE ON 학생 FROM hong"], e: "GRANT 권한 ON 테이블 TO 사용자; / REVOKE 권한 ON 테이블 FROM 사용자;" },
         { type: 'short', q: "학과 테이블을 삭제하면서 이를 참조하는 제약 조건·뷰까지 함께 삭제하도록 빈칸을 채우시오.<br><code>DROP TABLE 학과 (  ①  );</code>", ans: ["CASCADE"], e: "CASCADE는 참조하는 객체까지 함께 삭제, RESTRICT는 참조하는 객체가 있으면 삭제를 거부합니다." },
         { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT SUM(CASE WHEN 점수 &gt;= 85 THEN 1 ELSE 0 END) FROM 학생;</code>", ans: ["3", "3명", "3개"], e: "85점 이상은 김가(85), 이나(90), 정마(95) → 3. 점수가 NULL인 최라는 조건이 참이 아니므로 ELSE의 0이 됩니다." },
         { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 \"건물 개수\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT d.건물, COUNT(*) FROM 학생 s JOIN 학과 d ON s.학과 = d.학과 GROUP BY d.건물 ORDER BY COUNT(*) DESC;</code>", ans: ["공학관 3, IT관 2", "공학관 3 IT관 2"], e: "컴퓨터 학생 3명은 공학관, 전자 학생 2명은 IT관입니다. 기계 학과는 학생이 없어 조인 결과에 없습니다." },
         { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 s WHERE 점수 = (SELECT MAX(점수) FROM 학생 WHERE 학과 = s.학과) ORDER BY 학번;</code>", ans: ["이나, 정마", "이나 정마"], e: "학과별 최고점 학생을 구하는 상관 서브쿼리입니다. 전자 90(이나), 컴퓨터 95(정마)." },
-        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오.<br><code>SELECT 이름 FROM 학생 WHERE 학번 NOT IN (SELECT 학번 FROM 수강);</code>", ans: ["최라"], e: "수강 테이블에 있는 학번은 1, 2, 3, 5 → 없는 학번 4의 최라." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오.<br><code>SELECT 이름 FROM 학생 WHERE 학번 NOT IN (SELECT 학번 FROM 수강);</code>", ans: ["최라"], e: "NOT IN은 서브쿼리 결과에 없는 값만 고릅니다. 수강 테이블에 있는 학번은 1, 2, 3, 5이므로 학생 중 학번 4인 최라만 남습니다." },
         { type: 'short', q: "수강 테이블에서 과목이 'OS'인 행의 학점을 모두 4.0으로 바꾸는 SQL을 쓰시오.", ans: ["UPDATE 수강 SET 학점 = 4.0 WHERE 과목 = 'OS';", "UPDATE 수강 SET 학점 = 4 WHERE 과목 = 'OS';"], e: "UPDATE 테이블 SET 컬럼 = 값 WHERE 조건; WHERE를 빼면 모든 행이 바뀝니다." }
       ] },
     { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술'],
@@ -1580,10 +1580,10 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: 'short', q: '튜플의 일부 속성만 갱신되어 데이터 불일치가 발생하는 이상 현상은?', ans: ['갱신 이상', '갱신이상', '수정 이상', 'Update Anomaly'], e: '중복된 값 가운데 일부 튜플만 고쳐 서로 달라지는 것이 갱신 이상입니다. 넣을 때 원하지 않는 값까지 필요하면 삽입 이상, 지울 때 필요한 정보까지 사라지면 삭제 이상입니다.' },
         { type: 'short', q: 'A → B, B → C일 때 A → C가 성립하는 종속을 제거하는 정규형은?', ans: ['3NF', '제3정규형', '3정규형'], e: 'A가 B를 거쳐 C를 결정하는 이행적 함수적 종속을 제거하면 3NF입니다. 2NF는 부분 함수적 종속 제거, BCNF는 모든 결정자를 후보키로 만드는 것이 조건입니다.' },
         { type: 'short', q: "릴레이션 R(차수 3, 카디널리티 4)과 S(차수 2, 카디널리티 5)를 카티션 프로덕트한 결과의 차수와 카디널리티를 \"차수 카디널리티\" 형식으로 쓰시오.", ans: ["5 20", "5, 20"], e: "카티션 프로덕트: 차수는 더하고(3 + 2 = 5), 카디널리티는 곱합니다(4 × 5 = 20)." },
-        { type: 'short', q: "관계대수에서 두 릴레이션에 공통으로 존재하는 튜플만 구하는 연산의 기호를 쓰시오.", ans: ["∩", "교집합", "INTERSECTION", "Intersection"], e: "합집합 ∪, 교집합 ∩, 차집합 −, 카티션 프로덕트 ×." },
+        { type: 'short', q: "관계대수에서 두 릴레이션에 공통으로 존재하는 튜플만 구하는 연산의 기호를 쓰시오.", ans: ["∩", "교집합", "INTERSECTION", "Intersection"], e: "교집합(∩, Intersection)은 두 릴레이션에 모두 있는 튜플만 남깁니다. 합집합 ∪는 어느 한쪽에라도 있는 튜플, 차집합 −는 한쪽에만 있는 튜플, 카티션 프로덕트 ×는 모든 튜플의 조합입니다." },
         { type: 'short', q: "다치 종속(MVD)을 제거하는 정규형은?", ans: ["4NF", "제4정규형", "4정규형"], e: "1NF 원자값 → 2NF 부분 함수 종속 제거 → 3NF 이행적 종속 제거 → BCNF 결정자가 후보키 → 4NF 다치 종속 제거 → 5NF 조인 종속 제거." },
         { type: 'short', q: "릴레이션의 모든 결정자가 후보키가 되도록 분해한 정규형은?", ans: ["BCNF", "보이스-코드 정규형", "보이스코드정규형"], e: "BCNF(Boyce-Codd Normal Form): 3NF에서 결정자이면서 후보키가 아닌 것을 제거." },
-        { type: 'short', q: "조인 종속을 제거해 후보키를 통하지 않는 조인 종속이 없도록 한 정규형은?", ans: ["5NF", "제5정규형", "5정규형"], e: "5NF는 조인 종속 제거(프로젝트-조인 정규형, PJNF)." },
+        { type: 'short', q: "조인 종속을 제거해 후보키를 통하지 않는 조인 종속이 없도록 한 정규형은?", ans: ["5NF", "제5정규형", "5정규형"], e: "5NF(프로젝트-조인 정규형, PJNF)는 모든 조인 종속이 후보키를 통해서만 성립하도록 분해한 정규형입니다. 다치 종속을 제거하는 4NF의 다음 단계입니다." },
         { type: 'short', q: "관계대수에서 두 릴레이션을 공통 속성으로 연결하는 연산의 기호를 쓰시오.", ans: ["⋈", "조인", "Join", "JOIN"], e: "공통 속성의 값이 같은 튜플끼리 이어 붙이는 연산이 Join(⋈)입니다. 행을 고르는 Select는 σ, 열을 고르는 Project는 π, 상대 릴레이션의 모든 값을 가진 튜플을 구하는 Division은 ÷입니다." },
         { type: 'short', q: "합병 가능한 두 릴레이션 R(튜플 4개)과 S(튜플 3개)에 똑같은 튜플이 2개 있다. R ∪ S의 튜플 수를 쓰시오.", ans: ["5", "5개"], e: "합집합은 두 릴레이션의 튜플을 모으되 중복은 한 번만 남깁니다. 4 + 3 − 2 = 5개입니다. 교집합 R ∩ S는 공통 튜플 2개, 카티션 프로덕트 R × S는 4 × 3 = 12개입니다." },
         { type: 'short', q: "합병 가능한 두 릴레이션 R(튜플 5개)과 S(튜플 4개)에 똑같은 튜플이 3개 있다. R − S의 튜플 수를 쓰시오.", ans: ["2", "2개"], e: "차집합 R − S는 R에는 있고 S에는 없는 튜플만 남기므로 5 − 3 = 2개입니다. 순서를 바꾼 S − R은 4 − 3 = 1개라서 차집합은 교환법칙이 성립하지 않습니다." },
@@ -1641,12 +1641,12 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: 'short', q: '테스트 결과가 참인지 거짓인지 판단하기 위해 사전에 정의된 참값을 입력해 비교하는 기법은?', ans: ['테스트 오라클', '테스트오라클', 'Test Oracle', '오라클'], e: '결과가 맞는지 판단하는 기준이 테스트 오라클입니다. 모든 입력에 답을 주는 참, 일부에만 주는 샘플링, 나머지는 추정하는 휴리스틱, 변경 전후를 비교하는 일관성 검사 오라클이 있습니다.' },
         { type: 'short', q: '통합 테스트에서 상위 모듈 없이 하위 모듈을 테스트하기 위해 임시로 작성하는 상위 모듈은?', ans: ['테스트 드라이버', '드라이버', 'Test Driver', 'Driver'], e: '상향식 통합에서 아직 없는 상위 모듈을 대신해 하위 모듈을 호출하는 것이 테스트 드라이버입니다. 하향식에서 하위 모듈을 대신하는 것은 스텁입니다.' },
         { type: 'short', q: '개발자의 장소에서 사용자가 개발자 앞에서 수행하는 인수 테스트는?', ans: ['알파 테스트', '알파테스트', 'Alpha Test', '알파'], e: '개발자의 장소에서 개발자와 함께 하면 알파 테스트입니다. 베타 테스트는 여러 사용자가 자신의 환경에서 개발자 없이 직접 써 보는 것입니다.' },
-        { type: 'short', q: '소프트웨어 형상 관리 절차 4단계를 순서대로 쓰시오. (식별 → ○○ → ○○ → 기록)', ans: ['식별 통제 감사 기록', '식별-통제-감사-기록', '식별, 통제, 감사, 기록', '통제 감사', '통제, 감사'], e: '형상 식별 → 형상 통제 → 형상 감사 → 형상 기록.' },
+        { type: 'short', q: '소프트웨어 형상 관리 절차 4단계를 순서대로 쓰시오. (식별 → ○○ → ○○ → 기록)', ans: ['식별 통제 감사 기록', '식별-통제-감사-기록', '식별, 통제, 감사, 기록', '통제 감사', '통제, 감사'], e: '형상 관리는 관리할 항목을 정하는 식별 → 변경 요청을 검토·승인하는 통제 → 기준선의 무결성을 확인하는 감사 → 변경 내용을 기록·보고하는 기록 순서로 진행합니다.' },
         { type: 'short', q: 'UI 설계 원칙 4가지 중 "누구나 쉽게 이해하고 사용할 수 있어야 한다"는 원칙은?', ans: ['직관성'], e: '누구나 쉽게 이해하고 쓸 수 있으면 직관성입니다. 유효성은 목적을 정확히 이루는 것, 학습성은 쉽게 배우는 것, 유연성은 요구를 최대한 받아들이고 실수를 줄이는 것입니다.' },
-        { type: 'short', q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어는? (영문 약어)', ans: ['MOM'], e: 'MOM(Message Oriented Middleware).' },
+        { type: 'short', q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어는? (영문 약어)', ans: ['MOM'], e: 'MOM(Message Oriented Middleware)은 메시지를 큐에 넣어 두고 받는 쪽이 나중에 꺼내 처리하는 비동기 방식의 미들웨어입니다. 서로 다른 시스템을 느슨하게 연결하며, 원격 프로시저를 바로 호출하는 RPC와 구별합니다.' },
         { type: 'short', q: 'EAI 구축 유형 중 애플리케이션 사이에 미들웨어(버스)를 두어 처리하는 방식은?', ans: ['Message Bus', '메시지 버스', 'ESB', 'Message Bus 방식'], e: '애플리케이션 사이에 미들웨어(버스)를 두면 Message Bus(ESB 방식)입니다. 1:1로 직접 이으면 Point-to-Point, 가운데 허브로 모으면 Hub &amp; Spoke, 둘을 섞으면 Hybrid입니다.' },
-        { type: 'short', q: '제어 흐름 그래프에서 노드 8개, 간선 11개일 때 맥케이브 순환 복잡도는?', ans: ['5'], e: 'V(G) = E − N + 2 = 11 − 8 + 2 = 5.' },
-        { type: 'short', q: '유스케이스 다이어그램에서 기본 유스케이스 수행 시 특정 조건을 만족할 때만 실행되는 관계는? (영문)', ans: ['extend', '확장', 'Extend', '<<extend>>'], e: '확장(extend). 포함(include)은 반드시 실행.' },
+        { type: 'short', q: '제어 흐름 그래프에서 노드 8개, 간선 11개일 때 맥케이브 순환 복잡도는?', ans: ['5'], e: '맥케이브 순환 복잡도는 V(G) = 간선 수 − 노드 수 + 2이므로 11 − 8 + 2 = 5입니다. 독립적인 실행 경로의 수를 뜻하며, 경로를 모두 지나려면 그만큼의 테스트 케이스가 필요합니다.' },
+        { type: 'short', q: '유스케이스 다이어그램에서 기본 유스케이스 수행 시 특정 조건을 만족할 때만 실행되는 관계는? (영문)', ans: ['extend', '확장', 'Extend', '<<extend>>'], e: '확장(extend)은 기본 유스케이스를 수행하다가 특정 조건을 만족할 때만 확장 유스케이스가 실행되는 관계입니다. 포함(include)은 기본 유스케이스를 실행할 때 반드시 함께 실행되는 관계입니다.' },
         { type: 'short', q: "이미 개발된 소프트웨어를 분석해 설계 정보나 명세를 다시 찾아내는 작업은?", ans: ["역공학", "Reverse Engineering", "리버스 엔지니어링"], e: "역공학(Reverse Engineering)입니다. 재공학(Re-engineering)은 기존 시스템을 분석해 구조를 개선하고 다시 만드는 전체 활동으로, 역공학을 포함합니다." },
         { type: 'short', q: "프로그램의 모든 명령문을 적어도 한 번씩 실행하도록 테스트 케이스를 설계하는 화이트박스 테스트 커버리지는?", ans: ["구문 커버리지", "문장 커버리지", "Statement Coverage", "구문(문장) 커버리지", "문장 검증 기준", "구문"], e: "구문(문장) 커버리지입니다. 결정(분기) 커버리지는 결정문의 전체 조건식이 참과 거짓을 각각 한 번 이상 갖도록 합니다." },
         { type: 'short', q: "구현부에서 추상층을 분리해, 서로 독립적으로 확장할 수 있게 하는 구조 디자인 패턴은?", ans: ["Bridge", "브리지", "브릿지", "Bridge 패턴", "브리지 패턴", "브릿지 패턴"], e: "Bridge 패턴입니다. 비슷해 보이는 Adapter는 이미 있는 인터페이스를 맞추기 위해 변환하는 패턴입니다." },
@@ -1690,9 +1690,9 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "학점이 3.5 미
         { type: 'short', q: '거리 벡터 알고리즘을 사용하며 최대 홉 수가 15로 제한되는 내부 라우팅 프로토콜은?', ans: ['RIP', 'Routing Information Protocol'], e: '거리 벡터 방식이고 최대 홉 수가 15이면 RIP입니다. OSPF는 홉 수 제한이 없는 링크 상태 방식의 내부 라우팅 프로토콜이고, BGP는 자율 시스템 사이에 쓰는 외부 라우팅 프로토콜입니다.' },
         { type: 'short', q: 'OSI 7계층 중 경로 설정(라우팅)을 담당하는 계층은?', ans: ['네트워크 계층', '네트워크', 'Network Layer', '3계층', '네트워크층'], e: 'IP 주소로 경로를 정하는 것은 3계층인 네트워크 계층입니다. 2계층인 데이터 링크 계층은 이웃한 장비 사이의 전송, 4계층인 전송 계층은 종단 간 전송을 맡습니다.' },
         { type: 'short', q: '소프트웨어 개발에 필요한 플랫폼을 서비스로 제공하는 클라우드 서비스 유형은? (영문 약어)', ans: ['PaaS'], e: '개발 플랫폼을 제공하면 PaaS입니다. IaaS는 서버·저장 장치 같은 인프라, SaaS는 완성된 소프트웨어를 서비스로 제공합니다.' },
-        { type: 'short', q: '사용자의 역할에 따라 접근 권한을 부여하는 접근 통제 정책은? (영문 약어)', ans: ['RBAC'], e: 'RBAC(Role Based Access Control).' },
+        { type: 'short', q: '사용자의 역할에 따라 접근 권한을 부여하는 접근 통제 정책은? (영문 약어)', ans: ['RBAC'], e: 'RBAC(Role Based Access Control)는 사용자 개인이 아니라 직무(역할)에 권한을 주고 사용자에게 역할을 배정합니다. 보안 등급 규칙으로 정하는 MAC(강제적), 소유자가 정하는 DAC(임의적)와 구별합니다.' },
         { type: 'short', q: '리눅스 서버에서 누가 언제 로그인하고 로그아웃했는지 last 명령으로 확인했다. 이 명령이 읽는, 성공한 로그인 기록이 쌓이는 로그 파일의 이름을 쓰시오.', ans: ['wtmp', '/var/log/wtmp'], e: '성공한 로그인·로그아웃 기록은 wtmp에 남고 last로 봅니다. 실패한 로그인은 btmp(lastb), 현재 로그인한 사용자는 utmp(who, w)로 확인합니다.' },
-        { type: 'short', q: '마이크로소프트가 기존 SDLC를 개선한 보안 개발 방법론의 영문 약어는?', ans: ['SDL'], e: 'SDL(Security Development Lifecycle).' },
+        { type: 'short', q: '마이크로소프트가 기존 SDLC를 개선한 보안 개발 방법론의 영문 약어는?', ans: ['SDL'], e: 'SDL(Security Development Lifecycle)은 마이크로소프트가 기존 SDLC의 각 단계에 교육, 위협 모델링, 보안 테스트 같은 보안 활동을 넣은 보안 개발 방법론입니다. OWASP의 CLASP, Seven Touchpoints도 보안 개발 방법론입니다.' },
         { type: 'short', q: '내부 정보가 외부로 유출되는 것을 방지하는 보안 솔루션의 영문 약어는?', ans: ['DLP'], e: 'DLP(Data Loss Prevention)는 메일·USB·출력 등으로 내부 정보가 나가는 것을 감시하고 막습니다. DRM은 문서 자체를 암호화해 권한 있는 사람만 열게 하는 기술입니다.' },
         { type: 'short', q: '목표 조직이 자주 방문하는 웹 사이트를 감염시켜 방문자를 공격하는 기법은?', ans: ['워터링 홀', '워터링홀', 'Watering Hole'], e: '먹이가 물가에 오기를 기다리는 사자처럼 대상이 자주 가는 사이트에 숨어 기다리는 워터링 홀입니다. 스피어 피싱은 특정 대상에게 속이는 메일을 직접 보낸다는 점이 다릅니다.' },
         { type: 'short', q: "사람의 신뢰나 심리를 이용해 사용자를 속여 비밀번호 같은 비밀 정보를 얻어 내는, 비기술적인 공격 방법은?", ans: ["사회공학", "사회 공학", "Social Engineering", "사회공학 기법", "사회공학적 공격", "사회공학 공격"], e: "사회공학(Social Engineering)입니다. 전화로 관리자를 사칭해 비밀번호를 묻는 것이 예입니다." },

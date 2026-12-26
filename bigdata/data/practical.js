@@ -174,7 +174,7 @@ print(d.dt.month.value_counts().idxmax())`,
           parts: [{ q: 'qty 합계', kind: 'num', ans: ['561'] }],
           model: R`d = pd.to_datetime(df['order_date'])
 print(df.loc[d.dt.day_of_week >= 5, 'qty'].sum())`,
-          e: 'day_of_week는 월요일 0, 토요일 5, 일요일 6입니다.' },
+          e: 'dt.day_of_week는 월요일 0부터 일요일 6까지의 번호라 5 이상이 토요일·일요일입니다. 날짜가 글자로 저장되어 있으면 먼저 pd.to_datetime으로 바꿔야 .dt를 쓸 수 있습니다.' },
         { type: 'task', q: '<code>price</code>가 상위 10%(0.9 분위수 이상)인 주문 중 <code>member</code>가 Y인 주문의 비율은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
           parts: [{ q: '비율', kind: 'num', ans: ['0.43'], tol: 0.01 }],
           model: R`top = df[df['price'] >= df['price'].quantile(0.9)]
@@ -189,12 +189,12 @@ print(round(df['age'].mean(), 2))`,
         { type: 'task', q: '지역(<code>region</code>)별 <code>price</code>의 표본표준편차가 가장 큰 지역은?', files: ['shop.csv'],
           parts: [{ q: '지역 이름', kind: 'text', ans: ['Daejeon'] }],
           model: R`print(df.groupby('region')['price'].std().idxmax())`,
-          e: 'pandas의 std는 표본표준편차(n−1)가 기본입니다.' },
+          e: 'pandas의 std()는 기본으로 n − 1로 나누는 표본표준편차(ddof=1)입니다. groupby로 지역별 값을 구한 뒤 idxmax()로 가장 큰 값의 지역 이름을 꺼냅니다. NumPy의 np.std는 기본이 n으로 나누는 값이라 다릅니다.' },
         { type: 'task', q: '<code>delivery_days</code>가 전체 평균보다 큰 주문의 <code>rating</code> 평균은? (rating 결측은 빼고, 소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
           parts: [{ q: 'rating 평균', kind: 'num', ans: ['3.49'], tol: 0.01 }],
           model: R`late = df[df['delivery_days'] > df['delivery_days'].mean()]
 print(round(late['rating'].mean(), 2))`,
-          e: 'mean()은 결측을 빼고 계산하므로 따로 지우지 않아도 됩니다.' },
+          e: '먼저 전체 delivery_days 평균을 구해 그보다 큰 주문만 고른 뒤 rating 평균을 냅니다. pandas의 mean()은 결측(NaN)을 자동으로 빼고 계산하므로 따로 지우지 않아도 됩니다.' },
         { type: 'task', q: '<code>math</code>를 표준화(z = (x − 평균) / 표본표준편차)했을 때 z가 1.5 이상인 학생 수는?', files: ['students.csv'],
           parts: [{ q: '학생 수', kind: 'num', ans: ['29'] }],
           model: R`z = (df['math'] - df['math'].mean()) / df['math'].std()
@@ -204,7 +204,7 @@ print((z >= 1.5).sum())`,
           parts: [{ q: '평균의 차이', kind: 'num', ans: ['6.94'], tol: 0.01 }],
           model: R`m = df.groupby('class')['math'].mean()
 print(round(m.max() - m.min(), 2))`,
-          e: '그룹 평균을 구한 Series에서 max − min을 계산합니다.' },
+          e: 'groupby로 반별 math 평균을 구하면 반 이름이 인덱스인 Series가 됩니다. 그 Series의 max()에서 min()을 빼면 가장 높은 반과 가장 낮은 반의 평균 차이입니다.' },
         { type: 'task', q: '<code>science</code>의 결측값을 반(<code>class</code>)별 science 평균으로 채운 뒤 science 전체 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
           parts: [{ q: 'science 평균', kind: 'num', ans: ['58.77'], tol: 0.01 }],
           model: R`df['science'] = df['science'].fillna(df.groupby('class')['science'].transform('mean'))
@@ -216,7 +216,7 @@ print(round(df['science'].mean(), 2))`,
 q1, q3 = a.quantile(0.25), a.quantile(0.75)
 iqr = q3 - q1
 print(((a < q1 - 1.5 * iqr) | (a > q3 + 1.5 * iqr)).sum())`,
-          e: '결석 일수처럼 한쪽으로 치우친 데이터는 위쪽 이상값이 많이 나옵니다.' },
+          e: 'IQR = Q3 − Q1이고, Q1 − 1.5 × IQR보다 작거나 Q3 + 1.5 × IQR보다 큰 값을 이상값으로 봅니다. 결석 일수처럼 오른쪽으로 치우친 데이터는 위쪽 이상값이 주로 나옵니다.' },
         { type: 'task', q: '<code>science</code>가 결측인 학생을 뺀 뒤 math + english + science 합계가 큰 순서로 5명을 고르시오. 이 5명의 <code>study_hours</code> 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
           parts: [{ q: 'study_hours 평균', kind: 'num', ans: ['5.14'], tol: 0.01 }],
           model: R`d = df.dropna(subset=['science']).copy()
@@ -1309,7 +1309,7 @@ print(round(x.mean(), 2))
 r = stats.ttest_1samp(x, 150)
 print(round(r.statistic, 3))
 print(round(r.pvalue, 3))`,
-          e: 't = (표본평균 − 150) / (표본표준편차 / √n)입니다.' },
+          e: 'ttest_1samp는 t = (표본평균 − 150) / (표본표준편차 / √n)을 계산합니다. 표본 평균 149.7이 150과 거의 같아 t가 0에 가깝고, p-value 0.858이 0.05보다 커서 평균이 150과 다르다고 할 수 없습니다.' },
         { type: 'task', q: '학생 자료에서 <code>math</code> 점수의 정규성과, 성별(<code>gender</code>)에 따른 math 분산이 같은지 확인하시오.', files: ['students.csv'],
           parts: [
             { q: '샤피로-윌크 검정 통계량 W (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.996'], tol: 0.001 },
