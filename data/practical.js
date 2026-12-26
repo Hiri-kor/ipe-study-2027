@@ -552,7 +552,124 @@ int main() {
     printf("%c ", *(p + 2));
     printf("%s", p + 5);
     return 0;
-}`, ans: ["E M TER"], e: "*p + 2는 'C'에 2를 더한 'E', *(p + 2)는 세 번째 문자 'M', p + 5는 여섯 번째 문자부터 끝까지 \"TER\"." }
+}`, ans: ["E M TER"], e: "*p + 2는 'C'에 2를 더한 'E', *(p + 2)는 세 번째 문자 'M', p + 5는 여섯 번째 문자부터 끝까지 \"TER\"." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#define SQ(x) x * x
+#define SQ2(x) ((x) * (x))
+int main() {
+    printf("%d %d", SQ(2 + 3), SQ2(2 + 3));
+    return 0;
+}`, ans: ['11 25'], e: '매크로는 계산이 아니라 글자를 그대로 바꿔 넣습니다. SQ(2 + 3)은 2 + 3 * 2 + 3이 되어 곱셈이 먼저 계산되므로 11입니다. 인자와 전체를 괄호로 감싼 SQ2는 (2 + 3) * (2 + 3) = 25입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a = -7, b = 2;
+    printf("%d %d %d", a / b, a % b, 7 % -2);
+    return 0;
+}`, ans: ['-3 -1 1'], e: 'C99부터 정수 나눗셈은 0 쪽으로 버립니다. −7 / 2 = −3.5 → −3이고, 나머지는 a − (a / b) × b = −7 − (−6) = −1입니다. 나머지의 부호는 나누어지는 수(왼쪽)를 따르므로 7 % −2는 1입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int add(int a, int b) { return a + b; }
+int mul(int a, int b) { return a * b; }
+int main() {
+    int (*fp)(int, int) = add;
+    int r = fp(3, 4);
+    fp = mul;
+    r = fp(r, 2);
+    printf("%d", r);
+    return 0;
+}`, ans: ['14'], e: 'fp는 int 두 개를 받아 int를 돌려주는 함수를 가리키는 포인터입니다. 처음에는 add를 가리켜 3 + 4 = 7이 되고, mul로 바꾼 뒤 7 × 2 = 14가 됩니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+struct point { int x, y; };
+void move1(struct point p) { p.x += 10; }
+void move2(struct point *p) { p->x += 10; p->y *= 2; }
+int main() {
+    struct point a = {1, 2};
+    move1(a);
+    move2(&a);
+    printf("%d %d", a.x, a.y);
+    return 0;
+}`, ans: ['11 4'], e: 'move1은 구조체를 복사해서 받으므로 원본 a는 바뀌지 않습니다. move2는 주소를 받아 p->x, p->y로 원본을 고치므로 x = 1 + 10 = 11, y = 2 × 2 = 4입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[] = {5, 2, 4, 1, 3};
+    int n = 5, moves = 0;
+    for (int i = 1; i < n; i++) {
+        int key = a[i], j = i - 1;
+        while (j >= 0 && a[j] > key) {
+            a[j + 1] = a[j];
+            j--;
+            moves++;
+        }
+        a[j + 1] = key;
+    }
+    for (int i = 0; i < n; i++) printf("%d", a[i]);
+    printf(" %d", moves);
+    return 0;
+}`, ans: ['12345 7'], e: '삽입 정렬은 앞쪽의 정렬된 부분에서 key가 들어갈 자리를 찾아 큰 값을 한 칸씩 뒤로 밉니다. 미는 횟수는 앞의 값이 뒤의 값보다 큰 쌍(역순 쌍)의 수와 같습니다. 5와 뒤의 4개, 2와 1, 4와 1·3으로 모두 7번입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[] = {3, 8, 12, 17, 25, 31, 40, 52};
+    int lo = 0, hi = 7, key = 31, cnt = 0;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        cnt++;
+        if (a[mid] == key) { printf("%d %d", mid, cnt); return 0; }
+        else if (a[mid] < key) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    printf("-1 %d", cnt);
+    return 0;
+}`, ans: ['5 2'], e: '첫 비교는 mid = (0 + 7) / 2 = 3, a[3] = 17 < 31이라 lo = 4가 됩니다. 두 번째 비교는 mid = (4 + 7) / 2 = 5, a[5] = 31로 찾았습니다. 인덱스 5와 비교 횟수 2가 출력됩니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int i = 10, a = 0, b = 0;
+    while (i < 5) { a++; i++; }
+    i = 10;
+    do { b++; i++; } while (i < 5);
+    printf("%d %d %d", a, b, i);
+    return 0;
+}`, ans: ['0 1 11'], e: 'while은 조건을 먼저 검사해 10 < 5가 거짓이므로 한 번도 실행하지 않습니다(a = 0). do-while은 몸체를 먼저 한 번 실행한 뒤 조건을 검사하므로 b = 1이 되고, i는 11이 됩니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    char s[] = "Gisa2027 Note";
+    int digit = 0;
+    for (int i = 0; s[i]; i++) {
+        if (s[i] >= 'a' && s[i] <= 'z') s[i] = s[i] - 32;
+        else if (s[i] >= 'A' && s[i] <= 'Z') s[i] = s[i] + 32;
+        else if (s[i] >= '0' && s[i] <= '9') digit++;
+    }
+    printf("%s %d", s, digit);
+    return 0;
+}`, ans: ['gISA2027 nOTE 4'], e: '아스키 코드에서 소문자는 대문자보다 32 큽니다. 그래서 소문자는 32를 빼 대문자로, 대문자는 32를 더해 소문자로 바꿉니다. 숫자 2, 0, 2, 7은 그대로 두고 4개를 셉니다. 빈칸은 어느 조건에도 맞지 않아 그대로입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int i = 0, s = 0;
+    while (i++ < 5) s += i;
+    printf("%d %d", i, s);
+    return 0;
+}`, ans: ['6 15'], e: 'i++ < 5는 비교에 증가하기 전의 값을 쓰고 비교 뒤에 i를 1 늘립니다. 반복문 안에서 i는 1, 2, 3, 4, 5이고 s = 15입니다. 마지막 검사에서 5 < 5가 거짓이 된 뒤에도 i가 1 늘어 6이 됩니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 1, 2, 3}};
+    int best = 0, bestSum = 0, col = 0;
+    for (int i = 0; i < 3; i++) {
+        int sum = 0;
+        for (int j = 0; j < 4; j++) sum += a[i][j];
+        if (sum > bestSum) { bestSum = sum; best = i; }
+    }
+    for (int i = 0; i < 3; i++) col += a[i][1];
+    printf("%d %d %d", best, bestSum, col);
+    return 0;
+}`, ans: ['1 26 9'], e: '행의 합은 10, 26, 15이므로 가장 큰 행은 1번(두 번째 행)이고 합은 26입니다. 1번 열(두 번째 열)의 합은 a[0][1] + a[1][1] + a[2][1] = 2 + 6 + 1 = 9입니다.' }
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -936,7 +1053,126 @@ public class Main {
         }
         System.out.print(s.size() + " " + s.peek());
     }
-}`, ans: ["3 5"], e: "자기보다 큰 값을 꺼낸 뒤 넣습니다(아래→위). [3] → [1] → [1, 4] → [1, 2] → [1, 2, 5]. 크기 3, 맨 위 값 5." }
+}`, ans: ["3 5"], e: "자기보다 큰 값을 꺼낸 뒤 넣습니다(아래→위). [3] → [1] → [1, 4] → [1, 2] → [1, 2, 5]. 크기 3, 맨 위 값 5." },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class A {
+    static { System.out.print("S"); }
+    { System.out.print("I"); }
+    A() { System.out.print("C"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new A();
+        new A();
+    }
+}`, ans: ['SICIC'], e: 'static 블록은 클래스가 처음 쓰일 때 한 번만 실행됩니다(S). 인스턴스 초기화 블록은 객체를 만들 때마다 생성자보다 먼저 실행됩니다(I → C). 객체를 두 번 만들었으므로 S I C I C입니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    static String f(long x) { return "long"; }
+    static String f(double x) { return "double"; }
+    static String f(Integer x) { return "Integer"; }
+    public static void main(String[] args) {
+        int a = 5;
+        float b = 1.5f;
+        System.out.print(f(a) + " " + f(b) + " " + f(Integer.valueOf(a)));
+    }
+}`, ans: ['long double Integer'], e: '오버로딩에서 int는 박싱(Integer)보다 기본형 넓히기(long)를 먼저 고릅니다. float는 double로 넓혀집니다. Integer 객체는 Integer를 받는 메소드와 정확히 맞습니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        Integer a = 127, b = 127;
+        Integer c = 128, d = 128;
+        System.out.print((a == b) + " " + (c == d) + " " + c.equals(d));
+    }
+}`, ans: ['true false true'], e: 'Integer.valueOf는 −128~127을 미리 만들어 둔 객체로 돌려주므로 127끼리 ==는 같은 객체라 true입니다. 128은 새 객체라 ==(주소 비교)는 false이고, equals(값 비교)는 true입니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        int max = Integer.MAX_VALUE;
+        long big = max + 1;
+        long ok = max + 1L;
+        System.out.print(big + " " + ok);
+    }
+}`, ans: ['-2147483648 2147483648'], e: 'max + 1은 int끼리의 계산이라 넘쳐서 −2147483648이 된 뒤 long에 들어갑니다. 1L처럼 한쪽을 long으로 쓰면 long으로 계산해 2147483648이 됩니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+interface Greet {
+    String name();
+    default String hello() { return "Hi " + name(); }
+}
+class Kim implements Greet {
+    public String name() { return "Kim"; }
+}
+class Lee implements Greet {
+    public String name() { return "Lee"; }
+    public String hello() { return "Hello " + name(); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Greet[] g = { new Kim(), new Lee() };
+        for (Greet x : g) System.out.print(x.hello() + "/");
+    }
+}`, ans: ['Hi Kim/Hello Lee/'], e: 'default 메소드는 인터페이스에 몸체가 있는 메소드라 구현 클래스가 재정의하지 않으면 그대로 쓰입니다(Kim). Lee는 hello를 재정의했으므로 자기 메소드가 호출됩니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+class P {
+    int x = 1;
+    int get() { return x; }
+}
+class C extends P {
+    int x = 2;
+    int get() { return x; }
+    int both() { return this.x * 10 + super.x; }
+}
+public class Main {
+    public static void main(String[] args) {
+        P p = new C();
+        System.out.print(p.x + " " + p.get() + " " + ((C) p).both());
+    }
+}`, ans: ['1 2 21'], e: '필드는 재정의되지 않고 변수의 선언 타입을 따르므로 p.x는 P의 1입니다. 메소드는 실제 객체(C)의 get이 호출되어 C의 x인 2를 돌려줍니다. both는 this.x(2) × 10 + super.x(1) = 21입니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        String[] words = {"db", "os", "db", "net", "os", "db"};
+        Map<String, Integer> m = new HashMap<>();
+        for (String w : words) m.put(w, m.getOrDefault(w, 0) + 1);
+        System.out.print(m.get("db") + " " + m.get("os") + " " + m.getOrDefault("sw", 0) + " " + m.size());
+    }
+}`, ans: ['3 2 0 3'], e: 'getOrDefault는 키가 없으면 기본값(0)을 돌려주므로 처음 나온 단어는 1, 다시 나오면 1씩 늘어납니다. db 3번, os 2번이고 sw는 없어 0, 서로 다른 키는 db·os·net 3개입니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        String s = "10,25,7,8";
+        String[] p = s.split(",");
+        int sum = 0;
+        for (String x : p) sum += Integer.parseInt(x);
+        System.out.print(p.length + " " + sum + " " + (p[0] + p[2]));
+    }
+}`, ans: ['4 50 107'], e: 'split(",")으로 나눈 조각은 4개이고 parseInt로 숫자로 바꿔 더하면 10 + 25 + 7 + 8 = 50입니다. p[0] + p[2]는 문자열끼리 이어 붙여 "10" + "7" = "107"입니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    static int cnt = 0;
+    static int comb(int n, int r) {
+        cnt++;
+        if (r == 0 || r == n) return 1;
+        return comb(n - 1, r - 1) + comb(n - 1, r);
+    }
+    public static void main(String[] args) {
+        System.out.print(comb(5, 2) + " " + cnt);
+    }
+}`, ans: ['10 19'], e: 'comb는 파스칼의 삼각형 관계 C(n, r) = C(n−1, r−1) + C(n−1, r)로 계산하므로 C(5, 2) = 10입니다. 1을 돌려주는 끝 호출이 10번이고, 그 위의 호출은 9번이라 모두 19번 호출됩니다.' },
+        { type: 'short', q: '다음 Java 코드의 출력 결과는?', code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[][] a = { {1, 2, 3}, {4, 5, 6} };
+        int[][] t = new int[3][2];
+        for (int i = 0; i < 2; i++)
+            for (int j = 0; j < 3; j++)
+                t[j][i] = a[i][j];
+        int s = 0;
+        for (int[] row : t) s += row[1];
+        System.out.print(t.length + " " + t[2][0] + " " + s);
+    }
+}`, ans: ['3 3 15'], e: 't[j][i] = a[i][j]는 행과 열을 바꾸는 전치입니다. t는 {1, 4}, {2, 5}, {3, 6}의 3행이 되어 길이 3, t[2][0] = 3입니다. 각 행의 1번 값은 4 + 5 + 6 = 15입니다.' }
       ] },
     { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
       lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',

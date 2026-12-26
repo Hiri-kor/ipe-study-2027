@@ -307,7 +307,65 @@ print(round(s['pm10'].corr(s['temp']), 3))`,
           parts: [{ q: '날의 수', kind: 'num', ans: ['32'] }],
           model: R`n = df[df['station'] == 'North'].sort_values('date')
 print((n['pm25'].diff() >= 10).sum())`,
-          e: 'diff()는 바로 앞 행과의 차이입니다. 측정소를 먼저 고르고 날짜로 정렬하지 않으면 다른 측정소의 값과 빼게 됩니다. 결측과의 차이는 결측이라 조건이 거짓이 됩니다.' }
+          e: 'diff()는 바로 앞 행과의 차이입니다. 측정소를 먼저 고르고 날짜로 정렬하지 않으면 다른 측정소의 값과 빼게 됩니다. 결측과의 차이는 결측이라 조건이 거짓이 됩니다.' },
+        { type: 'task', q: '도서관 대출 자료다. 반납하지 않아 <code>return_date</code>가 비어 있는 대출을 빼고, 대여 기간(<code>return_date</code> − <code>loan_date</code>, 일)의 평균을 구하시오. (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['library.csv'],
+          parts: [{ q: '평균 대여 기간(일)', kind: 'num', ans: ['12.53'], tol: 0.01 }],
+          model: R`d = df.dropna(subset=['return_date']).copy()
+d['days'] = (pd.to_datetime(d['return_date']) - pd.to_datetime(d['loan_date'])).dt.days
+print(round(d['days'].mean(), 2))`,
+          e: '날짜 글자를 pd.to_datetime으로 바꾼 뒤 빼면 Timedelta가 되고, .dt.days로 일 수를 꺼냅니다. 반납일이 결측인 행은 빼도 되고, 그대로 빼면 결과가 NaT라 mean()에서 저절로 빠집니다.' },
+        { type: 'task', q: '도서관 대출 자료에서 대여 기간(<code>return_date</code> − <code>loan_date</code>, 일)이 14일을 넘으면 연체다. 반납한 대출만 볼 때 연체 비율이 가장 높은 장르(<code>genre</code>)는?', files: ['library.csv'],
+          parts: [{ q: '장르 이름', kind: 'text', ans: ['history'] }],
+          model: R`d = df.dropna(subset=['return_date']).copy()
+d['days'] = (pd.to_datetime(d['return_date']) - pd.to_datetime(d['loan_date'])).dt.days
+d['late'] = d['days'] > 14
+print(d.groupby('genre')['late'].mean().idxmax())`,
+          e: '참·거짓 열의 평균은 참의 비율입니다. 그래서 연체 여부를 만들어 장르별 mean()을 구하면 연체 비율이 되고, idxmax()가 가장 큰 장르 이름을 돌려줍니다. "넘으면"이므로 14일은 연체가 아닙니다.' },
+        { type: 'task', q: '도서관 대출 자료에서 대출 건수가 가장 많은 회원(<code>member_id</code>)의 대출 건수는?', files: ['library.csv'],
+          parts: [{ q: '대출 건수', kind: 'num', ans: ['34'] }],
+          model: R`print(df['member_id'].value_counts().iloc[0])`,
+          e: 'value_counts()는 값마다 개수를 큰 순서로 세어 주므로 첫 번째 값이 답입니다. 회원 이름이 궁금하면 .index[0], 같은 계산은 groupby(\'member_id\').size().max()로도 됩니다.' },
+        { type: 'task', q: '도서관 대출 자료에서 대출한 날(<code>loan_date</code>)의 요일 가운데 대출이 가장 많은 요일은? (영어 요일 이름, 예: Monday)', files: ['library.csv'],
+          parts: [{ q: '요일', kind: 'text', ans: ['Sunday', '일요일', '일'] }],
+          model: R`print(pd.to_datetime(df['loan_date']).dt.day_name().value_counts().idxmax())`,
+          e: 'dt.day_name()은 요일 이름을, dt.day_of_week는 숫자(월요일 0 ~ 일요일 6)를 줍니다. 숫자로 구했다면 6이 일요일입니다. 날짜 글자 그대로는 .dt를 쓸 수 없으니 먼저 pd.to_datetime으로 바꿉니다.' },
+        { type: 'task', q: '도서관 대출 자료에서 책 제목(<code>title</code>)에 Data라는 말이 들어간 대출은 몇 건인가? (대소문자는 가리지 않는다)', files: ['library.csv'],
+          parts: [{ q: '대출 건수', kind: 'num', ans: ['68'] }],
+          model: R`print(df['title'].str.contains('data', case=False).sum())`,
+          e: 'str.contains는 글자가 들어 있으면 참을 돌려주고, case=False를 주면 대소문자를 가리지 않습니다. 참의 개수는 sum()으로 셉니다. 정규식 기호(. 이나 + 등)를 글자 그대로 찾을 때는 regex=False를 줍니다.' },
+        { type: 'task', q: '도서관 대출 자료에서 대출이 10건 이상인 회원만 고르시오. 이 회원들의 대출 가운데 반납한 대출의 평균 대여 기간(<code>return_date</code> − <code>loan_date</code>, 일)은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['library.csv'],
+          parts: [{ q: '평균 대여 기간(일)', kind: 'num', ans: ['12.33'], tol: 0.01 }],
+          model: R`vc = df['member_id'].value_counts()
+heavy = vc[vc >= 10].index
+d = df[df['member_id'].isin(heavy)].dropna(subset=['return_date']).copy()
+d['days'] = (pd.to_datetime(d['return_date']) - pd.to_datetime(d['loan_date'])).dt.days
+print(round(d['days'].mean(), 2))`,
+          e: '회원별 건수를 세어 조건에 맞는 회원 목록을 만들고, isin으로 그 회원의 행만 고릅니다. 회원을 먼저 고르고 반납하지 않은 대출을 빼야 합니다. 순서를 바꾸면 반납한 대출만으로 10건을 세게 되어 고르는 회원이 달라질 수 있습니다.' },
+        { type: 'task', q: '쇼핑몰 주문 자료를 <code>order_date</code> 순서로 놓고 매출액(<code>price</code> × <code>qty</code>)을 차례로 더해 갈 때, 누적 매출액이 처음으로 1억(100,000,000) 이상이 되는 주문은 몇 월에 있는가? (1~12의 숫자)', files: ['shop.csv'],
+          parts: [{ q: '월', kind: 'num', ans: ['11'] }],
+          model: R`df = df.sort_values('order_date')
+df['sales'] = df['price'] * df['qty']
+cum = df['sales'].cumsum()
+first = df.loc[cum >= 100000000, 'order_date'].iloc[0]
+print(pd.to_datetime(first).month)`,
+          e: 'cumsum()은 위에서부터 차례로 더한 누적합입니다. 누적합이 기준 이상인 행 가운데 첫 번째(.iloc[0])가 처음으로 넘은 주문입니다. 날짜 순서로 먼저 정렬해야 누적합이 시간 순서를 따릅니다.' },
+        { type: 'task', q: '쇼핑몰 주문 자료에서 지역(<code>region</code>)마다 주문한 사람 가운데 여성(<code>gender</code>가 F)의 비율을 구할 때, 비율이 가장 높은 지역은?', files: ['shop.csv'],
+          parts: [{ q: '지역 이름', kind: 'text', ans: ['Daejeon'] }],
+          model: R`r = pd.crosstab(df['region'], df['gender'], normalize='index')
+print(r['F'].idxmax())`,
+          e: 'crosstab에 normalize=\'index\'를 주면 행(지역)마다 합이 1이 되는 비율표가 됩니다. 지역마다 F 열의 값이 그 지역 여성의 비율입니다. (df[\'gender\'] == \'F\')를 지역별로 mean()해도 같습니다.' },
+        { type: 'task', q: '학생 자료에서 학생마다 자기 <code>math</code> 점수에서 그 반(<code>class</code>)의 math 평균을 뺀 값을 구하시오. 이 값이 10 이상인 학생은 몇 명인가?', files: ['students.csv'],
+          parts: [{ q: '학생 수', kind: 'num', ans: ['96'] }],
+          model: R`df['gap'] = df['math'] - df.groupby('class')['math'].transform('mean')
+print((df['gap'] >= 10).sum())`,
+          e: 'groupby 뒤의 transform(\'mean\')은 그룹 평균을 원래 행 수만큼 펼쳐 돌려줍니다. 그래서 행마다 자기 반의 평균과 바로 뺄 수 있습니다. 반마다 한 줄씩 나오는 agg나 mean을 쓰면 행 수가 달라 뺄 수 없습니다.' },
+        { type: 'task', q: 'North 측정소에서 <code>pm10</code>이 결측인 날을 빼고, 월마다 pm10이 가장 높은 날을 하나씩 고르시오. 고른 12일의 <code>temp</code> 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['air.csv'],
+          parts: [{ q: 'temp 평균', kind: 'num', ans: ['13.74'], tol: 0.01 }],
+          model: R`n = df[df['station'] == 'North'].dropna(subset=['pm10']).copy()
+n['month'] = pd.to_datetime(n['date']).dt.month
+top = n.loc[n.groupby('month')['pm10'].idxmax()]
+print(round(top['temp'].mean(), 2))`,
+          e: 'groupby(...)[\'pm10\'].idxmax()는 그룹마다 가장 큰 값이 있는 행의 인덱스를 돌려줍니다. 그 인덱스로 loc을 쓰면 그 행의 다른 열(temp)까지 함께 가져올 수 있습니다. 최댓값만 구하는 max()로는 그날의 temp를 알 수 없습니다.' }
       ] }
   ]},
   // ============================================================ 3. 제2유형
@@ -338,6 +396,18 @@ allx = pd.get_dummies(pd.concat([X, X_test]), columns=['contract', 'payment'])
 X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
 [[/code]]
 <p>트리 모형(랜덤 포레스트 등)은 크기 조정(스케일링)이 필요 없습니다. 로지스틱 회귀·KNN·SVM은 <code>StandardScaler</code>로 크기를 맞추면 좋아집니다. 이때 <code>fit</code>은 학습 데이터에만 하고 평가 데이터는 <code>transform</code>만 합니다.</p>
+<p>모형을 만들기 전에 데이터에서 먼저 볼 것입니다. 연습 문제마다 이 가운데 하나 이상이 들어 있습니다.</p>
+<table>
+<tr><th>볼 것</th><th>찾는 방법</th><th>처리</th></tr>
+<tr><td>두 데이터의 열이 다름</td><td><code>set(train.columns) - set(test.columns)</code></td><td>평가 데이터에 없는 열은 목표 변수가 아니면 특성에서 뺀다</td></tr>
+<tr><td>쓸모없는 열</td><td><code>nunique()</code></td><td>값이 하나뿐인 열, 행마다 다른 일련번호는 뺀다</td></tr>
+<tr><td>숫자여야 할 글자</td><td><code>dtypes</code>, <code>head()</code></td><td>'1,250'은 쉼표를 지우고, '3/15'는 <code>str.split('/', expand=True)</code>로 나눈다</td></tr>
+<tr><td>표기가 섞인 범주</td><td><code>value_counts()</code></td><td><code>str.strip().str.lower()</code>, <code>replace({'yes': 'y'})</code></td></tr>
+<tr><td>드문 범주·처음 보는 범주</td><td><code>value_counts()</code></td><td>적은 값은 etc로 묶고, 두 데이터를 합쳐서 인코딩한다</td></tr>
+<tr><td>결측이 많은 열</td><td><code>isna().mean()</code></td><td>빼거나, 결측 여부 열(<code>notna()</code>)을 만든 뒤 채운다</td></tr>
+<tr><td>있을 수 없는 값</td><td><code>describe()</code></td><td>bmi 0 같은 입력 오류는 결측으로 보고 채운다</td></tr>
+<tr><td>날짜·시각</td><td><code>head()</code></td><td>요일·월·시를 뽑는다. 1435 같은 숫자 시각은 <code>// 100</code>이 시, <code>% 100</code>이 분</td></tr>
+</table>
 
 <h2>모형과 검증</h2>
 <table>
@@ -746,7 +816,374 @@ print('검증 RMSE:', round(mean_squared_error(y_val, model.predict(X_val)) ** 0
 
 model.fit(X, y)
 pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
-          e: 'isna()로는 0처럼 숫자로 적힌 입력 오류가 보이지 않으므로 describe()로 최솟값과 최댓값을 꼭 봅니다. 흡연자는 bmi가 높을수록 청구액이 훨씬 빨리 커지는데, 이런 상호작용은 단순한 선형회귀보다 나무를 쓰는 모형이 잘 잡습니다.' }
+          e: 'isna()로는 0처럼 숫자로 적힌 입력 오류가 보이지 않으므로 describe()로 최솟값과 최댓값을 꼭 봅니다. 흡연자는 bmi가 높을수록 청구액이 훨씬 빨리 커지는데, 이런 상호작용은 단순한 선형회귀보다 나무를 쓰는 모형이 잘 잡습니다.' },
+        { type: 'project', q: '원룸 월세 자료다. <code>rent_train.csv</code>(1,600건)로 월세(<code>rent</code>, 만 원)를 예측하는 모형을 만들고, <code>rent_test.csv</code>(600건)의 월세를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. <code>floor</code>는 \'층/전체 층\'이고 반지하는 B1이다. 평가지표는 MAE다.',
+          files: ['rent_train.csv', 'rent_test.csv'], answer: 'rent_answer.csv', goal: { metric: 'mae', max: 5 },
+          checks: [
+            { t: 'id 열(room_id)을 특성에서 빼고 X와 y(rent)를 나눴다', pts: 5 },
+            { t: 'floor(\'3/15\', \'B1/5\')를 층과 전체 층 두 숫자 열로 나눴다(B1은 -1 등 숫자로)', pts: 10 },
+            { t: '결측값(walk_min)을 학습 데이터로 구한 값으로 채우고 범주형 열(district)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 MAE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 600행, 월세 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 MAE가 5 이하', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+
+y = rent_train['rent']
+X = rent_train.drop(columns=['room_id', 'rent'])
+X_test = rent_test.drop(columns=['room_id'])
+
+# floor '3/15' → 층 3, 전체 층 15. 반지하 'B1'은 -1층으로 본다
+def split_floor(d):
+    f = d['floor'].str.split('/', expand=True)
+    d['floor_no'] = f[0].replace('B1', '-1').astype(int)
+    d['floor_total'] = f[1].astype(int)
+    return d.drop(columns=['floor'])
+X, X_test = split_floor(X), split_floor(X_test)
+
+med = X['walk_min'].median()
+X['walk_min'] = X['walk_min'].fillna(med)
+X_test['walk_min'] = X_test['walk_min'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['district'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 MAE:', round(mean_absolute_error(y_val, model.predict(X_val)), 2))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: 'floor를 글자 그대로 원-핫 인코딩하면 \'3/15\'와 \'4/15\'가 서로 상관없는 값이 되어 층이 높을수록 비싸다는 관계를 배우지 못합니다. str.split(\'/\', expand=True)로 나누고 astype(int)로 숫자로 바꿉니다. 나누지 않고 풀면 MAE가 약 6으로 기준을 넘지 못합니다.' },
+        { type: 'project', q: '카드 거래 자료다. <code>fraud_train.csv</code>(2,200건)로 이상거래 여부(<code>fraud</code>, 1이 이상거래)를 예측하는 모형을 만들고, <code>fraud_test.csv</code>(800건)의 이상거래 <b>확률</b>을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 ROC-AUC다.',
+          files: ['fraud_train.csv', 'fraud_test.csv'], answer: 'fraud_answer.csv', goal: { metric: 'roc_auc', min: 0.75 },
+          checks: [
+            { t: 'id 열(txn_id)을 특성에서 빼고 X와 y(fraud)를 나눴다', pts: 5 },
+            { t: 'value_counts로 이상거래가 약 4%뿐인 것을 확인하고 stratify=y로 검증 데이터를 나눴다', pts: 10 },
+            { t: '결측값(gap_min)을 채우고 범주형 열(merchant, foreign)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터로 ROC-AUC를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0~1의 이상거래 확률, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 ROC-AUC가 0.75 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score
+
+y = fraud_train['fraud']
+print(y.value_counts())   # 1(이상거래)이 아주 적다
+X = fraud_train.drop(columns=['txn_id', 'fraud'])
+X_test = fraud_test.drop(columns=['txn_id'])
+
+med = X['gap_min'].median()
+X['gap_min'] = X['gap_min'].fillna(med)
+X_test['gap_min'] = X_test['gap_min'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['merchant', 'foreign'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+# 양성이 적으므로 stratify로 검증 데이터에도 같은 비율이 들어가게 나눈다
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=500, min_samples_leaf=10, class_weight='balanced', random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 ROC-AUC:', round(roc_auc_score(y_val, model.predict_proba(X_val)[:, 1]), 4))
+
+model.fit(X, y)
+pred = model.predict_proba(X_test)[:, 1]   # 1(이상거래)일 확률
+pd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)`,
+          e: '양성이 4%뿐이면 모든 거래를 0으로 예측해도 정확도가 96%라 정확도는 쓸모가 없습니다. 그래서 확률의 순서를 보는 ROC-AUC로 채점하며, predict가 아니라 predict_proba(X)[:, 1]을 냅니다. stratify=y가 없으면 검증 데이터에 이상거래가 거의 없어 검증 점수가 크게 흔들립니다.' },
+        { type: 'project', q: '공정 자료다. <code>defect_train.csv</code>(1,900개)로 불량 여부(<code>defect</code>, 1이 불량)를 예측하는 모형을 만들고, <code>defect_test.csv</code>(700개)의 불량 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 F1(양성 1 기준)이다.',
+          files: ['defect_train.csv', 'defect_test.csv'], answer: 'defect_answer.csv', goal: { metric: 'f1', min: 0.6 },
+          checks: [
+            { t: 'id 열(item_id)을 특성에서 빼고 X와 y(defect)를 나눴다', pts: 5 },
+            { t: 'nunique()로 살펴 값이 하나뿐인 열(line)과 모든 행이 다른 열(serial)을 특성에서 뺐다', pts: 10 },
+            { t: '결측값(pressure_bar)을 채우고 범주형 열(shift, material)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 F1을 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 F1이 0.6 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+print(defect_train.nunique())   # line은 1가지, serial은 행 수만큼
+y = defect_train['defect']
+X = defect_train.drop(columns=['item_id', 'serial', 'line', 'defect'])
+X_test = defect_test.drop(columns=['item_id', 'serial', 'line'])
+
+med = X['pressure_bar'].median()
+X['pressure_bar'] = X['pressure_bar'].fillna(med)
+X_test['pressure_bar'] = X_test['pressure_bar'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['shift', 'material'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=3, class_weight='balanced', random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 F1:', round(f1_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: 'serial처럼 행마다 값이 다른 글자 열을 원-핫 인코딩하면 열이 수천 개 생기고, 모형은 일련번호를 외우기만 해서 처음 보는 평가 데이터를 맞히지 못합니다. 이 데이터에서 열을 모두 인코딩하면 열이 2,600개를 넘고, 모범 코드와 같은 랜덤 포레스트로도 F1이 0.57에 그쳐 기준에 못 미칩니다(설정에 따라서는 0까지 떨어짐). 값이 하나뿐인 line도 아무 정보가 없습니다.' },
+        { type: 'project', q: '온라인 강의 자료다. <code>course_train.csv</code>(1,800명)로 수료 여부(<code>complete</code>, 1이 수료)를 예측하는 모형을 만들고, <code>course_test.csv</code>(800명)의 수료 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 정확도(accuracy)다.',
+          files: ['course_train.csv', 'course_test.csv'], answer: 'course_answer.csv', goal: { metric: 'accuracy', min: 0.8 },
+          checks: [
+            { t: 'id 열(learner_id)을 특성에서 빼고 X와 y(complete)를 나눴다', pts: 5 },
+            { t: 'value_counts로 device·paid의 표기가 섞인 것(\'Mobile\', \' mobile\', \'yes\', \'Y\' 등)을 찾았다', pts: 5 },
+            { t: 'str.strip()·str.lower() 등으로 표기를 하나로 맞춘 뒤 인코딩했다(학습·평가 데이터 모두)', pts: 10 },
+            { t: '검증 데이터를 떼어 정확도를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 정확도가 0.8 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+
+print(course_train['device'].value_counts())   # 'Mobile', 'mobile ', 'MOBILE' ...
+
+y = course_train['complete']
+X = course_train.drop(columns=['learner_id', 'complete'])
+X_test = course_test.drop(columns=['learner_id'])
+
+# 앞뒤 공백을 지우고 소문자로 맞춘 뒤, yes/no는 y/n으로 바꾼다
+for d in (X, X_test):
+    d['device'] = d['device'].str.strip().str.lower()
+    d['paid'] = d['paid'].str.strip().str.lower().replace({'yes': 'y', 'no': 'n'})
+print(X['device'].unique(), X['paid'].unique())
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['device', 'paid'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 정확도:', round(accuracy_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '\'Mobile\'과 \'mobile \'은 사람에게는 같지만 컴퓨터에는 다른 값이라, 그대로 인코딩하면 같은 기기가 여러 열로 흩어집니다. str.strip()으로 앞뒤 공백을 지우고 str.lower()로 소문자로 맞춘 뒤, yes·no처럼 뜻이 같은 말은 replace로 바꿉니다.' },
+        { type: 'project', q: '항공편 자료다. <code>flight_train.csv</code>(1,800편)로 출발 지연 시간(<code>delay_min</code>, 분)을 예측하는 모형을 만들고, <code>flight_test.csv</code>(800편)의 지연 시간을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. <code>dep_time</code>은 1435(14시 35분)처럼 시와 분을 붙인 숫자다. 평가지표는 RMSE다.',
+          files: ['flight_train.csv', 'flight_test.csv'], answer: 'flight_answer.csv', goal: { metric: 'rmse', max: 9 },
+          checks: [
+            { t: 'id 열(flight_id)을 특성에서 빼고 X와 y(delay_min)를 나눴다', pts: 5 },
+            { t: 'dep_time에서 시(// 100)와 분(% 100)을 나눠 새 열을 만들었다', pts: 10 },
+            { t: '결측값(load_factor)을 채우고 범주형 열(airline)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 RMSE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 지연 시간 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 RMSE가 9 이하', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+y = flight_train['delay_min']
+X = flight_train.drop(columns=['flight_id', 'delay_min'])
+X_test = flight_test.drop(columns=['flight_id'])
+
+# 1435 → 14시 35분. 시는 // 100, 분은 % 100
+for d in (X, X_test):
+    d['dep_hour'] = d['dep_time'] // 100
+    d['dep_minute'] = d['dep_time'] % 100
+
+med = X['load_factor'].median()
+X['load_factor'] = X['load_factor'].fillna(med)
+X_test['load_factor'] = X_test['load_factor'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['airline'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=5, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 RMSE:', round(mean_squared_error(y_val, model.predict(X_val)) ** 0.5, 2))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '1435와 1500은 25분 차이지만 숫자로는 65나 차이 나므로, 시각을 숫자 하나로 두면 간격이 고르지 않습니다. 몫(// 100)이 시, 나머지(% 100)가 분입니다. 나무 모형은 dep_time을 그대로 써도 어느 정도 맞히지만, 선형회귀처럼 간격을 그대로 믿는 모형에서는 차이가 큽니다.' },
+        { type: 'project', q: '작물 자료다. <code>plant_train.csv</code>(1,900개)로 병해(<code>disease</code>: healthy·rust·blight·mildew)를 예측하는 모형을 만들고, <code>plant_test.csv</code>(700개)의 병해를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>, 값은 병해 이름)로 저장하시오. 평가지표는 macro F1이다.',
+          files: ['plant_train.csv', 'plant_test.csv'], answer: 'plant_answer.csv', goal: { metric: 'f1_macro', min: 0.65 },
+          checks: [
+            { t: 'id 열(sample_id)을 특성에서 빼고 X와 y(disease)를 나눴다', pts: 5 },
+            { t: 'isna().mean()으로 결측 비율을 보고, 약 70%가 결측인 lab_ppm을 빼거나 결측 여부 열을 만든 뒤 채웠다', pts: 10 },
+            { t: '범주형 열(region)을 인코딩하고, 적은 클래스를 고려했다(class_weight, stratify 등)', pts: 5 },
+            { t: '검증 데이터를 떼어 macro F1을 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, 병해 이름 중 하나, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 macro F1이 0.65 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+print(plant_train.isna().mean().round(2))   # lab_ppm이 약 70% 결측
+y = plant_train['disease']
+X = plant_train.drop(columns=['sample_id', 'disease'])
+X_test = plant_test.drop(columns=['sample_id'])
+
+# 결측이 많은 열: 검사를 했는지(결측 여부)를 새 열로 남기고, 값은 학습 데이터의 중앙값으로 채운다
+med = X['lab_ppm'].median()
+for d in (X, X_test):
+    d['lab_done'] = d['lab_ppm'].notna().astype(int)
+    d['lab_ppm'] = d['lab_ppm'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['region'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=3, class_weight='balanced', random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 macro F1:', round(f1_score(y_val, model.predict(X_val), average='macro'), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '결측이 대부분인 열은 평균이나 중앙값으로 채우면 같은 값이 너무 많아져 정보가 흐려집니다. 열을 빼거나, 이 데이터처럼 증상이 있을 때 검사를 더 자주 했다면 "검사를 했는가"(notna)를 새 열로 남기는 것이 좋습니다. 값이 있는 행의 lab_ppm은 blight를 가르는 데 쓸모가 있습니다.' },
+        { type: 'project', q: '호텔 예약 자료다. <code>hotel_train.csv</code>(2,000건)로 예약 취소 여부(<code>canceled</code>, 1이 취소)를 예측하는 모형을 만들고, <code>hotel_test.csv</code>(800건)의 취소 <b>확률</b>을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 ROC-AUC다.',
+          files: ['hotel_train.csv', 'hotel_test.csv'], answer: 'hotel_answer.csv', goal: { metric: 'roc_auc', min: 0.72 },
+          checks: [
+            { t: 'id 열(booking_id)을 특성에서 빼고 X와 y(canceled)를 나눴다', pts: 5 },
+            { t: 'country의 value_counts를 보고, 건수가 적은 나라와 학습 데이터에 없는 나라(K41)를 etc 같은 하나의 값으로 묶었다', pts: 10 },
+            { t: '결측값(children)을 채우고 범주형 열(country, deposit, channel)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터로 ROC-AUC를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0~1의 취소 확률, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 ROC-AUC가 0.72 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score
+
+y = hotel_train['canceled']
+X = hotel_train.drop(columns=['booking_id', 'canceled'])
+X_test = hotel_test.drop(columns=['booking_id'])
+
+# 학습 데이터에서 30건 미만인 나라와 처음 보는 나라는 'etc'로 묶는다
+cnt = X['country'].value_counts()
+keep = cnt[cnt >= 30].index
+for d in (X, X_test):
+    d['country'] = d['country'].where(d['country'].isin(keep), 'etc')
+print(X['country'].value_counts())
+
+X['children'] = X['children'].fillna(0)
+X_test['children'] = X_test['children'].fillna(0)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['country', 'deposit', 'channel'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 ROC-AUC:', round(roc_auc_score(y_val, model.predict_proba(X_val)[:, 1]), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict_proba(X_test)[:, 1]}).to_csv('result.csv', index=False)`,
+          e: '몇 건뿐인 범주는 모형이 배울 거리가 없고 열만 늘립니다. 학습 데이터에서 건수를 세어 기준보다 적은 값은 where로 etc로 바꾸고, 평가 데이터에도 같은 목록(keep)을 적용하면 처음 보는 나라도 etc가 됩니다. 취소에는 보증금 종류(deposit)와 예약을 미리 한 날 수(lead_days)가 크게 작용합니다.' },
+        { type: 'project', q: '택시 운행 자료다. <code>taxi_train.csv</code>(1,800건)로 요금(<code>fare</code>, 원)을 예측하는 모형을 만들고, <code>taxi_test.csv</code>(800건)의 요금을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 RMSE다.',
+          files: ['taxi_train.csv', 'taxi_test.csv'], answer: 'taxi_answer.csv', goal: { metric: 'rmse', max: 1000 },
+          checks: [
+            { t: 'id 열(trip_id)을 특성에서 빼고 X와 y(fare)를 나눴다', pts: 5 },
+            { t: '승차·하차 좌표의 차이로 이동 거리 열을 만들었다(위도 1도 ≈ 111km, 경도 1도 ≈ 88km 또는 하버사인 공식)', pts: 15 },
+            { t: 'hour로 심야 여부 등 시간 특성을 썼다', pts: 5 },
+            { t: '검증 데이터를 떼어 RMSE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 요금 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 RMSE가 1000 이하', pts: 5 }
+          ],
+          model: R`import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+y = taxi_train['fare']
+X = taxi_train.drop(columns=['trip_id', 'fare'])
+X_test = taxi_test.drop(columns=['trip_id'])
+
+# 좌표 차이로 거리(km)를 만든다. 위도 1도 ≈ 111km, 서울에서 경도 1도 ≈ 88km
+for d in (X, X_test):
+    d['dist_km'] = np.sqrt(((d['dropoff_lat'] - d['pickup_lat']) * 111) ** 2 + ((d['dropoff_lon'] - d['pickup_lon']) * 88) ** 2)
+    d['night'] = ((d['hour'] >= 22) | (d['hour'] < 4)).astype(int)
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 RMSE:', round(mean_squared_error(y_val, model.predict(X_val)) ** 0.5, 1))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '요금은 거리로 거의 정해지지만, 좌표 네 개를 따로 주면 모형이 "두 점 사이의 거리"를 스스로 만들지 못합니다. 좌표만으로 풀면 RMSE가 약 3,100원이고, 거리 열을 만들면 약 700원으로 줄어듭니다. 이처럼 문제의 뜻을 생각해 만든 파생 변수가 모형을 바꾸는 것보다 효과가 큰 경우가 많습니다.' },
+        { type: 'project', q: '설비 자료다. <code>machine_train.csv</code>(1,900대)로 고장 여부(<code>failure</code>, 1이 고장)를 예측하는 모형을 <b>로지스틱 회귀</b>로 만들고, <code>machine_test.csv</code>(700대)의 고장 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 F1(양성 1 기준)이다.',
+          files: ['machine_train.csv', 'machine_test.csv'], answer: 'machine_answer.csv', goal: { metric: 'f1', min: 0.6 },
+          checks: [
+            { t: 'id 열(unit_id)을 특성에서 빼고 X와 y(failure)를 나눴다', pts: 5 },
+            { t: '결측값(tool_wear_min)을 채우고 범주형 열(type)을 인코딩했다', pts: 5 },
+            { t: 'StandardScaler로 크기를 맞췄고, fit은 학습 데이터에만 하고 검증·평가 데이터는 transform만 했다', pts: 10 },
+            { t: '고장이 적은 것을 고려했다(class_weight=\'balanced\', stratify 등)', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 F1이 0.6 이상', pts: 10 }
+          ],
+          model: R`from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+print(machine_train.describe())   # rpm은 1,000대, vibration은 0.0x로 크기가 크게 다르다
+y = machine_train['failure']
+X = machine_train.drop(columns=['unit_id', 'failure'])
+X_test = machine_test.drop(columns=['unit_id'])
+
+med = X['tool_wear_min'].median()
+X['tool_wear_min'] = X['tool_wear_min'].fillna(med)
+X_test['tool_wear_min'] = X_test['tool_wear_min'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['type'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+sc = StandardScaler().fit(X_tr)   # fit은 학습 데이터에만
+model = LogisticRegression(max_iter=1000, class_weight='balanced')
+model.fit(sc.transform(X_tr), y_tr)
+print('검증 F1:', round(f1_score(y_val, model.predict(sc.transform(X_val))), 4))
+
+sc = StandardScaler().fit(X)      # 전체 학습 데이터로 다시
+model.fit(sc.transform(X), y)
+pd.DataFrame({'pred': model.predict(sc.transform(X_test))}).to_csv('result.csv', index=False)`,
+          e: '로지스틱 회귀는 계수의 크기로 영향을 나타내므로, rpm(1,000대)과 vibration(0.0x)처럼 크기가 크게 다른 열은 표준화해야 학습이 잘 됩니다. 평가 데이터로 fit하면 평가 데이터의 정보가 학습에 새어 들어가므로, 학습 데이터로 구한 평균·표준편차를 그대로 씁니다. 고장이 17%뿐이라 class_weight=\'balanced\'를 주면 F1이 오릅니다.' },
+        { type: 'project', q: '매장 매출 자료다. <code>store_train.csv</code>(2,000일)로 일 매출(<code>sales</code>, 천 원)을 예측하는 모형을 만들고, <code>store_test.csv</code>(600일)의 매출을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 결정계수(R²)다.',
+          files: ['store_train.csv', 'store_test.csv'], answer: 'store_answer.csv', goal: { metric: 'r2', min: 0.9 },
+          checks: [
+            { t: '두 데이터의 열을 비교해 평가 데이터에 없는 customers를 특성에서 뺐다', pts: 10 },
+            { t: 'id 열(day_id)을 빼고 date에서 요일·월 등을 만들어 썼다', pts: 10 },
+            { t: '범주형 열(store, size)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 R²를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 600행, 매출 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 R²가 0.9 이상', pts: 5 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score
+
+print(set(store_train.columns) - set(store_test.columns))   # {'sales', 'customers'}
+y = store_train['sales']
+# customers는 평가 데이터에 없으므로 특성에서 뺀다(그날이 끝나야 아는 값)
+X = store_train.drop(columns=['day_id', 'sales', 'customers'])
+X_test = store_test.drop(columns=['day_id'])
+
+for d in (X, X_test):
+    dt = pd.to_datetime(d['date'])
+    d['weekday'] = dt.dt.day_of_week
+    d['month'] = dt.dt.month
+X, X_test = X.drop(columns=['date']), X_test.drop(columns=['date'])
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['store', 'size'])
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 R2:', round(r2_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: 'customers(그날의 손님 수)는 매출과 거의 같은 정보지만 그날이 끝나야 알 수 있고 평가 데이터에도 없습니다. 이 열로 학습하면 예측할 때 넣을 값이 없어 오류가 나므로, 처음에 set(train.columns) - set(test.columns)로 두 데이터의 열을 비교합니다. 매출은 주말과 매장 크기에 따라 크게 달라 요일 열이 중요합니다.' }
       ]
     }
   ]},

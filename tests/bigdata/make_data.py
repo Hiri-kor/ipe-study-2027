@@ -380,11 +380,259 @@ def insure(rng):
     return split(df, 'claim', 600, rng, 'policy_id')
 
 
+def library(rng):
+    """도서관 대출 1,200건(2025년). 반납하지 않은 책은 return_date가 비어 있다."""
+    n = 1200
+    genre = rng.choice(['novel', 'science', 'history', 'comics', 'self_help'], n, p=[.32, .18, .15, .2, .15])
+    words = {'novel': ['Moon', 'River', 'Night', 'Summer', 'Letter'], 'science': ['Data', 'Space', 'Cell', 'Energy', 'Code'],
+             'history': ['Empire', 'War', 'Silk Road', 'Joseon', 'Revolution'], 'comics': ['Hero', 'Cat', 'School', 'Robot', 'Ghost'],
+             'self_help': ['Habit', 'Focus', 'Money', 'Data', 'Time']}
+    tail = ['Story', 'Guide', 'Notes', 'World', 'Days']
+    title = ['The %s %s' % (rng.choice(words[g]), rng.choice(tail)) for g in genre]
+    loan = pd.Timestamp('2025-01-01') + pd.to_timedelta(np.sort(rng.integers(0, 365, n)), unit='D')
+    keep = np.clip(np.round(rng.gamma(np.where(genre == 'comics', 3, 6), 2.3)), 1, 60).astype(int)
+    ret = loan + pd.to_timedelta(keep, unit='D')
+    ret_s = pd.Series(ret.strftime('%Y-%m-%d'))
+    ret_s[(rng.random(n) < 0.05) | (ret > pd.Timestamp('2025-12-31'))] = np.nan   # 아직 반납하지 않음
+    member = rng.choice(['M%03d' % (i + 1) for i in range(300)], n, p=rng.dirichlet(np.ones(300) * 0.8))
+    return pd.DataFrame({
+        'loan_id': np.arange(1, n + 1), 'member_id': member,
+        'age_group': rng.choice(['10s', '20s', '30s', '40s', '50s', '60s'], n, p=[.15, .22, .2, .18, .15, .1]),
+        'branch': rng.choice(['Central', 'East', 'West'], n, p=[.5, .3, .2]),
+        'genre': genre, 'title': title,
+        'loan_date': loan.strftime('%Y-%m-%d'), 'return_date': ret_s,
+    })
+
+
+def rent(rng):
+    """원룸·투룸 월세(회귀, 평가는 MAE). floor가 '3/15'(층/전체 층), 반지하는 'B1/5' 같은 글자라 나눠서 숫자로 써야 잘 맞는다."""
+    n = 2200
+    district = rng.choice(['Mapo', 'Gwanak', 'Songpa', 'Nowon', 'Jung'], n, p=[.25, .25, .2, .2, .1])
+    area = np.round(np.clip(rng.normal(30, 9, n), 12, 70), 1)
+    total = rng.choice([4, 5, 7, 10, 15, 20, 25], n, p=[.15, .2, .15, .15, .15, .1, .1])
+    fl = np.minimum(rng.integers(1, 26, n), total)
+    base = rng.random(n) < 0.08
+    floor = ['B1/%d' % t if b else '%d/%d' % (f, t) for f, t, b in zip(fl, total, base)]
+    deposit = rng.choice([300, 500, 1000, 2000, 3000, 5000], n, p=[.15, .3, .25, .15, .1, .05])
+    walk = np.clip(np.round(rng.gamma(2, 4, n)), 1, 40).astype(int)
+    built = rng.integers(1990, 2025, n)
+    dmul = pd.Series(district).map({'Mapo': 1.15, 'Gwanak': 0.9, 'Songpa': 1.2, 'Nowon': 0.8, 'Jung': 1.3}).to_numpy()
+    price = (dmul * (12 + 1.5 * area) + np.where(base, -14, 0.9 * np.minimum(fl, 12)) + (total >= 7) * 4
+             - 0.004 * deposit - 0.35 * walk + 0.25 * (built - 1990) + rng.normal(0, 3, n))
+    df = pd.DataFrame({
+        'room_id': ['H%04d' % (i + 1) for i in range(n)],
+        'district': district, 'area_m2': area, 'floor': floor, 'deposit': deposit,
+        'walk_min': na(rng, walk, .05), 'built_year': built,
+        'rent': np.round(np.clip(price, 15, None)).astype(int),   # 만 원
+    })
+    return split(df, 'rent', 600, rng, 'room_id')
+
+
+def fraud(rng):
+    """카드 이상거래(이진 분류, 평가는 ROC-AUC). 이상거래가 약 4%뿐이다."""
+    n = 3000
+    hour = rng.integers(0, 24, n)
+    amount = np.round(np.clip(rng.lognormal(10.2, 1.0, n), 1000, 5000000), -2).astype(int)
+    merchant = rng.choice(['grocery', 'online', 'travel', 'electronics', 'restaurant'], n, p=[.3, .25, .1, .1, .25])
+    foreign = rng.choice(['Y', 'N'], n, p=[.08, .92])
+    card_age = rng.integers(1, 121, n)
+    gap = np.round(np.clip(rng.exponential(600, n), 1, 10000)).astype(int)
+    z = (-4.0 + 0.9 * np.log(amount / 27000) + (hour < 6) * 1.8 + (foreign == 'Y') * 1.6
+         + pd.Series(merchant).map({'grocery': -0.6, 'online': 0.6, 'travel': 0.5, 'electronics': 0.9, 'restaurant': -0.4}).to_numpy()
+         - 0.012 * card_age + (gap < 10) * 1.5)
+    df = pd.DataFrame({
+        'txn_id': ['T%04d' % (i + 1) for i in range(n)],
+        'hour': hour, 'amount': amount, 'merchant': merchant, 'foreign': foreign,
+        'card_age_month': card_age, 'gap_min': na(rng, gap, .05),
+        'fraud': (rng.random(n) < sigmoid(z)).astype(int),
+    })
+    return split(df, 'fraud', 800, rng, 'txn_id')
+
+
+def defect(rng):
+    """공정 불량(이진 분류, 평가는 F1). line은 값이 하나뿐이고 serial은 모두 달라 특성으로 쓸모가 없다."""
+    n = 2600
+    temp = np.round(rng.normal(210, 8, n), 1)
+    pressure = np.round(rng.normal(5.0, 0.6, n), 2)
+    speed = rng.integers(80, 141, n)
+    hum = np.clip(np.round(rng.normal(45, 10, n)), 15, 85).astype(int)
+    shift = rng.choice(['day', 'night'], n, p=[.6, .4])
+    material = rng.choice(['A', 'B', 'C'], n, p=[.5, .3, .2])
+    z = (-2.8 + 0.12 * np.abs(temp - 210) + 1.6 * np.abs(pressure - 5.0) + 0.03 * (speed - 110)
+         + (shift == 'night') * 0.5 + pd.Series(material).map({'A': 0, 'B': 0.4, 'C': 1.0}).to_numpy() + 0.02 * (hum - 45))
+    df = pd.DataFrame({
+        'item_id': ['Q%04d' % (i + 1) for i in range(n)],
+        'serial': ['SN-%06d' % v for v in rng.choice(1000000, n, replace=False)],
+        'line': 'L1', 'temp_c': temp, 'pressure_bar': na(rng, pressure, .05), 'speed': speed, 'humidity': hum,
+        'shift': shift, 'material': material,
+        'defect': (rng.random(n) < sigmoid(z * 2.2)).astype(int),
+    })
+    return split(df, 'defect', 700, rng, 'item_id')
+
+
+def course(rng):
+    """온라인 강의 수료(이진 분류, 평가는 정확도). device·paid의 표기가 'Mobile'·' mobile'·'MOBILE'처럼 섞여 있다."""
+    n = 2600
+    device = rng.choice(['pc', 'mobile', 'tablet'], n, p=[.45, .4, .15])
+    paid = rng.choice(['y', 'n'], n, p=[.35, .65])
+    hours = np.round(np.clip(rng.gamma(2, 1.6, n), 0, 20), 1)
+    quiz = rng.integers(0, 13, n)
+    posts = rng.poisson(1.2, n)
+    age = rng.integers(16, 66, n)
+    z = (-2.6 + 0.45 * hours + 0.22 * quiz + 0.3 * posts + (paid == 'y') * 1.3
+         + pd.Series(device).map({'pc': 0.4, 'mobile': -0.5, 'tablet': 0}).to_numpy() - 0.01 * (age - 35))
+    look = {'pc': ['PC', 'pc', 'Pc', ' PC'], 'mobile': ['Mobile', 'mobile', 'MOBILE', 'mobile '], 'tablet': ['Tablet', 'tablet', 'TABLET']}
+    yes = {'y': ['Y', 'y', 'yes', 'Yes'], 'n': ['N', 'n', 'no', 'No']}
+    mess = rng.random(n) < 0.35
+    dev_s = [rng.choice(look[d]) if m else look[d][0] for d, m in zip(device, mess)]
+    paid_s = [rng.choice(yes[p]) if m else yes[p][0] for p, m in zip(paid, rng.random(n) < 0.35)]
+    df = pd.DataFrame({
+        'learner_id': ['C%04d' % (i + 1) for i in range(n)],
+        'age': age, 'device': dev_s, 'paid': paid_s, 'weekly_hours': hours, 'quizzes_done': quiz,
+        'forum_posts': posts, 'complete': (rng.random(n) < sigmoid(z * 1.5)).astype(int),
+    })
+    return split(df, 'complete', 800, rng, 'learner_id')
+
+
+def flight(rng):
+    """항공편 출발 지연(회귀, 평가는 RMSE). dep_time이 1435(14시 35분)처럼 시·분을 붙인 숫자다."""
+    n = 2600
+    hh = rng.choice(np.arange(6, 23), n)
+    mm = rng.choice([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], n)
+    month = rng.integers(1, 13, n)
+    airline = rng.choice(['KA', 'JB', 'TW', 'AS'], n, p=[.35, .25, .2, .2])
+    dist = np.round(np.clip(rng.gamma(3, 300, n), 200, 3500)).astype(int)
+    load = np.round(np.clip(rng.normal(0.8, 0.1, n), 0.4, 1.0), 2)
+    delay = (3 + 2.2 * np.clip(hh - 9, 0, None) + np.isin(month, [7, 8, 12]) * 12
+             + pd.Series(airline).map({'KA': 0, 'JB': 6, 'TW': 9, 'AS': 3}).to_numpy() + 25 * (load - 0.8)
+             + rng.gamma(1.5, 6, n) - 9)
+    df = pd.DataFrame({
+        'flight_id': ['F%04d' % (i + 1) for i in range(n)],
+        'month': month, 'dep_time': hh * 100 + mm, 'airline': airline, 'distance_km': dist,
+        'load_factor': na(rng, load, .05), 'delay_min': np.round(delay).astype(int),
+    })
+    return split(df, 'delay_min', 800, rng, 'flight_id')
+
+
+def plant(rng):
+    """작물 병해(다중 분류: healthy·rust·blight·mildew, 평가는 macro F1). lab_ppm은 약 70%가 결측이다."""
+    n = 2600
+    hum = np.clip(np.round(rng.normal(65, 15, n)), 20, 100).astype(int)
+    temp = np.round(rng.normal(22, 5, n), 1)
+    spots = rng.poisson(3, n)
+    color = np.round(np.clip(rng.normal(0.65, 0.12, n), 0.1, 1), 2)
+    ph = np.round(np.clip(rng.normal(6.3, 0.6, n), 4.5, 8.5), 1)
+    s_rust = 0.08 * (temp - 22) + 0.25 * (spots - 3) + rng.normal(0, 0.4, n)
+    s_blight = 0.05 * (hum - 65) - 4 * (color - 0.65) + rng.normal(0, 0.4, n)
+    s_mildew = 0.06 * (hum - 65) - 0.1 * (temp - 22) + 0.6 * (ph - 6.3) + rng.normal(0, 0.4, n)
+    score = np.stack([np.full(n, 0.9), s_rust, s_blight, s_mildew], 1)
+    label = np.array(['healthy', 'rust', 'blight', 'mildew'])[score.argmax(1)]
+    lab = np.where(label == 'blight', rng.normal(48, 8, n), rng.normal(30, 8, n))
+    measured = rng.random(n) < np.where(label == 'healthy', 0.15, 0.4)   # 증상이 있으면 검사를 더 자주 한다
+    df = pd.DataFrame({
+        'sample_id': ['G%04d' % (i + 1) for i in range(n)],
+        'region': rng.choice(['north', 'south', 'west'], n), 'humidity': hum, 'temp_c': temp,
+        'leaf_spots': spots, 'leaf_color': color, 'soil_ph': ph,
+        'lab_ppm': np.where(measured, np.round(lab, 1), np.nan), 'disease': label,
+    })
+    return split(df, 'disease', 700, rng, 'sample_id')
+
+
+def hotel(rng):
+    """호텔 예약 취소(이진 분류, 평가는 ROC-AUC). country가 40가지인데 대부분 몇 건뿐이고, 평가 데이터에만 있는 나라도 있다."""
+    n = 2800
+    codes = ['K%02d' % (i + 1) for i in range(40)]
+    w = 1 / np.arange(1, 41) ** 1.6
+    country = rng.choice(codes, n, p=w / w.sum())
+    lead = np.clip(np.round(rng.gamma(1.4, 45, n)), 0, 400).astype(int)
+    deposit = rng.choice(['none', 'refundable', 'non_refund'], n, p=[.7, .1, .2])
+    channel = rng.choice(['online', 'agent', 'direct'], n, p=[.5, .3, .2])
+    req = rng.poisson(0.8, n)
+    price = np.round(np.clip(rng.normal(120, 35, n), 40, 400)).astype(int)
+    z = (-1.3 + 0.008 * lead + pd.Series(deposit).map({'none': 0, 'refundable': -0.3, 'non_refund': 1.8}).to_numpy()
+         + pd.Series(channel).map({'online': 0.5, 'agent': 0.1, 'direct': -0.6}).to_numpy() - 0.45 * req
+         + 0.004 * (price - 120) + (country == 'K01') * 0.6 - (country == 'K02') * 0.5)
+    df = pd.DataFrame({
+        'booking_id': ['B%04d' % (i + 1) for i in range(n)],
+        'country': country, 'lead_days': lead, 'adults': rng.choice([1, 2, 3, 4], n, p=[.2, .6, .12, .08]),
+        'children': na(rng, rng.choice([0, 1, 2], n, p=[.8, .14, .06]), .04), 'deposit': deposit, 'channel': channel,
+        'special_requests': req, 'price': price, 'canceled': (rng.random(n) < sigmoid(z)).astype(int),
+    })
+    train, test, ans = split(df, 'canceled', 800, rng, 'booking_id')
+    test.loc[rng.choice(len(test), 6, replace=False), 'country'] = 'K41'   # 학습 데이터에 없는 나라
+    return train, test, ans
+
+
+def taxi(rng):
+    """택시 요금(회귀, 평가는 RMSE). 승차·하차 좌표만 있어 거리를 직접 만들어야 잘 맞는다."""
+    n = 2600
+    lat1, lon1 = rng.uniform(37.45, 37.65, n), rng.uniform(126.85, 127.15, n)
+    lat2 = np.clip(lat1 + rng.normal(0, 0.04, n), 37.40, 37.70)
+    lon2 = np.clip(lon1 + rng.normal(0, 0.05, n), 126.80, 127.20)
+    km = np.sqrt(((lat2 - lat1) * 111) ** 2 + ((lon2 - lon1) * 88) ** 2) * 1.3   # 도로는 직선보다 길다
+    hour = rng.integers(0, 24, n)
+    night = (hour >= 22) | (hour < 4)
+    fare = (4800 + 1150 * np.clip(km - 1.6, 0, None)) * np.where(night, 1.2, 1) + rng.normal(0, 600, n)
+    df = pd.DataFrame({
+        'trip_id': ['X%04d' % (i + 1) for i in range(n)],
+        'pickup_lat': np.round(lat1, 5), 'pickup_lon': np.round(lon1, 5),
+        'dropoff_lat': np.round(lat2, 5), 'dropoff_lon': np.round(lon2, 5),
+        'hour': hour, 'passengers': rng.choice([1, 2, 3, 4], n, p=[.6, .25, .1, .05]),
+        'fare': (np.round(np.clip(fare, 4800, None), -2)).astype(int),
+    })
+    return split(df, 'fare', 800, rng, 'trip_id')
+
+
+def machine(rng):
+    """설비 고장(이진 분류, 평가는 F1). 열마다 크기가 크게 달라(rpm 1,000대, vibration 0.0x) 로지스틱 회귀는 크기를 맞춰야 한다."""
+    n = 2600
+    rpm = np.round(rng.normal(1800, 300, n)).astype(int)
+    torque = np.round(rng.normal(40, 8, n), 1)
+    temp = np.round(rng.normal(65, 6, n), 1)
+    vib = np.round(np.clip(rng.gamma(3, 0.03, n), 0.005, 0.6), 3)
+    wear = rng.integers(0, 251, n)
+    kind = rng.choice(['L', 'M', 'H'], n, p=[.5, .3, .2])
+    z = (-2.3 + 0.004 * (rpm - 1800) + 0.09 * (torque - 40) + 0.08 * (temp - 65) + 18 * (vib - 0.09)
+         + 0.012 * (wear - 125) + pd.Series(kind).map({'L': 0.3, 'M': 0, 'H': -0.4}).to_numpy())
+    df = pd.DataFrame({
+        'unit_id': ['U%04d' % (i + 1) for i in range(n)],
+        'type': kind, 'rpm': rpm, 'torque_nm': torque, 'temp_c': temp, 'vibration': vib,
+        'tool_wear_min': na(rng, wear, .04), 'failure': (rng.random(n) < sigmoid(z * 1.6)).astype(int),
+    })
+    return split(df, 'failure', 700, rng, 'unit_id')
+
+
+def store(rng):
+    """매장 일 매출(회귀, 평가는 R2). 학습 데이터에만 있는 customers(그날 손님 수)는 평가 데이터에 없어 쓸 수 없다."""
+    days = pd.date_range('2025-01-01', '2025-12-31', freq='D')
+    stores = ['S%02d' % (i + 1) for i in range(12)]
+    pick = rng.choice(len(days) * len(stores), 2600, replace=False)
+    day, st = days[pick % len(days)], np.array(stores)[pick // len(days)]
+    n = len(pick)
+    size = pd.Series(st).map(dict(zip(stores, rng.choice(['small', 'medium', 'large'], len(stores), p=[.4, .4, .2])))).to_numpy()
+    wd = day.day_of_week.to_numpy()
+    promo = (rng.random(n) < 0.3).astype(int)
+    temp = np.round(13 - 13 * np.cos(2 * np.pi * (day.day_of_year.to_numpy() - 15) / 365) + rng.normal(0, 3, n), 1)
+    smul = pd.Series(size).map({'small': 0.6, 'medium': 1.0, 'large': 1.7}).to_numpy()
+    cust = np.round(smul * 300 * np.where(wd >= 5, 1.35, 1) * (1 + 0.25 * promo) * (1 - 0.006 * np.abs(temp - 18))
+                    * rng.lognormal(0, 0.08, n)).astype(int)
+    sales = np.round(cust * rng.normal(14.5, 1.0, n), -1).astype(int)   # 천 원
+    df = pd.DataFrame({
+        'day_id': ['D%04d' % (i + 1) for i in range(n)],
+        'store': st, 'size': size, 'date': day.strftime('%Y-%m-%d'), 'promo': promo, 'temp': temp,
+        'customers': cust, 'sales': sales,
+    }).sort_values('day_id').reset_index(drop=True)
+    train, test, ans = split(df, 'sales', 600, rng, 'day_id')
+    return train, test.drop(columns=['customers']), ans
+
+
 SINGLE = [('shop', shop), ('students', students), ('air', air), ('bp', bp), ('survey', survey),
-          ('crop', crop), ('house', house), ('admit', admit)]
+          ('crop', crop), ('house', house), ('admit', admit), ('library', library)]
 TRIPLE = [('churn', churn), ('loan', loan), ('tier', tier), ('usedcar', usedcar), ('bike', bike),
           ('noshow', noshow), ('energy', energy), ('parcel', parcel),
-          ('sleep', sleep), ('insure', insure)]
+          ('sleep', sleep), ('insure', insure),
+          ('rent', rent), ('fraud', fraud), ('defect', defect), ('course', course), ('flight', flight),
+          ('plant', plant), ('hotel', hotel), ('taxi', taxi), ('machine', machine), ('store', store)]
 
 
 def build():
