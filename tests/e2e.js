@@ -463,7 +463,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   // ---- 실기 영역별
   await go('#/drill');
   ok((await page.$$('.q')).length === 20 && await page.$$eval('.q', qs => qs.every(q => q.dataset.qid.startsWith('p-'))), '실기 랜덤 20문제');
-  const areaRe = { code: /^p-3-/, c: /^p-3-1#/, java: /^p-3-2#/, py: /^p-3-3#/, sql: /^p-4-/, key: /^p-(1-|2-|5-1#|5-2#)/, essay: /^p-5-3#/ };
+  const areaRe = { code: /^p-3-/, c: /^p-3-1#/, java: /^p-3-2#/, py: /^p-3-3#/, sql: /^p-4-/, key: /^p-(1-|2-|5-1#|5-2#|5-4#)/, essay: /^p-5-3#/ };
   const cnt = await page.$$eval('.drill-areas a', as => Object.fromEntries(as.map(a => [a.getAttribute('href').split('/').pop(), +a.querySelector('.n').textContent])));
   ok(cnt.all === QS.filter(q => q.sid === 'p').length && cnt.code + cnt.sql + cnt.key + cnt.essay === cnt.all && cnt.c + cnt.java + cnt.py === cnt.code, '영역 칩 개수 ' + JSON.stringify(cnt));
   for (const [id, rx] of Object.entries(areaRe)) {

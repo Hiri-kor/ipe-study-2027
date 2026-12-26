@@ -51,7 +51,7 @@ window.EXAM = {
     { id: 'java', name: 'Java', pre: ['p-3-2'] },
     { id: 'py', name: 'Python', pre: ['p-3-3'] },
     { id: 'sql', name: 'SQL·DB', pre: ['p-4-'] },
-    { id: 'key', name: '단답 키워드', tag: '단답', pre: ['p-1-', 'p-2-', 'p-5-1', 'p-5-2'] },
+    { id: 'key', name: '단답 키워드', tag: '단답', pre: ['p-1-', 'p-2-', 'p-5-1', 'p-5-2', 'p-5-4'] },
     { id: 'essay', name: '약술형', pre: ['p-5-3'] }
   ],
   // 내 문제 올리기(assets/import.js): 과목을 찾는 단어, 예전 5과목 시험 변환(old5), JSON 양식, AI 요청 문구
