@@ -1593,7 +1593,96 @@ print(round(lev.pvalue, 3))
 r = stats.ttest_ind(y, n, equal_var=lev.pvalue >= 0.05)
 print(round(r.statistic, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: '레빈 검정의 귀무가설은 두 집단의 분산이 같다는 것이므로 p-value가 0.05보다 크면 등분산으로 봅니다. 등분산이 아니면 equal_var=False로 웰치(Welch) t검정을 합니다.' }
+          e: '레빈 검정의 귀무가설은 두 집단의 분산이 같다는 것이므로 p-value가 0.05보다 크면 등분산으로 봅니다. 등분산이 아니면 equal_var=False로 웰치(Welch) t검정을 합니다.' },
+        { type: 'task', q: "정규분포를 가정하지 않고, 여학생(<code>gender</code> F)과 남학생(M)의 <code>english</code> 점수 분포가 다른지 맨-휘트니 U 검정(양측)으로 확인하시오. 인자는 여학생, 남학생 순서로 넣으시오.", files: ["students.csv"],
+          parts: [
+            { q: "U 통계량 (소수 첫째 자리까지)", kind: "num", ans: ["22612.5"], tol: 0.05 },
+            { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.023"], tol: 0.001 },
+            { q: "유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["기각", "귀무가설 기각", "reject"] }
+          ],
+          model: R`from scipy import stats
+f = df.loc[df['gender'] == 'F', 'english']
+m = df.loc[df['gender'] == 'M', 'english']
+r = stats.mannwhitneyu(f, m, alternative='two-sided')
+print(r.statistic)
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: "맨-휘트니 U 검정은 값 대신 순위로 두 집단을 비교하는 비모수 검정입니다. U는 인자 순서에 따라 달라져 남학생을 먼저 넣으면 195 × 205 − 22612.5 = 17362.5가 나오지만, p-value는 같습니다." },
+        { type: 'task', q: "학생들의 <code>math</code> 평균이 70점보다 낮다고 할 수 있는지 단일표본 t검정으로 확인하시오.", files: ["students.csv"],
+          parts: [
+            { q: "t 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["-5.231"], tol: 0.001 },
+            { q: "대립가설을 \"평균 < 70\"으로 둔 단측 검정(alternative='less')의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.000"], tol: 0.001 },
+            { q: "대립가설의 방향을 거꾸로 \"평균 > 70\"(alternative='greater')으로 넣었을 때의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["1.000"], tol: 0.001 }
+          ],
+          model: R`from scipy import stats
+r = stats.ttest_1samp(df['math'], 70, alternative='less')
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print(round(stats.ttest_1samp(df['math'], 70, alternative='greater').pvalue, 3))`,
+          e: "표본 평균이 66.52점이라 t가 음수이고, \"70보다 낮다\"를 확인하려면 alternative='less'를 씁니다. 방향을 거꾸로 'greater'로 넣으면 p-value가 1에 가까워 기각하지 못하므로, 단측 검정은 대립가설의 방향을 꼭 확인합니다." },
+        { type: 'task', q: "성별(<code>gender</code>)과 동아리 가입(<code>club</code>)이 서로 관련이 있는지 카이제곱 독립성 검정으로 확인하시오.", files: ["students.csv"],
+          parts: [
+            { q: "chi2_contingency 기본 설정의 카이제곱 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["3.63"], tol: 0.001 },
+            { q: "기본 설정의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.057"], tol: 0.001 },
+            { q: "연속성 수정을 하지 않을 때(correction=False)의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.045"], tol: 0.001 }
+          ],
+          model: R`from scipy import stats
+ct = pd.crosstab(df['gender'], df['club'])
+chi2, p, dof, expected = stats.chi2_contingency(ct)
+print(round(chi2, 3))
+print(round(p, 3))
+print(round(stats.chi2_contingency(ct, correction=False)[1], 3))`,
+          e: "2×2 교차표라 chi2_contingency는 기본으로 예이츠 연속성 수정을 해서 p-value가 0.057(채택)이지만, correction=False면 카이제곱 통계량 4.026, p-value 0.045로 기각이 됩니다. 수정 여부는 문제가 정한 대로 따릅니다." },
+        { type: 'task', q: "아파트 가격(<code>price</code>)을 면적(<code>area</code>) 하나로 설명하는 단순선형회귀 모형(statsmodels <code>ols</code>, <code>price ~ area</code>)을 만드시오.", files: ["house.csv"],
+          parts: [
+            { q: "area의 회귀계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["4.517"], tol: 0.001 },
+            { q: "결정계수 R² (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.862"], tol: 0.001 },
+            { q: "area가 100일 때 예측 가격 (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["485.48"], tol: 0.01 }
+          ],
+          model: R`from statsmodels.formula.api import ols
+model = ols('price ~ area', data=df).fit()
+print(round(model.params['area'], 3))
+print(round(model.rsquared, 3))
+print(round(model.predict(pd.DataFrame({'area': [100]})).iloc[0], 2))`,
+          e: "기울기 4.517은 면적이 1 늘 때 가격이 평균 4.517 오른다는 뜻이고, 예측값은 절편 33.815 + 4.517 × 100으로 구합니다. rooms·age 같은 변수를 함께 넣은 다중회귀에서는 area의 계수가 달라집니다." },
+        { type: 'task', q: "혈압약 그룹(<code>group</code> drug)의 혈압 변화량(<code>after</code> − <code>before</code>)이 정규분포를 따르는지 샤피로-윌크 검정으로 확인하시오.", files: ["bp.csv"],
+          parts: [
+            { q: "검정 통계량 W (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.974"], tol: 0.001 },
+            { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.23"], tol: 0.001 },
+            { q: "유의수준 0.05에서 \"정규분포를 따른다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["채택", "귀무가설 채택", "기각하지 않음", "기각하지 못함", "기각 못함", "accept"] }
+          ],
+          model: R`from scipy import stats
+d = df[df['group'] == 'drug']
+r = stats.shapiro(d['after'] - d['before'])
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: "샤피로-윌크 검정의 귀무가설은 \"정규분포이다\"라서, p-value 0.23이 0.05보다 크면 정규성을 가정해도 됩니다. 이때는 대응표본 t검정을 그대로 쓰고, 기각되면 윌콕슨 같은 비모수 검정을 생각합니다." },
+        { type: 'task', q: "비료(<code>fertilizer</code>)와 토양(<code>soil</code>)을 요인으로 상호작용 없이 이원분산분석을 하시오(<code>ols('harvest ~ C(fertilizer) + C(soil)')</code>, <code>anova_lm(..., typ=2)</code>).", files: ["crop.csv"],
+          parts: [
+            { q: "비료 요인 C(fertilizer)의 F 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["13.483"], tol: 0.001 },
+            { q: "토양 요인 C(soil)의 F 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["17.568"], tol: 0.001 },
+            { q: "잔차(Residual)의 자유도", kind: "num", ans: ["86"] }
+          ],
+          model: R`from statsmodels.formula.api import ols
+from statsmodels.stats.anova import anova_lm
+a = anova_lm(ols('harvest ~ C(fertilizer) + C(soil)', data=df).fit(), typ=2)
+print(round(a.loc['C(fertilizer)', 'F'], 3))
+print(round(a.loc['C(soil)', 'F'], 3))
+print(int(a.loc['Residual', 'df']))`,
+          e: "+로 넣으면 주효과만, *로 넣으면 상호작용(:)까지 들어갑니다. 잔차 자유도는 90 − 1 − (3 − 1) − (2 − 1) = 86이고, 상호작용을 넣으면 (3 − 1) × (2 − 1) = 2가 더 빠져 84가 됩니다." },
+        { type: 'task', q: "학생 자료에서 공부 시간(<code>study_hours</code>)·수면 시간(<code>sleep_hours</code>)과 <code>math</code>의 상관을 확인하시오.", files: ["students.csv"],
+          parts: [
+            { q: "study_hours와 math의 스피어만 상관계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.691"], tol: 0.001 },
+            { q: "sleep_hours와 math의 피어슨 상관계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.057"], tol: 0.001 },
+            { q: "sleep_hours와 math의 상관이 0이라는 귀무가설을 유의수준 0.05에서 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["채택", "귀무가설 채택", "기각하지 않음", "기각하지 못함", "기각 못함", "accept"] }
+          ],
+          model: R`from scipy import stats
+print(round(stats.spearmanr(df['study_hours'], df['math']).statistic, 3))
+r = stats.pearsonr(df['sleep_hours'], df['math'])
+print(round(r.statistic, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: "pearsonr은 직선 관계를, spearmanr은 순위의 관계를 봅니다. 수면 시간과 수학 점수의 피어슨 p-value는 0.255로 0.05보다 커서, 상관이 0이라는 귀무가설을 기각하지 못합니다." }
       ]
     }
   ]}

@@ -201,6 +201,11 @@ a.btn { display: inline-block; text-decoration: none; }
 .checks legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
 .chk-item { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.6; }
 .chk-item .pts { margin-left: auto; flex: none; color: var(--muted); }
+.proj-file { margin: 10px 0 4px; font-size: 14px; }
+.proj-file label { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-weight: 600; }
+.proj-file input { max-width: 100%; font-size: 14px; }
+.proj-file-out p { margin: 6px 0; }
+.proj-probs { margin: 4px 0; padding-left: 20px; color: var(--bad); }
 .ps-checks { margin: 4px 0; padding-left: 20px; font-size: 14px; }
 .explain { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--paper); font-size: 15px; }
 .explain .verdict { font-weight: 700; margin-right: 6px; }

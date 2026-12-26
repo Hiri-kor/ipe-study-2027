@@ -164,9 +164,12 @@ const written = pages.filter(p => p.id[0] === 's');
     const FIX = `
 IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: '', majors: [{ no: 1, title: '작업형', subs: [{ no: 1, title: '시험용', topics: ['시험용'], html: '<h2>시험용</h2><p>내용</p>', quiz: [
   { type: 'task', q: '두 값을 구하시오', files: ['sales.csv'], parts: [{ q: '평균 변화량', kind: 'num', ans: ['-0.5'] }, { q: '검정 결과', kind: 'text', ans: ['기각'] }, { q: '상관계수', kind: 'num', ans: ['0.85'], tol: 0.01 }], model: 'print(df.x.mean())', e: '해설 하나' },
-  { type: 'project', q: '예측 파일을 만드시오', files: ['train.csv', 'test.csv'], answer: 'result_answer.csv', checks: [{ t: '결측값 처리', pts: 10 }, { t: '범주형 인코딩', pts: 10 }, { t: '검증 점수 확인', pts: 10 }, { t: '제출 형식', pts: 10 }], model: 'model.fit(X, y)', e: '해설 둘' }
+  { type: 'project', q: '예측 파일을 만드시오', files: ['train.csv', 'test.csv'], answer: 'result_answer.csv', checks: [{ t: '결측값 처리', pts: 10 }, { t: '범주형 인코딩', pts: 10 }, { t: '검증 점수 확인', pts: 10 }, { t: '제출 형식', pts: 10 }], model: 'model.fit(X, y)', e: '해설 둘' },
+  { type: 'project', q: '예측 파일로 채점하시오', files: ['train.csv', 'test.csv'], answer: 'churn_answer.csv', goal: { metric: 'f1', min: 0.6 }, checks: [{ t: '결측값 처리', pts: 10 }, { t: 'result.csv 제출 형식(pred 한 열, 행 수)', pts: 10 }, { t: '정답 파일과 비교한 F1 0.6 이상', pts: 20 }], model: 'model.fit(X, y)', e: '해설 셋' }
 ] }] }] });`;
-    const srv2 = await serve(ROOT, 0, p => p === '/bigdata/data/s4.js' ? require('fs').readFileSync(path.join(ROOT, 'bigdata/data/s4.js'), 'utf8') + FIX : null);
+    // 정답 파일은 짧은 것으로 바꿔 내준다(1이 3개): 1,1,0,0,1 → TP 2·FP 1·FN 1 → F1 0.6667
+    const srv2 = await serve(ROOT, 0, p => p === '/bigdata/data/s4.js' ? require('fs').readFileSync(path.join(ROOT, 'bigdata/data/s4.js'), 'utf8') + FIX
+      : p === '/bigdata/files/churn_answer.csv' ? 'cust_id,churn\nC1,1\nC2,0\nC3,1\nC4,0\nC5,1\n' : null);
     page = await open(srv2.url + 'bigdata/', () => { navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; });
     await page.setViewport({ width: 1280, height: 900 });
     await go(page, '#/p/x-1-1', 80);
@@ -214,6 +217,32 @@ IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: ''
     await go(page, '#/wrong/print', 80);
     const pr = await text(page, '#printSheet');
     ok(/\(1\) -0\.5 · \(2\) 기각 · \(3\) 0\.85/.test(pr) && /40점 중 24점 이상/.test(pr) && /sales\.csv/.test(pr) && /model\.fit/.test(pr) && /결측값 처리 \(10점\)/.test(pr), '오답 인쇄: 소문항 정답, 체크리스트, 데이터 파일, 모범 코드');
+    // project: 내 result.csv를 고르면 정답 파일과 비교해 점수를 내고, 형식·점수 항목을 그 결과로 고름
+    {
+      const q2 = '.q[data-qid="x-1-1#2"]', os = require('os'), fs = require('fs');
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bd-up-')), up = async (name, body) => {
+        const f = path.join(tmp, name); fs.writeFileSync(f, body);
+        const inp = await page.$(q2 + ' .proj-file input'); await inp.uploadFile(f);
+        await page.waitForFunction(s => !/채점하는 중/.test(document.querySelector(s).textContent) && document.querySelector(s).textContent, { timeout: 5000 }, q2 + ' .proj-file-out').catch(() => {});
+        return text(page, q2 + ' .proj-file-out');
+      };
+      await go(page, '#/p/x-1-1', 80);
+      ok(!(await page.$(q1 + ' .proj-file')), 'project: 기준(goal)이 없는 문제에는 파일 채점 칸이 없음');
+      await page.click(q2 + ' .project button[type="submit"]'); await sleep(30);
+      ok(!!(await page.$(q2 + ' .proj-file input[type="file"]')), 'project: 채점하면 내 예측 파일을 고르는 칸');
+      let out = await up('result.csv', 'pred\n1\n1\n0\n0\n1\n');
+      const chk = () => page.$$eval(q2 + ' .checks input', a => a.map(x => x.checked ? 1 : 0).join(''));
+      ok(/F1 0\.6667/.test(out) && /통과/.test(out) && /형식.*맞습니다/.test(out), 'project: 파일 점수 F1 0.6667, 기준 통과 ' + out);
+      ok((await chk()) === '011' && (await text(page, q2 + ' .proj-score')) === '30 / 40점', 'project: 형식·점수 항목만 자동으로 고름(결측값 처리는 그대로)');
+      out = await up('result.csv', ',pred\n0,0\n1,0\n2,0\n3,0\n4,1\n');
+      ok(/인덱스 열/.test(out) && /index=False/.test(out) && /미달/.test(out) && (await chk()) === '000', 'project: 인덱스 열까지 저장하면 알려 주고 형식·점수 항목을 끔 ' + out);
+      out = await up('result.csv', 'pred\n1\n0\n1\n');
+      ok(/행/.test(out) && (await chk()) === '000', 'project: 행 수가 다르면 알려 줌 ' + out);
+      await page.setViewport({ width: 320, height: 800 }); await sleep(50);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'project: 파일 채점 결과를 펼친 채 320px 가로 넘침 없음');
+      await page.setViewport({ width: 1280, height: 900 });
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
     for (const w of [390, 320]) {
       await page.setViewport({ width: w, height: 800 }); await go(page, '#/p/x-1-1', 60);
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `작업형 문제 ${w}px 가로 넘침 없음`);

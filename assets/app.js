@@ -117,8 +117,24 @@
   function projPass(it) { return Math.ceil(projTotal(it) * 0.6); }
   function modelHTML(it) { return it.model ? '<div class="model"><b>모범 코드</b> <button class="btn copy-model" type="button">코드 복사</button>' + codeBlock(it.model) + '</div>' : ''; }
   // 체크리스트와 점수 기록 버튼(연습·오답노트·실기 모의고사). bindChecks는 기록을 누르면 onRecord(점수)를 부른다
+  // 내 예측 파일(result.csv)을 고르면 정답 파일과 비교해 점수를 매기고(IPEGrade.scoreFile), 체크리스트의 형식·점수 항목을 그 결과로 고른다
+  var FILE_CHECK = /^result\.csv/, SCORE_CHECK = /^정답 파일과 비교한/;
+  function projFileHTML(it) {
+    return it.goal && it.answer ? '<div class="proj-file"><label>내 예측 파일(result.csv)로 채점 <input type="file" accept=".csv,text/csv"></label><div class="proj-file-out" role="status"></div></div>' : '';
+  }
+  var answers = {};
+  function answerText(name) {
+    return answers[name] || (answers[name] = fetch('files/' + name).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .catch(function (e) { delete answers[name]; throw e; }));
+  }
+  function scoreHTML(it, r) {
+    var fmt = function (v) { return Math.abs(v) >= 100 ? v.toFixed(2) : v.toFixed(4); };
+    var goal = it.goal.min != null ? it.goal.min + ' 이상' : it.goal.max + ' 이하';
+    return '<p>' + (isNaN(r.score) ? '점수를 구하지 못했습니다' : '<b>' + esc(r.name) + ' ' + fmt(r.score) + '</b> · 기준 ' + goal + ' <span class="verdict ' + (r.pass ? 'ok">통과' : 'bad">미달') + '</span>') + '</p>' +
+      (r.problems.length ? '<ul class="proj-probs">' + r.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '<p class="muted">형식(pred 열 하나, 행 수, 값)도 맞습니다.</p>');
+  }
   function checksHTML(it) {
-    return '<fieldset class="checks"><legend>체크리스트 · 내 코드가 해낸 것을 고르세요</legend>' + it.checks.map(function (c) {
+    return projFileHTML(it) + '<fieldset class="checks"><legend>체크리스트 · 내 코드가 해낸 것을 고르세요</legend>' + it.checks.map(function (c) {
         return '<label class="chk-item"><input type="checkbox" data-pts="' + c.pts + '"> <span>' + c.t + '</span> <span class="pts">' + c.pts + '점</span></label>';
       }).join('') + '</fieldset>' +
       '<p class="muted">실제 시험은 제출한 파일의 평가지표로 채점합니다. 이 체크리스트는 연습용 기준입니다.</p>' +
@@ -127,8 +143,32 @@
   function bindChecks(root, it, onRecord) {
     var boxes = root.querySelectorAll('.checks input');
     var sum = function () { return Array.prototype.reduce.call(boxes, function (n, b) { return n + (b.checked ? +b.getAttribute('data-pts') : 0); }, 0); };
-    boxes.forEach(function (b) { b.onchange = function () { root.querySelector('.proj-score').textContent = sum() + ' / ' + projTotal(it) + '점'; }; });
+    var show = function () { root.querySelector('.proj-score').textContent = sum() + ' / ' + projTotal(it) + '점'; };
+    boxes.forEach(function (b) { b.onchange = show; });
     root.querySelector('.proj-rec').onclick = function () { onRecord(sum()); };
+    var file = root.querySelector('.proj-file input'), out = root.querySelector('.proj-file-out');
+    if (!file) return;
+    file.onchange = function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      if (f.size > 5e6) { out.innerHTML = '<p>5MB가 넘는 파일은 읽지 않습니다. 예측 파일이 맞는지 확인하세요.</p>'; return; }
+      out.textContent = '채점하는 중…';
+      var rd = new FileReader();
+      rd.onerror = function () { out.innerHTML = '<p>파일을 읽지 못했습니다. 다시 골라 주세요.</p>'; };
+      rd.onload = function () {
+        answerText(it.answer).then(function (ans) {
+          var r = IPEGrade.scoreFile(it.goal, ans, rd.result), set = [];
+          it.checks.forEach(function (c, i) {
+            var on = FILE_CHECK.test(c.t) ? r.format : SCORE_CHECK.test(c.t) ? r.pass : null;
+            if (on !== null) { boxes[i].checked = on; set.push(c.pts + '점'); }
+          });
+          show();
+          out.innerHTML = scoreHTML(it, r) + (set.length ? '<p class="muted">체크리스트의 제출 형식·점수 항목(' + set.join('·') + ')을 이 결과로 골랐습니다. 나머지 항목은 직접 고르세요.</p>' : '');
+        }, function () { out.innerHTML = '<p>정답 파일을 받지 못했습니다. 인터넷 연결을 확인하고 파일을 다시 골라 주세요.</p>'; });
+      };
+      rd.readAsText(f);
+      file.value = '';   // 같은 파일을 고쳐서 다시 골라도 다시 채점
+    };
   }
   function bindColab(root, it) {
     var b = root.querySelector('.colab');
@@ -376,7 +416,7 @@
         }).join('') + '<div class="task-btns"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></div></form>';
       } else if (it.type === 'project') {
         // 제2유형: 모형을 만들어 예측 파일을 내는 문제. 모범 코드와 체크리스트로 직접 채점한다
-        body = filesHTML(it) + '<form class="project"><p class="muted">정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>: 예측 파일을 만든 뒤 이 파일과 비교해 평가지표를 계산해 보세요. 체크리스트 ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상이면 맞힌 문제로 기록합니다.</p>' +
+        body = filesHTML(it) + '<form class="project"><p class="muted">정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>: 예측 파일을 만든 뒤 채점을 누르고 내 result.csv를 고르면 이 파일과 비교해 점수를 계산합니다. 체크리스트 ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상이면 맞힌 문제로 기록합니다.</p>' +
           '<div><button class="btn primary" type="submit">모범 코드·체크리스트로 채점</button></div></form>';
       } else {
         // 데이터의 정답 위치가 한쪽에 몰리지 않도록 보기 순서를 화면에서 섞는다.

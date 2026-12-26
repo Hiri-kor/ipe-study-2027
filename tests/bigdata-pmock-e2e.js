@@ -86,6 +86,20 @@ IPE.subjects.forEach(s => s.majors.forEach(m => m.subs.forEach(u => (u.quiz || [
   ok(/점수 75점/.test(r) && /· 합격/.test(r) && !/아직 채점하지/.test(r) && s.pmocks.length === 1 && s.pmocks[0].score === 75 && s.pmocks[0].pend === 0 && s.pmocks[0].right === 4 && s.stats[ap].c === 1, '체크리스트 30점 → 75점 합격 ' + JSON.stringify(s.pmocks));
   await pick(20); await page.click(Q(ap) + ' .proj-rec'); await sleep(60); s = await store();
   ok(s.pmocks[0].score === 65 && s.pmocks[0].right === 3 && s.wrong[ap] && s.stats[ap].c === 0 && s.stats[ap].w === 1, '다시 기록하면 앞 기록을 되돌리고 65점(24점 미만이라 틀린 문제) ' + JSON.stringify(s.stats[ap]));
+  // 내 result.csv를 고르면(여기서는 정답 그대로) 점수를 계산해 형식·점수 항목을 고름. 기록은 누를 때만 바뀜
+  {
+    const fs = require('fs'), os = require('os'), it = QBY[ap];
+    const lab = fs.readFileSync(path.join(ROOT, 'bigdata/files', it.answer), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(',')[1]);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-up-')), f = path.join(tmp, 'result.csv');
+    fs.writeFileSync(f, 'pred\n' + lab.join('\n') + '\n');
+    await (await page.$(Q(ap) + ' .proj-file input')).uploadFile(f);
+    await page.waitForFunction(sel => /통과|미달|못했/.test(document.querySelector(sel).textContent), { timeout: 5000 }, Q(ap) + ' .proj-file-out').catch(() => {});
+    const out = await text(Q(ap) + ' .proj-file-out');
+    const st = await page.$$eval(Q(ap) + ' .chk-item', a => a.map(l => [/^(result\.csv|정답 파일과 비교한)/.test(l.querySelector('span').textContent), l.querySelector('input').checked, +l.querySelector('input').dataset.pts]));
+    ok(/통과/.test(out) && /형식.*맞습니다/.test(out) && st.filter(x => x[0]).length === 2 && st.every(x => !x[0] || x[1]), '모의고사 제2유형: 정답과 같은 파일이면 통과, 형식·점수 항목을 고름 ' + out);
+    ok((await text(Q(ap) + ' .proj-score')) === st.reduce((n, x) => n + (x[1] ? x[2] : 0), 0) + ' / 40점' && (await store()).pmocks[0].score === 65, '고른 점수 합만 바뀌고 기록은 그대로(점수 기록을 눌러야 바뀜)');
+    await pick(20); fs.rmSync(tmp, { recursive: true, force: true });
+  }
 
   // 5) 소문항 채점 정정
   await page.click(Q(a3[0]) + ' [data-fix="0"]'); await sleep(60); s = await store();

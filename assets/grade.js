@@ -83,5 +83,85 @@
       return a - b;
     });
   }
-  root.IPEGrade = { part: part, num: num, norm: norm, short: short, isOutput: isOutput, order: order };
+  // ---------- 제2유형 예측 파일 채점 ----------
+  // 내 예측 파일(result.csv, pred 열)을 정답 파일(id, 정답 두 열)과 비교한다. 점수는 scikit-learn과 같게 계산한다(tests/grade.js)
+  // CSV 글 → { head, rows }. 예측 파일은 한두 열이라 따옴표 안의 쉼표는 다루지 않는다
+  function csv(text) {
+    var lines = String(text == null ? '' : text).replace(/^\uFEFF/, '').split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
+    var rows = lines.map(function (l) {
+      return l.split(',').map(function (c) { c = c.trim(); return /^"[\s\S]*"$/.test(c) ? c.slice(1, -1).replace(/""/g, '"').trim() : c; });
+    });
+    return { head: rows[0] || [], rows: rows.slice(1) };
+  }
+  // 분류 값 비교용: '1'과 '1.0'은 같은 값, 글자는 앞뒤 공백만 무시
+  function label(v) { var x = num(v); return isNaN(x) ? String(v).trim() : String(x); }
+  function auc(y, p) {
+    var idx = p.map(function (_, i) { return i; }).sort(function (a, b) { return p[a] - p[b]; });
+    var rank = [], i = 0, n1 = 0, s = 0;
+    while (i < idx.length) {   // 같은 값은 순위의 평균을 준다
+      var j = i;
+      while (j + 1 < idx.length && p[idx[j + 1]] === p[idx[i]]) j++;
+      for (var k = i; k <= j; k++) rank[idx[k]] = (i + j) / 2 + 1;
+      i = j + 1;
+    }
+    y.forEach(function (v, i) { if (v === '1') { n1++; s += rank[i]; } });
+    var n0 = y.length - n1;
+    return n1 && n0 ? (s - n1 * (n1 + 1) / 2) / (n1 * n0) : NaN;
+  }
+  function f1(y, p, pos) {
+    var tp = 0, fp = 0, fn = 0;
+    y.forEach(function (v, i) { if (p[i] === pos && v === pos) tp++; else if (p[i] === pos) fp++; else if (v === pos) fn++; });
+    return 2 * tp + fp + fn ? 2 * tp / (2 * tp + fp + fn) : 0;
+  }
+  function mean(a) { return a.reduce(function (n, v) { return n + v; }, 0) / a.length; }
+  // name: roc_auc, f1(양성 1), f1_macro, accuracy, rmse, mae, r2. y·p는 글자 배열
+  function metric(name, y, p) {
+    if (name === 'f1' || name === 'f1_macro' || name === 'accuracy') {
+      var yl = y.map(label), pl = p.map(label);
+      if (name === 'accuracy') return mean(yl.map(function (v, i) { return v === pl[i] ? 1 : 0; }));
+      if (name === 'f1') return f1(yl, pl, '1');
+      var labels = yl.concat(pl).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      return mean(labels.map(function (l) { return f1(yl, pl, l); }));
+    }
+    var yn = y.map(num), pn = p.map(num);
+    if (name === 'roc_auc') return auc(y.map(label), pn);
+    var err = yn.map(function (v, i) { return v - pn[i]; });
+    if (name === 'rmse') return Math.sqrt(mean(err.map(function (e) { return e * e; })));
+    if (name === 'mae') return mean(err.map(Math.abs));
+    if (name === 'r2') {
+      var m = mean(yn), tot = yn.reduce(function (n, v) { return n + (v - m) * (v - m); }, 0);
+      return tot ? 1 - err.reduce(function (n, e) { return n + e * e; }, 0) / tot : NaN;
+    }
+    return NaN;
+  }
+  var METRIC = { roc_auc: 'ROC-AUC', f1: 'F1', f1_macro: 'macro F1', accuracy: '정확도', rmse: 'RMSE', mae: 'MAE', r2: 'R²' };
+  // goal: { metric, min | max }. 돌려주는 것: { name, score(못 구하면 NaN), format(형식이 모두 맞음), pass(기준을 넘음), problems: [형식 문제] }
+  function scoreFile(goal, answerText, resultText) {
+    var A = csv(answerText), R = csv(resultText), out = { name: METRIC[goal.metric] || goal.metric, score: NaN, format: false, pass: false, problems: [] };
+    var say = function (m) { out.problems.push(m); };
+    var col = R.head.indexOf('pred');
+    if (col < 0) { say('pred 열이 없습니다. 머리줄(첫 줄)이 pred여야 합니다' + (R.head.length ? '(지금: ' + R.head.join(', ') + ')' : '')); return out; }
+    if (R.head.length > 1) say(col > 0 && /^(|Unnamed: 0)$/.test(R.head[0]) ? '인덱스 열까지 저장되었습니다. to_csv(\'result.csv\', index=False)로 저장하세요' : 'pred 말고 다른 열(' + R.head.filter(function (h, i) { return i !== col; }).join(', ') + ')도 있습니다. pred 열 하나만 두세요');
+    if (R.rows.length !== A.rows.length) { say('행이 ' + R.rows.length + '개입니다. 평가 데이터와 같은 ' + A.rows.length + '행이어야 합니다'); return out; }
+    var p = R.rows.map(function (r) { return r[col] == null ? '' : r[col]; }), y = A.rows.map(function (r) { return r[1]; });
+    var blank = p.filter(function (v) { return v === ''; }).length;
+    if (blank) { say('비어 있는 예측값이 ' + blank + '개 있습니다'); return out; }
+    if (/^(roc_auc|rmse|mae|r2)$/.test(goal.metric)) {
+      var bad = p.filter(function (v) { return isNaN(num(v)); });
+      if (bad.length) { say('숫자가 아닌 예측값이 있습니다(예: ' + bad[0] + ')'); return out; }
+      if (goal.metric === 'roc_auc') {
+        var pn = p.map(num);
+        if (pn.some(function (v) { return v < 0 || v > 1; })) say('ROC-AUC는 0~1의 확률을 내야 합니다');
+        else if (pn.every(function (v) { return v === 0 || v === 1; })) say('0·1 클래스만 냈습니다. predict_proba(X)[:, 1]로 1일 확률을 내세요');
+      }
+    } else {
+      var known = y.map(label), odd = p.map(label).filter(function (v, i, a) { return known.indexOf(v) < 0 && a.indexOf(v) === i; });
+      if (odd.length) say('정답에 없는 값이 있습니다: ' + odd.slice(0, 3).join(', ') + (goal.metric === 'f1_macro' ? '' : '(0 또는 1로 내세요)'));
+    }
+    out.score = metric(goal.metric, y, p);
+    out.format = !out.problems.length;
+    out.pass = !isNaN(out.score) && (goal.min == null || out.score >= goal.min) && (goal.max == null || out.score <= goal.max);
+    return out;
+  }
+  root.IPEGrade = { part: part, num: num, norm: norm, short: short, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
 })(typeof window !== 'undefined' ? window : this);

@@ -453,7 +453,7 @@ window.IPEParts.mock = function (A) {
         : '<span class="verdict ' + (r ? 'ok">정답' : 'bad">' + (pts[en.qid] ? '부분 점수' : answered(en.qid) ? '오답' : '미응답')) + ' · ' + pts[en.qid] + '점</span>';
       if (!ex.hidden) { ex.querySelector('.proj-head').innerHTML = head; return; }
       ex.hidden = false;
-      ex.innerHTML = '<div class="proj-head">' + head + '</div><p>정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>과 내 예측 파일을 비교해 평가지표를 계산한 뒤 체크리스트로 채점하세요.</p>' +
+      ex.innerHTML = '<div class="proj-head">' + head + '</div><p>정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>과 비교하도록 아래에서 내 result.csv를 고르면 점수를 계산합니다. 나머지는 체크리스트로 채점하세요.</p>' +
         modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + checksHTML(it);
       bindChecks(ex, it, function (got) {
         setRes(en, got >= projPass(it), Math.round(pmPts(en.qid) * got / projTotal(it)));

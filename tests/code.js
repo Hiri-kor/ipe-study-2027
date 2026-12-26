@@ -18,13 +18,14 @@ function findCC() {
 const PY = ['python', 'python3'].find(p => has(p, ['--version']));
 const tools = { c: findCC(), java: has('javac', ['-version']) && has('java', ['-version']), py: PY };
 
-const langOf = code => /#include/.test(code) ? 'c' : /public class|System\.out/.test(code) ? 'java' : /^\s*(SELECT|UPDATE|DELETE|INSERT|CREATE|WITH)\b/i.test(code) ? 'sql' : 'py';
+const langOf = code => /#include/.test(code) ? 'c' : /public class|System\.out/.test(code) ? 'java' : /^\s*(SELECT|UPDATE|DELETE|INSERT|CREATE|WITH)\b/i.test(code) ? 'sql' : /[πσ÷⋈]/.test(code) ? 'ra' : 'py';
 let bad = 0, ran = 0;
 const skipped = {};
 for (const q of allQuestions(loadIPE()).filter(q => q.code)) {
   const code = q.code.replace(/^\n/, '');
   const lang = langOf(code);
   if (lang === 'sql') continue;   // SQL은 tests/sql.js가 실행
+  if (lang === 'ra') continue;    // 표와 관계대수식(π·σ·÷·⋈)은 코드가 아님. 문제를 더할 때 sqlite로 계산해 확인
   if (!tools[lang]) { skipped[lang] = (skipped[lang] || 0) + 1; continue; }
   const d = path.join(work, q.id.replace(/[#]/g, '_')); fs.mkdirSync(d, { recursive: true });
   let out;

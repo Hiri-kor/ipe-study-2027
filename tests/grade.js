@@ -80,5 +80,33 @@ function od(o, want) { n++; const got = G.order ? JSON.stringify(G.order(o)) : '
 od(['21', '15', '30', '36'], [1, 0, 2, 3]); od(['96%', '98%', '49%', '2%'], [3, 2, 0, 1]); od(['1,500', '900', '10,000'], [1, 0, 2]); od(['-1', '0', '-2'], [2, 0, 1]);
 od(['192.168.0.1', '172.32.0.1', '10.0.0.1', '172.16.0.1'], [2, 3, 1, 0]); od(['0.5', '0.25', '0.125'], [2, 1, 0]); od(['<b>3</b>', '2'], [1, 0]);
 od(['1TB', '500GB'], [0, 1]); od(['ARP', 'RIP'], null); od(['1', '2', '알 수 없음'], null);
+// 제2유형 예측 파일 채점(IPEGrade.metric·scoreFile). 기대값은 scikit-learn 1.9.1로 구한 값
+// (빅분기 모범 코드 20개의 실제 result.csv로도 sklearn과 소수 아홉째 자리까지 같음을 확인함, 2026-12-26)
+function mt(name, y, p, want) { n++; const got = G.metric(name, y.map(String), p.map(String)); if (!(Math.abs(got - want) < 1e-12)) { fail++; console.log('FAIL metric', name, want, got); } }
+mt('roc_auc', [0, 1, 1, 0, 1, 0, 0, 1], [0.1, 0.4, 0.35, 0.4, 0.8, 0.2, 0.4, 0.9], 0.8125);   // 같은 값(0.4)은 순위 평균
+mt('f1', [1, 0, 1, 1, 0, 0, 1], [1, 1, 0, 1, 0, 0, 0], 0.5714285714285714);
+mt('f1', [1, 0, 1, 1, 0, 0, 1], ['1.0', '1.0', '0.0', '1.0', '0.0', '0.0', '0.0'], 0.5714285714285714);   // 1과 1.0은 같은 값
+mt('accuracy', [1, 0, 1, 1, 0, 0, 1], [1, 1, 0, 1, 0, 0, 0], 0.5714285714285714);
+mt('f1_macro', ['Gold', 'Silver', 'Bronze', 'Gold', 'Bronze', 'Silver'], ['Gold', 'Bronze', 'Bronze', 'Silver', 'Bronze', 'Platinum'], 0.3666666666666667);   // 예측에만 있는 값도 클래스로 셈
+mt('rmse', [3, 5, 2.5, 7, 4], [2.5, 5, 4, 8, 4.5], 0.8660254037844386);
+mt('mae', [3, 5, 2.5, 7, 4], [2.5, 5, 4, 8, 4.5], 0.7);
+mt('r2', [3, 5, 2.5, 7, 4], [2.5, 5, 4, 8, 4.5], 0.70703125);
+// 형식 검사: 문제가 있으면 format false, 점수는 구할 수 있으면 구한다
+function sf(goal, ans, res, want) {
+  n++; const r = G.scoreFile(goal, ans, res), bad = Object.keys(want).filter(k => k === 'problem' ? !r.problems.some(p => want.problem.test(p)) : k === 'score' ? !(Math.abs(r.score - want.score) < 1e-12) : r[k] !== want[k]);
+  if (bad.length) { fail++; console.log('FAIL scoreFile', JSON.stringify(goal), res.slice(0, 40), bad, JSON.stringify(r)); }
+}
+const ANS = 'id,y\nA1,0\nA2,1\nA3,1\nA4,0\n', AUC = { metric: 'roc_auc', min: 0.75 };
+sf(AUC, ANS, 'pred\n0.1\n0.9\n0.8\n0.3\n', { format: true, pass: true, score: 1 });
+sf(AUC, ANS, '\uFEFFpred\r\n0.1\r\n0.9\r\n0.8\r\n0.3\r\n\r\n', { format: true, pass: true, score: 1 });   // BOM, CRLF, 끝의 빈 줄
+sf(AUC, ANS, ',pred\n0,0.1\n1,0.9\n2,0.8\n3,0.3\n', { format: false, pass: true, problem: /index=False/ });
+sf(AUC, ANS, 'churn\n0.1\n0.9\n0.8\n0.3\n', { format: false, pass: false, problem: /pred 열이 없/ });
+sf(AUC, ANS, 'pred\n0.1\n0.9\n0.8\n', { format: false, pass: false, problem: /4행이어야/ });
+sf(AUC, ANS, 'pred\n0\n1\n1\n0\n', { format: false, pass: true, problem: /predict_proba/ });   // 클래스를 내면 점수는 나오지만 형식 항목은 못 받음
+sf(AUC, ANS, 'pred\n0.1\n\n0.8\n0.3\nx\n', { format: false, pass: false });
+sf(AUC, ANS, 'pred\n0.1\nabc\n0.8\n0.3\n', { format: false, pass: false, problem: /숫자가 아닌/ });
+sf({ metric: 'f1', min: 0.6 }, ANS, 'pred\n0\n1\n2\n0\n', { format: false, problem: /정답에 없는 값이 있습니다: 2/ });
+sf({ metric: 'rmse', max: 1 }, 'id,v\na,3\nb,5\n', 'pred\n3.5\n"5"\n', { format: true, pass: true, score: Math.sqrt(0.125) });
+sf({ metric: 'rmse', max: 0.1 }, 'id,v\na,3\nb,5\n', 'pred\n3.5\n5\n', { format: true, pass: false });
 console.log(fail ? `[grade] ${fail}/${n} 실패` : `[grade] ${n}개 통과`);
 if (fail) process.exitCode = 1;

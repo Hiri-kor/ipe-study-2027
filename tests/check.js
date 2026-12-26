@@ -125,6 +125,8 @@ for (const p of pages) {
       if (!q.goal || !['roc_auc', 'f1', 'f1_macro', 'accuracy', 'rmse', 'mae', 'r2'].includes(q.goal.metric) || typeof q.goal.min !== 'number' && typeof q.goal.max !== 'number') err('제2유형 goal 형식', qid);
       if (!Array.isArray(q.checks) || !q.checks.length || q.checks.some(c => !str(c.t) || !Number.isInteger(c.pts) || c.pts <= 0)) err('제2유형 체크리스트 형식', qid);
       else if (q.checks.reduce((n, c) => n + c.pts, 0) !== 40) err('제2유형 체크리스트 점수 합이 40이 아님', qid);
+      // 예측 파일을 고르면 화면이 이 두 항목을 자동으로 고른다(assets/app.js FILE_CHECK·SCORE_CHECK)
+      else if (q.checks.filter(c => /^result\.csv/.test(c.t)).length !== 1 || q.checks.filter(c => /^정답 파일과 비교한/.test(c.t)).length !== 1) err('제2유형 체크리스트에 result.csv 형식 항목과 정답 파일과 비교한 점수 항목이 하나씩 있어야 함', qid);
     } else if (q.type === 'essay') {
       st.essay++;
       if (!q.model || !Array.isArray(q.keys) || !q.keys.length || q.keys.some(k => typeof k !== 'string' || !k.trim())) err('약술형 형식', qid);
