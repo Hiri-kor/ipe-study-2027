@@ -629,6 +629,20 @@
     ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답은 ' + '①②③④⑤'[(qEl.getAttribute('data-order') || '').split(',').indexOf(String(it.a))] +
       (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + (note || '');
   }
+  // 연습문제 안내: 페이지에 있는 문제 유형에 맞는 채점 방법만 적는다(실기 페이지에 "선택하면 채점"이 나오지 않게)
+  function howTo(entries) {
+    var t = {};
+    entries.forEach(function (e) { t[e.item.type || 'mc'] = 1; });
+    if (Object.keys(t).length === 1 && t.mc) return '선택하면 바로 채점되고 틀린 문제는 오답노트에 모입니다. ' + KBD_HINT;
+    var how = [];
+    if (t.mc) how.push('객관식은 보기를 고르면');
+    if (t.short) how.push('단답은 답을 쓰고 채점을 누르면');
+    if (t.task) how.push('작업형은 소문항 답을 쓰고 채점을 누르면');
+    var tail = how.length ? how.join(', ') + ' 바로 채점됩니다. ' : '';
+    if (t.essay) tail += '약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다. ';
+    if (t.project) tail += '제2유형은 내 예측 파일과 체크리스트로 채점합니다. ';
+    return tail + '틀린 문제는 오답노트에 모입니다.' + (t.mc ? ' ' + KBD_HINT : '');
+  }
   function entriesOf(page) { return (page.sub.quiz || []).map(function (item, i) { return { qid: page.id + '#' + i, item: item, page: page }; }); }
 
   // 문항 필터(모의고사 #mockFilter, 개념 페이지 #qFilter). box: 칩을 넣을 곳, empty: 해당하는 문항이 없을 때 보일 안내
@@ -966,7 +980,7 @@
       ((p.sub.topics || []).length ? '<ul class="topics" aria-label="세세항목">' + p.sub.topics.map(function (t, i) { return '<li><a href="#" data-t="' + i + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>' : '') +
       '<div class="content">' + prep(p.sub.html) + '</div>';
     if (entries.length) {
-      html += '<section class="quiz"><h2>연습문제</h2><p>' + entries.length + '문제. 선택하면 바로 채점되고 틀린 문제는 오답노트에 모입니다. ' + KBD_HINT + '</p>' +
+      html += '<section class="quiz"><h2>연습문제</h2><p>' + entries.length + '문제. ' + howTo(entries) + '</p>' +
         '<div class="q-filter" id="qFilter"><span id="qDone"></span><div class="chips" role="group" aria-label="보여 줄 문제"></div></div><div class="empty" id="qEmpty" hidden>해당하는 문제가 없습니다.</div>' +
         quizHTML(entries, { instant: true }) + '</section>';
     }
@@ -1190,14 +1204,28 @@
     });
     return out;
   }
-  function anyIn(s, list) { return list.some(function (w) { return s.indexOf(w) >= 0; }); }
+  // 띄어쓰기를 빼고 찾으므로 RPO·IP 같은 짧은 영문 검색어가 영어 낱말 안쪽(Wrapper Object, relationship)에도 걸린다.
+  // 4자 이하 영문·숫자 약어는 원문에서 앞뒤 글자가 영문자가 아닐 때만 찾은 것으로 본다(IP주소·RPO(…)·C언어는 그대로 찾음).
+  // 직접 친 말이든 같은 뜻으로 바꾼 말(침입탐지 → IDS)이든 같은 기준이라 두 검색 결과가 같다. 5자 이상(smurf → Smurfing)은 낱말 안쪽도 찾는다
+  function strictWord(w) { return w.length <= 4 && /^[a-z0-9]+$/.test(w) && /[a-z]/.test(w); }
+  function okAt(sq, i, w) {
+    if (!strictWord(w)) return true;
+    return !/[A-Za-z]/.test(sq.t.charAt(sq.at[i] - 1)) && !/[A-Za-z]/.test(sq.t.charAt(sq.at[i + w.length - 1] + 1));
+  }
+  function anyIn(sq, list) {
+    return list.some(function (w) {
+      for (var i = sq.s.indexOf(w); i >= 0; i = sq.s.indexOf(w, i + 1)) if (okAt(sq, i, w)) return true;
+      return false;
+    });
+  }
   // 2 전체가 붙어서 나옴 · 1 낱말이 모두 나옴 · 0 없음
-  function matchOf(sq, f) { return anyIn(sq.s, f.whole) ? 2 : f.words.every(function (w) { return anyIn(sq.s, w); }) ? 1 : 0; }
+  function matchOf(sq, f) { return anyIn(sq, f.whole) ? 2 : f.words.every(function (w) { return anyIn(sq, w); }) ? 1 : 0; }
   // 찾은 말을 <mark>로 감싼 앞뒤 글
   function snippet(sq, f) {
-    var terms = anyIn(sq.s, f.whole) ? f.whole : [].concat.apply([], f.words), first = -1, on = {};
+    var terms = anyIn(sq, f.whole) ? f.whole : [].concat.apply([], f.words), first = -1, on = {};
     terms.forEach(function (w) {
       for (var i = sq.s.indexOf(w); i >= 0; i = sq.s.indexOf(w, i + w.length)) {
+        if (!okAt(sq, i, w)) continue;
         if (first < 0 || i < first) first = i;
         for (var k = sq.at[i]; k <= sq.at[i + w.length - 1]; k++) on[k] = true;
       }
@@ -1484,6 +1512,9 @@
   }
   function render(h) {
     shownHash = location.hash;
+    // 검색 결과가 아닌 화면으로 옮기면 지난 검색어를 지운다(휴대폰에서는 검색칸이 눌려 있어 다른 화면에서도 남은 검색어가 보였다). 쓰는 중이면 그대로
+    var si = $('#searchInput');
+    if (si && h.indexOf('search/') !== 0 && document.activeElement !== si) si.value = '';
     pageMarks = null;
     rebuildMine();
     if (h.indexOf('p/') === 0) renderPage(h.slice(2));

@@ -131,6 +131,17 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     ok(await p.$eval('#searchInput', e => e.value) === 'ERD', '주소로 열어도 검색칸에 검색어가 있음');
     await go(p, '#/search/' + encodeURIComponent('응집도')); await p.goBack(); await sleep(100);
     ok(await p.$eval('#searchInput', e => e.value) === 'ERD', '뒤로 가면 검색칸도 앞 검색어로');
+    await go(p, '#/p/s1-1-1'); ok(await p.$eval('#searchInput', e => e.value) === '', '검색 결과가 아닌 화면으로 옮기면 검색칸을 비움');
+    // 띄어쓰기를 빼고 찾아도 짧은 영문 약어가 영어 낱말 안쪽(Wrapper Object의 rpo, relationship의 ip)에 걸리지 않는다
+    await go(p, '#/search/RPO'); const rpo = await p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')));
+    ok(rpo.join() === '#/p/s2-4-1', 'RPO는 정말 RPO가 나오는 페이지만 ' + rpo);
+    await go(p, '#/search/LRU'); const lru = await p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')));
+    ok(lru.includes('#/p/s3-3-1') && lru.length <= 2, 'LRU는 페이지 교체가 나오는 운영체제 페이지 ' + lru);
+    await go(p, '#/search/' + encodeURIComponent('C언어')); ok((await p.$$eval('.search-hit', a => a.length)) > 0, '한글이 붙은 영문 검색어(C언어)도 찾음');
+    // 연습문제 안내는 페이지에 있는 문제 유형에 맞게
+    await go(p, '#/p/p-3-1'); const how = await p.$eval('.quiz > p', e => e.textContent);
+    ok(/단답은 답을 쓰고/.test(how) && !/선택하면/.test(how), '실기 코드 페이지: 단답 채점 안내 ' + how);
+    await go(p, '#/p/s1-1-1'); ok(/선택하면 바로 채점/.test(await p.$eval('.quiz > p', e => e.textContent)), '필기 페이지: 객관식 안내');
     // 약술형 키워드: 문제 글·해설에는 없고 핵심 키워드나 모범 답안에만 있는 말
     const plain = h => h.replace(/<[^>]+>/g, ' '), sq = t => t.replace(/[\s\-‐–·]/g, '').toLowerCase();
     let word = '';
