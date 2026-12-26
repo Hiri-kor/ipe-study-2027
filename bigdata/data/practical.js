@@ -112,6 +112,15 @@ x = df['study_hours']
 df['mm'] = (x - x.min()) / (x.max() - x.min())
 # 표준화(표본표준편차)
 df['z'] = (x - x.mean()) / x.std()
+# 그 밖에 자주 쓰는 것
+df['rating'].fillna(df['rating'].mode()[0])               # 최빈값으로 채우기(mode()는 Series라 [0])
+np.log1p(df['price']).skew()     # 로그 변환 뒤 왜도(import numpy as np 필요, 첨도는 kurt())
+df.drop_duplicates(subset=['member_id', 'title'])          # 지정한 열이 같은 행은 처음 것만
+df['title'].str.split().str.len()                          # 단어 수(str.len()만 쓰면 글자 수)
+pd.to_datetime(df['order_date']).dt.quarter                # 분기(dt.month, dt.dayofweek도 같은 방식)
+pd.qcut(df['math'], 4, labels=False)                       # 개수가 비슷한 4구간(pd.cut은 경계로 나눔)
+df.groupby('class')['math'].rank(method='min', ascending=False)   # 반 안의 순위, 동점은 같은 순위
+df.pivot_table(index='region', columns='category', values='price', aggfunc='mean')
 [[/code]]
 <p>scikit-learn의 <code>MinMaxScaler</code>·<code>StandardScaler</code>도 같은 일을 합니다. 다만 <code>StandardScaler</code>는 모표준편차(n으로 나눔)를 쓰므로 pandas <code>std()</code>로 구한 값과 조금 다릅니다.</p>
 
@@ -365,7 +374,49 @@ print((df['gap'] >= 10).sum())`,
 n['month'] = pd.to_datetime(n['date']).dt.month
 top = n.loc[n.groupby('month')['pm10'].idxmax()]
 print(round(top['temp'].mean(), 2))`,
-          e: 'groupby(...)[\'pm10\'].idxmax()는 그룹마다 가장 큰 값이 있는 행의 인덱스를 돌려줍니다. 그 인덱스로 loc을 쓰면 그 행의 다른 열(temp)까지 함께 가져올 수 있습니다. 최댓값만 구하는 max()로는 그날의 temp를 알 수 없습니다.' }
+          e: 'groupby(...)[\'pm10\'].idxmax()는 그룹마다 가장 큰 값이 있는 행의 인덱스를 돌려줍니다. 그 인덱스로 loc을 쓰면 그 행의 다른 열(temp)까지 함께 가져올 수 있습니다. 최댓값만 구하는 max()로는 그날의 temp를 알 수 없습니다.' },
+        { type: 'task', q: "<code>rating</code>의 결측값을 rating의 최빈값으로 채우시오. 채운 뒤 rating이 5인 주문의 비율은? (소수 셋째 자리에서 반올림해 둘째 자리까지)", files: ['shop.csv'],
+          parts: [{ q: "rating이 5인 비율", kind: 'num', ans: ["0.28"], tol: 0.01 }],
+          model: R`m = df['rating'].mode()[0]
+r = df['rating'].fillna(m)
+print(round((r == 5).mean(), 2))`,
+          e: "mode()는 최빈값이 여럿일 수 있어 Series를 돌려주므로 [0]으로 첫 값을 꺼내 fillna에 넣습니다. 최빈값 4로 119건을 채우면 전체가 1,000건이 되어, 5점의 비율이 결측을 뺀 0.32에서 0.28로 내려갑니다. 비율은 (조건).mean()으로 바로 구할 수 있습니다." },
+        { type: 'task', q: "<code>price</code>는 오른쪽으로 꼬리가 긴 분포다. <code>np.log1p</code>로 로그 변환하기 전 왜도에서 변환한 뒤 왜도를 뺀 값은? (소수 넷째 자리에서 반올림해 셋째 자리까지)", files: ['shop.csv'],
+          parts: [{ q: "왜도의 차이(변환 전 − 변환 뒤)", kind: 'num', ans: ["1.82"], tol: 0.001 }],
+          model: R`import numpy as np
+print(round(df['price'].skew() - np.log1p(df['price']).skew(), 3))`,
+          e: "왜도(skew)가 0보다 크면 오른쪽 꼬리가 긴 분포입니다. 로그를 씌우면 큰 값이 크게 줄어 원래 2.287이던 왜도가 0.468로 0에 가까워집니다. log1p(x)는 log(1 + x)라 0이 있어도 쓸 수 있습니다. 첨도는 kurt()로 구합니다." },
+        { type: 'task', q: "도서관 대출 자료에서 같은 회원(<code>member_id</code>)이 같은 책(<code>title</code>)을 여러 번 빌린 경우 한 번만 남기고 지우시오. 남은 대출은 몇 건인가?", files: ['library.csv'],
+          parts: [{ q: "남은 대출 건수", kind: 'num', ans: ["1156"] }],
+          model: R`print(len(df.drop_duplicates(subset=['member_id', 'title'])))`,
+          e: "drop_duplicates(subset=[...])는 지정한 열의 값이 모두 같은 행 가운데 처음 것만 남깁니다(keep='first'). subset 없이 쓰면 모든 열이 같아야 중복이라, 날짜가 다른 대출은 지워지지 않습니다. 지워질 행 수는 df.duplicated(subset=[...]).sum()으로 셀 수 있습니다(44건)." },
+        { type: 'task', q: "도서관 대출 자료에서 책 제목(<code>title</code>)을 공백으로 나눴을 때 단어가 4개인 대출은 몇 건인가?", files: ['library.csv'],
+          parts: [{ q: "대출 건수", kind: 'num', ans: ["40"] }],
+          model: R`n = df['title'].str.split().str.len()
+print((n == 4).sum())`,
+          e: "str.split()은 공백으로 나눈 단어 목록을 만들고, 이어서 str.len()을 쓰면 목록의 길이(단어 수)가 나옵니다. 그냥 str.len()은 글자 수를 셉니다. 대부분 \"The Cat Story\"처럼 3단어이고 4단어인 제목은 40건입니다." },
+        { type: 'task', q: "쇼핑몰 주문 자료에서 매출액(<code>price</code> × <code>qty</code>)을 분기(1~4분기)별로 합할 때, 가장 큰 분기의 매출액 합계는? (정수)", files: ['shop.csv'],
+          parts: [{ q: "매출액 합계", kind: 'num', ans: ["31511300"] }],
+          model: R`df['sales'] = df['price'] * df['qty']
+q = pd.to_datetime(df['order_date']).dt.quarter
+print(df.groupby(q)['sales'].sum().max())`,
+          e: "날짜를 to_datetime으로 바꾸면 dt.quarter로 분기(1~4), dt.month로 월, dt.dayofweek로 요일 번호(월요일 0)를 바로 뽑을 수 있습니다. 3분기가 31,511,300원으로 가장 큽니다." },
+        { type: 'task', q: "쇼핑몰 주문 자료로 행은 지역(<code>region</code>), 열은 카테고리(<code>category</code>), 값은 <code>price</code> 평균인 피벗 테이블을 만드시오. 표에서 가장 큰 값은? (소수 둘째 자리에서 반올림해 첫째 자리까지)", files: ['shop.csv'],
+          parts: [{ q: "가장 큰 평균 가격", kind: 'num', ans: ["220300.0"], tol: 0.05 }],
+          model: R`pt = df.pivot_table(index='region', columns='category', values='price', aggfunc='mean')
+print(round(pt.max().max(), 1))`,
+          e: "pivot_table은 groupby(['region', 'category'])['price'].mean()을 표 모양으로 펼친 것과 같습니다. 표의 최댓값은 열마다 max()를 구한 뒤 다시 max()를 하거나, pt.stack().max()로 구합니다. 가장 큰 칸은 Daejeon의 Electronics입니다." },
+        { type: 'task', q: "<code>math</code>를 <code>pd.qcut</code>으로 개수가 거의 같은 4개 구간으로 나누시오. 가장 높은 구간과 가장 낮은 구간의 <code>study_hours</code> 평균 차이(높은 구간 − 낮은 구간)는? (소수 셋째 자리에서 반올림해 둘째 자리까지)", files: ['students.csv'],
+          parts: [{ q: "평균 차이", kind: 'num', ans: ["1.99"], tol: 0.01 }],
+          model: R`g = pd.qcut(df['math'], 4, labels=False)
+m = df.groupby(g)['study_hours'].mean()
+print(round(m[3] - m[0], 2))`,
+          e: "pd.cut은 구간의 경계를 정해 나누고, pd.qcut은 분위수로 나눠 구간마다 개수가 비슷해집니다. labels=False면 구간 번호 0~3이 붙습니다. 같은 점수가 경계에 몰리면 구간 크기가 조금씩 달라질 수 있습니다(여기서는 100·105·96·99명)." },
+        { type: 'task', q: "반(<code>class</code>)마다 <code>math</code>가 높은 순서로 순위를 매기시오(동점은 같은 순위 중 가장 작은 값, <code>rank(method='min', ascending=False)</code>). 반에서 3위 이내인 학생들의 <code>english</code> 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)", files: ['students.csv'],
+          parts: [{ q: "english 평균", kind: 'num', ans: ["71.92"], tol: 0.01 }],
+          model: R`r = df.groupby('class')['math'].rank(method='min', ascending=False)
+print(round(df.loc[r <= 3, 'english'].mean(), 2))`,
+          e: "groupby 뒤의 rank는 그룹 안에서 순위를 매깁니다. ascending=False여야 높은 점수가 1위이고, method='min'은 동점자에게 같은 순위(가장 작은 값)를 주고 다음 순위를 건너뜁니다(1, 2, 2, 4). 기본값 method='average'면 동점이 2.5위처럼 나와 3위 이내에 드는 학생이 달라질 수 있습니다." }
       ] }
   ]},
   // ============================================================ 3. 제2유형

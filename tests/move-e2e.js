@@ -85,13 +85,17 @@ const LINE = /var SITE = \{[^\n]*\};/;
   ok(pop.url().startsWith(NEW + '/') && pop.url().endsWith('#/move'), '새 주소의 같은 화면(#/move)이 새 창으로 열림 ' + pop.url());
   ok(/올린 문제 1/.test(await text(pop, '#moveBox')) && !!(await pop.$('#moveApply')), '새 창: 받은 기록 요약과 합치기 버튼');
   ok(/새 주소로 기록을 보냈습니다/.test(await text(oldPage, '#moveStatus')), '옛 주소: 보냈다고 표시');
-  await Promise.all([pop.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), pop.click('#moveApply')]); await sleep(300);
+  // 합치기 → 옛 창의 move-ack를 받은 뒤 다시 읽는다. 다시 읽은 새 문서는 클릭 전에 남긴 표시(__beforeApply)가 없다
+  await pop.evaluate(() => { window.__beforeApply = 1; });
+  await pop.click('#moveApply');
+  await pop.waitForFunction(() => !window.__beforeApply && document.readyState === 'complete' && location.hash === '#/', { timeout: 8000 }).catch(() => {});
+  await sleep(300);
   const got = await get(pop, KEY), gotBd = await get(pop, KEY_BD);
   ok(got.done['s1-1-1'] && got.done['s4-1-1'], '합치기: 새 주소에 있던 기록과 옛 주소 기록이 함께 남음');
   ok(got.custom.m1 && got.custom.m1.pg === 's1-1-1' && got.wrong['c:m1'] && got.stats['c:m1'].w === 2 && got.mocks.length === 1, '합치기: 올린 문제(세부항목 연결 포함)와 그 오답·풀이 기록, 모의고사 기록');
   ok(gotBd && gotBd.done['s2-1-1'], '합치기: 빅분기 기록도 함께');
   ok((await pop.evaluate(() => location.hash)) === '#/' && /정처기|정보처리/.test(await text(pop, '.brand')), '합친 뒤 처음 화면으로 다시 읽음');
-  // 새 창이 보낸 move-done은 뒤에 있는 옛 창에 늦게 닿을 수 있다(CI에서 200ms로는 두 번 모자랐음). 표시가 바뀔 때까지 기다린다
+  // 새 창은 옛 창이 move-done에 move-ack로 답할 때까지 다시 보낸 뒤 다시 읽는다(보내자마자 다시 읽으면 CI에서 알림이 사라진 적이 세 번 있음)
   await oldPage.waitForFunction(() => /기록을 옮겼습니다/.test((document.getElementById('moveStatus') || {}).textContent || ''), { timeout: 5000 }).catch(() => {});
   ok(/기록을 옮겼습니다/.test(await text(oldPage, '#moveStatus')), '옛 주소: 다 옮겼다고 표시');
   ok(JSON.stringify(await get(oldPage, KEY)) === JSON.stringify(GUEST), '옛 주소의 기록은 그대로 둠');

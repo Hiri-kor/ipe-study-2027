@@ -204,7 +204,10 @@
     listening = function (e) {
       if (e.origin !== SITE.home || !win || e.source !== win || !e.data) return;
       if (e.data.type === 'move-ready') { win.postMessage(p, SITE.home); status.textContent = '새 주소로 기록을 보냈습니다. 새 창에서 "합치기"를 누르세요.'; }
-      if (e.data.type === 'move-done') { setMoved(); status.textContent = '기록을 옮겼습니다. 이제 새 주소(' + homeName + ')를 쓰세요.'; }
+      if (e.data.type === 'move-done') {
+        setMoved(); status.textContent = '기록을 옮겼습니다. 이제 새 주소(' + homeName + ')를 쓰세요.';
+        try { win.postMessage({ type: 'move-ack' }, SITE.home); } catch (x) {}   // 받았다고 답해야 새 창이 다시 읽는다
+      }
     };
     var open = main.querySelector('#moveOpen');
     if (open) open.onclick = function () {
@@ -239,6 +242,16 @@
       '<section class="home-sec content"><div id="moveBox"><p class="muted">' + (window.opener ? '옛 주소에서 기록을 받는 중입니다…' : '받은 기록이 없습니다.') + '</p></div>' +
       '<p class="tools"><label class="btn file-btn">기록 파일 고르기<input type="file" id="moveFile" accept=".json,application/json"></label></p></section></article>';
     var box = main.querySelector('#moveBox');
+    var acked = null;   // 옛 창의 move-ack를 기다리는 중이면 그때 부를 함수
+    // 합친 뒤 다시 읽기 전에 옛 창이 move-done을 받았는지 확인한다. 보내자마자 다시 읽으면 알림이 사라지는 일이 있어
+    // (옛 주소가 옮긴 줄 모르고 다음에도 옮기기 화면을 보여 줌) 받았다는 답이 올 때까지 다시 보내고, 오지 않아도 1.5초 뒤에는 다시 읽는다.
+    function sendDone(reply, msg, then) {
+      var tries = 0, timer = null;
+      var finish = function () { if (!acked) return; acked = null; clearInterval(timer); then(); };
+      acked = finish;
+      var send = function () { try { reply(msg); } catch (e) {} if (++tries > 5) finish(); };
+      send(); timer = setInterval(send, 300);
+    }
     function show(p, reply) {
       var has = Object.keys(p.exams).length > 0;
       box.innerHTML = '<h2>받은 기록</h2>' + summaryHTML(p) +
@@ -248,14 +261,18 @@
       if (b) b.onclick = function () {
         var left;
         try { left = apply(p); } catch (e) { box.insertAdjacentHTML('beforeend', '<p class="bad-text">저장하지 못했습니다(기기 저장 공간 부족?).</p>'); return; }
-        if (reply) try { reply({ type: 'move-done', n: Object.keys(p.exams).length - left.length }); } catch (e) {}
+        b.disabled = true;
         store.toast(left.length ? doneText('', left) : '옛 주소의 기록을 합쳤습니다.');
-        history.replaceState(null, '', location.pathname + '#/');
-        location.reload();   // 지금 시험의 기록도 새로 읽는다(로그인해 있으면 다시 읽은 뒤 계정과 동기화)
+        var reload = function () {
+          history.replaceState(null, '', location.pathname + '#/');
+          location.reload();   // 지금 시험의 기록도 새로 읽는다(로그인해 있으면 다시 읽은 뒤 계정과 동기화)
+        };
+        if (reply) sendDone(reply, { type: 'move-done', n: Object.keys(p.exams).length - left.length }, reload); else reload();
       };
     }
     listening = function (e) {
       if (SITE.old.indexOf(e.origin) < 0 || !window.opener || e.source !== window.opener) return;
+      if (e.data && e.data.type === 'move-ack') { if (acked) acked(); return; }
       var p = clean(e.data);
       if (p) show(p, function (msg) { e.source.postMessage(msg, e.origin); });
     };
