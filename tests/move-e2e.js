@@ -91,7 +91,8 @@ const LINE = /var SITE = \{[^\n]*\};/;
   ok(got.custom.m1 && got.custom.m1.pg === 's1-1-1' && got.wrong['c:m1'] && got.stats['c:m1'].w === 2 && got.mocks.length === 1, '합치기: 올린 문제(세부항목 연결 포함)와 그 오답·풀이 기록, 모의고사 기록');
   ok(gotBd && gotBd.done['s2-1-1'], '합치기: 빅분기 기록도 함께');
   ok((await pop.evaluate(() => location.hash)) === '#/' && /정처기|정보처리/.test(await text(pop, '.brand')), '합친 뒤 처음 화면으로 다시 읽음');
-  await sleep(200);
+  // 새 창이 보낸 move-done은 뒤에 있는 옛 창에 늦게 닿을 수 있다(CI에서 200ms로는 두 번 모자랐음). 표시가 바뀔 때까지 기다린다
+  await oldPage.waitForFunction(() => /기록을 옮겼습니다/.test((document.getElementById('moveStatus') || {}).textContent || ''), { timeout: 5000 }).catch(() => {});
   ok(/기록을 옮겼습니다/.test(await text(oldPage, '#moveStatus')), '옛 주소: 다 옮겼다고 표시');
   ok(JSON.stringify(await get(oldPage, KEY)) === JSON.stringify(GUEST), '옛 주소의 기록은 그대로 둠');
   await pop.close();

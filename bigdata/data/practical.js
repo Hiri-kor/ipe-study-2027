@@ -1209,7 +1209,14 @@ pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`
 <tr><td>정규분포인지</td><td>샤피로-윌크</td><td><code>shapiro(x)</code></td></tr>
 <tr><td>분산이 같은지</td><td>레빈</td><td><code>levene(a, b)</code></td></tr>
 <tr><td>정규성이 없을 때 두 집단</td><td>윌콕슨 순위합(맨-휘트니)</td><td><code>mannwhitneyu(a, b)</code></td></tr>
+<tr><td>정규성이 없을 때 같은 대상의 전후</td><td>윌콕슨 부호순위</td><td><code>wilcoxon(before, after)</code></td></tr>
+<tr><td>두 집단인데 분산이 다를 때</td><td>웰치 t</td><td><code>ttest_ind(a, b, equal_var=False)</code></td></tr>
+<tr><td>정규분포를 가정한 등분산</td><td>바틀렛</td><td><code>bartlett(a, b, c)</code></td></tr>
+<tr><td>성공 비율 하나를 기준값과 비교</td><td>이항검정</td><td><code>binomtest(성공 수, 전체 수, 기준 비율)</code></td></tr>
+<tr><td>2×2 표의 기대빈도가 작을 때</td><td>피셔 정확 검정</td><td><code>fisher_exact(교차표)</code></td></tr>
+<tr><td>순위 상관</td><td>스피어만 / 켄달</td><td><code>spearmanr(x, y)</code> / <code>kendalltau(x, y)</code></td></tr>
 </table>
+<p>회귀에서 설명변수끼리 너무 닮았는지는 분산팽창요인(VIF, statsmodels <code>variance_inflation_factor</code>, 10 이상이면 다중공선성 의심)으로, 모형 두 개 중 어느 쪽이 나은지는 AIC(<code>model.aic</code>, 작을수록 좋음)나 수정된 R²로 봅니다.</p>
 
 <div class="memo"><strong>함수 짝짓기</strong>기준값 하나 <code>ttest_1samp</code> · 전후 <code>ttest_rel</code> · 두 집단 <code>ttest_ind</code> · 세 집단 이상 <code>f_oneway</code> · 범주 둘 <code>chi2_contingency</code> · 비율이 기대와 같은지 <code>chisquare</code> · 정규성 <code>shapiro</code> · 등분산 <code>levene</code></div>
 
@@ -1682,7 +1689,113 @@ print(round(stats.spearmanr(df['study_hours'], df['math']).statistic, 3))
 r = stats.pearsonr(df['sleep_hours'], df['math'])
 print(round(r.statistic, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: "pearsonr은 직선 관계를, spearmanr은 순위의 관계를 봅니다. 수면 시간과 수학 점수의 피어슨 p-value는 0.255로 0.05보다 커서, 상관이 0이라는 귀무가설을 기각하지 못합니다." }
+          e: "pearsonr은 직선 관계를, spearmanr은 순위의 관계를 봅니다. 수면 시간과 수학 점수의 피어슨 p-value는 0.255로 0.05보다 커서, 상관이 0이라는 귀무가설을 기각하지 못합니다." },
+        { type: 'task', q: "혈압약 그룹(<code>group</code> drug)의 복용 전(<code>before</code>)·후(<code>after</code>) 혈압이 달라졌는지, 정규분포를 가정하지 않는 윌콕슨 부호순위 검정(양측)으로 확인하시오. 인자는 before, after 순서로 넣으시오.", files: ["bp.csv"],
+          parts: [
+            { q: "drug 그룹의 윌콕슨 통계량 (소수 첫째 자리까지)", kind: "num", ans: ["147.5"], tol: 0.05 },
+            { q: "drug 그룹의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.000"], tol: 0.001 },
+            { q: "placebo 그룹에 같은 검정을 했을 때의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.213"], tol: 0.001 }
+          ],
+          model: R`from scipy import stats
+d = df[df['group'] == 'drug']
+p = df[df['group'] == 'placebo']
+r = stats.wilcoxon(d['before'], d['after'])
+print(r.statistic)
+print(round(r.pvalue, 3))
+print(round(stats.wilcoxon(p['before'], p['after']).pvalue, 3))`,
+          e: "윌콕슨 부호순위 검정은 대응표본 t검정의 비모수 방법으로, 전후 차이의 크기에 순위를 매기고 부호를 붙여 비교합니다. 양측 검정의 통계량은 양(+)의 순위합과 음(−)의 순위합 가운데 작은 쪽이라 인자 순서를 바꿔도 같습니다. 차이가 0인 환자 1명은 기본 설정(zero_method='wilcox')에서 빠집니다. 같은 사람의 전후가 아니라 서로 다른 두 집단이면 mannwhitneyu를 씁니다." },
+        { type: 'task', q: "쇼핑몰 주문 자료에서 카테고리(<code>category</code>)가 Fashion인 주문과 Beauty인 주문의 <code>price</code> 평균이 다른지 확인하시오. 먼저 레빈(Levene) 검정으로 등분산을 확인하고, 등분산이 아니면 웰치 t검정(<code>equal_var=False</code>, 양측)을 하시오. 인자는 Fashion, Beauty 순서로 넣으시오.", files: ["shop.csv"],
+          parts: [
+            { q: "레빈 검정의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.000"], tol: 0.001 },
+            { q: "웰치 t검정의 t 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["10.082"], tol: 0.001 },
+            { q: "웰치 t검정의 자유도 (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["394.99"], tol: 0.01 }
+          ],
+          model: R`from scipy import stats
+f = df.loc[df['category'] == 'Fashion', 'price']
+b = df.loc[df['category'] == 'Beauty', 'price']
+print(round(stats.levene(f, b).pvalue, 3))
+r = stats.ttest_ind(f, b, equal_var=False)
+print(round(r.statistic, 3))
+print(round(r.df, 2))`,
+          e: "레빈 검정의 p-value가 0.05보다 작아 두 집단의 분산이 같다고 볼 수 없으므로 웰치 t검정을 씁니다. 웰치 t검정은 두 집단의 분산과 크기로 자유도를 다시 계산해(웰치-새터스웨이트 식) 정수가 아닌 394.99가 나옵니다. 등분산을 가정하면 t = 9.163, 자유도는 243 + 154 − 2 = 395입니다." },
+        { type: 'task', q: "비료(<code>fertilizer</code>: A·B·C)에 따라 수확량(<code>harvest</code>)의 분산이 같은지 바틀렛(Bartlett) 검정으로 확인하시오.", files: ["crop.csv"],
+          parts: [
+            { q: "바틀렛 검정 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["3.243"], tol: 0.001 },
+            { q: "바틀렛 검정의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.198"], tol: 0.001 },
+            { q: "바틀렛 검정으로 유의수준 0.05에서 \"모든 집단의 분산이 같다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["채택", "귀무가설 채택", "기각하지 않음", "기각하지 못함", "기각 못함", "accept"] }
+          ],
+          model: R`from scipy import stats
+g = [x['harvest'] for _, x in df.groupby('fertilizer')]
+r = stats.bartlett(*g)
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: "바틀렛 검정은 정규분포를 가정한 등분산 검정이고, 레빈 검정은 정규성이 깨져도 덜 흔들립니다. 두 검정 모두 귀무가설은 \"모든 집단의 분산이 같다\"이며 p-value가 0.05보다 커서(바틀렛 0.198, 레빈 0.469) 등분산으로 보고 일원분산분석을 그대로 할 수 있습니다. 집단이 셋 이상이어도 groupby로 나눈 목록을 *g로 한 번에 넣습니다." },
+        { type: 'task', q: "설문 자료에서 만족(<code>satisfied</code>가 Y)한 응답자의 비율이 50%와 다른지 이항검정(<code>scipy.stats.binomtest</code>, 양측)으로 확인하시오.", files: ["survey.csv"],
+          parts: [
+            { q: "만족한 응답자 수", kind: "num", ans: ["173"] },
+            { q: "기준 비율 0.5의 양측 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.009"], tol: 0.001 },
+            { q: "기준 비율을 0.6으로 바꿨을 때의 양측 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.410"], tol: 0.001 }
+          ],
+          model: R`from scipy import stats
+k = int((df['satisfied'] == 'Y').sum())
+n = len(df)
+print(k)
+print(round(stats.binomtest(k, n, 0.5).pvalue, 3))
+print(round(stats.binomtest(k, n, 0.6).pvalue, 3))`,
+          e: "이항검정은 성공·실패 두 가지 결과에서 성공 비율이 기준값과 같은지 봅니다. 표본 비율은 173 / 300 ≈ 0.577이고, binomtest(성공 수, 전체 수, 기준 비율)에 173, 300, 0.5를 넣으면 p-value 0.009로 기각하고, 기준을 0.6으로 바꾸면 0.410으로 채택합니다. 표본이 크면 정규근사를 쓰는 비율 z검정(statsmodels proportions_ztest)도 비슷한 결론을 냅니다." },
+        { type: 'task', q: "성별(<code>gender</code>)과 동아리 가입(<code>club</code>)으로 2×2 교차표(<code>pd.crosstab(df['gender'], df['club'])</code>)를 만들고 피셔의 정확 검정(<code>fisher_exact</code>, 양측)을 하시오.", files: ["students.csv"],
+          parts: [
+            { q: "fisher_exact가 돌려주는 오즈비 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["1.505"], tol: 0.001 },
+            { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.054"], tol: 0.001 },
+            { q: "유의수준 0.05에서 \"성별과 동아리 가입은 관련이 없다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["채택", "귀무가설 채택", "기각하지 않음", "기각하지 못함", "기각 못함", "accept"] }
+          ],
+          model: R`from scipy import stats
+ct = pd.crosstab(df['gender'], df['club'])
+r = stats.fisher_exact(ct)
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: "fisher_exact의 통계량은 교차표 [[a, b], [c, d]]의 오즈비 ad / bc입니다. crosstab은 행(F, M)과 열(N, Y)을 알파벳 순으로 놓으므로 (123 × 96) / (72 × 109) ≈ 1.505입니다. 피셔 검정은 기대빈도가 5보다 작은 칸이 있어 카이제곱 근사가 부정확할 때 씁니다. 같은 표의 카이제곱 검정(연속성 수정) p-value 0.057과 결론이 같습니다." },
+        { type: 'task', q: "아파트 자료에서 설명변수 <code>area</code>, <code>rooms</code>, <code>age</code>, <code>dist_station</code>의 다중공선성을 분산팽창요인(VIF)으로 확인하시오. 상수항을 넣은 설명변수 행렬(<code>sm.add_constant</code>)에 statsmodels의 <code>variance_inflation_factor</code>를 쓰시오.", files: ["house.csv"],
+          parts: [
+            { q: "area의 VIF (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["1.716"], tol: 0.001 },
+            { q: "age의 VIF (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["1.005"], tol: 0.001 },
+            { q: "VIF가 10 이상인 설명변수의 개수", kind: "num", ans: ["0"] }
+          ],
+          model: R`import statsmodels.api as sm
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+X = sm.add_constant(df[['area', 'rooms', 'age', 'dist_station']])
+vif = {c: variance_inflation_factor(X.values, i) for i, c in enumerate(X.columns) if c != 'const'}
+print(round(vif['area'], 3))
+print(round(vif['age'], 3))
+print(sum(v >= 10 for v in vif.values()))`,
+          e: "VIF는 한 설명변수를 나머지 설명변수로 회귀했을 때의 결정계수 R²로 1 / (1 − R²)를 계산합니다. 보통 10 이상(엄격하게는 5 이상)이면 다중공선성이 크다고 봅니다. 면적과 방 수는 서로 관련이 있어 1.7 정도이고 나이·역 거리는 1에 가깝지만, 모두 기준보다 훨씬 작습니다. 상수항(const) 열의 VIF는 해석하지 않으므로 뺍니다." },
+        { type: 'task', q: "공부 시간(<code>study_hours</code>)과 <code>math</code>의 순위 상관을 켄달의 타우(<code>kendalltau</code>)로 확인하시오.", files: ["students.csv"],
+          parts: [
+            { q: "켄달의 타우 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.509"], tol: 0.001 },
+            { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.000"], tol: 0.001 },
+            { q: "유의수준 0.05에서 \"순위 상관이 0이다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["기각", "귀무가설 기각", "reject"] }
+          ],
+          model: R`from scipy import stats
+r = stats.kendalltau(df['study_hours'], df['math'])
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+print('기각' if r.pvalue < 0.05 else '채택')`,
+          e: "켄달의 타우는 두 관측값 짝마다 순서가 같은 방향(일치)인지 반대(불일치)인지를 세어 만든 순위 상관입니다. 같은 자료의 스피어만 상관계수 0.691보다 보통 작게 나오지만(0.509), 둘 다 순위만 쓰므로 이상값과 직선이 아닌 단조 관계에 강합니다. 직선 관계를 보려면 pearsonr을 씁니다." },
+        { type: 'task', q: "아파트 가격 모형 두 개를 statsmodels <code>ols</code>로 적합해 비교하시오. 모형 1은 <code>price ~ area + rooms + age + dist_station</code>, 모형 2는 rooms를 뺀 <code>price ~ area + age + dist_station</code>이다.", files: ["house.csv"],
+          parts: [
+            { q: "모형 1의 AIC (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["1824.36"], tol: 0.01 },
+            { q: "모형 2의 AIC (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["1822.38"], tol: 0.01 },
+            { q: "AIC로 볼 때 더 좋은 모형은? (모형 1 / 모형 2)", kind: "text", ans: ["모형 2", "모형2", "2", "두 번째 모형", "model 2"] }
+          ],
+          model: R`import statsmodels.formula.api as smf
+m1 = smf.ols('price ~ area + rooms + age + dist_station', data=df).fit()
+m2 = smf.ols('price ~ area + age + dist_station', data=df).fit()
+print(round(m1.aic, 2))
+print(round(m2.aic, 2))
+print('모형 2' if m2.aic < m1.aic else '모형 1')`,
+          e: "AIC = −2 × 로그우도 + 2 × (추정한 모수 개수)이고 작을수록 좋은 모형입니다. 모형 1에서 rooms는 p-value 0.916으로 유의하지 않아 빼도 설명력은 거의 그대로이고, 모수가 하나 줄어 AIC가 약 2 작아집니다. 수정된 R²도 0.9437에서 0.9440으로 오히려 높아집니다. R²는 변수를 더하면 항상 커지므로 모형 비교에는 AIC·BIC나 수정된 R²를 씁니다." }
       ]
     }
   ]}
