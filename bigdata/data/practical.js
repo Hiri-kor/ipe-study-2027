@@ -452,12 +452,20 @@ X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
 <tr><th>볼 것</th><th>찾는 방법</th><th>처리</th></tr>
 <tr><td>두 데이터의 열이 다름</td><td><code>set(train.columns) - set(test.columns)</code></td><td>평가 데이터에 없는 열은 목표 변수가 아니면 특성에서 뺀다</td></tr>
 <tr><td>쓸모없는 열</td><td><code>nunique()</code></td><td>값이 하나뿐인 열, 행마다 다른 일련번호는 뺀다</td></tr>
-<tr><td>숫자여야 할 글자</td><td><code>dtypes</code>, <code>head()</code></td><td>'1,250'은 쉼표를 지우고, '3/15'는 <code>str.split('/', expand=True)</code>로 나눈다</td></tr>
+<tr><td>숫자여야 할 글자</td><td><code>dtypes</code>, <code>head()</code></td><td>'1,250'·'45,000원'은 쉼표와 단위를 지우고, '3/15'는 <code>str.split('/', expand=True)</code>로 나눈다</td></tr>
+<tr><td>단위가 섞인 숫자</td><td><code>str[-1].value_counts()</code></td><td>'84㎡'와 '25평'처럼 섞이면 <code>str.extract(r'(\d+)')</code>로 숫자만 뽑고 한 단위로 바꾼다</td></tr>
+<tr><td>id 안에 든 정보</td><td><code>head()</code></td><td>'JJ-00207'의 앞 두 글자(지점)처럼 의미가 있으면 <code>str[:2]</code>로 열을 만든 뒤 id는 뺀다</td></tr>
+<tr><td>글(문장) 열</td><td><code>str.split().explode().value_counts()</code></td><td>단어마다 들어 있는지(0·1)를 열로 만든다</td></tr>
+<tr><td>순서가 있는 범주</td><td><code>unique()</code></td><td>low &lt; medium &lt; high처럼 순서가 있으면 <code>map</code>으로 0, 1, 2</td></tr>
 <tr><td>표기가 섞인 범주</td><td><code>value_counts()</code></td><td><code>str.strip().str.lower()</code>, <code>replace({'yes': 'y'})</code></td></tr>
 <tr><td>드문 범주·처음 보는 범주</td><td><code>value_counts()</code></td><td>적은 값은 etc로 묶고, 두 데이터를 합쳐서 인코딩한다</td></tr>
 <tr><td>결측이 많은 열</td><td><code>isna().mean()</code></td><td>빼거나, 결측 여부 열(<code>notna()</code>)을 만든 뒤 채운다</td></tr>
 <tr><td>있을 수 없는 값</td><td><code>describe()</code></td><td>bmi 0 같은 입력 오류는 결측으로 보고 채운다</td></tr>
-<tr><td>날짜·시각</td><td><code>head()</code></td><td>요일·월·시를 뽑는다. 1435 같은 숫자 시각은 <code>// 100</code>이 시, <code>% 100</code>이 분</td></tr>
+<tr><td>날짜·시각</td><td><code>head()</code></td><td>요일·월·시를 뽑는다. 1435 같은 숫자 시각은 <code>// 100</code>이 시, <code>% 100</code>이 분. 날짜가 둘이면 빼서 <code>.dt.days</code>로 일수를 만든다</td></tr>
+<tr><td>평가 기간이 학습 기간 뒤</td><td>두 데이터의 날짜 <code>min()</code>·<code>max()</code></td><td>검증도 마지막 기간으로 떼고, 학습에 없는 값(예: 처음 나오는 달)이 생기는 열은 쓰지 않는다</td></tr>
+<tr><td>목표 변수의 문제</td><td><code>describe()</code>, <code>isna().sum()</code>, <code>skew()</code></td><td>있을 수 없이 큰 값·빈 값이 있는 행은 학습에서 뺀다. 오른쪽으로 길게 치우치면 <code>np.log1p</code>로 학습하고 <code>np.expm1</code>로 되돌린다</td></tr>
+<tr><td>중복 행</td><td><code>duplicated().sum()</code></td><td><code>drop_duplicates()</code>. 남겨 두면 검증 점수가 실제보다 좋게 나온다</td></tr>
+<tr><td>제출 값의 형식</td><td>문제 글, <code>value_counts()</code></td><td>목표가 Yes·No여도 1·0으로 내라고 하면 바꿔서 낸다. 확률을 내라고 하면 <code>predict_proba(X)[:, 1]</code></td></tr>
 </table>
 
 <h2>모형과 검증</h2>
@@ -1234,7 +1242,369 @@ print('검증 R2:', round(r2_score(y_val, model.predict(X_val)), 4))
 
 model.fit(X, y)
 pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
-          e: 'customers(그날의 손님 수)는 매출과 거의 같은 정보지만 그날이 끝나야 알 수 있고 평가 데이터에도 없습니다. 이 열로 학습하면 예측할 때 넣을 값이 없어 오류가 나므로, 처음에 set(train.columns) - set(test.columns)로 두 데이터의 열을 비교합니다. 매출은 주말과 매장 크기에 따라 크게 달라 요일 열이 중요합니다.' }
+          e: 'customers(그날의 손님 수)는 매출과 거의 같은 정보지만 그날이 끝나야 알 수 있고 평가 데이터에도 없습니다. 이 열로 학습하면 예측할 때 넣을 값이 없어 오류가 나므로, 처음에 set(train.columns) - set(test.columns)로 두 데이터의 열을 비교합니다. 매출은 주말과 매장 크기에 따라 크게 달라 요일 열이 중요합니다.' },
+        { type: 'project', q: '헬스장 회원 자료다. <code>gym_train.csv</code>(1,800명)로 재등록 여부(<code>renew</code>, 1이 재등록)를 예측하는 모형을 만들고, <code>gym_test.csv</code>(800명)의 재등록 <b>확률</b>을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>, 800행)로 저장하시오. 평가지표는 ROC-AUC다.',
+          files: ['gym_train.csv', 'gym_test.csv'], answer: 'gym_answer.csv', goal: { metric: 'roc_auc', min: 0.86 },
+          checks: [
+            { t: 'dtypes로 monthly_fee가 글자(\'45,000원\')인 것을 찾아 쉼표와 \'원\'을 지우고 숫자로 바꿨다', pts: 10 },
+            { t: 'id 열(member_id)을 빼고, 결측값(visits_last_month)을 학습 데이터로 구한 값으로 채웠다', pts: 5 },
+            { t: '범주형 열(gender, plan, locker)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 ROC-AUC를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0~1의 재등록 확률, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 ROC-AUC가 0.86 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score
+
+print(gym_train.dtypes)   # monthly_fee가 object(글자)다: '45,000원'
+y = gym_train['renew']
+X = gym_train.drop(columns=['member_id', 'renew'])
+X_test = gym_test.drop(columns=['member_id'])
+
+for d in (X, X_test):
+    d['monthly_fee'] = d['monthly_fee'].str.replace(',', '').str.replace('원', '').astype(int)
+med = X['visits_last_month'].median()
+X['visits_last_month'] = X['visits_last_month'].fillna(med)
+X_test['visits_last_month'] = X_test['visits_last_month'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['gender', 'plan', 'locker'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 AUC:', round(roc_auc_score(y_val, model.predict_proba(X_val)[:, 1]), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict_proba(X_test)[:, 1]}).to_csv('result.csv', index=False)`,
+          e: '회비가 \'45,000원\'처럼 쉼표와 단위가 붙은 글자라 그대로는 크기를 비교할 수 없습니다. 숫자로 바꾸면 정답 파일과 비교한 ROC-AUC가 0.881인데, 글자 그대로 원-핫 인코딩하면 0.846, 열을 빼 버리면 0.812로 떨어집니다. 재등록 확률을 내야 하므로 predict가 아니라 predict_proba의 [:, 1]을 저장합니다.' },
+        { type: 'project', q: '아파트 관리비 자료다. <code>apart_train.csv</code>(1,600건)로 월 관리비(<code>fee</code>, 천 원)를 예측하는 모형을 만들고, <code>apart_test.csv</code>(600건)의 관리비를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 MAE다. 1평은 3.3058㎡다.',
+          files: ['apart_train.csv', 'apart_test.csv'], answer: 'apart_answer.csv', goal: { metric: 'mae', max: 13 },
+          checks: [
+            { t: 'area에 \'84㎡\'와 \'25평\'이 섞인 것을 찾아, 숫자만 뽑고 평은 3.3058을 곱해 ㎡로 맞췄다', pts: 10 },
+            { t: 'id 열(bill_id)을 빼고, 결측값(floor)을 학습 데이터로 구한 값으로 채웠다', pts: 5 },
+            { t: '범주형 열(heating)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 MAE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 600행, 관리비 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 MAE가 13 이하', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+
+print(apart_train['area'].str[-1].value_counts())   # 마지막 글자가 ㎡ 또는 평
+y = apart_train['fee']
+X = apart_train.drop(columns=['bill_id', 'fee'])
+X_test = apart_test.drop(columns=['bill_id'])
+
+def to_m2(s):
+    v = s.str.extract(r'(\d+)')[0].astype(float)
+    return v.where(~s.str.endswith('평'), v * 3.3058)   # 평이면 ㎡로 바꾼다
+
+med = X['floor'].median()
+for d in (X, X_test):
+    d['area'] = to_m2(d['area'])
+    d['floor'] = d['floor'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['heating'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 MAE:', round(mean_absolute_error(y_val, model.predict(X_val)), 2))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '\'30평\'은 약 99㎡인데 숫자만 뽑으면 30㎡짜리 집과 같은 값이 되어 버립니다. 단위를 ㎡로 맞추면 MAE가 10.46이고, 숫자만 뽑고 단위를 무시하면 24.35로 두 배 넘게 나빠집니다. 값 뒤의 글자는 str[-1].value_counts()나 str.endswith로 먼저 확인합니다.' },
+        { type: 'project', q: '태양광 발전 자료다. <code>solar_train.csv</code>(1,900건)로 시간당 발전량(<code>kwh</code>)을 예측하는 모형을 만들고, <code>solar_test.csv</code>(700건)의 발전량을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 RMSE다. 발전소 용량은 S1 50kW, S2 100kW, S3 200kW다.',
+          files: ['solar_train.csv', 'solar_test.csv'], answer: 'solar_answer.csv', goal: { metric: 'rmse', max: 5 },
+          checks: [
+            { t: 'describe()로 kwh의 최댓값이 용량보다 훨씬 큰 것(Wh로 적은 기록)을 찾아 그 행을 학습에서 뺐다', pts: 10 },
+            { t: 'id 열(record_id)을 빼고, date에서 월을 만들고, 결측값(irradiance)을 채웠다', pts: 5 },
+            { t: '범주형 열(site)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 RMSE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, 발전량 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 RMSE가 5 이하', pts: 10 }
+          ],
+          model: R`import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+print(solar_train['kwh'].describe())   # 최댓값이 10만이 넘는다
+# 가장 큰 S3도 200kW라 한 시간에 200kWh를 넘을 수 없다 → Wh로 잘못 적은 행을 뺀다
+train = solar_train[solar_train['kwh'] <= 200]
+y = train['kwh']
+X = train.drop(columns=['record_id', 'kwh'])
+X_test = solar_test.drop(columns=['record_id'])
+
+med = X['irradiance'].median()
+for d in (X, X_test):
+    d['month'] = pd.to_datetime(d['date']).dt.month
+    d['irradiance'] = d['irradiance'].fillna(med)
+X, X_test = X.drop(columns=['date']), X_test.drop(columns=['date'])
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['site'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=2, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 RMSE:', round(np.sqrt(mean_squared_error(y_val, model.predict(X_val))), 2))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '학습 데이터의 약 2%는 kWh 대신 Wh로 적혀 값이 1000배 큽니다. 평가 데이터의 정답은 모두 제대로 적혀 있으므로, 이 행을 빼면 RMSE가 4.52이고 그대로 학습하면 큰 값이 예측에 섞여 1,354가 됩니다. 이상값은 describe()의 최댓값과 문제에 주어진 조건(용량)을 비교해 찾습니다.' },
+        { type: 'project', q: 'OTT 구독 자료다(기준일 2026-06-30). <code>subscribe_train.csv</code>(1,800명)로 해지 여부(<code>churn</code>, 1이 해지)를 예측하는 모형을 만들고, <code>subscribe_test.csv</code>(800명)의 해지 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 F1(양성 1 기준)이다.',
+          files: ['subscribe_train.csv', 'subscribe_test.csv'], answer: 'subscribe_answer.csv', goal: { metric: 'f1', min: 0.6 },
+          checks: [
+            { t: 'join_date·last_login을 to_datetime으로 바꿔 기준일까지의 일수, 두 날짜 사이의 일수를 만들었다', pts: 10 },
+            { t: 'id 열(user_id)과 날짜 글자 열을 빼고, 결측값(watch_hours)을 채우고 plan을 인코딩했다', pts: 5 },
+            { t: '해지가 적은 것을 고려했다(class_weight=\'balanced\', stratify 등)', pts: 5 },
+            { t: '검증 데이터를 떼어 F1을 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 F1이 0.6 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+y = subscribe_train['churn']
+X = subscribe_train.drop(columns=['user_id', 'churn'])
+X_test = subscribe_test.drop(columns=['user_id'])
+
+ref = pd.Timestamp('2026-06-30')   # 자료 기준일
+med = X['watch_hours'].median()
+for d in (X, X_test):
+    join, last = pd.to_datetime(d['join_date']), pd.to_datetime(d['last_login'])
+    d['idle_days'] = (ref - last).dt.days      # 마지막 접속 뒤 지난 날
+    d['tenure_days'] = (last - join).dt.days   # 가입부터 마지막 접속까지
+    d['watch_hours'] = d['watch_hours'].fillna(med)
+X, X_test = X.drop(columns=['join_date', 'last_login']), X_test.drop(columns=['join_date', 'last_login'])
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['plan'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, class_weight='balanced', random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 F1:', round(f1_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '날짜 글자 자체보다 "마지막 접속 뒤 며칠이 지났나"가 해지를 가장 잘 알려 줍니다. 두 날짜로 일수를 만들면 F1이 0.649이고, 날짜 열을 빼고 학습하면 0.316입니다. 날짜 글자를 그대로 원-핫 인코딩하면 평가 데이터에만 있는 날짜가 많아 쓸모가 없습니다. 날짜끼리 빼면 Timedelta가 되고 .dt.days로 일수를 얻습니다.' },
+        { type: 'project', q: '인사 자료다. <code>employee_train.csv</code>(1,800명)로 이직 여부(<code>leave</code>: Yes·No)를 예측하는 모형을 만들고, <code>employee_test.csv</code>(800명)의 이직 여부를 <b>1(이직)·0</b>으로 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 F1(양성 1 기준)이다.',
+          files: ['employee_train.csv', 'employee_test.csv'], answer: 'employee_answer.csv', goal: { metric: 'f1', min: 0.62 },
+          checks: [
+            { t: '목표 변수 Yes·No를 1·0으로 바꿔 학습했고, 제출 값도 1·0이다', pts: 10 },
+            { t: '순서가 있는 범주(education, satisfaction)를 순서대로 숫자로 바꾸고, dept·overtime을 인코딩했다', pts: 5 },
+            { t: 'id 열(emp_id)을 빼고, 결측값(distance_km)을 채우고, 이직이 적은 것을 고려했다(class_weight 등)', pts: 5 },
+            { t: '검증 데이터를 떼어 F1을 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 F1이 0.62 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+print(employee_train['leave'].value_counts())   # Yes·No 글자. 제출은 1·0
+y = employee_train['leave'].map({'Yes': 1, 'No': 0})
+X = employee_train.drop(columns=['emp_id', 'leave'])
+X_test = employee_test.drop(columns=['emp_id'])
+
+edu = {'high_school': 0, 'college': 1, 'bachelor': 2, 'master': 3}
+sat = {'low': 0, 'medium': 1, 'high': 2, 'very_high': 3}
+med = X['distance_km'].median()
+for d in (X, X_test):
+    d['education'] = d['education'].map(edu)       # 순서가 있는 범주는 순서대로 숫자로
+    d['satisfaction'] = d['satisfaction'].map(sat)
+    d['distance_km'] = d['distance_km'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['dept', 'overtime'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, class_weight='balanced', random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 F1:', round(f1_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '학습 데이터의 목표는 Yes·No 글자지만 문제는 1·0으로 내라고 합니다. Yes·No를 그대로 제출하면 정답 파일의 1·0과 하나도 맞지 않아 F1이 0이 됩니다. education·satisfaction은 순서가 있어 순서대로 0, 1, 2, 3으로 바꾸면 열 하나로 순서를 담습니다(이 데이터에서는 원-핫 인코딩과 F1이 0.665·0.668로 비슷합니다).' },
+        { type: 'project', q: '상품 리뷰 자료다. <code>review_train.csv</code>(1,900건)로 리뷰 감성(<code>sentiment</code>: neg·neu·pos)을 예측하는 모형을 만들고, <code>review_test.csv</code>(700건)의 감성을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>, 값은 neg·neu·pos)로 저장하시오. 평가지표는 macro F1이다.',
+          files: ['review_train.csv', 'review_test.csv'], answer: 'review_answer.csv', goal: { metric: 'f1_macro', min: 0.88 },
+          checks: [
+            { t: 'review 글을 단어로 나눠 보고, 단어마다 들어 있는지(0·1)를 열로 만들었다', pts: 10 },
+            { t: 'id 열(review_id)과 원래 글 열(review)을 특성에서 뺐다', pts: 5 },
+            { t: '범주형 열(category)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '검증 데이터를 떼어 macro F1을 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, neg·neu·pos 중 하나, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 macro F1이 0.88 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+
+words = review_train['review'].str.split().explode().value_counts()
+print(words)   # 별로·실망·좋아요·추천처럼 감성을 알려 주는 단어가 보인다
+y = review_train['sentiment']
+X = review_train.drop(columns=['review_id', 'sentiment'])
+X_test = review_test.drop(columns=['review_id'])
+
+for d in (X, X_test):
+    for w in words.index:
+        d['w_' + w] = d['review'].str.split().apply(lambda ws: int(w in ws))
+X, X_test = X.drop(columns=['review']), X_test.drop(columns=['review'])
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['category'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 macro F1:', round(f1_score(y_val, model.predict(X_val), average='macro'), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '감성은 거의 리뷰 글의 단어로 정해집니다. 단어마다 들어 있는지를 0·1 열로 만들면 macro F1이 0.928이고, 글 열을 빼고 배송일·사진 여부 등만 쓰면 0.386입니다. 글을 단어로 나누는 방법은 str.split()이고, explode().value_counts()로 어떤 단어가 몇 번 나오는지 먼저 봅니다.' },
+        { type: 'project', q: '카페 판매 자료다. <code>cafe_train.csv</code>(2025년 1~10월, 1,824건)로 하루 판매 잔 수(<code>cups</code>)를 예측하는 모형을 만들고, <code>cafe_test.csv</code>(2025년 11~12월, 366건)의 판매 잔 수를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 결정계수(R²)다.',
+          files: ['cafe_train.csv', 'cafe_test.csv'], answer: 'cafe_answer.csv', goal: { metric: 'r2', min: 0.93 },
+          checks: [
+            { t: '평가 기간이 학습 기간 뒤라는 것을 보고, 검증 데이터도 마지막 기간(예: 9~10월)으로 떼었다', pts: 10 },
+            { t: 'date에서 요일을 만들었고, 학습에 없는 달(11·12월)이 나오는 월 열은 쓰지 않았다', pts: 5 },
+            { t: 'id 열(row_id)을 빼고, 범주형 열(shop, location)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터의 R²를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 366행, 판매 잔 수, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 R²가 0.93 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import r2_score
+
+print(cafe_train['date'].max(), cafe_test['date'].min())   # 2025-10-31, 2025-11-01: 평가는 그 뒤 기간
+y = cafe_train['cups']
+X = cafe_train.drop(columns=['row_id', 'cups'])
+X_test = cafe_test.drop(columns=['row_id'])
+
+for d in (X, X_test):
+    d['weekday'] = pd.to_datetime(d['date']).dt.day_of_week
+# 11·12월은 학습에 없는 달이라 월 열은 만들지 않는다(기온 temp_c가 계절을 대신한다)
+X, X_test = X.drop(columns=['date']), X_test.drop(columns=['date'])
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['shop', 'location'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+# 검증도 시간 순서대로: 1~8월로 학습하고 9~10월로 확인한다
+late = cafe_train['date'] >= '2025-09-01'
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, random_state=42)
+model.fit(X[~late], y[~late])
+print('검증 R2(9~10월):', round(r2_score(y[late], model.predict(X[late])), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '평가 데이터가 학습 데이터보다 뒤의 기간이면, 무작위로 뗀 검증 데이터는 앞뒤 날짜의 정보를 함께 보아 점수가 실제보다 높게 나옵니다(무작위 검증 R² 0.971, 9~10월 검증 0.960, 실제 평가 0.961). 또 월 열을 넣으면 학습에 없는 11·12월을 10월처럼 다뤄 실제 평가 R²가 0.956으로 조금 내려갑니다.' },
+        { type: 'project', q: '렌터카 자료다. <code>rentcar_train.csv</code>(1,800건)로 반납 지연 여부(<code>late</code>, 1이 지연)를 예측하는 모형을 만들고, <code>rentcar_test.csv</code>(800건)의 지연 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 정확도다. 예약 번호(<code>booking_id</code>)의 앞 두 글자는 지점(JJ 제주, GP 김포, BS 부산, IC 인천)이다.',
+          files: ['rentcar_train.csv', 'rentcar_test.csv'], answer: 'rentcar_answer.csv', goal: { metric: 'accuracy', min: 0.76 },
+          checks: [
+            { t: 'booking_id에서 앞 두 글자(str[:2])로 지점 열을 만든 뒤 booking_id는 뺐다', pts: 10 },
+            { t: '범주형 열(car_type, insurance, 지점)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '지연 비율(약 47%)을 보고 정확도로 평가해도 되는지 확인했다', pts: 5 },
+            { t: '검증 데이터를 떼어 정확도를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0·1 클래스, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 정확도가 0.76 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+
+print(rentcar_train['late'].mean())   # 약 0.47: 두 클래스가 비슷해 정확도로 평가해도 된다
+y = rentcar_train['late']
+X = rentcar_train.drop(columns=['late'])
+X_test = rentcar_test.copy()
+
+for d in (X, X_test):
+    d['branch'] = d['booking_id'].str[:2]   # 앞 두 글자 = 지점
+X, X_test = X.drop(columns=['booking_id']), X_test.drop(columns=['booking_id'])
+print(pd.crosstab(X['branch'], y, normalize='index'))   # 지점마다 지연 비율이 크게 다르다
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['car_type', 'insurance', 'branch'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 정확도:', round(accuracy_score(y_val, model.predict(X_val)), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: 'id 열은 보통 빼지만, 이 예약 번호는 앞 두 글자에 지점이라는 정보가 들어 있습니다. 제주(JJ)는 지연이 많고 인천(IC)은 적습니다. 지점 열을 만들면 정확도가 0.799이고, booking_id를 통째로 빼면 0.585로 거의 찍는 수준이 됩니다.' },
+        { type: 'project', q: '의료비 자료다. <code>medcost_train.csv</code>(1,600명)로 연간 의료비(<code>cost</code>, 만 원)를 예측하는 모형을 <b>선형 회귀</b>로 만들고, <code>medcost_test.csv</code>(600명)의 의료비를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 MAE다.',
+          files: ['medcost_train.csv', 'medcost_test.csv'], answer: 'medcost_answer.csv', goal: { metric: 'mae', max: 100 },
+          checks: [
+            { t: 'skew()나 히스토그램으로 cost가 오른쪽으로 길게 치우친 것을 보고, np.log1p로 바꿔 학습했다', pts: 10 },
+            { t: '예측값을 np.expm1로 원래 단위(만 원)로 되돌려 저장했다', pts: 5 },
+            { t: 'id 열(person_id)을 빼고, 결측값(exercise_days)을 채우고, smoker·region을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 원래 단위의 MAE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 600행, 의료비 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 MAE가 100 이하', pts: 10 }
+          ],
+          model: R`import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+
+print(medcost_train['cost'].skew())   # 약 2.7: 오른쪽으로 길게 치우쳤다
+y = np.log1p(medcost_train['cost'])   # 로그로 바꾸면 치우침이 거의 사라진다
+X = medcost_train.drop(columns=['person_id', 'cost'])
+X_test = medcost_test.drop(columns=['person_id'])
+
+med = X['exercise_days'].median()
+X['exercise_days'] = X['exercise_days'].fillna(med)
+X_test['exercise_days'] = X_test['exercise_days'].fillna(med)
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['smoker', 'region'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = LinearRegression().fit(X_tr, y_tr)
+print('검증 MAE(만 원):', round(mean_absolute_error(np.expm1(y_val), np.expm1(model.predict(X_val))), 1))
+
+model.fit(X, y)
+pd.DataFrame({'pred': np.expm1(model.predict(X_test))}).to_csv('result.csv', index=False)`,
+          e: '의료비는 흡연·만성질환이 있으면 몇 배로 늘어나는 곱셈 관계라 원래 값에 선형 회귀를 맞추면 큰 값에 끌려갑니다. log1p로 바꿔 학습하고 expm1로 되돌리면 MAE가 91.6이고, 원래 값 그대로 선형 회귀를 하면 113.1입니다. 로그로 학습한 모형의 예측값은 로그 단위이므로 되돌리지 않고 내면 전혀 맞지 않습니다.' },
+        { type: 'project', q: '목장 자료다. <code>milk_train.csv</code>(1,780행)로 젖소의 하루 우유 생산량(<code>milk_l</code>, L)을 예측하는 모형을 만들고, <code>milk_test.csv</code>(700마리)의 생산량을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 RMSE다.',
+          files: ['milk_train.csv', 'milk_test.csv'], answer: 'milk_answer.csv', goal: { metric: 'rmse', max: 2.4 },
+          checks: [
+            { t: 'isna()로 목표 변수(milk_l)가 빈 행을 찾아 학습에서 뺐다', pts: 10 },
+            { t: 'duplicated()로 똑같은 행을 찾아 drop_duplicates()로 지웠다', pts: 5 },
+            { t: 'id 열(cow_id)을 빼고, 범주형 열(breed)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 RMSE를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 700행, 생산량 값, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 RMSE가 2.4 이하', pts: 10 }
+          ],
+          model: R`import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error
+
+print(milk_train['milk_l'].isna().sum(), milk_train.duplicated().sum())   # 목표 결측 52행, 중복 80행
+train = milk_train.drop_duplicates().dropna(subset=['milk_l'])
+y = train['milk_l']
+X = train.drop(columns=['cow_id', 'milk_l'])
+X_test = milk_test.drop(columns=['cow_id'])
+
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['breed'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
+model = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 RMSE:', round(np.sqrt(mean_squared_error(y_val, model.predict(X_val))), 3))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: '목표 변수가 빈 행이 있으면 fit에서 "Input y contains NaN" 오류가 납니다. 목표 값은 채워 넣을 수 없으므로 그 행을 뺍니다. 똑같은 행이 중복되면 검증할 때 학습에 쓴 행이 검증 데이터에도 들어가 점수가 실제보다 좋게 나오므로 먼저 지웁니다. 두 가지를 정리하면 RMSE가 2.17입니다.' }
       ]
     }
   ]},
