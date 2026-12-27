@@ -344,9 +344,16 @@ rs.close(); ps.close(); conn.close();
 <li><code>printf</code>의 서식(<code>%d</code>, <code>%c</code>, <code>%s</code>)과 공백·줄바꿈(<code>\n</code>)을 정확히 옮깁니다.</li>
 <li>정수 나눗셈은 몫만 남습니다(<code>7/2 = 3</code>), <code>%</code>는 나머지.</li>
 <li>배열 인덱스는 0부터, 문자열 끝에는 <code>'\0'</code>이 있습니다.</li>
+<li><b>증감 연산자</b>: <code>b = a++</code>는 대입한 <b>뒤에</b> 증가(a = 5이면 b = 5, a = 6), <code>c = ++a</code>는 증가한 <b>뒤에</b> 대입(a = 5이면 c = 6, a = 6).</li>
+<li><b>단락 평가</b>: <code>&amp;&amp;</code>는 왼쪽이 거짓이면, <code>||</code>는 왼쪽이 참이면 오른쪽을 <b>실행하지 않습니다</b>. 오른쪽에 <code>++y</code> 같은 식이 있으면 y가 바뀌지 않는 함정이 됩니다.</li>
+<li><b>문자는 정수</b>: <code>'A'</code> = 65, <code>'a'</code> = 97, <code>'0'</code> = 48. 대문자 = 소문자 − 32, <code>printf("%d", '0' + 5)</code>는 53, <code>%c</code>로 찍으면 <code>5</code>.</li>
+<li><b>비트 연산</b>: 2진수로 바꿔 자리마다 계산합니다. <code>6 &amp; 3</code> = 2, <code>6 | 3</code> = 7, <code>6 ^ 3</code> = 5, <code>1 &lt;&lt; 3</code> = 8(×2³), <code>20 &gt;&gt; 2</code> = 5(÷2²), <code>~5</code> = −6(−(n+1)).</li>
+<li><b>음수 나눗셈</b>: C는 0 쪽으로 버려 <code>-7 / 2</code> = −3, 나머지는 앞 수의 부호를 따라 <code>-7 % 3</code> = −1입니다(Python은 −4와 2).</li>
+<li><b>조건 연산자</b>: <code>조건 ? 참일 때 값 : 거짓일 때 값</code>. <code>3 &gt; 2 ? 10 : 20</code>은 10.</li>
 </ul>
 
 <h2>자주 나오는 패턴</h2>
+
 <table>
 <tr><th>패턴</th><th>포인트</th></tr>
 <tr><td>포인터와 배열</td><td><code>*(p + i) == p[i] == a[i]</code>, <code>p++</code>는 다음 원소로 이동, <code>*p + 1</code>은 값에 1을 더함(우선순위)</td></tr>
@@ -2092,7 +2099,7 @@ print(a, len(b), c[0])`, ans: ['[[1, 2, 9], [3]] 3 [1, 2]'], e: 'a[:]는 얕은 
   ] },
   // ============================================================ 4. SQL 작성
   { no: 4, title: 'SQL 작성', subs: [
-    { no: 1, title: 'SQL 작성과 결과 계산', topics: ['예제 테이블', 'SQL 작성 체크리스트'],
+    { no: 1, title: 'SQL 작성과 결과 계산', topics: ['예제 테이블', 'SQL 작성 체크리스트', '결과 행 수 계산', '자주 나오는 조건과 함정'],
       lead: '실기는 SQL을 직접 쓰거나 빈칸을 채우거나 결과(행 수, 값)를 계산하는 문제가 나옵니다. 아래 예제 테이블로 문제를 풉니다.',
       html: R`
 <h2>예제 테이블</h2>
@@ -2151,7 +2158,46 @@ WHERE d.건물 = '공학관';
 DELETE FROM 학생 WHERE 점수 IS NULL;
 [[/code]]
 <div class="trap"><strong>NULL과 HAVING</strong>NULL은 <code>= NULL</code>이 아니라 <code>IS NULL</code>로 찾습니다. <code>COUNT(*)</code>는 NULL도 세고 <code>COUNT(열)</code>은 세지 않습니다. <b>WHERE</b>는 묶기 전, <b>HAVING</b>은 묶은 뒤의 조건입니다.</div>
+
+<h2>결과 행 수 계산</h2>
+<p>결과 행 수를 묻는 문제는 연산마다 행 수가 어떻게 정해지는지만 알면 표를 그리지 않고도 풀 수 있습니다. 오른쪽 열은 위 예제 테이블로 계산한 값입니다.</p>
+<table>
+<tr><th>연산</th><th>행 수가 정해지는 방법</th><th>예제 테이블에서</th></tr>
+<tr><td>CROSS JOIN</td><td>왼쪽 행 수 × 오른쪽 행 수</td><td>학생 × 학과 = 5 × 3 = <b>15</b></td></tr>
+<tr><td>INNER JOIN</td><td>조건이 맞는 짝만. 한 행이 여러 행과 맞으면 그 수만큼 늘어남</td><td>학생 JOIN 수강 ON 학번 = <b>6</b>(김가·정마는 2번씩, 최라는 빠짐)</td></tr>
+<tr><td>LEFT OUTER JOIN</td><td>INNER JOIN 결과 + 왼쪽에서 짝이 없는 행(오른쪽 열은 NULL)</td><td>학생 LEFT JOIN 수강 = 6 + 최라 1 = <b>7</b>, 학과 LEFT JOIN 학생 = 5 + 기계 1 = <b>6</b></td></tr>
+<tr><td>GROUP BY</td><td>묶는 열의 서로 다른 값의 수(HAVING이 있으면 그중 조건을 만족하는 그룹만)</td><td>GROUP BY 학과 = <b>2</b>, GROUP BY 학년 = <b>3</b></td></tr>
+<tr><td>DISTINCT</td><td>중복을 뺀 서로 다른 값(조합)의 수</td><td>DISTINCT 학과 = <b>2</b></td></tr>
+<tr><td>UNION / UNION ALL</td><td>UNION은 합친 뒤 중복 제거, UNION ALL은 두 행 수의 합</td><td>학생.학과 UNION 학과.학과 = <b>3</b>, UNION ALL = 5 + 3 = <b>8</b></td></tr>
+<tr><td>INTERSECT / EXCEPT(MINUS)</td><td>양쪽에 다 있는 값 / 앞에만 있는 값</td><td>학과.학과 INTERSECT 학생.학과 = <b>2</b>, 학과.학과 EXCEPT 학생.학과 = 기계 <b>1</b></td></tr>
+<tr><td>집계 함수만 있는 SELECT</td><td>GROUP BY가 없으면 조건에 맞는 행이 0개여도 결과는 <b>1행</b></td><td>SELECT COUNT(*) FROM 학생 WHERE 학년 = 4 → 1행(값 0)</td></tr>
+</table>
+<div class="memo"><strong>SQL 실행 순서</strong>FROM(조인) → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. 그래서 SELECT에서 붙인 별칭은 WHERE에서는 못 쓰고 ORDER BY에서는 쓸 수 있습니다. GROUP BY를 쓰면 SELECT에는 묶는 열과 집계 함수만 쓸 수 있습니다.</div>
+
+<h2>자주 나오는 조건과 함정</h2>
+<table>
+<tr><th>문형</th><th>뜻</th><th>예제 테이블에서</th></tr>
+<tr><td><code>BETWEEN a AND b</code></td><td>a 이상 b 이하(<b>양 끝 포함</b>)</td><td>점수 BETWEEN 85 AND 95 → 김가, 이나, 정마</td></tr>
+<tr><td><code>LIKE</code></td><td><code>%</code>는 0글자 이상, <code>_</code>는 <b>정확히 한 글자</b></td><td>이름 LIKE '_나' → 이나</td></tr>
+<tr><td><code>IN</code> / <code>NOT IN</code></td><td>목록 안의 값 / 목록에 없는 값. NULL인 행은 어느 쪽에도 나오지 않음</td><td>점수 NOT IN (85, 90) → 박다, 정마(최라는 빠짐)</td></tr>
+<tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>NULL인지 확인. <code>= NULL</code>은 늘 거짓</td><td>점수 IS NULL → 최라</td></tr>
+<tr><td><code>EXISTS</code> / <code>NOT EXISTS</code></td><td>서브쿼리 결과가 한 행이라도 있으면 참</td><td>수강 기록이 있는 학생 → 4명, NOT EXISTS → 최라</td></tr>
+<tr><td><code>&gt; ALL</code> / <code>&gt; ANY</code></td><td>서브쿼리의 <b>최댓값</b>보다 큼 / <b>최솟값</b>보다 큼</td><td>컴퓨터과 점수(85, 70, 95)에 대해 &gt; ALL → 0명, &gt; ANY → 김가, 이나, 정마</td></tr>
+<tr><td>집계 함수와 NULL</td><td>SUM·AVG·MAX·MIN·COUNT(열)은 NULL을 빼고 계산</td><td>SUM 340, AVG 340 / 4 = 85, COUNT(*) 5, COUNT(점수) 4</td></tr>
+<tr><td><code>CASE WHEN</code></td><td>위에서부터 처음 맞는 조건의 값. 하나도 안 맞으면 ELSE(없으면 NULL)</td><td>CASE WHEN 점수 &gt;= 90 THEN 'A' WHEN 점수 &gt;= 80 THEN 'B' ELSE 'C' END → 최라는 NULL이라 'C'</td></tr>
+</table>
+[[code]]
+-- 수강 기록이 없는 학생 (두 방법 모두 결과는 최라)
+SELECT 이름 FROM 학생 s
+WHERE NOT EXISTS (SELECT * FROM 수강 c WHERE c.학번 = s.학번);
+
+SELECT s.이름
+FROM 학생 s LEFT JOIN 수강 c ON s.학번 = c.학번
+WHERE c.학번 IS NULL;
+[[/code]]
+<div class="trap"><strong>평균과 NULL</strong>AVG(점수)는 NULL을 뺀 4명의 평균 85입니다. 5로 나누어 68로 계산하면 틀립니다. 반대로 <code>SUM(점수) / COUNT(*)</code>처럼 직접 나누면 340 / 5 = 68이 됩니다.</div>
 `,
+
       quiz: [
         { type: 'short', q: '예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 학과 = \'컴퓨터\' AND 점수 &gt;= 80;</code>', ans: ['2', '2개', '2명'], e: '학과가 컴퓨터이면서 점수가 80 이상인 학생은 김가(85)와 정마(95) 두 명입니다. COUNT(*)는 조건에 맞는 행의 수를 세므로 2가 나옵니다.' },
         { type: 'short', q: '예제 학생 테이블에서 <code>SELECT COUNT(점수) FROM 학생;</code>의 결과 값은?', ans: ['4', '4개'], e: 'COUNT(컬럼)은 NULL을 빼고 셉니다. 학생은 5명이지만 점수가 NULL인 학생이 1명 있어 4입니다. COUNT(*)는 NULL과 상관없이 행을 모두 세어 5입니다.' },

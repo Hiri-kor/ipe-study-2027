@@ -294,8 +294,8 @@ esac
         { q: '리눅스에서 이미 실행 중인 프로세스의 우선순위(nice 값)를 변경하는 명령어는?', o: ['renice', 'nice', 'kill', 'chmod'], a: 0, e: 'nice는 새로 실행할 때, renice는 실행 중인 프로세스의 nice 값을 바꿉니다. 범위는 -20(높음) ~ 19(낮음).' },
         { q: "다음 중 선점형 스케줄링 기법이 아닌 것은?", o: ["RR", "FCFS", "다단계 큐(MLQ)", "SRT"], a: 1, e: "비선점: FCFS, SJF, HRN, 우선순위(비선점). 선점: RR, SRT, 다단계 큐, 다단계 피드백 큐." },
         { q: "라운드 로빈(RR)에서 시간 할당량(Time Quantum)을 매우 크게 하면 어떤 기법과 같아지는가?", o: ["HRN", "SJF", "SRT", "FCFS"], a: 3, e: "할당 시간이 충분히 크면 각 프로세스가 끝날 때까지 실행되어 먼저 온 순서(FCFS)와 같아집니다. SJF는 실행 시간이 짧은 순서, SRT는 남은 시간이 짧은 순서, HRN은 대기 시간까지 반영한 응답률이 높은 순서로 처리합니다." },
-        { q: "프로그램을 크기가 다른 논리적 단위로 나누어 메모리에 적재하는 기법은?", o: ["세그멘테이션", "페이징", "스와핑", "오버레이"], a: 0, e: "페이징은 같은 크기의 페이지, 세그멘테이션은 가변 크기의 논리적 단위(세그먼트)로 나눕니다." },
-        { q: "페이징 기법에서 주로 발생하는 단편화는?", o: ["내부 단편화", "논리 단편화", "외부 단편화", "단편화가 발생하지 않는다"], a: 0, e: "페이징은 마지막 페이지의 남는 공간 때문에 내부 단편화, 세그멘테이션은 외부 단편화가 생깁니다." },
+        { q: "프로그램을 크기가 다른 논리적 단위로 나누어 메모리에 적재하는 기법은?", o: ["세그먼테이션", "페이징", "스와핑", "오버레이"], a: 0, e: "페이징은 같은 크기의 페이지, 세그먼테이션은 가변 크기의 논리적 단위(세그먼트)로 나눕니다." },
+        { q: "페이징 기법에서 주로 발생하는 단편화는?", o: ["내부 단편화", "논리 단편화", "외부 단편화", "단편화가 발생하지 않는다"], a: 0, e: "페이징은 마지막 페이지의 남는 공간 때문에 내부 단편화, 세그먼테이션은 외부 단편화가 생깁니다." },
         { q: "실행(Run) 중인 프로세스가 할당 시간을 모두 쓰면 어느 상태로 바뀌는가?", o: ["준비(Ready)", "종료(Terminate)", "생성(New)", "대기(Wait)"], a: 0, e: "타이머 런아웃(Timer Run Out)으로 준비 상태로 돌아갑니다. 입출력을 기다리면 대기 상태가 됩니다." },
         { q: "리눅스에서 현재 실행 중인 프로세스 목록을 확인하는 명령어는?", o: ["ls", "ps", "cd", "pwd"], a: 1, e: "ps는 프로세스 상태, ls는 파일 목록, cd는 디렉터리 이동, pwd는 현재 경로." },
         { q: "리눅스에서 파일의 소유자를 바꾸는 명령어는?", o: ["chown", "chmod", "chgrp", "umask"], a: 0, e: "chown 소유자 변경, chmod 권한 변경, chgrp 그룹 변경, umask 기본 권한 설정." },
@@ -539,7 +539,7 @@ esac
 <li><b>웹 서버와 WAS를 분리하는 이유</b>: 정적 콘텐츠를 웹 서버가 빠르게 처리해 WAS 부하 감소, 보안(DB 접근은 WAS만), 여러 WAS로 로드 밸런싱, 장애 격리</li>
 <li><b>리버스 프록시</b>: 클라이언트 요청을 내부 서버로 전달(Nginx). 로드 밸런싱, SSL 종료, 캐시</li>
 <li><b>웹 서버 설정 항목</b>: 포트(80/443), 가상 호스트, 문서 루트(DocumentRoot), SSL 인증서, 접근 로그·에러 로그, 압축(gzip), 캐시 헤더, 접근 제어</li>
-<li>대표 웹 서버: Apache HTTP Server(httpd, 모듈 확장), <b>Nginx</b>(이벤트 기반, 고성능 동시 접속), IIS(Windows), Lighttpd</li>
+<li>대표 웹 서버: Apache HTTP Server(httpd, 모듈 확장, 설정 파일 <b>httpd.conf</b>), <b>Nginx</b>(이벤트 기반, 고성능 동시 접속), IIS(Windows), Lighttpd</li>
 </ul>
 <h3>WAS 구성</h3>
 <p>WAS는 서블릿·JSP 등 동적 프로그램을 실행하는 컨테이너. Tomcat(서블릿 컨테이너), JBoss/WildFly, WebLogic, WebSphere, JEUS. 설정: JVM 메모리(힙 크기), 스레드 풀, DB 커넥션 풀(DBCP, HikariCP), 세션 관리, 배포(WAR 파일).</p>
@@ -591,6 +591,18 @@ esac
 <li><b>컨테이너</b>(Docker): 호스트 OS 커널을 공유하고 애플리케이션과 의존성만 격리. 가볍고 빠름. 이미지(Dockerfile로 빌드) → 컨테이너(실행)</li>
 <li><b>쿠버네티스</b>(Kubernetes): 컨테이너 오케스트레이션(배포·확장·복구 자동화)</li>
 </ul>
+<h3>Docker 기본 명령</h3>
+<table>
+<tr><th>명령</th><th>하는 일</th></tr>
+<tr><td><code>docker build</code></td><td>Dockerfile로 이미지 만들기</td></tr>
+<tr><td><code>docker pull</code> / <code>docker push</code></td><td>저장소에서 이미지 내려받기 / 올리기</td></tr>
+<tr><td><code>docker images</code></td><td>내려받은(만든) 이미지 목록</td></tr>
+<tr><td><code>docker run</code></td><td>이미지로 컨테이너를 만들어 실행</td></tr>
+<tr><td><code>docker ps</code></td><td><b>실행 중인 컨테이너</b> 목록(<code>-a</code>를 붙이면 멈춘 것까지)</td></tr>
+<tr><td><code>docker stop</code> / <code>docker rm</code></td><td>컨테이너 멈추기 / 지우기</td></tr>
+</table>
+<p>이미지를 올려 두고 내려받는 대표적인 공개 저장소는 <mark>Docker Hub</mark>입니다. 회사 안에서만 쓰는 저장소는 사설 레지스트리(Private Registry)라고 합니다.</p>
+
 <div class="trap"><strong>가상 머신 vs 컨테이너</strong><b>가상 머신</b>은 저마다 <b>게스트 OS</b>를 갖고 있어 무겁고, <b>컨테이너</b>(Docker)는 호스트의 <b>커널을 함께 써서</b> 가볍고 빨리 시작합니다.</div>
 `,
       quiz: [

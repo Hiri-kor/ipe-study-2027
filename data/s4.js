@@ -14,6 +14,7 @@ IPE.add({
 <tr><td><mark>메시 네트워크</mark>(Mesh Network)</td><td>차세대 이동통신, 홈 네트워킹, 공공 안전 등 특수 목적을 위한 새로운 방식의 네트워크. 대규모 디바이스의 네트워크 생성에 최적화</td></tr>
 <tr><td><mark>Wi-SUN</mark></td><td>스마트 그리드와 같은 장거리 무선 통신을 필요로 하는 사물 인터넷(IoT) 서비스를 위한 저전력 장거리(LPWA) 통신 기술</td></tr>
 <tr><td><mark>NFC</mark></td><td>고주파(13.56MHz)를 이용한 근거리(10cm 이내) 무선 통신 기술. 결제, 교통카드</td></tr>
+<tr><td><mark>RFID</mark>(Radio Frequency IDentification)</td><td>전자 태그에 저장된 정보를 <b>무선 주파수</b>로 읽어, <b>접촉하지 않고</b> 사물을 식별하는 기술. 물류·재고 관리, 출입 관리. NFC는 RFID 기술을 바탕으로 한 근거리 양방향 통신</td></tr>
 <tr><td><mark>UWB</mark>(Ultra-WideBand)</td><td>짧은 거리에서 많은 양의 디지털 데이터를 낮은 전력으로 전송하기 위한 초광대역 무선 기술. 정밀 위치 측정</td></tr>
 <tr><td><mark>피코넷</mark>(PICONET)</td><td>여러 개의 독립된 통신 장치가 블루투스 기술이나 UWB 통신 기술을 사용해 통신망을 형성하는 무선 네트워크 기술. 여러 피코넷을 이어 넓힌 것이 <b>스캐터넷</b>(Scatternet)</td></tr>
 <tr><td><mark>MANET</mark>(Mobile Ad-hoc Network)</td><td>네트워크 장치를 필요로 하지 않고 네트워크 토폴로지를 동적으로 변화시킬 수 있는 <b>애드혹 네트워크</b>. 이동 단말기만으로 구성(긴급 구조, 전쟁터)</td></tr>
@@ -123,7 +124,7 @@ IPE.add({
 <table>
 <tr><th>용어</th><th>설명</th></tr>
 <tr><td><mark>인공지능</mark>(AI)</td><td>인간의 두뇌와 같이 컴퓨터 스스로 추론·학습·판단 등 인간 지능적인 작업을 수행하는 시스템</td></tr>
-<tr><td><mark>머신러닝</mark></td><td>데이터로부터 학습해 예측. <b>지도 학습</b>(정답 레이블: 분류·회귀), <b>비지도 학습</b>(레이블 없음: 군집화), <b>강화 학습</b>(보상으로 행동 학습)</td></tr>
+<tr><td><mark>머신러닝</mark></td><td>데이터로부터 학습해 예측. <b>지도 학습</b>(정답 레이블: 분류·회귀), <b>비지도 학습</b>(레이블 없음: 군집화), <b>강화 학습</b>(보상으로 행동 학습). <b>과적합</b>(Overfitting): 학습 데이터에 지나치게 맞춰져 새 데이터에서 성능이 떨어지는 현상(대책: 데이터 늘리기, 규제, 드롭아웃, 교차 검증)</td></tr>
 <tr><td><mark>딥러닝</mark></td><td>인공 신경망을 여러 층으로 쌓은 머신러닝. CNN(이미지), RNN·LSTM(시계열·언어), <b>Transformer</b>(어텐션 기반)</td></tr>
 <tr><td><mark>생성형 AI / LLM</mark></td><td>텍스트·이미지 등을 생성하는 AI. 대규모 언어 모델(LLM), 프롬프트 엔지니어링, <b>RAG</b>(검색 증강 생성: 외부 지식을 검색해 답변에 활용), <b>할루시네이션</b>(사실이 아닌 내용을 그럴듯하게 생성), 파인튜닝</td></tr>
 <tr><td><mark>전문가 시스템</mark></td><td>특정 분야의 전문가가 수행하는 고도의 업무를 지원하기 위한 컴퓨터 응용 프로그램</td></tr>
@@ -163,6 +164,8 @@ IPE.add({
 <tr><td><mark>SOA</mark>(서비스 지향 아키텍처)</td><td>기업의 소프트웨어 인프라인 정보시스템을 공유와 재사용이 가능한 <b>서비스 단위</b>로 개발. 계층: 표현, 업무 프로세스, 서비스 중간, 애플리케이션, 데이터 저장</td></tr>
 <tr><td><mark>MSA</mark>(Microservice Architecture)</td><td>하나의 큰 애플리케이션을 여러 개의 작은 독립 서비스로 분리. 각 서비스는 독립 배포·확장, API로 통신</td></tr>
 <tr><td><mark>DevOps</mark></td><td>개발(Development)과 운영(Operation)을 통합해 협업·자동화(CI/CD)로 빠른 배포. <b>DevSecOps</b>: 보안까지 통합</td></tr>
+<tr><td><mark>IaC</mark>(Infrastructure as Code)</td><td>서버·네트워크 같은 인프라의 구성을 <b>코드 파일로 정의</b>하고, 이를 실행해 자동으로 구축·관리. 같은 환경을 반복해 만들 수 있고 버전 관리가 가능(Terraform, Ansible)</td></tr>
+
 <tr><td><mark>매시업</mark>(Mashup)</td><td>웹에서 제공하는 정보 및 서비스를 이용해 새로운 소프트웨어나 서비스, 데이터베이스 등을 만드는 기술</td></tr>
 <tr><td><mark>디지털 트윈</mark></td><td>현실 사물의 가상 모델(4.1.1 참고)</td></tr>
 <tr><td><mark>로우코드/노코드</mark></td><td>코딩을 최소화하거나 없이 GUI로 애플리케이션 개발</td></tr>
@@ -261,7 +264,7 @@ IPE.add({
 <tr><td><mark>컴패니언 스크린</mark>(Companion Screen)</td><td>TV 방송 시청 시 방송 내용을 공유하며 추가 기능을 수행할 수 있는 스마트폰, 태블릿 PC 등. 세컨드 스크린</td></tr>
 <tr><td><mark>씬 클라이언트 PC</mark>(Thin Client PC)</td><td>하드디스크나 주변장치 없이 기본적인 메모리만 갖추고 서버와 네트워크로 운용되는 개인용 컴퓨터. 서버 기반 컴퓨팅</td></tr>
 <tr><td><mark>블레이드 서버</mark>(Blade Server)</td><td>전원·냉각 장치를 공유하는 섀시에 얇은 서버 보드(블레이드)를 여러 장 꽂아 공간 효율을 높인 서버</td></tr>
-<tr><td><mark>정보 공학 서버 가상화</mark></td><td>하나의 물리 서버에서 여러 가상 서버(VM) 운영. 하이퍼바이저(Type 1: 베어메탈, Type 2: 호스트형)</td></tr>
+<tr><td><mark>서버 가상화</mark></td><td>하나의 물리 서버에서 여러 가상 서버(VM) 운영. 하이퍼바이저(Type 1: 베어메탈, Type 2: 호스트형)</td></tr>
 <tr><td><mark>패블릿</mark>(Phablet)</td><td>폰(Phone)과 태블릿(Tablet)의 합성어로 태블릿 기능을 포함한 5인치 이상의 대화면 스마트폰</td></tr>
 <tr><td><mark>C형 USB</mark>(USB Type-C)</td><td>USB 표준 단자. 위아래 구분 없는 대칭형</td></tr>
 <tr><td><mark>멤리스터</mark>(Memristor)</td><td>메모리(Memory)와 레지스터(Resistor)의 합성어. 이전의 상태를 모두 기억하는 메모리 소자</td></tr>
@@ -306,7 +309,7 @@ IPE.add({
 </table>
 <h3>고가용성(HA) 구성</h3>
 <ul>
-<li><b>Hot Standby</b>(Active-Standby): 가동 서버와 대기 서버, 장애 시 대기 서버로 전환(Failover)</li>
+<li><b>Hot Standby</b>(Active-Standby): 가동 서버와 대기 서버, 장애 시 대기 서버로 전환(<b>페일오버</b>, Failover). 장애가 고쳐진 뒤 원래 서버로 되돌리는 것은 페일백(Failback)</li>
 <li><b>Mutual Take Over</b>(상호 인수): 두 서버가 각자 업무를 수행하다 한쪽 장애 시 다른 쪽이 인수</li>
 <li><b>Concurrent Access</b>(동시 접근, Active-Active): 여러 서버가 하나의 업무를 병렬 처리, 장애 시 나머지가 계속 처리</li>
 <li>하트비트(Heartbeat): 서버 간 상태를 주기적으로 확인</li>
@@ -315,6 +318,14 @@ IPE.add({
 <div class="memo"><strong>가용성 계산</strong>MTBF 99시간, MTTR 1시간 → 99 / (99 + 1) = <b>99%</b>. MTTF(평균 고장 시간)와 혼동 주의: MTBF = MTTF + MTTR</div>
 <h3>서버 장비 운영 관리</h3>
 <p>용량 계획(CPU·메모리·디스크 사용률 모니터링), 이중화 전원(UPS), 패치 관리, 백업, 로그 관리, 접근 통제, 장애 대응 절차.</p>
+<table>
+<tr><th>용어</th><th>설명</th></tr>
+<tr><td><mark>스케일 업</mark>(Scale-up, 수직 확장)</td><td>서버 <b>한 대</b>의 CPU·메모리·디스크를 더 높은 사양으로 바꾸어 처리 능력을 높임. 구조는 단순하지만 한계가 있고 교체 중 서비스가 멈출 수 있음</td></tr>
+<tr><td><mark>스케일 아웃</mark>(Scale-out, 수평 확장)</td><td>서버의 <b>수</b>를 늘려 전체 처리 능력을 높임. 로드 밸런서로 요청을 나누며, 한 대가 고장 나도 서비스가 이어짐(웹 서버, NoSQL)</td></tr>
+<tr><td><mark>핫 스왑</mark>(Hot Swap)</td><td>서버의 <b>전원을 끄지 않고</b> 운영 중에 디스크·전원 장치 같은 부품을 교체. RAID와 함께 쓰면 고장 난 디스크를 멈춤 없이 바꿀 수 있음</td></tr>
+</table>
+<div class="memo"><strong>업 vs 아웃</strong>스케일 <b>업</b>=한 대를 <b>키움</b>(수직), 스케일 <b>아웃</b>=대수를 <b>늘림</b>(수평).</div>
+
 <div class="memo"><strong>RAID 핵심 숫자</strong><b>RAID 0</b>=나누어 저장(고장에 약함) / <b>RAID 1</b>=똑같이 복사(미러링) / <b>RAID 5</b>=패리티 1개, 최소 3개 디스크, <b>1개</b> 고장까지 / <b>RAID 6</b>=패리티 2개, 최소 4개 디스크, <b>2개</b> 고장까지.</div>
 <div class="memo"><strong>DAS · NAS · SAN과 HA 구성</strong><b>DAS</b>=서버에 직접 연결 / <b>NAS</b>=LAN으로 파일 공유 / <b>SAN</b>=저장장치 전용망. HA는 <b>Hot Standby</b>=한 대는 대기, <b>Mutual Take Over</b>=둘 다 다른 업무를 하다가 서로 대신함, <b>Concurrent Access</b>=여러 대가 같은 업무를 나누어 함.</div>
 `,
@@ -376,9 +387,9 @@ IPE.add({
 <h3>DBMS의 필수 기능</h3>
 <table>
 <tr><th>기능</th><th>설명</th></tr>
-<tr><td><mark>정의</mark>(Definition)</td><td>모든 응용 프로그램들이 요구하는 데이터 구조를 지원하기 위해 DB에 저장될 데이터의 형(Type)과 구조에 대한 정의, 이용 방식, 제약 조건 등을 명시</td></tr>
-<tr><td><mark>조작</mark>(Manipulation)</td><td>데이터 검색, 갱신, 삽입, 삭제 등을 체계적으로 처리하기 위해 사용자와 DB 사이의 인터페이스 수단 제공</td></tr>
-<tr><td><mark>제어</mark>(Control)</td><td>DB를 접근하는 갱신·삽입·삭제 작업이 정확하게 수행되어 데이터의 무결성이 유지되도록 제어. 정당한 사용자만 접근(보안), 병행 수행 시 결과 정확성 유지(병행 제어)</td></tr>
+<tr><td><mark>정의 기능</mark>(Definition)</td><td>모든 응용 프로그램들이 요구하는 데이터 구조를 지원하기 위해 DB에 저장될 데이터의 형(Type)과 구조에 대한 정의, 이용 방식, 제약 조건 등을 명시</td></tr>
+<tr><td><mark>조작 기능</mark>(Manipulation)</td><td>데이터 검색, 갱신, 삽입, 삭제 등을 체계적으로 처리하기 위해 사용자와 DB 사이의 인터페이스 수단 제공</td></tr>
+<tr><td><mark>제어 기능</mark>(Control)</td><td>DB를 접근하는 갱신·삽입·삭제 작업이 정확하게 수행되어 데이터의 무결성이 유지되도록 제어. 정당한 사용자만 접근(보안), 병행 수행 시 결과 정확성 유지(병행 제어)</td></tr>
 </table>
 <h3>DBMS의 장단점</h3>
 <ul>

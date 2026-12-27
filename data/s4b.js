@@ -165,6 +165,17 @@ ps.setString(2, pw);
 <tr><td><mark>블록 암호</mark></td><td>한 번에 하나의 데이터 블록을 암호화. <b>DES</b>(미국 NBS, 블록 64비트, 키 56비트, 현재 취약), <b>3DES</b>, <b>AES</b>(미국 NIST, DES 대체, 블록 128비트, 키 128/192/256비트), <b>SEED</b>(한국 KISA, 블록 128비트, 키 128/256비트), <b>ARIA</b>(한국 국가보안기술연구소, 학·연·관 공동, 블록 128비트, 키 128/192/256), <b>IDEA</b>(스위스, 블록 64, 키 128), <b>Skipjack</b>(미국 NSA, 클리퍼 칩, 블록 64, 키 80), <b>LEA</b>(한국 경량 암호)</td></tr>
 <tr><td><mark>스트림 암호</mark></td><td>평문과 동일한 길이의 스트림을 생성해 비트·바이트·워드 단위로 암호화. <b>RC4</b>, LFSR, A5</td></tr>
 </table>
+<h3>블록 암호 운용 모드</h3>
+<p>블록 암호로 블록 크기보다 긴 데이터를 암호화할 때 블록을 이어 처리하는 방식입니다.</p>
+<table>
+<tr><th>모드</th><th>방식</th><th>특징</th></tr>
+<tr><td><mark>ECB</mark>(Electronic Code Book)</td><td>각 블록을 <b>독립적으로</b> 같은 키로 암호화</td><td>같은 평문 블록은 항상 같은 암호문 블록 → 패턴이 드러나 안전하지 않음. 병렬 처리 가능</td></tr>
+<tr><td><mark>CBC</mark>(Cipher Block Chaining)</td><td>평문 블록을 <b>이전 암호문 블록과 XOR</b>한 뒤 암호화. 첫 블록은 초기화 벡터(IV)와 XOR</td><td>같은 평문도 다른 암호문. 암호화는 순차 처리</td></tr>
+<tr><td><mark>CFB</mark>(Cipher FeedBack)</td><td>이전 암호문을 암호화한 값과 평문을 XOR</td><td>블록 암호를 스트림 암호처럼 사용</td></tr>
+<tr><td><mark>OFB</mark>(Output FeedBack)</td><td>IV를 거듭 암호화한 출력(키 스트림)과 평문을 XOR</td><td>오류가 다음 블록으로 퍼지지 않음</td></tr>
+<tr><td><mark>CTR</mark>(CounTeR)</td><td>블록마다 1씩 늘어나는 카운터 값을 암호화해 평문과 XOR</td><td>병렬 처리 가능</td></tr>
+</table>
+<div class="memo"><strong>ECB vs CBC</strong>ECB는 블록끼리 <b>독립</b>(같은 평문 → 같은 암호문), CBC는 <b>앞 암호문과 XOR</b>해 사슬처럼 이어집니다.</div>
 <h3>공개키(비대칭키) 암호화 기법</h3>
 <p>암호화할 때 사용하는 <b>공개키</b>는 사용자에게 공개하고, 복호화할 때의 <b>비밀키</b>는 관리자가 비밀리에 관리. 키 분배가 쉽고 관리할 키의 수가 적음(n명일 때 <b>2n</b>개). 암호화·복호화 속도가 느림, 알고리즘 복잡.</p>
 <table>
@@ -172,7 +183,7 @@ ps.setString(2, pw);
 <tr><td><mark>RSA</mark></td><td>1978년 MIT의 라이베스트, 샤미르, 애들먼. <b>큰 숫자를 소인수분해하기 어렵다</b>는 것에 기반</td></tr>
 <tr><td><mark>ECC</mark></td><td>1985년 밀러, 코블리츠. RSA의 대안, <b>이산 대수 문제를 타원 곡선</b>으로 옮겨 기밀성·효율성 향상. 짧은 키로 같은 보안 강도</td></tr>
 <tr><td><mark>ElGamal</mark></td><td>이산 대수 문제 기반. 전자서명, 암호화</td></tr>
-<tr><td><mark>Diffie-Hellman</mark></td><td>최초의 공개키 알고리즘, <b>키 교환</b>(이산 대수 문제)</td></tr>
+<tr><td><mark>Diffie-Hellman</mark>(디피-헬먼)</td><td>최초의 공개키 알고리즘, <b>키 교환</b>(이산 대수 문제). 공개된 통신망에서 비밀키 자체를 보내지 않고 두 사람이 같은 비밀키를 만들어 가짐</td></tr>
 <tr><td>Rabin</td><td>소인수분해 기반</td></tr>
 </table>
 <div class="memo"><strong>키 개수 계산</strong>10명이 통신할 때 대칭키 = 10×9/2 = <b>45개</b>, 공개키 = 2×10 = <b>20개</b></div>
@@ -184,7 +195,7 @@ ps.setString(2, pw);
 <tr><th>알고리즘</th><th>설명</th></tr>
 <tr><td><mark>SHA 시리즈</mark></td><td>1993년 미국 NSA가 설계, NIST에서 발표. SHA-0, SHA-1(160비트, 취약), <b>SHA-2</b>(SHA-224/256/384/512), SHA-3</td></tr>
 <tr><td><mark>MD5</mark></td><td>1991년 R. Rivest가 MD4를 대체하기 위해 고안. 블록 크기 512비트, 키 길이(해시값) <b>128비트</b>. 충돌 취약</td></tr>
-<tr><td><mark>N-NASH</mark></td><td>1989년 일본 전신전화주식회사(NTT)에서 발표. 블록 크기와 키 길이 모두 128비트</td></tr>
+<tr><td><mark>N-NASH</mark></td><td>수험서 표기이며 정식 이름은 N-Hash. 1989년 일본 전신전화주식회사(NTT)에서 발표. 블록 크기와 키 길이 모두 128비트</td></tr>
 <tr><td><mark>SNEFRU</mark></td><td>1990년 R.C. Merkle이 발표. 32비트 프로세서에서 구현을 용이하게 할 목적. 128/256비트</td></tr>
 <tr><td>HAS-160</td><td>한국 전자서명 표준용 해시</td></tr>
 </table>
@@ -331,6 +342,7 @@ ps.setString(2, pw);
 <tr><td>UDP Flooding, ICMP Flooding</td><td>대량의 UDP/ICMP 패킷 전송</td></tr>
 <tr><td>HTTP GET Flooding, Slowloris</td><td>애플리케이션 계층(L7) DoS. Slowloris는 HTTP 헤더를 천천히 보내 연결 유지</td></tr>
 <tr><td>Bonk / Boink</td><td>프로토콜의 오류 제어를 이용. 패킷 시퀀스 번호를 조작</td></tr>
+<tr><td><mark>DRDoS</mark>(분산 반사 서비스 거부)</td><td>출발지 IP를 <b>공격 대상의 주소로 위조</b>한 요청을 정상 서비스를 하는 여러 서버(반사 서버: DNS·NTP 등)에 보내, 그 <b>응답이 공격 대상에 몰리게</b> 하는 공격. 좀비 PC 없이도 가능하고 출발지 추적이 어려움</td></tr>
 </table>
 <p>DDoS 구성: 공격자(Attacker) → 핸들러/마스터(Master) → 에이전트(Agent, 좀비 PC, 봇) → 공격 대상. 여러 좀비 PC들의 네트워크를 <b>봇넷</b>(Botnet)이라 하고, 봇넷에 공격 명령을 내리는 서버를 <b>C&amp;C</b>(Command &amp; Control) 서버라고 합니다.</p>
 <h3>네트워크 침해 공격</h3>
@@ -342,6 +354,8 @@ ps.setString(2, pw);
 <tr><td><mark>APT</mark>(지능형 지속 위협)</td><td>다양한 IT 기술과 방식들을 이용해 조직적으로 특정 기업이나 조직 네트워크에 침투해 활동 거점을 마련한 뒤 때를 기다리면서 보안을 무력화시키고 정보를 수집한 다음 외부로 빼돌리는 형태의 공격. 내부자 메일·관리 시스템·무작위 감염</td></tr>
 <tr><td><mark>무작위 대입 공격</mark>(Brute Force)</td><td>암호화된 문서의 암호키를 찾아내기 위해 적용 가능한 모든 값을 대입</td></tr>
 <tr><td><mark>사전 공격</mark>(Dictionary)</td><td>자주 쓰이는 단어 목록으로 비밀번호 대입</td></tr>
+<tr><td><mark>크리덴셜 스터핑</mark>(Credential Stuffing)</td><td>다른 사이트에서 <b>유출된 아이디·비밀번호</b>를 여러 사이트에 자동으로 대입해 로그인 시도. 같은 비밀번호를 여러 곳에 쓰는 습관을 노림. 대책: 다중 요소 인증, 로그인 시도 횟수 제한</td></tr>
+
 <tr><td><mark>큐싱</mark>(Qshing)</td><td>QR 코드를 통해 악성 앱의 다운로드를 유도하거나 악성 프로그램을 설치하도록 하는 금융 사기 기법</td></tr>
 <tr><td><mark>SQL 삽입</mark></td><td>(4.2.1 참고)</td></tr>
 <tr><td><mark>크로스사이트 스크립팅</mark>(XSS)</td><td>(4.2.1 참고)</td></tr>

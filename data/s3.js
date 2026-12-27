@@ -18,6 +18,7 @@ IPE.add({
 <tr><td><mark>데이터베이스 서버</mark>(DB Server)</td><td>DB와 이를 관리하는 DBMS 운영 — MySQL, Oracle, MS-SQL, PostgreSQL</td></tr>
 <tr><td>파일 서버</td><td>DB에 저장하기에는 비효율적이거나 서비스 제공을 목적으로 유지하는 파일들을 저장 — AWS S3</td></tr>
 </table>
+<p>서버는 쓰임에 따라 <b>개발 서버</b>(개발자가 만들고 고치는 곳) → <b>테스트 서버</b>(기능 검증) → <mark>스테이징 서버</mark>(운영에 배포하기 직전, 운영과 거의 같은 환경에서 최종 점검) → <b>운영 서버</b>(실제 사용자가 쓰는 곳)로 나누어 둡니다.</p>
 <h3>소프트웨어 환경</h3>
 <ul>
 <li><b>시스템 소프트웨어</b>: 운영체제(Windows, Linux, UNIX), 웹 서버·WAS 운영 소프트웨어, DBMS</li>
@@ -175,6 +176,13 @@ IPE.add({
 <tr><td><mark>Quartz</mark></td><td>스프링 프레임워크에 플러그인되어 수행하는 작업과 실행 스케줄을 정의하는 트리거를 분리해 유연성 제공하는 오픈소스 라이브러리</td></tr>
 <tr><td><mark>cron</mark></td><td>리눅스의 기본 스케줄러 도구. crontab 명령어로 작업 예약 파일 생성·수정·삭제</td></tr>
 </table>
+<h3>스프링 배치의 구성</h3>
+<ul>
+<li><b>Job</b>(배치 작업 하나) 안에 여러 <b>Step</b>(단계)이 있고, Step은 <b>ItemReader</b>(읽기) → <b>ItemProcessor</b>(가공) → <b>ItemWriter</b>(쓰기)로 이루어집니다. 실행 기록은 JobRepository에 남고, JobLauncher가 Job을 실행합니다.</li>
+<li><mark>청크 지향 처리</mark>(Chunk-oriented Processing): 데이터를 정해진 개수(청크)씩 묶어 읽고 처리한 뒤, <b>그 묶음 단위로 커밋</b>합니다. 중간에 실패해도 끝난 청크까지는 남아 있어 그다음부터 다시 시작할 수 있습니다.</li>
+<li>태스크릿(Tasklet): 파일 삭제처럼 한 번에 끝나는 단순 작업을 Step 하나로 처리하는 방식.</li>
+</ul>
+
 <h3>cron 표현식</h3>
 <p>리눅스 crontab: <code>분 시 일 월 요일 명령</code> (5개 필드). Quartz는 <code>초 분 시 일 월 요일 [연도]</code> (6~7개).</p>
 [[code]]
