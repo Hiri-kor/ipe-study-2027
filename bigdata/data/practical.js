@@ -87,7 +87,13 @@ df.dtypes           # 열마다 자료형
 df.isna().sum()     # 열마다 결측값 개수
 df['region'].value_counts()   # 범주별 개수(많은 순)
 df['region'].unique()         # 서로 다른 값
+df.isna().mean()              # 열마다 결측 비율
+# 두 표 합치기(열 이름이 같으면 on, 다르면 left_on·right_on)
+library.merge(members, on='member_id')               # inner: 두 표에 다 있는 키만
+library.merge(members, on='member_id', how='left')   # left: 왼쪽은 모두, 짝이 없으면 결측
+pd.concat([a, b])                                    # 같은 열의 표를 아래로 잇기
 [[/code]]
+<p>파일이 두 개인 문제는 Colab용 코드가 파일 이름으로 변수를 만듭니다(<code>library.csv</code> → <code>library</code>). 평균을 "회원마다" 구하라면 회원 표를 왼쪽에 두고 left 조인해야 대출이 없는 회원도 들어갑니다.</p>
 <p>조건으로 행 고르기는 <code>df[df['region'] == 'Seoul']</code>, 여러 조건은 <code>&amp;</code>(그리고)·<code>|</code>(또는)와 괄호로 묶습니다. 열까지 고르려면 <code>df.loc[조건, '열']</code>을 씁니다.</p>
 
 <h2>결측값과 이상값</h2>
@@ -99,6 +105,8 @@ df['region'].unique()         # 서로 다른 값
 <tr><td>앞의 값으로 채우기</td><td><code>s.ffill()</code> (예전 <code>fillna(method='ffill')</code>)</td></tr>
 <tr><td>IQR 이상값</td><td>Q1 = <code>quantile(0.25)</code>, Q3 = <code>quantile(0.75)</code>, IQR = Q3 − Q1, 범위 밖이면 이상값</td></tr>
 <tr><td>표준화 점수</td><td>z = (x − 평균) / 표준편차, |z|가 크면(예: 3 이상) 이상값으로 봄</td></tr>
+<tr><td>경계값으로 바꾸기</td><td><code>s.clip(s.quantile(0.05), s.quantile(0.95))</code></td></tr>
+<tr><td>결측이 있는 행 모두 지우기</td><td><code>df.dropna()</code> (열마다 결측이 다른 행에 있으면 많이 줄어듦)</td></tr>
 </table>
 <div class="trap"><strong>채우기 전에 무엇을 기준으로 하는지</strong>"중앙값으로 채운 뒤"는 채우기 전 데이터의 중앙값입니다. 이상값을 먼저 지우라는 지시가 있으면 지운 뒤의 값으로 계산합니다.</div>
 
@@ -117,6 +125,9 @@ df['rating'].fillna(df['rating'].mode()[0])               # 최빈값으로 채�
 np.log1p(df['price']).skew()     # 로그 변환 뒤 왜도(import numpy as np 필요, 첨도는 kurt())
 df.drop_duplicates(subset=['member_id', 'title'])          # 지정한 열이 같은 행은 처음 것만
 df['title'].str.split().str.len()                          # 단어 수(str.len()만 쓰면 글자 수)
+df['address'].str.split('-').str[0]                        # 'Seoul-Mapo' → 'Seoul'
+df['points'].str.replace(',', '').str.replace('P', '').astype(float)   # '1,250P' → 1250.0
+
 pd.to_datetime(df['order_date']).dt.quarter                # 분기(dt.month, dt.dayofweek도 같은 방식)
 pd.qcut(df['math'], 4, labels=False)                       # 개수가 비슷한 4구간(pd.cut은 경계로 나눔)
 df.groupby('class')['math'].rank(method='min', ascending=False)   # 반 안의 순위, 동점은 같은 순위
@@ -416,7 +427,83 @@ print(round(m[3] - m[0], 2))`,
           parts: [{ q: "english 평균", kind: 'num', ans: ["71.92"], tol: 0.01 }],
           model: R`r = df.groupby('class')['math'].rank(method='min', ascending=False)
 print(round(df.loc[r <= 3, 'english'].mean(), 2))`,
-          e: "groupby 뒤의 rank는 그룹 안에서 순위를 매깁니다. ascending=False여야 높은 점수가 1위이고, method='min'은 동점자에게 같은 순위(가장 작은 값)를 주고 다음 순위를 건너뜁니다(1, 2, 2, 4). 기본값 method='average'면 동점이 2.5위처럼 나와 3위 이내에 드는 학생이 달라질 수 있습니다." }
+          e: "groupby 뒤의 rank는 그룹 안에서 순위를 매깁니다. ascending=False여야 높은 점수가 1위이고, method='min'은 동점자에게 같은 순위(가장 작은 값)를 주고 다음 순위를 건너뜁니다(1, 2, 2, 4). 기본값 method='average'면 동점이 2.5위처럼 나와 3위 이내에 드는 학생이 달라질 수 있습니다." },
+        { type: 'task', q: "도서관 대출 자료(<code>library</code>)와 회원 자료(<code>members</code>)를 <code>member_id</code>로 합치시오(inner 조인, <code>library.merge(members, on='member_id')</code>).", files: ["library.csv", "members.csv"],
+          parts: [
+            { q: "합친 표의 행 수", kind: "num", ans: ["1143"] },
+            { q: "합친 표에서 등급(grade)이 gold인 회원의 대출 건수", kind: "num", ans: ["68"] }
+          ],
+          model: R`m = library.merge(members, on='member_id')
+print(len(m))
+print((m['grade'] == 'gold').sum())`,
+          e: "파일이 두 개면 Colab용 코드가 파일 이름으로 변수(library, members)를 만듭니다. merge의 기본은 inner 조인이라 두 표에 모두 있는 member_id만 남습니다. 대출 1,200건 가운데 탈퇴해 회원 자료에 없는 회원의 대출 57건이 빠져 1,143행입니다. 합친 뒤에는 한 표처럼 조건을 걸어 셉니다." },
+        { type: 'task', q: "도서관 대출 자료(<code>library</code>)와 회원 자료(<code>members</code>)를 <code>member_id</code>로 비교하시오.", files: ["library.csv", "members.csv"],
+          parts: [
+            { q: "회원 자료에 없는 회원(탈퇴 회원)의 대출 건수 (<code>how='left'</code>로 합친 뒤 grade가 비어 있는 행 수)", kind: "num", ans: ["57"] },
+            { q: "회원 자료에는 있지만 대출 기록이 한 번도 없는 회원 수", kind: "num", ans: ["61"] }
+          ],
+          model: R`l = library.merge(members, on='member_id', how='left')
+print(l['grade'].isna().sum())
+print((~members['member_id'].isin(library['member_id'])).sum())`,
+          e: "how='left'는 왼쪽 표(library)의 행을 모두 남기고, 오른쪽에 짝이 없으면 오른쪽 열을 결측으로 채웁니다. 그래서 grade가 빈 행이 회원 자료에 없는 대출입니다(13명, 57건). 반대로 대출이 없는 회원은 members 쪽에서 isin으로 찾고 ~로 뒤집거나, members.merge(library, how='left')로 합친 뒤 loan_id가 빈 행을 셉니다. 한쪽에만 있는 행을 보려면 merge(..., how='outer', indicator=True)의 _merge 열(left_only·right_only·both)을 써도 됩니다." },
+        { type: 'task', q: "도서관 대출 자료와 회원 자료를 <code>member_id</code>로 합치고(inner 조인), 대출일(<code>loan_date</code>) − 가입일(<code>join_date</code>)이 365일 미만인 대출의 비율을 구하시오. (소수 넷째 자리에서 반올림해 셋째 자리까지)", files: ["library.csv", "members.csv"],
+          parts: [
+            { q: "가입한 지 365일이 안 되어 빌린 대출의 비율", kind: "num", ans: ["0.087"], tol: 0.001 }
+          ],
+          model: R`m = library.merge(members, on='member_id')
+d = (pd.to_datetime(m['loan_date']) - pd.to_datetime(m['join_date'])).dt.days
+print(round((d < 365).mean(), 3))`,
+          e: "날짜 두 열은 to_datetime으로 바꾼 뒤 빼야 Timedelta가 되고, .dt.days로 일수를 꺼냅니다. 1,143건 가운데 99건이라 0.087입니다. 참·거짓 Series의 mean()은 참의 비율입니다. 글자 그대로 빼면 오류가 납니다." },
+        { type: 'task', q: "회원 자료(<code>members</code>)의 회원마다 대출 건수를 세시오. 대출 기록이 없는 회원은 0건으로 본다. 등급(<code>grade</code>)별 회원 1인당 평균 대출 건수를 구하시오.", files: ["library.csv", "members.csv"],
+          parts: [
+            { q: "1인당 평균 대출 건수가 가장 많은 등급 (basic / silver / gold)", kind: "text", ans: ["silver"] },
+            { q: "그 등급의 1인당 평균 대출 건수 (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["4.71"], tol: 0.01 }
+          ],
+          model: R`cnt = library.groupby('member_id').size().rename('n')
+mm = members.merge(cnt, left_on='member_id', right_index=True, how='left')
+mm['n'] = mm['n'].fillna(0)
+g = mm.groupby('grade')['n'].mean()
+print(g.idxmax())
+print(round(g.max(), 2))`,
+          e: "회원 기준 평균이므로 members를 왼쪽에 두고 left 조인해야 대출이 없는 회원(61명)이 0건으로 들어갑니다. library 쪽에서 합치거나 inner 조인하면 대출이 없는 회원이 빠져 평균이 커집니다. 등급별 평균은 basic 3.83, silver 4.71, gold 2.83입니다. groupby(...).size()는 그룹마다 행 수이고 Series의 인덱스가 member_id라 right_index=True로 붙였습니다." },
+        { type: 'task', q: "회원 자료의 주소(<code>address</code>)는 \"Seoul-Mapo\"처럼 시·도와 구·시·군이 하이픈(-)으로 이어져 있다. 시·도만 뽑아 회원 수를 세시오.", files: ["members.csv"],
+          parts: [
+            { q: "회원이 가장 많은 시·도 (영어 그대로)", kind: "text", ans: ["Seoul", "서울"] },
+            { q: "회원이 두 번째로 많은 시·도의 회원 수", kind: "num", ans: ["88"] }
+          ],
+          model: R`city = df['address'].str.split('-').str[0]
+vc = city.value_counts()
+print(vc.index[0])
+print(vc.iloc[1])`,
+          e: "str.split('-')은 행마다 목록(['Seoul', 'Mapo'])을 만들고, .str[0]으로 첫 조각을 꺼냅니다. 같은 일을 str.split('-', expand=True)[0]이나 str.extract(r'^(\\w+)-')로도 합니다. 회원 수는 Seoul 107, Gyeonggi 88, Incheon 52, Busan 38입니다. value_counts()는 많은 순으로 정렬되므로 iloc[1]이 두 번째입니다." },
+        { type: 'task', q: "회원 자료의 포인트(<code>points</code>)는 \"1,250P\"처럼 글자로 적혀 있고 일부가 비어 있다. 쉼표와 P를 지워 숫자로 바꾸시오.", files: ["members.csv"],
+          parts: [
+            { q: "결측을 뺀 포인트 전체 평균 (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["1178.88"], tol: 0.01 },
+            { q: "결측을 0으로 채운 뒤 등급(grade)이 gold인 회원의 포인트 평균 (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["2215.00"], tol: 0.01 }
+          ],
+          model: R`p = df['points'].str.replace(',', '').str.replace('P', '').astype(float)
+print(round(p.mean(), 2))
+print(round(p.fillna(0)[df['grade'] == 'gold'].mean(), 2))`,
+          e: "글자 열은 그대로 평균을 낼 수 없으므로 str.replace로 쉼표와 단위를 지우고 astype(float)로 바꿉니다. 결측이 있으면 int로는 바꿀 수 없어 float를 씁니다. 한 번에 str.replace(r'[^0-9]', '', regex=True)로 숫자 아닌 글자를 모두 지워도 됩니다. mean()은 결측(18명)을 빼고 계산하고, 0으로 채우면 그만큼 평균이 낮아집니다." },
+        { type: 'task', q: "쇼핑몰 주문 자료에서 price의 0.05 분위수보다 작은 값은 0.05 분위수로, 0.95 분위수보다 큰 값은 0.95 분위수로 바꾸시오(<code>clip</code>).", files: ["shop.csv"],
+          parts: [
+            { q: "바꾼 뒤 price의 평균 (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["54292.80"], tol: 0.01 },
+            { q: "값이 바뀐 주문 수", kind: "num", ans: ["98"] }
+          ],
+          model: R`lo, hi = df['price'].quantile([0.05, 0.95])
+c = df['price'].clip(lo, hi)
+print(round(c.mean(), 2))
+print((c != df['price']).sum())`,
+          e: "이상값을 지우지 않고 경계값으로 바꾸는 방법(윈저화)입니다. clip(lower, upper)는 범위를 벗어난 값을 경계로 맞춥니다. 0.05 분위수 10,800보다 작은 48건, 0.95 분위수 203,250보다 큰 50건이 바뀌어 모두 98건이고, 큰 쪽 꼬리가 길어 평균이 56,856.4에서 54,292.8로 내려갑니다." },
+        { type: 'task', q: "쇼핑몰 주문 자료에서 열마다 결측값의 비율을 구하시오.", files: ["shop.csv"],
+          parts: [
+            { q: "결측 비율이 가장 높은 열의 이름", kind: "text", ans: ["rating"] },
+            { q: "결측값이 하나라도 있는 행을 모두 지운 뒤 남은 행 수", kind: "num", ans: ["755"] }
+          ],
+          model: R`r = df.isna().mean()
+print(r.idxmax())
+print(len(df.dropna()))`,
+          e: "isna()는 칸마다 결측이면 참이고, mean()을 하면 열마다 결측 비율이 됩니다(rating 0.119, discount 0.094, age 0.047). dropna()는 결측이 하나라도 있는 행을 지우므로 여러 열의 결측이 겹치지 않는 만큼 행이 많이 줄어 1,000행이 755행이 됩니다. 특정 열만 보려면 dropna(subset=['age']), 결측 비율이 큰 열을 지우려면 df.loc[:, r < 0.1]처럼 고릅니다." }
       ] }
   ]},
   // ============================================================ 3. 제2유형

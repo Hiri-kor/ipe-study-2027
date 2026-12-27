@@ -404,6 +404,27 @@ def library(rng):
     })
 
 
+def members(rng):
+    """도서관 회원 285명(library.csv와 member_id로 이어짐). M001~M300 가운데 탈퇴한 15명은 없고, 대출 기록이 없는 회원도 있다.
+    address는 '시도-구시군', points는 '1,250P'처럼 글자로 적혀 있고 일부가 비어 있다."""
+    ids = ['M%03d' % (i + 1) for i in range(300)]
+    gone = set(rng.choice(300, 15, replace=False).tolist())
+    ids = [m for i, m in enumerate(ids) if i not in gone]
+    n = len(ids)
+    join = pd.Timestamp('2018-01-01') + pd.to_timedelta(rng.integers(0, 2557, n), unit='D')   # 2024-12-31까지
+    grade = rng.choice(['basic', 'silver', 'gold'], n, p=[.6, .3, .1])
+    towns = {'Seoul': ['Mapo', 'Jongno', 'Gangnam', 'Nowon'], 'Gyeonggi': ['Suwon', 'Goyang', 'Seongnam'],
+             'Incheon': ['Namdong', 'Bupyeong'], 'Busan': ['Haeundae', 'Suyeong']}
+    city = rng.choice(list(towns), n, p=[.4, .32, .16, .12])
+    address = [c + '-' + rng.choice(towns[c]) for c in city]
+    mult = pd.Series(grade).map({'basic': 1.0, 'silver': 1.8, 'gold': 3.0}).to_numpy()
+    pts = (np.round(rng.gamma(2, 400, n) * mult, -1)).astype(int)
+    pts_s = pd.Series(['{:,}P'.format(v) for v in pts], dtype=object)
+    pts_s[rng.random(n) < 0.06] = np.nan
+    return pd.DataFrame({'member_id': ids, 'join_date': join.strftime('%Y-%m-%d'), 'grade': grade,
+                         'address': address, 'points': pts_s})
+
+
 def rent(rng):
     """원룸·투룸 월세(회귀, 평가는 MAE). floor가 '3/15'(층/전체 층), 반지하는 'B1/5' 같은 글자라 나눠서 숫자로 써야 잘 맞는다."""
     n = 2200
@@ -859,7 +880,8 @@ def milk(rng):
 
 
 SINGLE = [('shop', shop), ('students', students), ('air', air), ('bp', bp), ('survey', survey),
-          ('crop', crop), ('house', house), ('admit', admit), ('library', library)]
+          ('crop', crop), ('house', house), ('admit', admit), ('library', library), ('members', members)]
+
 TRIPLE = [('churn', churn), ('loan', loan), ('tier', tier), ('usedcar', usedcar), ('bike', bike),
           ('noshow', noshow), ('energy', energy), ('parcel', parcel),
           ('sleep', sleep), ('insure', insure),
