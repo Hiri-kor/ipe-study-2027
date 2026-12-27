@@ -226,6 +226,15 @@ FROM 사원;
 <h2>그룹 함수</h2>
 <h3>집계 함수</h3>
 <p><code>COUNT</code>(행 수), <code>SUM</code>, <code>AVG</code>, <code>MAX</code>, <code>MIN</code>, <code>STDDEV</code>(표준편차), <code>VARIANCE</code>(분산). <b>NULL은 집계에서 제외</b>됩니다(단, <code>COUNT(*)</code>는 NULL 포함 모든 행 개수).</p>
+<h3>NULL 처리 함수</h3>
+<table>
+<tr><th>함수</th><th>결과</th></tr>
+<tr><td><code>COALESCE(a, b, c, …)</code></td><td>인수 가운데 <b>NULL이 아닌 첫 번째 값</b>(모두 NULL이면 NULL). 표준 SQL</td></tr>
+<tr><td><code>NVL(a, b)</code> / <code>IFNULL(a, b)</code></td><td>a가 NULL이면 b, 아니면 a(NVL은 Oracle, IFNULL은 MySQL)</td></tr>
+<tr><td><code>NULLIF(a, b)</code></td><td>a와 b가 같으면 NULL, 다르면 a</td></tr>
+</table>
+<p>예: <code>COALESCE(휴대폰, 집전화, '없음')</code>은 휴대폰이 있으면 휴대폰, 없으면 집전화, 둘 다 없으면 '없음'. <code>AVG(NVL(점수, 0))</code>처럼 쓰면 NULL을 0으로 보고 평균을 내므로 <code>AVG(점수)</code>와 값이 달라집니다.</p>
+
 <h3>그룹 함수(소계·총계)</h3>
 <table>
 <tr><th>함수</th><th>설명</th></tr>
