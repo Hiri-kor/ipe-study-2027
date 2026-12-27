@@ -1636,6 +1636,9 @@ pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`
 <tr><td>성공 비율 하나를 기준값과 비교</td><td>이항검정</td><td><code>binomtest(성공 수, 전체 수, 기준 비율)</code></td></tr>
 <tr><td>2×2 표의 기대빈도가 작을 때</td><td>피셔 정확 검정</td><td><code>fisher_exact(교차표)</code></td></tr>
 <tr><td>순위 상관</td><td>스피어만 / 켄달</td><td><code>spearmanr(x, y)</code> / <code>kendalltau(x, y)</code></td></tr>
+<tr><td>두 집단의 성공 비율 비교</td><td>두 비율 z검정</td><td>statsmodels <code>proportions_ztest([성공1, 성공2], [전체1, 전체2])</code></td></tr>
+<tr><td>같은 대상의 전후가 범주 두 개(예·아니오)</td><td>맥니마</td><td>statsmodels <code>mcnemar(2×2 교차표, exact=False)</code></td></tr>
+<tr><td>정규분포인지(표본이 클 때)</td><td>콜모고로프-스미르노프</td><td><code>kstest(x, 'norm', args=(평균, 표준편차))</code></td></tr>
 </table>
 <p>회귀에서 설명변수끼리 너무 닮았는지는 분산팽창요인(VIF, statsmodels <code>variance_inflation_factor</code>, 10 이상이면 다중공선성 의심)으로, 모형 두 개 중 어느 쪽이 나은지는 AIC(<code>model.aic</code>, 작을수록 좋음)나 수정된 R²로 봅니다.</p>
 
@@ -1682,6 +1685,12 @@ model.conf_int(0.05)                     # 95% 신뢰구간
 model.predict(pd.DataFrame({'area': [84.5], 'rooms': [3], 'age': [12], 'dist_station': [0.6]}))
 [[/code]]
 <p>설명변수끼리 상관이 크면(다중공선성) 하나의 계수가 유의하지 않게 나올 수 있습니다. <code>model.summary()</code>로 표 전체를 볼 수 있습니다.</p>
+[[code]]
+from statsmodels.stats.stattools import durbin_watson
+durbin_watson(model.resid)     # 잔차의 자기상관: 2 근처면 없음, 0 쪽은 양, 4 쪽은 음의 자기상관
+stats.shapiro(model.resid)     # 잔차의 정규성
+[[/code]]
+<p>회귀의 가정은 잔차가 서로 독립(더빈-왓슨), 정규분포(샤피로-윌크), 분산이 일정한 것입니다. <code>summary()</code> 표 아래에도 Durbin-Watson 값이 나옵니다.</p>
 
 <div class="trap"><strong>헷갈리는 점</strong>p-value가 0.05보다 <b>작으면 기각</b>입니다. 그런데 정규성(<code>shapiro</code>)과 등분산(<code>levene</code>) 검정의 귀무가설은 "정규분포이다", "분산이 같다"이므로, 기각되면 가정이 <b>깨진</b> 것입니다. 대응표본 t검정은 인자 순서에 따라 부호가 바뀌고, 단측 검정은 <code>alternative</code>를 넣어야 합니다.</div>
 
@@ -1693,7 +1702,13 @@ model = logit('admit ~ gre + gpa + rank', data=df).fit()
 model.params             # 로그 오즈의 변화량
 np.exp(model.params)     # 오즈비: 1 늘 때 오즈가 몇 배가 되는지
 -2 * model.llf           # 잔차 이탈도(deviance)
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+g = smf.glm(
+'admit ~ gre + gpa + rank', data=df, family=sm.families.Binomial()).fit()
+g.deviance, g.null_deviance    # 잔차 이탈도, 영(절편만) 이탈도
 [[/code]]
+<p>영 이탈도 − 잔차 이탈도는 설명변수를 넣어 줄어든 이탈도로, 자유도가 설명변수 개수인 카이제곱 분포를 따릅니다(<code>stats.chi2.sf(차이, 자유도)</code>). p-value가 작으면 모형이 절편만 있는 모형보다 낫다고 봅니다. <code>glm</code>에 이항 분포(<code>Binomial</code>)를 주면 <code>logit</code>과 계수가 같습니다.</p>
 <p>scikit-learn의 <code>LogisticRegression</code>은 기본으로 규제(penalty)가 들어가 계수가 statsmodels와 다르게 나옵니다. 계수·p-value를 묻는 제3유형은 statsmodels를 씁니다.</p>
 `,
       quiz: [
@@ -2216,8 +2231,82 @@ m2 = smf.ols('price ~ area + age + dist_station', data=df).fit()
 print(round(m1.aic, 2))
 print(round(m2.aic, 2))
 print('모형 2' if m2.aic < m1.aic else '모형 1')`,
-          e: "AIC = −2 × 로그우도 + 2 × (추정한 모수 개수)이고 작을수록 좋은 모형입니다. 모형 1에서 rooms는 p-value 0.916으로 유의하지 않아 빼도 설명력은 거의 그대로이고, 모수가 하나 줄어 AIC가 약 2 작아집니다. 수정된 R²도 0.9437에서 0.9440으로 오히려 높아집니다. R²는 변수를 더하면 항상 커지므로 모형 비교에는 AIC·BIC나 수정된 R²를 씁니다." }
+          e: "AIC = −2 × 로그우도 + 2 × (추정한 모수 개수)이고 작을수록 좋은 모형입니다. 모형 1에서 rooms는 p-value 0.916으로 유의하지 않아 빼도 설명력은 거의 그대로이고, 모수가 하나 줄어 AIC가 약 2 작아집니다. 수정된 R²도 0.9437에서 0.9440으로 오히려 높아집니다. R²는 변수를 더하면 항상 커지므로 모형 비교에는 AIC·BIC나 수정된 R²를 씁니다." },
+        { type: 'task', q: "설문 자료에서 이용 경로(<code>channel</code>)가 app인 응답자와 store인 응답자의 만족(<code>satisfied</code>가 Y) 비율이 다른지 두 비율 z검정(statsmodels <code>proportions_ztest</code>, 양측)으로 확인하시오. 인자는 app, store 순서로 넣으시오.", files: ["survey.csv"],
+          parts: [
+            { q: "검정 통계량 z (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["2.844"], tol: 0.001 },
+            { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.004"], tol: 0.001 },
+            { q: "유의수준 0.05에서 \"두 경로의 만족 비율이 같다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["기각", "귀무가설 기각", "reject"] }
+          ],
+          model: R`from statsmodels.stats.proportion import proportions_ztest
+k = [int(((df['channel'] == c) & (df['satisfied'] == 'Y')).sum()) for c in ['app', 'store']]
+n = [int((df['channel'] == c).sum()) for c in ['app', 'store']]
+z, p = proportions_ztest(k, n)
+print(round(z, 3))
+print(round(p, 3))
+print('기각' if p < 0.05 else '채택')`,
+          e: "app은 110명 중 73명(0.664), store는 75명 중 34명(0.453)이 만족했습니다. proportions_ztest(성공 수 목록, 전체 수 목록)는 두 집단을 합친 비율 107 / 185로 표준오차를 구해 z = 2.844, p-value 0.004를 내므로 기각합니다. 인자 순서를 store, app으로 바꾸면 z의 부호만 바뀝니다. 같은 비교를 2×2 교차표의 카이제곱 독립성 검정(correction=False)으로 하면 카이제곱 통계량이 z²과 같습니다." },
+        { type: 'task', q: "혈압약 그룹(<code>group</code> drug) 환자를 복용 전(<code>before</code>)과 복용 후(<code>after</code>)에 각각 140 이상이면 고혈압으로 분류했다. 교차표 <code>pd.crosstab(d['before'] &gt;= 140, d['after'] &gt;= 140)</code>를 만들고 고혈압 비율이 달라졌는지 맥니마 검정(statsmodels <code>mcnemar</code>, <code>exact=False</code>)으로 확인하시오.", files: ["bp.csv"],
+          parts: [
+            { q: "복용 전에는 고혈압이었는데 복용 후에는 고혈압이 아닌 환자 수", kind: "num", ans: ["10"] },
+            { q: "검정 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["5.818"], tol: 0.001 },
+            { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.016"], tol: 0.001 }
+          ],
+          model: R`from statsmodels.stats.contingency_tables import mcnemar
+d = df[df['group'] == 'drug']
+ct = pd.crosstab(d['before'] >= 140, d['after'] >= 140)
+r = mcnemar(ct, exact=False)
+print(ct.loc[True, False])
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))`,
+          e: "맥니마 검정은 같은 대상을 두 번 분류한 2×2 표에서 결과가 바뀐 칸만 봅니다. 교차표는 [[12, 1], [10, 37]]로, 전 140 미만·후 140 이상이 1명, 전 140 이상·후 140 미만이 10명입니다. exact=False는 연속성 수정을 넣어 (|1 − 10| − 1)² / (1 + 10) = 64 / 11 ≈ 5.818이고 p-value 0.016으로 기각합니다. 같은 사람의 전후라 서로 독립인 두 집단을 가정하는 카이제곱 독립성 검정을 쓰면 안 됩니다. exact=True(이항분포)면 p-value는 0.012입니다." },
+        { type: 'task', q: "학생 자료에서 <code>math</code>와 <code>absences</code>가 정규분포를 따르는지 콜모고로프-스미르노프 검정(<code>stats.kstest(x, 'norm', args=(x.mean(), x.std()))</code>)으로 확인하시오.", files: ["students.csv"],
+          parts: [
+            { q: "math의 검정 통계량 D (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.043"], tol: 0.001 },
+            { q: "math의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.435"], tol: 0.001 },
+            { q: "유의수준 0.05에서 \"absences는 정규분포를 따른다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["기각", "귀무가설 기각", "reject"] }
+          ],
+          model: R`from scipy import stats
+x = df['math']
+r = stats.kstest(x, 'norm', args=(x.mean(), x.std()))
+print(round(r.statistic, 3))
+print(round(r.pvalue, 3))
+a = df['absences']
+r2 = stats.kstest(a, 'norm', args=(a.mean(), a.std()))
+print('기각' if r2.pvalue < 0.05 else '채택')`,
+          e: "kstest는 자료의 누적분포와 비교할 분포의 누적분포가 가장 크게 벌어진 거리 D로 검정합니다. 'norm'만 주면 평균 0·표준편차 1인 표준정규분포와 비교하므로 args로 자료의 평균과 표준편차를 넣어야 합니다. math는 D 0.043, p-value 0.435로 정규성을 채택하고, absences는 0~6에 몰려 있고 15 이상인 학생이 몇 명 있는 오른쪽으로 치우친 분포라 p-value 0.000으로 기각합니다. 표본이 작으면 보통 shapiro를 씁니다." },
+        { type: 'task', q: "아파트 가격 다중선형회귀(statsmodels <code>ols</code>, <code>price ~ area + rooms + age + dist_station</code>)의 잔차를 진단하시오.", files: ["house.csv"],
+          parts: [
+            { q: "잔차의 더빈-왓슨 통계량 (statsmodels <code>durbin_watson</code>, 소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["2.000"], tol: 0.001 },
+            { q: "잔차의 샤피로-윌크 검정 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.611"], tol: 0.001 },
+            { q: "유의수준 0.05에서 \"잔차가 정규분포를 따른다\"는 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)", kind: "text", ans: ["채택", "귀무가설 채택", "기각하지 않음", "기각하지 못함", "기각 못함", "accept"] }
+          ],
+          model: R`import statsmodels.formula.api as smf
+from statsmodels.stats.stattools import durbin_watson
+from scipy import stats
+m = smf.ols('price ~ area + rooms + age + dist_station', data=df).fit()
+print(round(durbin_watson(m.resid), 3))
+p = stats.shapiro(m.resid).pvalue
+print(round(p, 3))
+print('기각' if p < 0.05 else '채택')`,
+          e: "더빈-왓슨 통계량은 0~4 사이 값이고 2 근처면 이웃한 잔차끼리 자기상관이 없다고 봅니다(0 쪽은 양, 4 쪽은 음의 자기상관). 이 모형은 2.000이라 독립성 가정이 맞고, 잔차의 샤피로-윌크 p-value도 0.611로 정규성을 채택합니다. 잔차는 model.resid로 꺼내며, 종속변수(price) 자체가 아니라 잔차로 정규성을 봐야 합니다." },
+        { type: 'task', q: "대학원 지원 자료로 합격 여부(<code>admit</code>)를 gre, gpa, rank(숫자 그대로)로 설명하는 로지스틱 회귀를 statsmodels <code>glm</code>(<code>family=sm.families.Binomial()</code>)으로 적합하시오.", files: ["admit.csv"],
+          parts: [
+            { q: "잔차 이탈도 deviance (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["298.09"], tol: 0.01 },
+            { q: "영 이탈도 null_deviance (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["337.40"], tol: 0.01 },
+            { q: "두 이탈도의 차이를 자유도 3인 카이제곱 분포로 검정한 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.000"], tol: 0.001 }
+          ],
+          model: R`import statsmodels.api as sm
+import statsmodels.formula.api as smf
+from scipy import stats
+g = smf.glm('admit ~ gre + gpa + rank', data=df, family=sm.families.Binomial()).fit()
+print(round(g.deviance, 2))
+print(round(g.null_deviance, 2))
+p = stats.chi2.sf(g.null_deviance - g.deviance, 3)
+print(round(p, 3))`,
+          e: "영 이탈도는 절편만 있는 모형, 잔차 이탈도는 설명변수를 넣은 모형의 이탈도(−2 × 로그우도)입니다. 차이 337.40 − 298.09 = 39.31은 넣은 설명변수 수(3)를 자유도로 하는 카이제곱 분포를 따르고 p-value가 0.000이라 \"세 설명변수의 계수가 모두 0이다\"를 기각하고 모형이 유의하다고 봅니다(우도비 검정). logit으로 적합해도 −2 × model.llf가 같은 298.09이고, model.llr과 model.llr_pvalue가 이 차이와 p-value입니다. AIC = 잔차 이탈도 + 2 × 4(절편 포함) = 306.09입니다." }
       ]
+
     }
   ]}
   ]
