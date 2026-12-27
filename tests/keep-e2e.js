@@ -62,7 +62,10 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     await click(p, '#submitMock'); await go(p, '#/');
     ok(!(await p.$('.resume-card')), say('채점하면 안내가 사라짐'));
     await go(p, '#/pmock');
-    await p.$eval('.pm-field input[type=text]', i => { i.focus(); }); await p.keyboard.type('3'); await sleep(700);
+    // 첫 문항의 답칸을 모두 채운다(빅분기 제1유형은 소문항이 2개인 문제도 있어 하나만 채우면 답한 문제로 세지 않음)
+    const pq = await p.$eval('.pm-field input[type=text]', i => i.closest('.q').dataset.qid);
+    for (const i of await p.$$(`.q[data-qid="${pq}"] .pm-field input[type=text]`)) await i.type('3');
+    await sleep(700);
     await go(p, '#/');
     ok(/풀던 실기 모의고사/.test(await text(p, '.resume-card')) && /1 \/ \d+ 답함/.test(await text(p, '.resume-card')), say('풀던 실기 모의고사도 보임 ' + await text(p, '.resume-card')));
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('휴대폰 너비에서 넘치지 않음'));
