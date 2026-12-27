@@ -361,7 +361,9 @@ rs.close(); ps.close(); conn.close();
 <tr><td>static 지역 변수</td><td>처음 한 번만 초기화되고 함수 호출이 끝나도 값 유지</td></tr>
 <tr><td>재귀</td><td>호출 트리를 그리고, 가장 깊은 호출부터 값을 돌려받으며 계산</td></tr>
 <tr><td>switch</td><td><code>break</code>가 없으면 아래 case로 계속 실행(fall-through)</td></tr>
-<tr><td>구조체</td><td><code>s.멤버</code>, 포인터는 <code>p-&gt;멤버</code></td></tr>
+<tr><td>구조체</td><td><code>s.멤버</code>, 포인터는 <code>p-&gt;멤버</code>. <code>typedef struct { … } Student;</code>로 이름을 붙이면 <code>struct</code> 없이 <code>Student s;</code>로 씀</td></tr>
+<tr><td>동적 할당·연결 리스트</td><td><code>malloc(sizeof(int) * n)</code>으로 잡고 <code>free</code>로 돌려줌. 노드를 맨 앞에 넣으면 넣은 순서의 반대로 출력되고, <code>p-&gt;next = p-&gt;next-&gt;next</code>는 다음 노드를 목록에서 뺌</td></tr>
+<tr><td>함수 포인터·행 포인터</td><td><code>int (*f)(int, int) = add;</code>면 <code>f(3, 4)</code>가 <code>add(3, 4)</code>. <code>int (*p)[4] = a;</code>는 행 하나(int 4개)를 가리켜 <code>p + 1</code>이 다음 행, <code>*(*(p + i) + j)</code> = <code>a[i][j]</code></td></tr>
 <tr><td>2차원 배열</td><td><code>a[행][열]</code>, 대각선은 <code>a[i][i]</code>, 역대각선은 <code>a[i][n-1-i]</code>, 행렬 곱은 <code>c[i][j] += a[i][k] * b[k][j]</code></td></tr>
 <tr><td>문자열</td><td><code>strlen</code>은 <code>'\0'</code> 제외 길이, <code>s + 2</code>는 3번째 글자부터의 문자열</td></tr>
 <tr><td>배열 크기·배열 포인터</td><td><code>sizeof</code>는 바이트 수(<code>char s[10]</code>은 10, <code>char t[] = "hello"</code>는 <code>'\0'</code>까지 6), 원소 개수는 <code>sizeof(a) / sizeof(a[0])</code>. <code>int (*p)[3]</code>은 길이 3인 행을 가리키는 배열 포인터라 <code>p[i][j]</code>로 씀</td></tr>
@@ -1004,6 +1006,82 @@ int main() {
     printf("%.1f %.1f %.2f %d", d1, d2, d3, (int)(d2 * 2) % 4);
     return 0;
 }`, ans: ['3.0 3.5 3.50 3'], e: 'd1은 int끼리 나눈 3이 먼저 계산된 뒤 double로 바뀌어 3.0입니다. d2는 a를 먼저 double로 바꿔 3.5이고, d3도 2.0이 실수라 3.5인데 %.2f라 3.50으로 찍힙니다. (int)(3.5 × 2) = 7이고 7 % 4 = 3입니다.' },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#include <stdlib.h>
+int main() {
+    int n = 5, sum = 0;
+    int *p = (int *)malloc(sizeof(int) * n);
+    for (int i = 0; i < n; i++) p[i] = (i + 1) * (i + 1);
+    for (int i = 0; i < n; i += 2) sum += *(p + i);
+    printf("%d %d", sum, p[n - 1] - p[0]);
+    free(p);
+    return 0;
+}`, ans: ["35 24"], e: "malloc(sizeof(int) * n)으로 int 5개 공간을 잡고 p[i] = (i + 1)²이라 1, 4, 9, 16, 25입니다. i를 2씩 늘려 p[0] + p[2] + p[4] = 1 + 9 + 25 = 35, p[4] − p[0] = 24입니다. *(p + i)와 p[i]는 같은 칸이고, 다 쓴 공간은 free로 돌려줍니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#include <stdlib.h>
+struct Node { int data; struct Node *next; };
+int main() {
+    struct Node *head = NULL, *t;
+    for (int i = 1; i <= 4; i++) {
+        t = (struct Node *)malloc(sizeof(struct Node));
+        t->data = i * 10;
+        t->next = head;
+        head = t;
+    }
+    head->next = head->next->next;
+    for (t = head; t != NULL; t = t->next) printf(t->next ? "%d " : "%d", t->data);
+    return 0;
+}`, ans: ["40 20 10"], e: "새 노드를 늘 맨 앞(head)에 넣으므로 목록은 40 → 30 → 20 → 10입니다. head->next = head->next->next는 두 번째 노드(30)를 건너뛰도록 이어 목록에서 뺍니다. 그래서 40 20 10이 출력됩니다. 실제 코드에서는 뺀 노드를 free로 돌려줘야 합니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+#include <string.h>
+int main() {
+    char a[20] = "gisa", b[20];
+    strcpy(b, a);
+    strcat(a, "2027");
+    b[0] = 'G';
+    printf("%s %s %d %d", a, b, (int)strlen(a), strcmp(a, b) > 0);
+    return 0;
+}`, ans: ["gisa2027 Gisa 8 1"], e: "strcpy(b, a)로 b = \"gisa\", strcat(a, \"2027\")로 a = \"gisa2027\"(8글자)가 됩니다. b[0]을 'G'로 바꿔 b = \"Gisa\"입니다. strcmp는 앞 글자부터 비교하는데 'g'(103)가 'G'(71)보다 커서 양수를 돌려주므로 > 0은 1입니다. 대문자가 소문자보다 ASCII 값이 32 작습니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+typedef struct { char name[10]; int score; } Student;
+void bonus(Student *s, int add) { s->score += add; }
+int main() {
+    Student st[3] = {{"Kim", 70}, {"Lee", 85}, {"Park", 78}};
+    Student *p = st;
+    bonus(p + 2, 10);
+    bonus(&st[0], (p + 1)->score - 80);
+    int best = 0;
+    for (int i = 1; i < 3; i++) if (st[i].score > st[best].score) best = i;
+    printf("%s %d %d", st[best].name, st[best].score, st[0].score);
+    return 0;
+}`, ans: ["Park 88 75"], e: "p + 2는 st[2](Park)를 가리켜 78 + 10 = 88입니다. (p + 1)->score는 Lee의 85라 Kim에게 85 − 80 = 5를 더해 75가 됩니다. 가장 큰 점수는 Park 88입니다. 구조체 포인터는 ->로, 구조체 변수는 .으로 멤버에 접근하고, 주소를 넘겨야 함수 안에서 바꾼 값이 남습니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int main() {
+    int a[3][4] = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};
+    int (*p)[4] = a;
+    printf("%d ", *(*(p + 1) + 2));
+    printf("%d ", **(p + 2));
+    printf("%d ", *(p[2] + 1));
+    printf("%d", (int)(sizeof(a) / sizeof(a[0])));
+    return 0;
+}`, ans: ["7 9 10 3"], e: "p는 행(int 4개짜리 배열)을 가리키는 포인터라 p + 1은 다음 행입니다. *(*(p + 1) + 2) = a[1][2] = 7, **(p + 2) = a[2][0] = 9, *(p[2] + 1) = a[2][1] = 10입니다. sizeof(a) / sizeof(a[0])는 48 / 16 = 3으로 행 수입니다." },
+        { type: 'short', q: '다음 C 코드의 출력 결과는?', code: R`
+#include <stdio.h>
+int add(int a, int b) { return a + b; }
+int mul(int a, int b) { return a * b; }
+int apply(int (*f)(int, int), int x, int y) { return f(x, y); }
+int main() {
+    int (*ops[2])(int, int) = {add, mul};
+    int r = 0;
+    for (int i = 0; i < 2; i++) r += apply(ops[i], 3, 4);
+    printf("%d %d", r, ops[1](ops[0](1, 2), 5));
+    return 0;
+}`, ans: ["19 15"], e: "ops는 함수 포인터 배열로 ops[0]은 add, ops[1]은 mul입니다. apply(add, 3, 4) = 7, apply(mul, 3, 4) = 12라 r = 19이고, ops[1](ops[0](1, 2), 5) = mul(3, 5) = 15입니다. int (*f)(int, int)는 int 두 개를 받아 int를 돌려주는 함수를 가리키는 포인터입니다." }
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -1724,6 +1802,7 @@ public class Main {
 <li><code>b = a</code>는 같은 리스트를 가리킴(별칭), <code>a[:]</code>나 <code>a.copy()</code>는 복사본.</li>
 <li>슬라이싱 <code>s[시작:끝:간격]</code>에서 끝은 포함하지 않음, 음수 인덱스는 뒤에서부터.</li>
 <li><code>/</code>는 실수 나눗셈(<code>7/2 = 3.5</code>), <code>//</code>는 몫, <code>**</code>는 거듭제곱.</li>
+<li>음수의 <code>//</code>는 내림(<code>-7 // 2 = -4</code>), <code>%</code>는 나누는 수의 부호(<code>-7 % 3 = 2</code>). <code>round(2.5) = 2</code>처럼 .5는 가까운 짝수로, <code>int(-3.7) = -3</code>은 0 쪽으로 버림.</li>
 <li><code>print(a, b)</code>는 공백으로 구분, <code>sep</code>, <code>end</code>로 바꿀 수 있음.</li>
 <li><code>range(a, b, c)</code>는 a부터 b 미만까지 c씩.</li>
 </ul>
@@ -1737,7 +1816,9 @@ public class Main {
 <tr><td>딕셔너리</td><td><code>d[k] = v</code>, <code>d.get(k, 기본값)</code>, <code>keys()</code>, <code>values()</code>, <code>items()</code></td></tr>
 <tr><td>문자열</td><td><code>split</code>, <code>join</code>, <code>upper</code>, <code>lower</code>, <code>replace</code>, <code>strip</code>, <code>find</code>, f-string</td></tr>
 <tr><td>클래스</td><td><code>__init__</code>(생성자), <code>self</code>, 클래스 변수와 인스턴스 변수, 상속 <code>class B(A):</code>, <code>super().__init__()</code>. 다중 상속 <code>class D(B, C):</code>는 D → B → C → A 순서(MRO)로 찾고, <code>super()</code>는 그 순서의 다음 클래스</td></tr>
-<tr><td>람다·map·filter</td><td><code>lambda x: x * 2</code>, <code>list(map(f, a))</code>, <code>list(filter(f, a))</code></td></tr>
+<tr><td>람다·map·filter</td><td><code>lambda x: x * 2</code>, <code>list(map(f, a))</code>, <code>list(filter(f, a))</code>, <code>functools.reduce(f, a, 초깃값)</code>(누적), <code>zip</code>은 짧은 쪽에 맞춤</td></tr>
+<tr><td>클래스 변수 함정·형 확인</td><td><code>self.total = 100</code>은 클래스 변수를 바꾸지 않고 그 객체에만 인스턴스 변수를 만듦(클래스 변수는 <code>클래스명.total</code>로 바꿈). <code>isinstance(x, 부모)</code>는 참, <code>type(x) == 부모</code>는 거짓, <code>issubclass(자식, 부모)</code>. <code>[[0] * 3] * 3</code>은 같은 행 하나를 세 번 가리켜 한 칸을 바꾸면 세 행이 함께 바뀜</td></tr>
+
 <tr><td>복사와 비교</td><td><code>==</code>는 값이 같은지, <code>is</code>는 같은 객체인지. <code>a[:]</code>는 얕은 복사라 안쪽 리스트는 함께 쓰고, <code>copy.deepcopy</code>는 안쪽까지 새로 만듦</td></tr>
 <tr><td>리스트 고치기</td><td><code>sort()</code>는 제자리 정렬 후 <code>None</code>을 돌려주고 <code>sorted()</code>는 새 리스트. <code>append(x)</code>는 x 하나를, <code>extend(x)</code>·<code>+=</code>는 x의 원소를 하나씩 붙임. <code>a[1:3] = [9]</code>처럼 슬라이스에 대입하면 그 구간을 바꾸고, <code>del a[i]</code>는 지움</td></tr>
 <tr><td>and·or·진법</td><td><code>A or B</code>는 A가 참이면 A, 아니면 B를, <code>A and B</code>는 A가 거짓이면 A, 아니면 B를 돌려줌(0·빈 문자열·빈 리스트·None은 거짓). <code>bin</code>·<code>oct</code>·<code>hex</code>는 0b·0o·0x가 붙은 문자열, <code>int("ff", 16)</code>은 16진수를 정수로</td></tr>
@@ -2095,6 +2176,58 @@ c = copy.deepcopy(a)
 b[0].append(9)
 b.append([4])
 print(a, len(b), c[0])`, ans: ['[[1, 2, 9], [3]] 3 [1, 2]'], e: 'a[:]는 얕은 복사라 바깥 리스트만 새로 만들고 안쪽 리스트는 a와 함께 씁니다. 그래서 b[0]에 붙인 9는 a에도 보이지만, b.append([4])는 b에만 붙어 a는 [[1, 2, 9], [3]], b는 3개입니다. deepcopy로 만든 c는 안쪽까지 새로 만들어 [1, 2] 그대로입니다.' },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = {1, 2, 3, 4}
+b = {3, 4, 5}
+a.add(2)
+b.discard(9)
+print(len(a | b), sorted(a & b), sorted(a - b), len(a ^ b))`, ans: ["5 [3, 4] [1, 2] 3"], e: "집합은 중복을 허용하지 않아 a.add(2)를 해도 {1, 2, 3, 4} 그대로이고, discard는 없는 값이어도 오류가 나지 않습니다(remove는 KeyError). 합집합 a | b = {1, 2, 3, 4, 5}로 5개, 교집합 a & b = {3, 4}, 차집합 a - b = {1, 2}, 대칭차집합 a ^ b = {1, 2, 5}로 3개입니다. 집합은 순서가 없어 sorted로 정렬해 출력했습니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+class Counter:
+    total = 0
+    def __init__(self):
+        Counter.total += 1
+        self.n = 0
+    def up(self):
+        self.n += 1
+    def reset(self):
+        self.total = 100
+a = Counter()
+b = Counter()
+a.up(); a.up(); b.up()
+a.reset()
+print(a.n, b.n, a.total, b.total, Counter.total)`, ans: ["2 1 100 2 2"], e: "total은 클래스 변수라 객체를 만들 때마다 Counter.total이 1씩 늘어 2입니다. n은 객체마다 따로 있는 인스턴스 변수라 a.n 2, b.n 1입니다. a.reset()의 self.total = 100은 클래스 변수를 바꾸지 않고 a에만 인스턴스 변수 total을 새로 만듭니다. 그래서 a.total은 100이고, b.total은 클래스 변수를 읽어 2, Counter.total도 2입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+a = [[0] * 3] * 3
+b = [[0] * 3 for _ in range(3)]
+a[0][1] = 5
+b[0][1] = 5
+print(sum(map(sum, a)), sum(map(sum, b)))`, ans: ["15 5"], e: "[[0] * 3] * 3은 같은 리스트 하나를 세 번 가리키므로 a[0][1] = 5가 세 행 모두에 보여 합이 15입니다. 리스트 컴프리헨션으로 만든 b는 행마다 새 리스트라 한 칸만 바뀌어 합이 5입니다. map(sum, a)는 행마다 합을 구합니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+print(-7 // 2, -7 % 3, 7 // -2, round(2.5), round(3.5), int(-3.7))`, ans: ["-4 2 -4 2 4 -3"], e: "Python의 //는 결과보다 작거나 같은 정수로 내려 -7 // 2 = -4, 7 // -2 = -4이고, %는 나누는 수와 부호가 같아 -7 % 3 = 2입니다(C와 Java는 0 쪽으로 버려 -3과 -1). round는 딱 .5이면 가까운 짝수로 가서 round(2.5) = 2, round(3.5) = 4이고, int()는 0 쪽으로 버려 int(-3.7) = -3입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+class Animal:
+    def __init__(self, name):
+        self.name = name
+    def sound(self):
+        return "..."
+class Dog(Animal):
+    def __init__(self, name):
+        super().__init__(name.upper())
+    def sound(self):
+        return "Woof"
+class Puppy(Dog):
+    pass
+zoo = [Animal("cat"), Dog("rex"), Puppy("bo")]
+print(zoo[2].sound(), zoo[2].name, zoo[0].name, isinstance(zoo[2], Animal), type(zoo[2]) == Dog, issubclass(Dog, Puppy))`, ans: ["Woof BO cat True False False"], e: "Puppy는 Dog를 물려받아 sound가 Woof이고, __init__도 Dog의 것을 써서 super().__init__(name.upper())로 이름이 BO가 됩니다. Animal은 이름을 그대로 둬 cat입니다. isinstance는 부모 클래스까지 인정해 True이지만, type(...) == Dog는 정확히 같은 클래스여야 해서 False이고, issubclass(Dog, Puppy)는 Dog가 Puppy의 자식이 아니라 False입니다." },
+        { type: 'short', q: '다음 Python 코드의 출력 결과는?', code: R`
+from functools import reduce
+nums = [3, 8, 1, 6, 5]
+evens = list(filter(lambda x: x % 2 == 0, nums))
+sq = list(map(lambda x: x * x, evens))
+total = reduce(lambda acc, x: acc + x, nums, 10)
+d = {k: v for k, v in zip("abc", nums) if v > 2}
+print(evens, sq, total, d)`, ans: ["[8, 6] [64, 36] 33 {'a': 3, 'b': 8}"], e: "filter는 조건이 참인 것만 남겨 [8, 6], map은 하나씩 제곱해 [64, 36]입니다. reduce는 초깃값 10에 3, 8, 1, 6, 5를 차례로 더해 33입니다. zip('abc', nums)는 짧은 쪽에 맞춰 (a, 3), (b, 8), (c, 1)만 만들고, 딕셔너리 컴프리헨션의 조건 v > 2로 c가 빠집니다." }
       ] }
   ] },
   // ============================================================ 4. SQL 작성
