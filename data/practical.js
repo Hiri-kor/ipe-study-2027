@@ -2275,6 +2275,15 @@ print(evens, sq, total, d)`, ans: ["[8, 6] [64, 36] 33 {'a': 3, 'b': 8}"], e: "f
 <li>ALTER는 <code>ALTER TABLE 테이블 ADD 컬럼 타입</code>, 권한은 <code>GRANT 권한 ON 테이블 TO 사용자</code></li>
 <li>세미콜론(<code>;</code>)으로 끝내고, 키워드 철자를 정확히</li>
 </ul>
+<table>
+<tr><th>묶음</th><th>쓰는 법</th></tr>
+<tr><td>권한(DCL)</td><td><code>GRANT SELECT ON 학생 TO 김 WITH GRANT OPTION</code>(받은 권한을 남에게 줄 수 있음), <code>REVOKE SELECT ON 학생 FROM 김 CASCADE</code>(김이 남에게 준 권한까지 회수)</td></tr>
+<tr><td>트랜잭션(TCL)</td><td><code>COMMIT</code>(확정), <code>ROLLBACK</code>(취소), <code>SAVEPOINT A</code>와 <code>ROLLBACK TO A</code>(A 이후만 취소). A 이전에 한 일은 남음</td></tr>
+<tr><td>지우기</td><td><code>DELETE</code>(DML, 행 단위, 롤백 가능) / <code>TRUNCATE</code>(DDL, 모든 행, 구조는 남음) / <code>DROP</code>(테이블 자체를 없앰)</td></tr>
+<tr><td>제약조건</td><td><code>PRIMARY KEY</code>, <code>UNIQUE</code>(중복 불가, NULL 허용), <code>NOT NULL</code>, <code>DEFAULT 'B'</code>(값을 안 넣으면 기본값), <code>CHECK (점수 BETWEEN 0 AND 100)</code>, <code>FOREIGN KEY (학과) REFERENCES 학과(학과) ON DELETE CASCADE</code>(함께 삭제)·<code>SET NULL</code>(NULL로)</td></tr>
+<tr><td>순위 함수</td><td><code>RANK() OVER (ORDER BY 학점 DESC)</code>는 동점 뒤 순위를 건너뜀(1, 1, 3), <code>DENSE_RANK()</code>는 건너뛰지 않음(1, 1, 2), <code>ROW_NUMBER()</code>는 동점도 1, 2, 3. <code>PARTITION BY 학과</code>를 넣으면 학과마다 따로 매김</td></tr>
+</table>
+
 [[code]]
 -- 학과별 평균 점수를 높은 순으로
 SELECT 학과, AVG(점수) AS 평균
@@ -2395,7 +2404,47 @@ SELECT COUNT(*) FROM 수강;`, ans: ["4", "4개", "4행"], e: "DELETE는 조건�
         { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 \"학년 인원\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 학년, COUNT(*) FROM 학생 GROUP BY 학년 HAVING COUNT(*) &gt;= 2 ORDER BY 학년;</code>", ans: ["2 2, 3 2", "2 2 3 2", "2 2,3 2"], e: "학년별로 묶으면 1학년 1명(최라), 2학년 2명(김가·정마), 3학년 2명(이나·박다)입니다. HAVING은 묶은 뒤의 조건이라 2명 이상인 2학년과 3학년만 남습니다." },
         { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(NULLIF(학과, '전자')) FROM 학생;</code>", ans: ["3", "3개", "3명"], e: "NULLIF(a, b)는 a와 b가 같으면 NULL, 다르면 a를 돌려줍니다. 전자과 두 명은 NULL이 되고, COUNT(열)은 NULL을 세지 않으므로 컴퓨터과 3명만 세어 3입니다." },
         { type: 'short', q: "<code>점수 &gt; ALL (서브쿼리)</code> 조건이 참이 되려면 점수가 서브쿼리가 돌려준 값들 가운데 무엇보다 커야 하는지 쓰시오.", ans: ["최댓값", "최대값", "가장 큰 값", "MAX", "최대"], e: "ALL은 서브쿼리의 모든 값보다 커야 하므로 그중 가장 큰 값, 곧 최댓값보다 커야 합니다. 반대로 &gt; ANY는 어느 하나보다만 크면 되므로 최솟값보다 크면 참입니다." },
-        { type: 'short', q: "SQL 문이 처리되는 논리적 순서이다. 빈칸 ①, ②에 알맞은 절을 순서대로 쓰시오.<br>FROM → WHERE → (  ①  ) → (  ②  ) → SELECT → ORDER BY", ans: ["GROUP BY, HAVING", "GROUP BY HAVING", "GROUP BY,HAVING"], e: "행을 고르고(WHERE) 묶은(GROUP BY) 뒤 묶음을 고르고(HAVING) 나서 보여 줄 열을 계산(SELECT)하고 마지막에 정렬(ORDER BY)합니다. 그래서 SELECT의 별칭은 WHERE에서는 못 쓰고 ORDER BY에서는 쓸 수 있습니다." }
+        { type: 'short', q: "SQL 문이 처리되는 논리적 순서이다. 빈칸 ①, ②에 알맞은 절을 순서대로 쓰시오.<br>FROM → WHERE → (  ①  ) → (  ②  ) → SELECT → ORDER BY", ans: ["GROUP BY, HAVING", "GROUP BY HAVING", "GROUP BY,HAVING"], e: "행을 고르고(WHERE) 묶은(GROUP BY) 뒤 묶음을 고르고(HAVING) 나서 보여 줄 열을 계산(SELECT)하고 마지막에 정렬(ORDER BY)합니다. 그래서 SELECT의 별칭은 WHERE에서는 못 쓰고 ORDER BY에서는 쓸 수 있습니다." },
+        { type: 'short', q: "다음 SQL을 차례로 실행한 뒤 마지막 SELECT의 결과는? (예제 학과 테이블 3행에서 시작)", code: R`
+INSERT INTO 학과 VALUES ('화학', '자연관');
+SAVEPOINT A;
+INSERT INTO 학과 VALUES ('물리', '자연관');
+SAVEPOINT B;
+DELETE FROM 학과 WHERE 건물 = '공학관';
+ROLLBACK TO A;
+COMMIT;
+SELECT COUNT(*) FROM 학과;`, ans: ["4", "4행", "4개"], e: "ROLLBACK TO A는 SAVEPOINT A 이후의 작업(물리 추가, 공학관 삭제)만 취소하고, A 이전의 화학 추가는 남깁니다. 그래서 컴퓨터, 전자, 기계, 화학 4행이 COMMIT으로 확정됩니다. ROLLBACK TO B였다면 삭제만 취소되어 5행입니다." },
+        { type: 'short', q: "다음 SQL을 차례로 실행한 뒤 마지막 SELECT의 결과는? (COUNT, SUM 순서로 공백으로 구분)", code: R`
+UPDATE 학생 SET 점수 = 점수 + 5 WHERE 학과 = '전자';
+SAVEPOINT S1;
+DELETE FROM 학생 WHERE 점수 < 80;
+SAVEPOINT S2;
+UPDATE 학생 SET 점수 = 0 WHERE 학과 = '전자';
+ROLLBACK TO S2;
+COMMIT;
+SELECT COUNT(*), SUM(점수) FROM 학생;`, ans: ["4 275", "4, 275"], e: "전자의 이나는 95, 최라는 NULL + 5 = NULL 그대로입니다. 점수 &lt; 80으로 박다(70)가 지워지고, NULL인 최라는 비교 결과가 참이 아니라 남습니다. ROLLBACK TO S2는 전자 점수를 0으로 바꾼 것만 취소합니다. 남은 4명의 점수 합은 85 + 95 + 95 = 275입니다(SUM은 NULL을 뺌)." },
+        { type: 'short', q: "다음 SQL의 결과는? (학번과 과목을 공백으로 구분)", code: R`
+SELECT 학번, 과목
+FROM (SELECT 학번, 과목, RANK() OVER (ORDER BY 학점 DESC) AS 순위 FROM 수강) T
+WHERE 순위 = 3;`, ans: ["1 DB"], e: "학점을 높은 순으로 놓으면 4.5(3번 NET, 5번 DB)가 공동 1위입니다. RANK는 동점 수만큼 다음 순위를 건너뛰어 4.0(1번 DB)이 3위가 됩니다. DENSE_RANK면 4.0이 2위, 3.5(1번 OS)가 3위입니다." },
+        { type: 'short', q: "다음 SQL의 결과는? (학번과 과목을 공백으로 구분)", code: R`
+SELECT 학번, 과목
+FROM (SELECT 학번, 과목, DENSE_RANK() OVER (ORDER BY 학점 DESC) AS 순위 FROM 수강) T
+WHERE 순위 = 3;`, ans: ["1 OS"], e: "DENSE_RANK는 동점 뒤에도 순위를 건너뛰지 않아 4.5가 1위, 4.0이 2위, 3.5(1번 OS)가 3위입니다. RANK로 바꾸면 3위는 4.0인 1번 DB이고, ROW_NUMBER는 동점에도 1, 2처럼 다른 번호를 줍니다." },
+        { type: 'short', q: "다음 SQL의 결과는? (여러 행은 쉼표로 구분)", code: R`
+SELECT 이름
+FROM (SELECT 이름, ROW_NUMBER() OVER (PARTITION BY 학과 ORDER BY 점수 DESC) AS 순번
+      FROM 학생 WHERE 점수 IS NOT NULL) T
+WHERE 순번 = 1
+ORDER BY 이름;`, ans: ["이나, 정마", "이나 정마"], e: "PARTITION BY 학과는 학과마다 따로 번호를 매깁니다. 컴퓨터에서는 정마(95), 전자에서는 이나(90)가 1번이라 학과별 최고점 학생이 나옵니다. 안쪽에서 점수가 NULL인 최라를 뺐습니다. DBMS마다 NULL을 정렬하는 위치가 달라, 빼지 않으면 결과가 달라질 수 있습니다." },
+        { type: 'short', q: "다음 SQL의 결과 행 수는?<br><code>SELECT * FROM 학생 WHERE 점수 = NULL;</code>", ans: ["0", "0행", "0개"], e: "NULL과의 비교는 = 든 &lt;&gt; 든 참도 거짓도 아닌 UNKNOWN이라 WHERE를 통과하는 행이 없습니다. 점수가 없는 최라를 찾으려면 WHERE 점수 IS NULL을 써야 하고, 그러면 1행입니다." },
+        { type: 'short', q: "다음 SQL의 결과는? (여러 행은 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 점수 &gt;= (SELECT AVG(점수) FROM 학생) ORDER BY 학번;</code>", ans: ["김가, 이나, 정마", "김가 이나 정마"], e: "괄호 안 서브쿼리가 값 하나(평균)를 돌려줍니다. AVG는 NULL을 빼고 (85 + 90 + 70 + 95) / 4 = 85이므로 85 이상인 김가, 이나, 정마입니다. 최라는 NULL이라 비교가 참이 되지 않습니다." },
+        { type: 'short', q: "다음 SQL의 결과는? (여러 행은 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 S WHERE EXISTS (SELECT 1 FROM 수강 C WHERE C.학번 = S.학번 AND C.학점 &gt;= 4.0) ORDER BY 학번;</code>", ans: ["김가, 박다, 정마", "김가 박다 정마"], e: "EXISTS는 안쪽 서브쿼리가 한 행이라도 돌려주면 참입니다. 바깥 학생마다 C.학번 = S.학번으로 그 학생의 수강을 보므로(상관 서브쿼리) 학점 4.0 이상이 있는 1번 김가(DB 4.0), 3번 박다(NET 4.5), 5번 정마(DB 4.5)가 나옵니다. 이나는 3.0만 있고, 최라는 수강이 없습니다." },
+        { type: 'short', q: "다음 SQL의 결과는? (학번과 합계를 공백으로 구분)<br><code>SELECT 학번, SUM(학점) FROM 수강 GROUP BY 학번 HAVING SUM(학점) &gt; (SELECT AVG(학점) * 2 FROM 수강) ORDER BY 학번;</code>", ans: ["1 7.5"], e: "수강 6행의 학점 평균은 22.0 / 6 ≈ 3.667이고 2배는 약 7.333입니다. 학번별 합계는 1번 7.5, 2번 3.0, 3번 4.5, 5번 7.0이라 7.333보다 큰 1번만 남습니다. HAVING에도 서브쿼리를 쓸 수 있습니다." },
+        { type: 'short', q: "사용자 김에게 학생 테이블의 SELECT 권한을 주면서, 김이 이 권한을 다른 사용자에게 다시 줄 수 있게 하려고 한다. 빈칸에 들어갈 말을 쓰시오.<br><code>GRANT SELECT ON 학생 TO 김 ( ① );</code>", ans: ["WITH GRANT OPTION"], e: "WITH GRANT OPTION을 붙이면 받은 사용자가 그 권한을 남에게 다시 줄 수 있습니다. 회수할 때 REVOKE SELECT ON 학생 FROM 김 CASCADE로 하면 김이 남에게 준 권한까지 함께 회수됩니다. 역할(ROLE)을 줄 때는 WITH ADMIN OPTION을 씁니다." },
+        { type: 'short', q: "회원 테이블을 만들 때 이메일은 중복될 수 없고, 등급은 값을 넣지 않으면 B가 들어가게 하려고 한다. 빈칸 ①, ②에 들어갈 제약조건 키워드를 순서대로 쓰시오.<br><code>CREATE TABLE 회원 (아이디 VARCHAR(20) PRIMARY KEY, 이메일 VARCHAR(50) ( ① ), 등급 CHAR(1) ( ② ) 'B');</code>", ans: ["UNIQUE, DEFAULT", "UNIQUE DEFAULT", "① UNIQUE ② DEFAULT"], e: "중복을 막는 것은 UNIQUE(NULL은 허용), 기본값은 DEFAULT입니다. 기본키(PRIMARY KEY)는 UNIQUE에 NOT NULL까지 더한 것이고, 값의 범위를 제한하려면 CHECK (등급 IN ('A', 'B', 'C'))처럼 씁니다." },
+        { type: 'short', q: "학생 테이블의 학과가 학과 테이블을 참조할 때, 참조하던 학과 행이 삭제되면 학생의 학과 값을 NULL로 바꾸려고 한다. 빈칸에 들어갈 말을 쓰시오.<br><code>FOREIGN KEY (학과) REFERENCES 학과(학과) ON DELETE ( ① )</code>", ans: ["SET NULL"], e: "ON DELETE SET NULL은 부모 행이 지워지면 자식의 외래키를 NULL로, ON DELETE CASCADE는 자식 행도 함께 지웁니다. 아무것도 쓰지 않으면(NO ACTION·RESTRICT) 참조하는 자식이 있는 부모 행은 지울 수 없습니다." },
+        { type: 'short', q: "테이블의 구조는 남기고 모든 행을 한 번에 지우는 DDL 명령으로, DELETE와 달리 행마다 로그를 남기지 않아 빠르지만 ROLLBACK으로 되돌릴 수 없는(Oracle 기준) 것은?", ans: ["TRUNCATE", "TRUNCATE TABLE"], e: "TRUNCATE TABLE 학생은 모든 행을 지우고 저장 공간을 비우지만 테이블 구조는 남깁니다. DELETE FROM 학생은 DML이라 조건을 걸 수 있고 롤백할 수 있으며, DROP TABLE 학생은 구조까지 없앱니다." }
       ] },
     { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술', '키와 무결성', '관계대수·정규화 계산'],
       lead: '관계대수 기호, 정규화 단계, 이상 현상을 실기 단답형으로 연습합니다. 조인 결과·후보키·정규형을 직접 구하는 계산 문제도 여기서 풉니다.',

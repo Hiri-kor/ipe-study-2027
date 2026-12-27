@@ -239,12 +239,15 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
   }
   async function pmockFilter() {
     const ex = EXAMS[1], p = await open(ex, { hash: '#/pmock' }), ids = await qids(p), pj = ids.find(x => /^p-3-/.test(x)), t1 = ids.filter(x => /^p-2-/.test(x));
-    await p.type(inQ(t1[0], '.pm-field input'), String(ex.Q[t1[0]].parts[0].ans[0])); await p.click(inQ(pj, '.pm-field input'));
+    // 제1유형은 소문항이 1~2개라, 첫 문제의 답칸을 모두 채워야 "푼 문제"가 된다
+    const t1in = await p.$$(inQ(t1[0], '.pm-field input'));
+    for (let i = 0; i < t1in.length; i++) await t1in[i].type(String(ex.Q[t1[0]].parts[i].ans[0]));
+    await p.click(inQ(pj, '.pm-field input'));
     ok(await chipN(p, 'todo') === '안 푼 문제 4', '[pmock] 안 푼 문제 수 ' + await chipN(p, 'todo'));
     await click(p, '#mockFilter [data-f="todo"]');
     ok((await seen(p)).length === 4 && !(await seen(p)).includes(pj), '[pmock] 안 푼 문제만');
     // 마지막 답칸에서 Enter: 숨은 문항을 건너뛴다
-    await p.focus(inQ(t1[1], '.pm-field input')); await key(p, 'Enter');
+    await (await p.$$(inQ(t1[1], '.pm-field input'))).pop().focus(); await key(p, 'Enter');
     ok(await cur(p) === (await seen(p))[1], '[pmock] Enter도 보이는 다음 문항으로');
     await click(p, '#submitMock');
     ok(await chipN(p, 'pend') === '직접 채점 남음 1' && await chipN(p, 'bad') === '틀린 문제 4', '[pmock] 채점 뒤 직접 채점 남음·틀린 문제 ' + [await chipN(p, 'pend'), await chipN(p, 'bad')]);

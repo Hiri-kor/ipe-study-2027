@@ -2,7 +2,13 @@
 // 새로 게시할 때 맨 위에 항목을 추가한다. v는 게시 날짜(YYYY.MM.DD, 같은 날 두 번이면 2026.12.22-2처럼). tests/check.js가 형식과 순서를 확인한다.
 // 사용자가 보는 글이므로 무엇이 바뀌었는지 쉬운 말로 쓴다.
 var IPE_CHANGES = [
+  { v: '2026.12.27-9', items: [
+    '실기 4.1 SQL에 13문제를 더했습니다: SAVEPOINT와 ROLLBACK TO(2문제), RANK와 DENSE_RANK의 동점 처리, PARTITION BY와 ROW_NUMBER, = NULL의 결과 행 수, 평균과 비교하는 서브쿼리, 상관 서브쿼리 EXISTS, HAVING 안의 서브쿼리, WITH GRANT OPTION, UNIQUE·DEFAULT, ON DELETE SET NULL, TRUNCATE(60 → 73문제)',
+    '실기 4.1 본문의 SQL 작성 체크리스트에 권한(DCL)·트랜잭션(TCL)·DELETE/TRUNCATE/DROP·제약조건·순위 함수 표를 더했습니다',
+    '실기 문제 수: 775 → 788'
+  ] },
   { v: '2026.12.27-8', items: [
+
     '실기 C 코드에 6문제를 더했습니다: malloc과 free, 연결 리스트(맨 앞에 넣기와 노드 빼기), strcpy·strcat·strcmp, typedef 구조체와 구조체 포인터, 행 포인터 int (*p)[4], 함수 포인터 배열(54 → 60문제)',
     '실기 Python 코드에 6문제를 더했습니다: 집합 연산(| & - ^), 클래스 변수와 인스턴스 변수, [[0] * 3] * 3 함정, 음수 //와 %·round(2.5)·int(-3.7), 상속과 isinstance·type·issubclass, filter·map·reduce·zip과 딕셔너리 컴프리헨션(53 → 59문제)',
     '실기 3.1·3.3 본문에 위 문법을 한 줄씩 더했습니다',
