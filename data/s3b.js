@@ -621,7 +621,8 @@ esac
         { q: "PostgreSQL의 기본 포트 번호는?", o: ['1521', '3306', '5432', '1433'], a: 2, e: 'PostgreSQL의 기본 포트는 5432입니다. 1521은 Oracle, 3306은 MySQL, 1433은 SQL Server의 기본 포트입니다.' },
         { q: "Docker에서 현재 실행 중인 컨테이너 목록을 확인하는 명령은?", o: ["docker images", "docker ps", "docker pull", "docker build"], a: 1, e: "docker ps -a는 멈춘 컨테이너까지 보여 줍니다. images는 이미지 목록, pull은 이미지 내려받기, build는 Dockerfile로 이미지 만들기입니다." },
         { q: "Node.js에서 패키지를 설치하고 의존성을 관리하는 기본 도구는?", o: ["pip", "Maven", "apt", "npm"], a: 3, e: "npm은 package.json에 의존성을 기록합니다. pip은 Python, Maven은 Java, apt는 Debian·Ubuntu 계열 리눅스의 도구입니다." },
-        { q: "컨테이너 이미지를 올려 두고 내려받을 수 있는 대표적인 공개 저장소는?", o: ["Maven Central", "Docker Hub", "npm Registry", "PyPI"], a: 1, e: "docker pull은 기본적으로 Docker Hub에서 이미지를 내려받습니다. 나머지는 각각 Java, Node.js, Python 패키지 저장소입니다." }
+        { q: "컨테이너 이미지를 올려 두고 내려받을 수 있는 대표적인 공개 저장소는?", o: ["Maven Central", "Docker Hub", "npm Registry", "PyPI"], a: 1, e: "docker pull은 기본적으로 Docker Hub에서 이미지를 내려받습니다. 나머지는 각각 Java, Node.js, Python 패키지 저장소입니다." },
+        { q: "Docker에서 이미지로 컨테이너를 만들어 실행하는 명령은?", o: ["docker build", "docker ps", "docker run", "docker push"], a: 2, e: "docker run이 이미지로 컨테이너를 만들어 실행합니다. docker build는 Dockerfile로 이미지를 만들고, docker ps는 실행 중인 컨테이너 목록을 보이고, docker push는 이미지를 저장소에 올립니다." }
       ] }
   ] }
 );

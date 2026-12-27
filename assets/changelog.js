@@ -2,7 +2,13 @@
 // 새로 게시할 때 맨 위에 항목을 추가한다. v는 게시 날짜(YYYY.MM.DD, 같은 날 두 번이면 2026.12.22-2처럼). tests/check.js가 형식과 순서를 확인한다.
 // 사용자가 보는 글이므로 무엇이 바뀌었는지 쉬운 말로 쓴다.
 var IPE_CHANGES = [
+  { v: '2026.12.27-4', items: [
+    '실기 4.1 SQL에 11문제를 더했습니다: LEFT JOIN 결과 행 수(학생 기준·학과 기준), UNION 행 수, NOT IN과 NULL, CASE와 NULL, AVG(COALESCE(점수, 0)), 집계만 있는 SELECT의 행 수, GROUP BY 학년과 HAVING, NULLIF와 COUNT, ALL 비교의 뜻, SQL 논리적 처리 순서',
+    '개념 노트에 새로 넣은 내용마다 필기 문제를 하나씩 더했습니다: CTR 모드, 미탐, 페일백, 글로벌 파티션 인덱스, 반정규화 절차, NULLIF, 스프링 배치의 ItemReader·ItemProcessor·ItemWriter, docker run, 전문 공통부, 웹 호환성, XML',
+    '실기 문제 수: 721 → 732, 필기 문제 수: 948 → 959'
+  ] },
   { v: '2026.12.27-3', items: [
+
     '필기 2.1.2에 NULL 처리 함수(COALESCE, NVL·IFNULL, NULLIF)를, 4.3.2 침입 탐지 시스템에 오탐(False Positive)과 미탐(False Negative)을 더했습니다. 문제에는 나오는데 개념 노트에 설명이 없던 내용입니다'
   ] },
   { v: '2026.12.27-2', items: [
