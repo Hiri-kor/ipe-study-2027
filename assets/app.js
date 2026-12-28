@@ -448,6 +448,7 @@
   // opts.instant: 즉시 채점(학습용). false면 모의고사(선택만).
   // opts.orders: { qid: [보기 순서] } — 모의고사 이어 풀기처럼 보기 순서를 고정해야 할 때
   var KBD_HINT = '<span class="kbd-hint">키보드: 1~4 보기 선택 · Enter 또는 J 다음 문제 · K 이전 문제</span>';
+  var ENTER_HINT = '<span class="kbd-hint">채점한 뒤 답칸에서 Enter를 한 번 더 누르면 다음 문제로 갑니다.</span>';
   // 객관식 문제의 글. "아닌 것은?"처럼 묻는 부정어에 밑줄을 그어 잘못 읽지 않게 한다(실제 시험지도 같다).
   // 바로 뒤에 "것은?"이 오는 말만 찾으므로 설명에 들어간 부정어에는 긋지 않는다
   var NEG_ASK = /((?:거리가|관계가) (?:가장 )?먼|아닌|않은|않는|없는|틀린|잘못된|못하는)(?=\s*(?:것|경우|설명|보기|문장)[은는]?\s*\?)/g;
@@ -485,6 +486,13 @@
       return '<div class="q" tabindex="-1" data-qid="' + en.qid + '"' + order + '>' + head + body + '<div class="explain" hidden></div></div>';
     }).join('');
   }
+  // 채점한 답을 그대로 두고 답칸에서 Enter를 한 번 더 누르면 다음 문제로 간다. done: 지금 쓴 답을 이미 채점했는지
+  function enterNext(qEl, input, done) {
+    input.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing || e.repeat || !done()) return;
+      e.preventDefault(); goNext(qEl);
+    });
+  }
   function bindQuiz(root, opts) {
     root.querySelectorAll('.q').forEach(function (qEl) {
       var qid = qEl.getAttribute('data-qid');
@@ -514,10 +522,14 @@
             (verdict === true ? '' : '<div class="self">' + (verdict === null ? '내 답과 비교해 직접 채점하세요.' : '채점 결과가 실제와 다르면 직접 고르세요.') +
               ' <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>');
         };
+        var graded = null;   // 마지막으로 채점한 답
+        enterNext(qEl, input, function () { return graded !== null && input.value === graded; });
         form.onsubmit = function (e) {
           e.preventDefault();
           if (!input.value.trim()) { input.focus(); return; }
           var ok = IPEGrade.short(it, input.value);
+          if (input.value === graded) { if (!ex.querySelector('.verdict')) { show(ok); selfButtons(); } return; }   // 이미 채점한 답: 다시 기록하지 않는다
+          graded = input.value;
           input.className = ok ? 'correct' : 'wrong';
           last = snapshot(qid);
           var how = record(qid, ok);
@@ -568,13 +580,17 @@
             (verdict === true ? '' : '<div class="self">' + (verdict === null ? '내 답과 비교해 직접 채점하세요.' : '채점 결과가 실제와 다르면 직접 고르세요.') +
               ' <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>');
         };
+        var tgraded = null, written = function () { return JSON.stringify(Array.prototype.map.call(ins, function (inp) { return inp.value; })); };
+        enterNext(qEl, ins[ins.length - 1], function () { return written() === tgraded; });
         tform.onsubmit = function (e) {
           e.preventDefault();
           var filled = Array.prototype.filter.call(ins, function (inp) { return inp.value.trim(); });
           if (!filled.length) { ins[0].focus(); return; }
           var results = it.parts.map(function (p, j) { return IPEGrade.part(p, ins[j].value); });
-          ins.forEach(function (inp, j) { inp.className = results[j] ? 'correct' : 'wrong'; });
           var ok = results.every(Boolean);
+          if (written() === tgraded) { if (!ex.querySelector('.verdict')) { tshow(results, ok); selfButtons(); } return; }
+          tgraded = written();
+          ins.forEach(function (inp, j) { inp.className = results[j] ? 'correct' : 'wrong'; });
           last = snapshot(qid);
           var how = record(qid, ok);
           tshow(results, ok, wrongNote(qid, ok, how));
@@ -641,7 +657,7 @@
     var tail = how.length ? how.join(', ') + ' 바로 채점됩니다. ' : '';
     if (t.essay) tail += '약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다. ';
     if (t.project) tail += '제2유형은 내 예측 파일과 체크리스트로 채점합니다. ';
-    return tail + '틀린 문제는 오답노트에 모입니다.' + (t.mc ? ' ' + KBD_HINT : '');
+    return tail + '틀린 문제는 오답노트에 모입니다.' + (t.mc ? ' ' + KBD_HINT : '') + (t.short || t.task ? ' ' + ENTER_HINT : '');
   }
   function entriesOf(page) { return (page.sub.quiz || []).map(function (item, i) { return { qid: page.id + '#' + i, item: item, page: page }; }); }
 
@@ -731,34 +747,28 @@
   function statsHTML() {
     // 과목별 정답률
     var rows = '', any = false;
+    var tally = function (list) {
+      var r = { total: list.length, tried: 0, c: 0, w: 0 };
+      list.forEach(function (en) { var st = state.stats[en.qid]; if (st) { r.tried++; r.c += st.c; r.w += st.w; } });
+      return r;
+    };
+    var cells = function (r) {
+      var acc = r.c + r.w ? Math.round(r.c / (r.c + r.w) * 100) : null;
+      return '<td>' + r.tried + ' / ' + r.total + '</td><td>' + (acc === null ? '<span class="muted">-</span>' : '<span class="acc"><i style="width:' + acc + '%"></i></span> ' + acc + '%') + '</td></tr>';
+    };
     IPE.subjects.forEach(function (s) {
-      var total = 0, tried = 0, c = 0, w = 0;
-      subjectPages(s).forEach(function (p) {
-        entriesOf(p).forEach(function (en) {
-          total++;
-          var st = state.stats[en.qid];
-          if (st) { tried++; c += st.c; w += st.w; }
-        });
+      var r = tally(subjectPages(s).reduce(function (a, p) { return a.concat(entriesOf(p)); }, []));
+      if (r.tried) any = true;
+      rows += '<tr><td>' + subjectName(s) + ' ' + esc(s.title) + '</td>' + cells(r);
+      // 실기는 한 과목에 문제가 모두 들어 있으므로, 풀기 시작하면 영역(실기 랜덤과 같은 구분)마다 나눠 보여 준다
+      if (s.kind === 'practical' && r.tried && EXAM.pmock) mock.areas().forEach(function (a) {
+        rows += '<tr class="area"><td><a href="#/drill/' + a.id + '">' + esc(a.name) + '</a></td>' + cells(tally(a.pool));
       });
-      if (tried) any = true;
-      var acc = c + w ? Math.round(c / (c + w) * 100) : null;
-      rows += '<tr><td>' + subjectName(s) + ' ' + esc(s.title) + '</td><td>' + tried + ' / ' + total + '</td><td>' +
-        (acc === null ? '<span class="muted">-</span>' : '<span class="acc"><i style="width:' + acc + '%"></i></span> ' + acc + '%') + '</td></tr>';
     });
     // 내가 올린 문제: 따로 한 줄(사이트 문제 수와 섞지 않음)
-    var mineSt = { total: 0, tried: 0, c: 0, w: 0 };
-    Object.keys(qById).forEach(function (k) {
-      var x = qById[k]; if (!x.mine) return;
-      mineSt.total++;
-      var st = state.stats[k];
-      if (!st) return;
-      mineSt.tried++; mineSt.c += st.c; mineSt.w += st.w; any = true;
-    });
-    if (mineSt.total) {
-      var macc = mineSt.c + mineSt.w ? Math.round(mineSt.c / (mineSt.c + mineSt.w) * 100) : null;
-      rows += '<tr><td><a href="#/mine">내가 올린 문제</a></td><td>' + mineSt.tried + ' / ' + mineSt.total + '</td><td>' +
-        (macc === null ? '<span class="muted">-</span>' : '<span class="acc"><i style="width:' + macc + '%"></i></span> ' + macc + '%') + '</td></tr>';
-    }
+    var mineSt = tally(Object.keys(qById).filter(function (k) { return qById[k].mine; }).map(function (k) { return { qid: k }; }));
+    if (mineSt.tried) any = true;
+    if (mineSt.total) rows += '<tr><td><a href="#/mine">내가 올린 문제</a></td>' + cells(mineSt);
     var weak = weakList().slice(0, WEAK_MAX);
     var html = '<section class="home-sec content stats"><h2>학습 통계</h2>';
     if (!any && state.pmocks.length) any = true;
@@ -1178,7 +1188,7 @@
   var A = {
     EXAM: EXAM, setItem: setItem, save: save, saveLocal: saveLocal, unsetItem: unsetItem, dropLegacyDraft: dropLegacyDraft, $: $, mmss: mmss,
     shuffle: shuffle, writtenSubjects: writtenSubjects, subjectPages: subjectPages, entriesOf: entriesOf, optionOrder: optionOrder, draftOk: draftOk,
-    qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
+    qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, ENTER_HINT: ENTER_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
     scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
     weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, norm: norm, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
@@ -1301,6 +1311,12 @@
   }
   // 필터로 숨긴 문제는 키보드로도 건너뛴다
   function shownQs() { return Array.prototype.slice.call(main.querySelectorAll('.q:not([hidden])')); }
+  // 다음 문제로. 마지막 문제면 그대로 두고, 오답노트에 "더 보기"가 남아 있으면 펼친다
+  function goNext(q) {
+    var list = shownQs(), i = list.indexOf(q);
+    if (i === list.length - 1 && $('#moreWrong')) { $('#moreWrong').click(); list = shownQs(); }
+    scrollToQ(list[Math.min(list.length - 1, i + 1)]);
+  }
   function currentQ() {
     var cur = main.querySelector('.q.cur');
     if (cur) {
@@ -1329,8 +1345,7 @@
       if (b && !b.disabled) { e.preventDefault(); setCur(cur); b.click(); }
     } else if (e.key === 'j' || e.key === 'J' || (e.key === 'Enter' && (t === document.body || t === main || t.classList.contains('q')))) {
       e.preventDefault();
-      if (i === list.length - 1 && $('#moreWrong')) { $('#moreWrong').click(); list = shownQs(); }
-      scrollToQ(list[Math.min(list.length - 1, i + 1)]);
+      goNext(cur);
     } else if (e.key === 'k' || e.key === 'K') {
       e.preventDefault(); scrollToQ(list[Math.max(0, i - 1)]);
     }

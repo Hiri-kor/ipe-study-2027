@@ -5,7 +5,7 @@ window.IPEParts.mock = function (A) {
   'use strict';
   var EXAM = A.EXAM, setItem = A.setItem, save = A.save, saveLocal = A.saveLocal, unsetItem = A.unsetItem, dropLegacyDraft = A.dropLegacyDraft, $ = A.$,
     mmss = A.mmss, shuffle = A.shuffle, writtenSubjects = A.writtenSubjects, subjectPages = A.subjectPages, entriesOf = A.entriesOf,
-    optionOrder = A.optionOrder, draftOk = A.draftOk, qById = A.qById, hourText = A.hourText, KBD_HINT = A.KBD_HINT, esc = A.esc, quizHTML = A.quizHTML,
+    optionOrder = A.optionOrder, draftOk = A.draftOk, qById = A.qById, hourText = A.hourText, KBD_HINT = A.KBD_HINT, ENTER_HINT = A.ENTER_HINT, esc = A.esc, quizHTML = A.quizHTML,
     main = A.main, mockFilter = A.mockFilter, bindQuiz = A.bindQuiz, scrollToQ = A.scrollToQ, record = A.record, reveal = A.reveal,
     guessHTML = A.guessHTML, updateWrongCount = A.updateWrongCount, renderSidebar = A.renderSidebar, weakWritten = A.weakWritten,
     subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
@@ -251,7 +251,7 @@ window.IPEParts.mock = function (A) {
       var on = a.id === area.id;
       return '<li><a href="#/drill/' + a.id + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + a.name + ' <span class="n">' + drillPool(a).length + '</span></a></li>';
     }).join('') + '</ul></nav>';
-    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역에서 안 푼 문제부터 뽑고, 다 풀었으면 푼 지 오래된 문제부터 나옵니다. 안 푼 문제 ' + unseenOf(pool).length + '개 / 전체 ' + pool.length + '개. ' + mixedText(pool, true) + EXAM.drillLead + '</p>' +
+    main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역에서 안 푼 문제부터 뽑고, 다 풀었으면 푼 지 오래된 문제부터 나옵니다. 안 푼 문제 ' + unseenOf(pool).length + '개 / 전체 ' + pool.length + '개. ' + mixedText(pool, true) + EXAM.drillLead + ' ' + ENTER_HINT + '</p>' +
       chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
     bindQuiz(main, { instant: true });
     $('#again').onclick = function () { renderDrill(area.id, qidsOf(list)); window.scrollTo(0, 0); };
@@ -522,6 +522,7 @@ window.IPEParts.mock = function (A) {
   function leave() { mockLive = false; live = null; pmPend = 0; clearInterval(timerId); clearTimeout(pmTypeTimer); }
   return {
     renderMock: renderMock, renderPMock: renderPMock, renderPractice: renderPractice, renderDrill: renderDrill,
+    areas: function () { return DRILL_AREAS.filter(function (a) { return !a.group; }).map(function (a) { return { id: a.id, name: a.name, pool: drillPool(a) }; }); },   // 실기 영역과 그 문제들
     pmockCount: PMOCK_N,                                        // 실기 모의고사 문제 수
     kind: function () { return mockLive; },                     // 채점 전 모의고사 화면이면 'mock'·'pmock', 아니면 false
     untouched: untouched,

@@ -140,7 +140,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
 
   // ---- 처음 화면 통계
   await go('#/');
-  const stat = await page.$eval('.stats', e => ({ rows: e.querySelectorAll('tbody tr').length, txt: e.textContent }));
+  const stat = await page.$eval('.stats', e => ({ rows: e.querySelectorAll('tbody tr:not(.area)').length, txt: e.textContent }));
   ok(stat.rows === 5 && /%/.test(stat.txt), '통계: 과목별 정답률 표');
 
   // ---- 오답노트: 과목 필터, 섞기, 정보, 빼기

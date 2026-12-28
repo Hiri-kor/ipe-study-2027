@@ -261,6 +261,8 @@ a.btn { display: inline-block; text-decoration: none; }
 .stats { margin-bottom: 40px; }
 .stats h2 { border-top: 0; padding-top: 0; }
 .stats td:nth-child(n+2), .stats th:nth-child(n+2) { white-space: nowrap; }
+.stats .area td { font-size: .93em; }
+.stats .area td:first-child { padding-left: 28px; }
 .acc { display: inline-block; width: 80px; height: 8px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; vertical-align: 1px; margin-right: 4px; }
 .acc i { display: block; height: 100%; background: var(--blue); }
 .weak { padding-left: 20px; }

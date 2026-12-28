@@ -21,7 +21,9 @@ const tools = { c: findCC(), java: has('javac', ['-version']) && has('java', ['-
 const langOf = code => /#include/.test(code) ? 'c' : /public class|System\.out/.test(code) ? 'java' : /^\s*(SELECT|UPDATE|DELETE|INSERT|CREATE|WITH)\b/i.test(code) ? 'sql' : /[πσ÷⋈⋉⟕⟖⟗]/.test(code) || /^\s*\[[^\]\s]+\]\s/.test(code) ? 'ra' : 'py';   // [학생]처럼 표 이름으로 시작하면 표
 let bad = 0, ran = 0;
 const skipped = {};
-for (const q of allQuestions(loadIPE()).filter(q => q.code)) {
+// E2E_PART=1~4(tests/run-par.sh의 code:1~code:4)면 네 문제에 하나씩만 돌린다. 없으면 전부
+const PART = +process.env.E2E_PART || 0;
+for (const q of allQuestions(loadIPE()).filter(q => q.code).filter((q, i) => !PART || i % 4 === PART - 1)) {
   const code = q.code.replace(/^\n/, '');
   const lang = langOf(code);
   if (lang === 'sql') continue;   // SQL은 tests/sql.js가 실행

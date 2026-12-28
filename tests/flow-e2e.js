@@ -466,7 +466,42 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     }
   }
 
-  const jobs = [back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  // ---- 채점한 답을 그대로 두고 Enter를 누르면 다시 기록하지 않고 다음 문제로. 답을 바꾸면 다시 채점한다
+  const again = ex => async () => {
+    const say = m => `[${ex.name}] ${m}`, type = ex.id === 'ipe' ? 'short' : 'task', nextId = q => q.pid + '#' + (+q.id.split('#')[1] + 1);
+    const a = ex.QS.find(q => q.type === type && !(q.code && /출력/.test(q.q)) && (type === 'short' || q.parts.length === 1) && ex.Q[nextId(q)]);
+    const right = type === 'short' ? a.ans[0] : a.parts[0].ans[0], input = inQ(a.id, 'form input');
+    const p = await open(ex, { hash: '#/p/' + a.pid }), st = async () => (await get(p, ex.key)).stats[a.id], verdict = () => text(p, inQ(a.id, '.verdict'));
+    const cur = () => p.evaluate(() => { const c = document.querySelector('.q.cur'); return c && c.dataset.qid; });
+    const enter = async () => { await p.focus(input); await p.keyboard.press('Enter'); await sleep(60); };
+    await p.focus(input); await p.keyboard.type('zz틀린답'); await enter();
+    ok((await st()).w === 1 && await cur() === a.id, say('Enter로 채점하면 그 문제에 머묾'));
+    await click(p, inQ(a.id, 'button[type=submit]'));
+    ok((await st()).w === 1 && /오답/.test(await verdict()), say('같은 답으로 채점을 다시 눌러도 한 번만 기록'));
+    await enter(); ok((await st()).w === 1 && await cur() === nextId(a), say('채점한 답에서 Enter → 다음 문제 ' + await cur()));
+    await p.$eval(input, e => { e.value = ''; }); await p.focus(input); await p.keyboard.type(right); await enter();
+    ok((await st()).c === 1 && /정답/.test(await verdict()) && await cur() === a.id, say('답을 바꾸면 다시 채점'));
+    await click(p, inQ(a.id, '.reveal')); await click(p, inQ(a.id, 'button[type=submit]'));
+    ok((await st()).c === 1 && /정답/.test(await verdict()), say('정답 보기를 눌렀다가 채점을 눌러도 결과만 다시 보임'));
+    await p.ctx.close();
+  };
+  // ---- 학습 통계: 실기를 푼 뒤에는 영역마다 푼 문제와 정답률
+  const areas = ex => async () => {
+    const say = m => `[${ex.name}] ${m}`, now = Date.now(), [pid, area, name, count] = ex.id === 'ipe' ? ['p-3-2', 'java', 'Java', 6] : ['p-4-1', 't3', '제3유형', 3];
+    const none = await open(ex, { state: { stats: { 's1-1-1#0': { c: 1, w: 0, s: 1, t: now } } } });
+    ok(await none.$('.stats table') && !(await none.$('.stats .area')), say('실기를 풀지 않았으면 영역 줄이 없음')); await none.ctx.close();
+    const p = await open(ex, { state: { stats: { [pid + '#0']: { c: 3, w: 1, s: 0, t: now }, [pid + '#1']: { c: 0, w: 1, s: 0, t: now } } } });
+    const rows = await p.$$eval('.stats .area', a => a.map(r => [r.querySelector('a').getAttribute('href'), r.textContent]));
+    const total = ex.QS.filter(q => ex.id === 'ipe' ? q.pid === pid : q.pid.startsWith('p-4-')).length, row = rows.find(r => r[0] === '#/drill/' + area) || ['', ''];
+    ok(rows.length === count && row[1].includes(name) && row[1].includes(`2 / ${total}`) && row[1].includes('60%'), say('영역마다 푼 문제·정답률 ' + JSON.stringify([rows.length, row])));
+    ok(rows.filter(r => /%/.test(r[1])).length === 1, say('안 푼 영역은 정답률 없음'));
+    await p.setViewport({ width: 320, height: 800 }); await sleep(60);
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('좁은 화면에서 옆으로 넘치지 않음'));
+    await click(p, `.stats .area a[href="#/drill/${area}"]`); ok((await text(p, 'h1')).includes(name), say('영역을 누르면 그 영역 랜덤 풀기'));
+    await p.ctx.close();
+  };
+
+  const jobs = [again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

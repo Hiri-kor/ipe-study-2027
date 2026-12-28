@@ -50,17 +50,29 @@
     });
     return norm(s);
   }
-  // 용어 뒤에 붙여 쓴 갈래 이름('싱글톤 패턴', 'LAND 공격'). 입력에서만 떼어 본다
-  var KIND = /(패턴|pattern|공격|attack|어택|기법|기술|프로토콜|protocol|알고리즘|algorithm)$/;
+  // 용어 뒤에 붙여 쓴 갈래 이름('싱글톤 패턴', 'LAND 공격', '오류 예측 테스트'). 입력에서만 떼어 본다
+  var KIND = /(패턴|pattern|공격|attack|어택|기법|기술|방식|모델|model|테스트|test|프로토콜|protocol|알고리즘|algorithm)$/;
+  // 책마다 섞어 쓰는 말을 한쪽으로 맞춘다. 정답과 입력에 똑같이 하고, 코드가 있는 문제에는 쓰지 않는다(코드 속 이름이 바뀌므로)
+  var SAME = [[/모형/g, '모델'], [/메서드/g, '메소드'], [/락킹/g, '로킹'], [/윈도우/g, '윈도'], [/오버플로우/g, '오버플로'], [/셸/g, '쉘'],
+    [/테스팅/g, '테스트'], [/testing/g, 'test'], [/검사$/, '테스트'], [/검증기준$/, '커버리지']];
+  function sameWord(k) { return SAME.reduce(function (t, r) { return t.replace(r[0], r[1]); }, k); }
+  // 교재처럼 함께 쓴 '회귀 테스트(Regression Test)'
+  var PAIR = /^([^()]+)\(([^()]+)\)$/;
   // 코드의 출력 결과를 쓰는 문제인지
   function isOutput(it) { return !!it.code && /출력/.test(it.q || ''); }
   // it: { q, code, ans[] }
   function short(it, input) {
+    var raw = basic(input), pair = isOutput(it) ? null : PAIR.exec(raw);
+    if (match(it, input)) return true;
+    // 괄호 안팎이 모두 인정 답이어야 한다. 한쪽만 맞으면(예: 'REDO(UNDO)') 오답
+    return !!pair && match(it, pair[1]) && match(it, pair[2]);
+  }
+  function match(it, input) {
     var ans = it.ans || [], raw = basic(input);
     if (!raw) return false;
-    var keys;
+    var fix = it.code ? function (k) { return k; } : sameWord, keys;
     if (isOutput(it)) keys = [outKey];
-    else keys = [function (s) { return termKey(s, false); }, function (s) { return termKey(s, true); }];
+    else keys = [function (s) { return fix(termKey(s, false)); }, function (s) { return fix(termKey(s, true)); }];
     var mine = [], right = [];
     keys.forEach(function (k) { mine.push(k(input)); ans.forEach(function (a) { right.push(k(a)); }); });
     if (keys.length > 1) mine.slice().forEach(function (m) { var c = m.replace(KIND, ''); if (c !== m && c.length >= 2) mine.push(c); });

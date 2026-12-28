@@ -190,8 +190,8 @@ IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: ''
     await page.click(q0 + ' [data-self="1"]'); await sleep(30);
     st = await get(page, KEY);
     ok(!st.wrong['x-1-1#0'] && st.stats['x-1-1#0'].w === 0 && st.stats['x-1-1#0'].c === 1, 'task: 직접 채점으로 고치면 자동 채점 기록을 되돌림');
-    // 틀린 뒤 '정답 보기'를 눌렀다가 직접 채점해도 한 번 푼 것으로만 기록
-    await ins[0].click({ count: 3 }); await ins[0].type('0.5'); await page.click(q0 + ' .task button[type="submit"]'); await sleep(30);
+    // 틀린 뒤 '정답 보기'를 눌렀다가 직접 채점해도 한 번 푼 것으로만 기록(앞에서 채점한 0.5를 그대로 내면 다시 기록하지 않으므로 다른 오답을 쓴다)
+    await ins[0].click({ count: 3 }); await ins[0].type('0.6'); await page.click(q0 + ' .task button[type="submit"]'); await sleep(30);
     await page.click(q0 + ' .reveal'); await sleep(30); await page.click(q0 + ' [data-self="1"]'); await sleep(30);
     st = await get(page, KEY);
     ok(!st.wrong['x-1-1#0'] && st.stats['x-1-1#0'].w === 0 && st.stats['x-1-1#0'].c === 2, 'task: 채점 → 정답 보기 → 직접 채점은 앞 기록을 되돌림 ' + JSON.stringify(st.stats['x-1-1#0']));

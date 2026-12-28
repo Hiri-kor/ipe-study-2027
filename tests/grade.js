@@ -73,6 +73,18 @@ sh("INSERT INTO 수강 VALUES (4, 'DB', 4.0)", "insert into 수강 values(4,'DB'
 // 뒤에 붙인 갈래 이름은 봐준다. 정답에 있는 말이 빠진 것은 봐주지 않는다
 sh('싱글톤', '싱글톤 패턴', true); sh('LAND', 'LAND 공격', true); sh('워터링 홀', '워터링홀 공격', true); sh('ARP', 'ARP 프로토콜', true); sh('RSA', 'RSA 알고리즘', true); sh('전송 계층', '전송', false);
 sh('싱글톤', '패턴', false); sh('싱글톤', '옵저버 패턴', false); sh('알파 테스트', '베타 테스트', false);
+// 교재처럼 '한글(영문)'으로 함께 쓴 답: 괄호 안팎이 모두 인정 답일 때만 정답
+const RT = { q: '', ans: ['회귀 테스트', 'Regression Test'] };
+sh(RT, '회귀 테스트(Regression Test)', true); sh(RT, 'Regression Test (회귀 테스트)', true); sh(RT, '회귀테스트（regression test）', true);
+sh(RT, '회귀 테스트(Alpha Test)', false); sh(RT, '알파 테스트(Regression Test)', false); sh(RT, '회귀 테스트()', true); sh(RT, '(Regression Test', true);
+sh({ q: '', ans: ['REDO', '재실행'] }, 'REDO(UNDO)', false); sh({ q: '', ans: ['Observer', '옵저버'] }, '옵저버 패턴(Observer Pattern)', true);
+sh(out('3', '세 번'), '3(세 번)', false);   // 코드 출력은 그대로 비교
+// 같은 뜻으로 섞어 쓰는 말
+sh('나선형 모형', '나선형 모델', true); sh('Putnam 모형', 'putnam 모델', true); sh('비바 모델', '비바 모형', true); sh('회귀 테스트', '회귀 테스팅', true); sh('Alpha Test', 'Alpha Testing', true);
+sh('기초 경로 검사', '기초 경로 테스트', true); sh('다중 조건 커버리지', '다중 조건 검증 기준', true); sh('2단계 로킹', '2단계 락킹', true); sh('슬라이딩 윈도우', '슬라이딩 윈도', true); sh('팩토리 메소드', '팩토리 메서드', true);
+sh('오류 예측', '오류 예측 테스트', true); sh('샌드위치', '샌드위치 방식', true); sh('비바', '비바 모형', true);
+sh('검사점', '테스트점', false); sh('나선형 모형', '폭포수 모델', false); sh('구문 커버리지', '결정 검증 기준', false); sh('나선형 모형', '모델', false);
+sh({ q: '빈칸을 쓰시오.', code: 'x', ans: ['testing'] }, 'test', false);   // 코드의 이름은 바꿔 보지 않는다
 // 빈칸, 기호만 있는 답
 sh('SET', '', false); sh('SET', '  ', false); sh('SET', null, false); sh('.', ',', false); sh('.', '.', true); sh('σ', 'σ', true); sh('SET', '-', false);
 // 숫자 보기를 화면에 보여 줄 순서(IPEGrade.order): 값이 작은 것부터. 숫자 보기가 아니면 null
