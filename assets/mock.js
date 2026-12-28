@@ -9,7 +9,7 @@ window.IPEParts.mock = function (A) {
     main = A.main, mockFilter = A.mockFilter, bindQuiz = A.bindQuiz, scrollToQ = A.scrollToQ, record = A.record, reveal = A.reveal,
     guessHTML = A.guessHTML, updateWrongCount = A.updateWrongCount, renderSidebar = A.renderSidebar, weakWritten = A.weakWritten,
     subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
-    pmockAnswered = A.pmockAnswered, bindColab = A.bindColab, norm = A.norm, prep = A.prep, restore = A.restore, filled = A.filled,
+    pmockAnswered = A.pmockAnswered, bindColab = A.bindColab, prep = A.prep, restore = A.restore, filled = A.filled,
     modelHTML = A.modelHTML, checksHTML = A.checksHTML, bindChecks = A.bindChecks, projPass = A.projPass, projTotal = A.projTotal, snapshot = A.snapshot;
 
   // ---------- 모의고사 ----------
@@ -397,9 +397,9 @@ window.IPEParts.mock = function (A) {
       if (inp.tagName === 'INPUT') inp.className = r === true ? 'correct' : r === false ? 'wrong' : '';
       var h = r === null ? '<span class="verdict pend">직접 채점</span>' : '<span class="verdict ' + (r ? 'ok">정답 · ' + pmPts(en.qid) + '점' : 'bad">' + (mine ? '오답' : '미응답') + ' · 0점') + '</span>';
       if (it.type === 'essay') {
-        var m = norm(mine), hit = 0;
+        var hit = 0;
         var keys = (it.keys || []).map(function (k) {
-          var ok = m && k.split('|').some(function (alt) { return m.indexOf(norm(alt)) >= 0; });
+          var ok = IPEGrade.hasKey(k, mine);
           if (ok) hit++;
           return '<li class="' + (ok ? 'hit' : 'miss') + '">' + (ok ? '✓ ' : '· ') + esc(k.split('|')[0]) + '</li>';
         });

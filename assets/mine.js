@@ -121,6 +121,7 @@ window.IPEParts.mine = function (A) {
     var pane = function (id) { return '<div class="mine-pane"' + (edit ? '' : ' role="tabpanel" aria-labelledby="mtab-' + id + '"') + ' id="mpane-' + id + '" data-pane="' + id + '"' + (mineTab === id ? '' : ' hidden') + '>'; };
     var ev = function (v) { return esc(v == null ? '' : v); };
     var c = edit || { type: 'mc', o: [], a: 0, my: 0 };
+    var nums = c.o && c.o.length > 4 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];   // 보기 칸. 붙여넣기·JSON으로 올린 문제는 보기가 5개일 수 있다
     var html = '<article class="page mine"><h1>' + (edit ? '내 문제 고치기' : '내 문제 올리기') + '</h1>' +
       '<p class="lead">다른 CBT(이기적 CBT 등)에서 틀린 문제를 올리면 오답노트에 들어가 이 사이트 문제처럼 다시 풀 수 있습니다. 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 오답노트에서 빠지고, 문제는 아래 목록에 남아 언제든 다시 풀 수 있습니다.</p>' +
       '<section class="mine-add">' +
@@ -129,7 +130,7 @@ window.IPEParts.mine = function (A) {
         '<label>기본 과목 ' + subjSel('subj', mineLast.subj) + '</label></div>' +
         '<div class="mine-tabs" role="tablist" aria-label="올리는 방법">' + tab('text', '붙여넣기') + tab('json', 'JSON') + tab('form', '직접 입력') + '</div>') +
       pane('text') +
-        '<p class="muted">CBT 결과·해설 화면에서 문제부터 해설까지 복사해 붙여 넣으세요. <b>1. 문제</b>, <b>① 보기</b>, <b>정답: ③</b>, <b>내 답: ②</b>, <b>해설: …</b> 같은 줄을 찾아 읽고, <b>' + EXAM.importer.headExample + '</b> 같은 줄로 과목을 나눕니다. 형식이 달라 못 읽으면 JSON이나 직접 입력을 쓰세요.</p>' +
+        '<p class="muted">CBT 결과·해설 화면에서 문제부터 해설까지 복사해 붙여 넣으세요. <b>1. 문제</b>, <b>① 보기</b>, <b>정답: ③</b>, <b>내 답: ②</b>, <b>해설: …</b> 같은 줄을 찾아 읽고, <b>' + EXAM.importer.headExample + '</b> 같은 줄로 과목을 나눕니다. 보기가 없으면 단답으로 읽고, 인정할 답이 여럿이면 <b>정답: 결합도 | Coupling</b>처럼 | 로 나누어 적습니다. 형식이 달라 못 읽으면 JSON이나 직접 입력을 쓰세요.</p>' +
         '<textarea id="mText" rows="10" aria-label="CBT 문제 붙여넣기" placeholder="1. 문제 내용&#10;① 보기1&#10;② 보기2&#10;③ 보기3&#10;④ 보기4&#10;정답: ③&#10;내 답: ②&#10;해설: …"></textarea>' +
         '<p><button class="btn primary" type="button" id="mParseText">읽어 오기</button></p></div>' +
       pane('json') +
@@ -146,10 +147,10 @@ window.IPEParts.mine = function (A) {
         '<label>문제<textarea name="q" rows="3">' + ev(c.q) + '</textarea></label>' +
         '<details' + (c.code ? ' open' : '') + '><summary>코드 (문제에 코드가 있을 때만)</summary><textarea name="code" rows="5" class="mono" aria-label="코드">' + ev(c.code) + '</textarea></details>' +
         '<fieldset class="mf-mc"' + (c.type === 'short' ? ' hidden' : '') + '><legend>보기 · 정답에 표시</legend>' +
-        [1, 2, 3, 4].map(function (i) {
-          return '<div class="mf-opt"><label class="mf-a" title="정답"><input type="radio" name="a" value="' + i + '"' + (c.a === i ? ' checked' : '') + '><span>' + '①②③④'[i - 1] + '</span></label><input name="o' + i + '" aria-label="보기 ' + i + '" placeholder="보기 ' + i + '" value="' + ev(c.o && c.o[i - 1]) + '"></div>';
+        nums.map(function (i) {
+          return '<div class="mf-opt"><label class="mf-a" title="정답"><input type="radio" name="a" value="' + i + '"' + (c.a === i ? ' checked' : '') + '><span>' + '①②③④⑤'[i - 1] + '</span></label><input name="o' + i + '" aria-label="보기 ' + i + '" placeholder="보기 ' + i + '" value="' + ev(c.o && c.o[i - 1]) + '"></div>';
         }).join('') +
-        '<label>CBT에서 고른 답 <select name="my"><option value="0">모름·생략</option>' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (c.my === i ? ' selected' : '') + '>' + '①②③④'[i - 1] + '</option>'; }).join('') + '</select></label></fieldset>' +
+        '<label>CBT에서 고른 답 <select name="my"><option value="0">모름·생략</option>' + nums.map(function (i) { return '<option value="' + i + '"' + (c.my === i ? ' selected' : '') + '>' + '①②③④⑤'[i - 1] + '</option>'; }).join('') + '</select></label></fieldset>' +
         '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
         '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
         '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
@@ -274,7 +275,7 @@ window.IPEParts.mine = function (A) {
       var short = form.type.value === 'short', pgSel = form.pg.value, raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value, page: pgSel === '*' ? '' : pgSel };
       if (short) { raw.type = 'short'; raw.ans = form.ans.value.split('|'); raw.my = form.myText.value; }
       else {
-        raw.o = [1, 2, 3, 4].map(function (i) { return form['o' + i].value; });
+        raw.o = nums.map(function (i) { return form['o' + i].value; });
         while (raw.o.length > 2 && !raw.o[raw.o.length - 1].trim()) raw.o.pop();   // 보기가 2~3개인 문제
         raw.a = +((form.querySelector('input[name=a]:checked') || {}).value || 0);
         raw.my = +form.my.value;

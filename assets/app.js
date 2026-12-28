@@ -545,7 +545,7 @@
           e.preventDefault();
           var mine = norm(ta.value), hit = 0;
           var keys = (it.keys || []).map(function (k) {
-            var ok = mine && k.split('|').some(function (alt) { return mine.indexOf(norm(alt)) >= 0; });
+            var ok = IPEGrade.hasKey(k, ta.value);
             if (ok) hit++;
             return '<li class="' + (ok ? 'hit' : 'miss') + '">' + (ok ? '✓ ' : '· ') + esc(k.split('|')[0]) + '</li>';
           });
@@ -1191,7 +1191,7 @@
     qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, ENTER_HINT: ENTER_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
     scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
     weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, codeBlock: codeBlock, filesHTML: filesHTML,
-    pmockAnswered: pmockAnswered, bindColab: bindColab, norm: norm, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
+    pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
     pageOf: pageOf, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
   };

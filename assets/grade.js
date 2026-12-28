@@ -1,7 +1,7 @@
 // 답 채점과 숫자 보기 순서. 화면과 상관없는 계산만 둔다. 테스트: tests/grade.js
 // part(): 실기 작업형(빅분기 제1·3유형)의 소문항
 //   숫자(kind: 'num')는 부호와 크기까지 비교하고 표기 차이(쉼표·공백·앞뒤의 0)만 허용한다. tol이 있으면 그 오차까지 맞음.
-//   글자(kind: 'text')는 norm()으로 비교한다(대소문자·띄어쓰기·일부 기호 무시).
+//   글자(kind: 'text')는 norm()으로 비교한다(대소문자·띄어쓰기·일부 기호 무시). 가설검정 결론은 문장으로 써도 된다('기각한다', '기각할 수 없다').
 // short(): 단답(정처기 필기·실기, 내가 올린 단답). 아래 설명 참고
 (function (root) {
   'use strict';
@@ -19,8 +19,18 @@
       if (isNaN(x)) return false;
       return ans.some(function (a) { var y = num(a); return !isNaN(y) && Math.abs(x - y) <= tol + 1e-9; });
     }
-    var m = norm(input);
-    return !!m && ans.some(function (a) { return norm(a) === m; });
+    var m = norm(input), v = ans.length && verdict(ans[0]);
+    return !!m && (ans.some(function (a) { return norm(a) === m; }) || (!!v && verdict(input) === v));
+  }
+  // 가설검정의 결론: 'r' 귀무가설 기각, 'a' 채택(기각하지 않음), 결론으로 읽을 수 없으면 ''
+  var DO = '(한다|했다|하였다|합니다|함|된다|됩니다|됨)?$', REJECT = new RegExp('^(기각|reject)' + DO), ACCEPT = new RegExp('^(채택|accept)' + DO),
+    NOT_REJECT = /^기각(하지(않|못)(는다|한다|습니다|합니다|음|함)|할수없(다|습니다|음)|안(함|한다)|못(함|한다)|불가)$/;
+  function verdict(s) {
+    var pair = PAIR.exec(basic(s));
+    if (pair) { var out = verdict(pair[1]); return out && out === verdict(pair[2]) ? out : ''; }   // '기각(reject)'
+    var m = /^(귀무가설|영가설|h0|대립가설|연구가설|h1)?[을를은는]?(.*)$/.exec(norm(basic(s)));
+    if (/^(대립|연구|h1)/.test(m[1] || '')) return ACCEPT.test(m[2]) ? 'r' : '';
+    return REJECT.test(m[2]) ? 'r' : ACCEPT.test(m[2]) || NOT_REJECT.test(m[2]) ? 'a' : '';
   }
 
   // ---------- 단답 ----------
@@ -60,8 +70,28 @@
   var PAIR = /^([^()]+)\(([^()]+)\)$/;
   // 코드의 출력 결과를 쓰는 문제인지
   function isOutput(it) { return !!it.code && /출력/.test(it.q || ''); }
+  // 빈칸 번호를 뺀 답('① SET' → 'SET', '1. GROUP BY 2. HAVING'). 뺄 것이 없으면 ''
+  // 번호가 1부터 차례이고 개수가 문제의 빈칸(①②…) 수와 같을 때만 뺀다. 문제에 ①이 없으면 ①② 모양의 번호만 본다
+  var CIRC = '①②③④⑤⑥⑦⑧⑨⑩';
+  function unmark(it, s) {
+    s = String(s == null ? '' : s);
+    var blanks = (String(it.q || '').match(/[①-⑩]/g) || []).filter(function (c, i, a) { return a.indexOf(c) === i; }).length;
+    var circled = /[①-⑩]/.test(s), n = 0, inOrder = true;
+    if (!circled && !blanks) return '';
+    var out = s.replace(circled ? /()([①-⑩])/g : /(^|[\s,])\(?(\d)[.)](?!\d)/g, function (_, pre, no) {
+      n++;
+      if ((circled ? CIRC.indexOf(no) + 1 : +no) !== n) inOrder = false;
+      return pre + ' ';
+    });
+    return n && inOrder && (!blanks || n === blanks) && norm(out) ? out : '';
+  }
   // it: { q, code, ans[] }
   function short(it, input) {
+    if (whole(it, input)) return true;
+    var bare = unmark(it, input), ans = (it.ans || []).map(function (a) { return unmark(it, a); }).filter(Boolean);
+    return !!(bare || ans.length) && whole({ q: it.q, code: it.code, ans: (it.ans || []).concat(ans) }, bare || input);
+  }
+  function whole(it, input) {
     var raw = basic(input), pair = isOutput(it) ? null : PAIR.exec(raw);
     if (match(it, input)) return true;
     // 괄호 안팎이 모두 인정 답이어야 한다. 한쪽만 맞으면(예: 'REDO(UNDO)') 오답
@@ -78,6 +108,12 @@
     if (keys.length > 1) mine.slice().forEach(function (m) { var c = m.replace(KIND, ''); if (c !== m && c.length >= 2) mine.push(c); });
     if (mine.some(function (m) { return m && right.indexOf(m) >= 0; })) return true;
     return ans.some(function (a) { return basic(a) === raw; });   // 기호만 있는 답
+  }
+
+  // 약술형: 답안에 핵심 키워드가 있는지. '|'는 같은 뜻의 다른 표기
+  function hasKey(key, text) {
+    var t = norm(text), t2 = sameWord(t);
+    return !!t && key.split('|').some(function (k) { k = norm(k); return t.indexOf(k) >= 0 || t2.indexOf(sameWord(k)) >= 0; });
   }
 
   // ---------- 숫자 보기 순서 ----------
@@ -175,5 +211,5 @@
     out.pass = !isNaN(out.score) && (goal.min == null || out.score >= goal.min) && (goal.max == null || out.score <= goal.max);
     return out;
   }
-  root.IPEGrade = { part: part, num: num, norm: norm, short: short, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
+  root.IPEGrade = { part: part, num: num, norm: norm, short: short, hasKey: hasKey, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
 })(typeof window !== 'undefined' ? window : this);

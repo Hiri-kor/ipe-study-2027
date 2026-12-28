@@ -150,6 +150,17 @@ const TEXT = `2024년 2회 필기
   ok(S.custom[umlId].pg === 's1-1-2', '고치기에서 세부항목 바꾸기');
   ok(S.custom[umlId].q.includes('(고침)') && (await page.evaluate(() => location.hash)) === '#/mine', '고친 내용 저장 후 목록으로');
 
+  // 5-2) 보기가 5개인 문제를 고쳐도 ⑤와 정답이 그대로
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.custom.five1 = { t: Date.now(), type: 'mc', set: '보기 다섯', sub: 's1', q: '보기가 다섯인 문제', o: ['가', '나', '다', '라', '마'], a: 5, my: 2, e: '', code: '' }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await page.reload({ waitUntil: 'load' }); await go('#/mine/edit/five1');
+  await page.$eval('#mForm textarea[name=q]', e => { e.value += ' (고침)'; });
+  await page.click('#mForm button[type=submit]'); await sleep(250);
+  S = await st();
+  ok(S.custom.five1.q.includes('(고침)') && S.custom.five1.o.length === 5 && S.custom.five1.o[4] === '마' && S.custom.five1.a === 5 && S.custom.five1.my === 2, '보기 5개 문제를 고쳐도 ⑤와 정답 유지: ' + JSON.stringify(S.custom.five1) + ' ' + await page.evaluate(() => (document.querySelector('.mf-err') || {}).textContent));
+  await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); delete s.custom.five1; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await go('#/mine'); await page.reload({ waitUntil: 'load' }); await sleep(250);
+  ok((await page.$$('#mForm .mf-opt')).length === 4, '새로 입력할 때는 보기 4칸');
+
   // 6) 내보내기 → 다시 올리기
   for (const f of fs.readdirSync(dl)) fs.unlinkSync(path.join(dl, f));
   await page.click('#mExportAll');

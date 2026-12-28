@@ -2310,7 +2310,7 @@ print('기각' if r.pvalue < 0.05 else '채택')`,
           parts: [
             { q: "모형 1의 AIC (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["1824.36"], tol: 0.01 },
             { q: "모형 2의 AIC (소수 셋째 자리에서 반올림해 둘째 자리까지)", kind: "num", ans: ["1822.38"], tol: 0.01 },
-            { q: "AIC로 볼 때 더 좋은 모형은? (모형 1 / 모형 2)", kind: "text", ans: ["모형 2", "모형2", "2", "두 번째 모형", "model 2"] }
+            { q: "AIC로 볼 때 더 좋은 모형은? (모형 1 / 모형 2)", kind: "text", ans: ["모형 2", "모형2", "2", "두 번째 모형", "model 2", "모델 2", "2번", "모형 2번"] }
           ],
           model: R`import statsmodels.formula.api as smf
 m1 = smf.ols('price ~ area + rooms + age + dist_station', data=df).fit()

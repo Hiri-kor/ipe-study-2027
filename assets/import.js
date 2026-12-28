@@ -115,6 +115,22 @@
     markHead: /^\s*[✔✓☑●]\s*/
   };
   var KOR = '가나다라마';
+  // 한쪽은 한글, 다른 쪽은 영문인 두 표기('결합도'와 'Coupling')
+  function twoNames(a, b) {
+    var ko = /[가-힣]/, en = /[A-Za-z]/;
+    return ko.test(a) !== ko.test(b) && en.test(a) !== en.test(b) && ko.test(a) !== en.test(a);
+  }
+  // 단답의 정답 글 → 인정할 답들. '|'·'또는'·띄어 쓴 '/'로 나누고, 쉼표와 괄호는 한글·영문 이름을 나란히 쓴 것일 때만 나눈다
+  // ('TCP/IP', '3, 5, 7', 'UNDO, REDO'는 하나의 답)
+  function answers(text) {
+    var out = [];
+    text.split(/\s*\|\s*|\s+(?:또는|\/)\s+/).forEach(function (s) {
+      var c = s.match(/^([^,]+),\s*([^,]+)$/), p = s.match(/^([^()]+?)\s*\(([^()]+)\)$/), names = c || p;
+      if (!names || /[①②③④⑤]/.test(s) || !twoNames(names[1], names[2])) out.push(s);
+      else out = out.concat(c ? [] : [s], [names[1], names[2]]);
+    });
+    return out;
+  }
   function parseText(text, defaults) {
     defaults = defaults || {};
     var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n');
@@ -126,14 +142,24 @@
     function push() {
       if (!cur) return;
       var raw = { n: cur.no, subject: cur.subject, q: cur.q.join('\n'), e: cur.e.join('\n') };
-      if (cur.o.length) { raw.o = cur.o; raw.a = cur.a; raw.my = cur.my; }
-      else if (cur.ansText) { raw.type = 'short'; raw.ans = cur.ansText.split(/\s*(?:\||,|\/|또는)\s*/); raw.my = cur.myText; }
-      else if (cur.a) { raw.type = 'short'; raw.ans = [String(cur.a)]; raw.my = cur.my ? String(cur.my) : cur.myText; }   // 보기 없이 숫자 정답(실기 출력값 등)
-      else { raw.o = []; raw.a = cur.a; }
+      if (cur.o.length) { raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a; raw.my = optOf(cur.myText) || cur.my; }
+      else if (cur.ansText) { raw.type = 'short'; raw.ans = answers(cur.ansText); raw.my = cur.myText; }
+      else { raw.o = []; raw.a = 0; }
       list.push(raw);
       cur = null;
     }
-    function choice(v) {   // 정답·내 답 값: 번호면 숫자, 아니면 글
+    // 정답을 번호가 아니라 보기 글로 적은 경우('정답: 3.5') 그 보기의 번호. 숫자 하나는 번호로 본다
+    function optOf(t) {
+      return !t || /^[1-5]$/.test(t) ? 0 : cur.o.map(function (o) { return o.replace(/\s+/g, ' '); }).indexOf(t.replace(/\s+/g, ' ')) + 1;
+    }
+    // 보기 없는 문제의 정답·내 답은 적힌 그대로 둔다('3.5', 'TCP/IP'). '③'·'5번'처럼 번호뿐이면 숫자만, 짝 없는 닫는 괄호는 뺀다
+    function plain(v) {
+      var s = String(v).trim(), m;
+      if (/[\])】]$/.test(s) && !/[\[(【]/.test(s)) s = s.slice(0, -1).trim();
+      if (s.length === 1 && CIRC.indexOf(s) >= 0) return String(CIRC.indexOf(s) + 1);
+      return (m = s.match(/^(\d+)\s*번$/)) ? m[1] : s;
+    }
+    function choice(v) {   // 정답·내 답 값이 번호면 숫자, 아니면 0
       var s = String(v).replace(/[\])】]/g, '').trim();
       var c = CIRC.indexOf(s.charAt(0));
       if (c >= 0) return c + 1;
@@ -141,7 +167,7 @@
       if (m) return +m[1];
       var k = KOR.indexOf(s.charAt(0));
       if (k >= 0 && (s.length === 1 || /^.[.)\s]/.test(s))) return k + 1;
-      return s;
+      return 0;
     }
     function addOpt(t) {
       if (RE.mark.test(t) || RE.markHead.test(t)) { t = t.replace(RE.mark, '').replace(RE.markHead, ''); cur.a = cur.o.length + 1; }
@@ -161,8 +187,8 @@
         return;
       }
       if (cur) {
-        if ((m = t.match(RE.my))) { var v = choice(m[1]); if (typeof v === 'number') cur.my = v; else cur.myText = v; mode = 'x'; return; }
-        if ((m = t.match(RE.ans)) && mode !== 'e') { var a = choice(m[1]); if (typeof a === 'number') cur.a = a; else cur.ansText = a; mode = 'x'; return; }
+        if ((m = t.match(RE.my))) { cur.my = choice(m[1]); cur.myText = plain(m[1]); mode = 'x'; return; }
+        if ((m = t.match(RE.ans)) && mode !== 'e') { cur.a = choice(m[1]) || cur.a; cur.ansText = plain(m[1]); mode = 'x'; return; }
         if ((m = t.match(RE.explain))) { if (m[1]) cur.e.push(m[1]); mode = 'e'; return; }
         if (mode === 'e') {
           // 해설 중에도 다음 문제 번호가 나오면 새 문제

@@ -95,6 +95,19 @@ printf("%d", a);
 정답: 3`, { subject: 'p' });
 ok(r.items[0].type === 'short' && eq(r.items[0].ans, ['전송 계층', 'Transport']) && r.items[0].myText === '네트워크 계층' && r.items[0].sub === 'p', '단답형(글 정답, 인정 답 여러 개)');
 ok(r.items[1].type === 'mc' ? false : r.items[1].q.includes('printf') && eq(r.items[1].ans, ['3']), '문제 안의 여러 줄은 문제로, 숫자 정답만 있으면 단답');
+// 보기 없는 문제의 정답은 적힌 그대로 둔다. '|'·'또는'·띄어 쓴 '/'와 한글·영문을 나란히 쓴 쉼표만 인정 답 여러 개로 나눈다
+[['TCP/IP', ['TCP/IP']], ['CI/CD', ['CI/CD']], ['3, 5, 7', ['3, 5, 7']], ['3 5 7', ['3 5 7']], ['3.5', ['3.5']], ['10,000', ['10,000']], ['1/4', ['1/4']], ['-3', ['-3']],
+  ['UNDO, REDO', ['UNDO, REDO']], ['ㄱ, ㄴ', ['ㄱ, ㄴ']], ['① UNDO ② REDO', ['① UNDO ② REDO']], ['다 형성', ['다 형성']], ['SELECT 이름, 학번 FROM 학생', ['SELECT 이름, 학번 FROM 학생']],
+  ['결합도 또는 Coupling', ['결합도', 'Coupling']], ['결합도 | Coupling', ['결합도', 'Coupling']], ['결합도 / Coupling', ['결합도', 'Coupling']], ['Coupling, 결합도', ['Coupling', '결합도']],
+  ['결합도(Coupling)', ['결합도(Coupling)', '결합도', 'Coupling']], ['main(3)', ['main(3)']], ['5번', ['5']], ['③', ['3']], ['[3]', ['[3]']]
+].forEach(([v, want]) => {
+  const it = I.parseText('1. 답을 쓰시오.\n정답: ' + v + '\n내 답: ' + v + '\n해설: x', { subject: 'p' }).items[0];
+  ok(it && it.type === 'short' && eq(it.ans, want), '붙여 넣은 단답 정답 ' + v + ' → ' + JSON.stringify(it && it.ans));
+  if (!/[번③]/.test(v)) ok(it && it.myText === v, '붙여 넣은 내 답 ' + v + ' → ' + (it && it.myText));
+});
+// 보기가 있는 문제인데 정답·내 답을 번호가 아니라 보기 글로 적은 경우
+r = I.parseText('1. 결과는?\n① 1.5\n② 2.5\n③ 3.5\n④ 4.5\n정답: 3.5\n내 답: 1.5\n2. 용어는?\n① 응집도\n② 결합도\n정답: 결합도\n3. 값은?\n① 4\n② 3\n③ 2\n④ 1\n정답: 4', {});
+ok(r.items.length === 3 && r.items[0].a === 3 && r.items[0].my === 1 && r.items[1].a === 2 && r.items[2].a === 4, '정답을 보기 글로 적으면 그 보기, 숫자 하나면 번호');
 
 // 5) 문장 첫머리 "답", "설명"은 정답·해설로 보지 않음
 r = I.parseText(`1. 다음 설명 중 옳은 것은?

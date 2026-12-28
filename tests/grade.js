@@ -120,5 +120,55 @@ sf(AUC, ANS, 'pred\n0.1\nabc\n0.8\n0.3\n', { format: false, pass: false, problem
 sf({ metric: 'f1', min: 0.6 }, ANS, 'pred\n0\n1\n2\n0\n', { format: false, problem: /정답에 없는 값이 있습니다: 2/ });
 sf({ metric: 'rmse', max: 1 }, 'id,v\na,3\nb,5\n', 'pred\n3.5\n"5"\n', { format: true, pass: true, score: Math.sqrt(0.125) });
 sf({ metric: 'rmse', max: 0.1 }, 'id,v\na,3\nb,5\n', 'pred\n3.5\n5\n', { format: true, pass: false });
+// 빈칸 번호를 붙여 쓴 답(문제의 빈칸 수와 같고 ①부터 차례일 때만 번호를 뺀다)
+{
+  const s = (it, input, want) => { n++; const got = G.short(it, input); if (got !== want) { fail++; console.log('FAIL 번호', JSON.stringify(it), JSON.stringify(input), '기대', want, '결과', got); } };
+  const one = { q: '빈칸을 채우시오. UPDATE 학생 ( ① ) 점수 = 5;', ans: ['SET'] }, two = { q: '빈칸 ①, ②를 순서대로 쓰시오.', ans: ['GROUP BY, HAVING'] };
+  s(one, '① SET', true); s(one, '①SET', true); s(one, '(1) SET', true); s(one, '1. SET', true); s(one, '1) SET', true);
+  s(one, '② SET', false); s(one, '① SET ② WHERE', false); s(one, '①', false); s(one, '① INTO', false); s(one, '1 SET', false);
+  s(two, '① GROUP BY ② HAVING', true); s(two, '①GROUP BY, ②HAVING', true); s(two, '1. GROUP BY 2. HAVING', true); s(two, '(1) GROUP BY (2) HAVING', true);
+  s(two, '① HAVING ② GROUP BY', false); s(two, '② GROUP BY ① HAVING', false); s(two, 'GROUP BY ② HAVING', false);
+  s({ q: '①, ②에 들어갈 값을 쓰시오.', ans: ['3, 5'] }, '① 3 ② 5', true);
+  s({ q: '①, ②에 들어갈 값을 쓰시오.', ans: ['3, 5'] }, '① 5 ② 3', false);
+  s({ q: '출력 결과의 ①, ②를 쓰시오.', code: 'x', ans: ['3 5'] }, '① 3 ② 5', true);
+  s({ q: '빈칸 ①에 들어갈 값은?', ans: ['1.5'] }, '1.5', true);
+  s({ q: '빈칸 ①에 들어갈 값은?', ans: ['5'] }, '1.5', false);
+  s({ q: '빈칸을 쓰시오.', ans: ['① UNDO ② REDO'] }, 'UNDO, REDO', true);   // 붙여 넣은 문제의 정답에 번호가 있을 때
+  s({ q: '알맞은 것을 고르시오.', ans: ['①'] }, '1', true);
+  s({ q: '순서대로 나열하시오.', ans: ['③ → ① → ②'] }, '3 1 2', true);
+  s({ q: '순서대로 나열하시오.', ans: ['① → ② → ③'] }, '① → ③ → ②', false);
+}
+// 가설검정 결론: 문장으로 쓴 답
+{
+  const rej = text(['기각', '귀무가설 기각', 'reject']), acc = text(['채택', '귀무가설 채택', '기각하지 않음', 'accept']);
+  const R = ['기각한다', '기각함', '기각합니다.', '기각됨', '귀무가설을 기각한다', '귀무가설 기각한다', '귀무가설을 기각', 'H0 기각', 'H0를 기각한다', '기각(reject)', '대립가설 채택', '대립가설을 채택한다'];
+  const A = ['채택한다', '채택함', '귀무가설을 채택한다', '기각하지 않는다', '기각하지 못한다', '기각할 수 없다', '기각하지 않습니다', '귀무가설을 기각할 수 없다', '귀무가설을 기각하지 못한다', '기각 안 함', '채택(accept)', 'H0 채택'];
+  R.forEach(x => { t(rej, x, true); t(acc, x, false); });
+  A.forEach(x => { t(acc, x, true); t(rej, x, false); });
+  ['기각 채택', '기각 또는 채택', '기각(accept)', '기각하는가', '대립가설 기각', '가설', '기각인지 모름'].forEach(x => { t(rej, x, false); t(acc, x, false); });
+  t(text('silver'), '기각한다', false);
+}
+// 약술형 핵심 키워드: '|'는 같은 뜻의 다른 표기
+{
+  const k = (key, input, want) => { n++; const got = G.hasKey(key, input); if (got !== want) { fail++; console.log('FAIL 키워드', key, input, '기대', want, '결과', got); } };
+  k('삽입 이상|삽입', '삽입·삭제·갱신 이상이 생긴다', true); k('원자성|Atomicity', 'atomicity: 모두 수행', true); k('로킹 단위', '락킹 단위가 크면', true);
+  k('조건 검사', '조건 검사를 한다', true); k('독립성', '', false); k('독립성', '일관성', false);
+}
+// 사이트 문제의 허용 답안: SQL의 동등한 표기, 가설검정 결론
+{
+  const L = require('./lib'), ipe = {}, big = L.allQuestions(L.loadIPE(path.join(L.ROOT, 'bigdata')));
+  L.allQuestions(L.loadIPE()).forEach(q => { ipe[q.id] = q; });
+  const s = (text, input, want) => { n++; const it = Object.values(ipe).filter(q => q.type === 'short' && q.q.includes(text)); if (it.length !== 1 || G.short(it[0], input) !== want) { fail++; console.log('FAIL SQL', text, it.length, input, '기대', want); } };
+  s('뷰 <code>V3</code>를 만드는', 'create or replace view V3 as select 학번, 이름 from 학생 where 학년=3', true);
+  s('뷰 <code>V3</code>를 만드는', 'CREATE VIEW V3 (학번, 이름) AS SELECT 학번, 이름 FROM 학생 WHERE 학년 = 3;', true);
+  s('뷰 <code>V3</code>를 만드는', 'CREATE VIEW V3 AS SELECT * FROM 학생 WHERE 학년 = 3;', false);
+  s('인덱스 <code>idx_name</code>을 만드는', 'CREATE INDEX idx_name ON 학생(이름 ASC)', true);
+  s('인덱스 <code>idx_name</code>을 만드는', 'CREATE INDEX idx_name ON 학생(이름 DESC)', false);
+  s('DROP TABLE 학과 (', 'CASCADE CONSTRAINTS', true); s('DROP TABLE 학과 (', 'RESTRICT', false);
+  s('칼럼을 삭제하는 SQL', 'ALTER TABLE 학생 DROP COLUMN 주소 CASCADE', true);
+  const h = [].concat(...big.map(q => q.parts || [])).filter(p => p.kind === 'text' && /기각 \/ 채택/.test(p.q));
+  n++; if (h.length < 20) { fail++; console.log('FAIL 기각·채택을 묻는 소문항을 찾지 못함', h.length); }
+  h.forEach(p => { const r = p.ans[0] === '기각'; t(p, '귀무가설을 기각한다', r); t(p, '귀무가설을 기각할 수 없다', !r); });
+}
 console.log(fail ? `[grade] ${fail}/${n} 실패` : `[grade] ${n}개 통과`);
 if (fail) process.exitCode = 1;
