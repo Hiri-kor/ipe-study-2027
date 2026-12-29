@@ -1496,7 +1496,12 @@
       swapState(s); saveLocal(); softRefresh();
     },
     onChange: function (fn) { listeners.push(fn); },
-    clearDraft: function () { mock.clearDraft(); dropBroken(); },   // 기록을 버릴 때(로그아웃, 계정이 바뀜) 부른다
+    // 기록을 버릴 때(로그아웃, 계정이 바뀜) 부른다. 올린 문제와 오답이 화면에 그대로 남지 않게 그 화면은 다시 그린다
+    clearDraft: function () {
+      mock.clearDraft(); dropBroken(); mineView.clearNotes();
+      var h = location.hash.replace(/^#\/?/, '');
+      if (/^(mine|wrong)(\/|$)/.test(h)) render(h);
+    },
     dropBroken: dropBroken,
     toast: toast,
     isBusy: function () { return !!mock.kind(); }

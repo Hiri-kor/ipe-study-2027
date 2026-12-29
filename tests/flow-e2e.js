@@ -140,6 +140,22 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await v.ctx.close();
   };
 
+  // ---- 로그아웃하면 내 문제 올리기에 쓰던 글도 지운다(공용 기기에서 다음 사람에게 보이지 않게)
+  const leave = async () => {
+    const A = { uid: 'uidA', email: 'a@example.com', name: '가' };
+    const p = await open(EXAMS[0], { init: `if(!sessionStorage.getItem('fk')){sessionStorage.setItem('fk','1');localStorage.setItem('fake-user',${JSON.stringify(JSON.stringify(A))});}` + FAKE, state: { owner: 'uidA', wrong: { 's1-1-1#0': { t: Date.now() } }, custom: { m1: { t: Date.now(), set: '내 회차', type: 'mc', q: '올린 문제', o: ['가', '나'], a: 1, e: '' } } }, hash: '#/mine' }); await sleep(300);
+    ok(/내 회차/.test(await text(p, '.mine-list')), '올린 문제가 보임'); await p.type('#mText', '내가 쓰던 글'); await p.evaluate(() => { document.activeElement.blur(); sessionStorage.setItem('mine-edit-bigdata', JSON.stringify({ owner: 'uidA', id: 'x', form: ['고치던 글'] })); });
+    const kept = () => p.evaluate(() => [document.querySelector('#mText').value, Object.keys(sessionStorage).filter(k => /^mine-/.test(k) && /글/.test(sessionStorage.getItem(k))).join()]);
+    ok((await kept())[1].includes('mine-draft-ipe'), '로그인해 쓰던 글 보관 ' + await kept());
+    await click(p, '#accountBtn'); await click(p, '#logout'); await sleep(500);
+    ok((await kept()).join('') === '', '로그아웃하면 화면과 보관한 글이 모두 지워짐 ' + await kept()); ok(!/내 회차/.test(await text(p, '#main')), '올린 문제 목록도 화면에서 사라짐');
+    await p.reload({ waitUntil: 'load' }); await sleep(200); ok((await kept()).join('') === '', '새로고침해도 나타나지 않음 ' + await kept());
+    await p.evaluate(a => localStorage.setItem('fake-user', a), JSON.stringify(A)); await go(p, '#/wrong'); await p.reload({ waitUntil: 'load' }); await sleep(500); await go(p, '#/'); await go(p, '#/wrong');
+    ok((await qids(p)).length === 1, '다시 로그인하면 계정의 오답이 보임'); await click(p, '.wrong-bar .btn.ok'); await p.evaluate(() => [...document.querySelectorAll('#toast button')].find(b => b.textContent === '되돌리기').click()); await sleep(40); await click(p, '.wrong-bar .btn.ok');
+    await click(p, '#accountBtn'); await click(p, '#logout'); await sleep(500); ok(!/되돌리기/.test(await text(p, '#toast')), '로그아웃하면 앞에서 뺀 문제의 되돌리기 버튼이 남지 않음'); ok(!(await qids(p)).length && /아직 틀린 문제가 없습니다/.test(await text(p, '#main')), '오답노트에서 로그아웃해도 문제가 화면에 남지 않음');
+    await p.ctx.close();
+  };
+
   // ---- 평균이 60점을 넘어도 과락이 있으면 합격선 위라고 하지 않는다
   const failSubject = async () => {
     const t = Date.now(), m = (i, s) => ({ t: t - i * DAY, avg: Math.round(s.reduce((a, b) => a + b) / 4), pass: s.every(x => x >= 40), s, used: 60 }), dday = async mocks => { const p = await open(EXAMS[0], { state: { mocks, prefs: { examDate: { v: '2027-04-10', kind: '필기', t } } } }), v = await text(p, '#dday'); await p.ctx.close(); return v; };
@@ -586,7 +602,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
-  const jobs = [undo(EXAMS[0]), undo(EXAMS[1]), failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [leave, undo(EXAMS[0]), undo(EXAMS[1]), failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
