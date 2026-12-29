@@ -402,7 +402,7 @@
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open && !menuMarked) {
       menuMarked = true;
-      try { history.pushState({ y: spotY, d: navDepth, menu: 1, set: (history.state || {}).set }, ''); } catch (e) { menuMarked = false; }
+      try { var hs = history.state || {}; history.pushState({ y: spotY, d: navDepth, menu: 1, set: hs.set, done: hs.done, a: hs.a }, ''); } catch (e) { menuMarked = false; }
     } else if (!open && menuMarked) { menuMarked = false; history.back(); }
   }
   // 다른 시험으로 가는 버튼(EXAM.other). 넓은 화면은 상단바, 좁은 화면은 목차 맨 위에 보인다(style.css)
@@ -1258,7 +1258,7 @@
     weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
-    pageOf: pageOf, savedSet: savedSet, keepSet: keepSet, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
+    pageOf: pageOf, savedSet: savedSet, keepSet: keepSet, savedDone: savedDone, keepDone: keepDone, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
   };
   Object.defineProperty(A, 'state', { get: function () { return state; } });
   var mock = window.IPEParts.mock(A), mineView = window.IPEParts.mine(A);
@@ -1546,12 +1546,12 @@
     if (location.hash !== shownHash) return;   // 주소만 바뀌고 화면은 아직 앞의 것
     spotY = Math.round(window.pageYOffset);
     var st = history.state || {};
-    if ((st.y || 0) !== spotY || st.d !== navDepth) { if (st.set) st.set.a = topQ(); putState({ y: spotY, d: navDepth, menu: st.menu, set: st.set }); }
+    if ((st.y || 0) !== spotY || st.d !== navDepth) putState({ y: spotY, d: navDepth, menu: st.menu, set: st.set, done: st.done, a: st.set || st.done ? topQ() : null });
   }
   function putState(st) { try { history.replaceState(st, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
   // 랜덤 풀기에서 뽑은 문제도 방문 기록에 적어, 개념을 보러 다녀오거나 새로고침하면 풀던 그대로 보여 준다(링크로 새로 들어오면 새로 뽑음).
-  // { q: 문제 id들, o: { id: 보기 순서 }, m: { id: 고른 보기, 객관식이 아니면 맞혔는지 1·0 }, h: { id: record가 돌려준 값 },
-  //   a: 보던 문제와 화면에서의 높이 [id, px], w: 푼 계정 }. 쓴 글은 적지 않는다(로그아웃해도 지울 수 없어서)
+  // { q: 문제 id들, o: { id: 보기 순서 }, m: { id: 고른 보기, 객관식이 아니면 맞혔는지 1·0 }, h: { id: record가 돌려준 값 }, w: 푼 계정 }.
+  // history.state.a: 보던 문제와 화면에서의 높이 [id, px]. 쓴 글은 적지 않는다(로그아웃해도 지울 수 없어서)
   function savedSet() {
     var s = (history.state || {}).set;
     return s && s.q.length && s.w === (state.owner || '') && s.q.every(function (k) {
@@ -1565,10 +1565,24 @@
     return q ? [q.getAttribute('data-qid'), Math.round(q.getBoundingClientRect().top)] : null;
   }
   function spotOf(st) {
-    var a = st.set && st.set.a, q = a && main.querySelector('.q[data-qid="' + a[0] + '"]');
+    var a = st.a, q = a && main.querySelector('.q[data-qid="' + a[0] + '"]');
     return q ? Math.round(q.getBoundingClientRect().top + window.pageYOffset - a[1]) : st.y || 0;
   }
-  function keepSet(set, fresh) { var st = history.state || {}; putState({ y: fresh ? 0 : st.y, d: st.d, menu: st.menu, set: set }); }
+  function keepSet(set, fresh) { var st = history.state || {}; putState({ y: fresh ? 0 : st.y, d: st.d, menu: st.menu, set: set, a: fresh ? null : st.a }); }
+  // 채점한 모의고사도 뒤로 가기·새로고침으로 돌아오면 결과를 다시 보인다. 답안과 채점은 이 탭(sessionStorage, 로그아웃하면 clearNotes가 지움)에 두고
+  // 방문 기록에는 어느 결과인지(history.state.done = 채점한 시각)만 적는다. 종류마다 마지막 하나
+  function doneKey(kind) { return 'typed-done-' + EXAM.id + '-' + kind; }
+  function savedDone(kind) {
+    var t = (history.state || {}).done, r = null;
+    if (t) try { r = JSON.parse(sessionStorage.getItem(doneKey(kind)) || 'null'); } catch (e) {}
+    return r && r.t === t && r.owner === (state.owner || '') && r.d && draftOk(kind, r.d) ? r : null;
+  }
+  function keepDone(kind, r) {   // r이 없으면 이 화면을 새 모의고사로 쓴다
+    var st = history.state || {};
+    if (r) { r.owner = state.owner || ''; try { sessionStorage.setItem(doneKey(kind), JSON.stringify(r)); } catch (e) { return; } }
+    else if (!st.done) return;
+    putState({ y: st.y, d: st.d, menu: st.menu, done: r ? r.t : 0, a: r ? st.a : null });
+  }
   // 스크롤하는 동안에도 0.2초마다 적는다. 멈추자마자 브라우저의 뒤로 버튼을 눌러도(클릭이 없어도) 자리가 크게 어긋나지 않게.
   // 나가기를 취소하면 돌아갈 자리(spotY)는 바로 바꾼다
   window.addEventListener('scroll', function () {
@@ -1633,8 +1647,8 @@
     if (backBtn) backBtn.hidden = h === '' && navDepth === 0;
     // 처음 열거나 새로고침한 화면은 0으로 둔다. 새로고침이면 브라우저가 페이지를 다 불러온 뒤 적어 둔 자리로 되돌린다.
     // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기에서 새로 뽑았을 때도 맨 위(keepSet). 앱에서 "이어 보기"는 보던 자리로
-    var goY = resumeY, inSet = !!(history.state || {}).set; resumeY = null;
-    if (history.scrollRestoration) history.scrollRestoration = inSet ? 'manual' : 'auto';   // 랜덤 풀기는 새로고침해도 브라우저 대신 spotOf가 자리를 찾는다(방문 기록마다 따로 정해짐)
+    var goY = resumeY, inSet = !!((history.state || {}).set || (history.state || {}).done); resumeY = null;
+    if (history.scrollRestoration) history.scrollRestoration = inSet ? 'manual' : 'auto';   // 랜덤 풀기와 모의고사 결과는 새로고침해도 브라우저 대신 spotOf가 자리를 찾는다(방문 기록마다 따로 정해짐)
     window.scrollTo(0, goY !== null ? goY : first && !inSet ? 0 : spotOf(history.state || {}));
     main.focus({ preventScroll: true });
     if (!first) keepSpot();

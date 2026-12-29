@@ -142,6 +142,52 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
       await p.ctx.close();
     }
 
+    // ---- 채점한 모의고사: 해설을 읽다가 다녀오거나 새로고침해도 결과가 남는다
+    for (const kind of ['mock', 'pmock']) {
+      const NM = kind === 'mock' ? '필기' : '실기', list = kind + 's';
+      p = await open(ex.dir + '#/' + kind);
+      const net = await p.createCDPSession(); await net.send('Network.enable'); await net.send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*'] }); await p.setCacheEnabled(false); await reload(p);
+      const st = () => p.evaluate(l => {
+        const s = IPEStore.get(), q = [...document.querySelectorAll('#main .q')], top = q.filter(x => x.getBoundingClientRect().bottom > 160)[0];
+        return { res: (document.querySelector('#mockResult') || {}).innerText || '', ids: q.map(x => x.dataset.qid).join(), ex: q.map(x => x.querySelector('.explain').hidden ? '' : x.querySelector('.explain').innerText).join('|'), val: q.map(x => [...x.querySelectorAll('.pm-field input, .pm-field textarea')].map(i => i.value)).join('|'),
+          n: Object.values(s.stats).reduce((a, v) => a + v.c + v.w, 0), len: s[l].length, busy: IPEStore.isBusy(), at: top && [top.dataset.qid, Math.round(top.getBoundingClientRect().top)] };
+      }, list);
+      const back = async () => { await p.goBack(); await sleep(400); }, KEYS = ['res', 'ids', 'ex', 'val', 'n', 'len', 'busy'];
+      const same = (a, b) => KEYS.filter(k => a[k] !== b[k]).concat(a.at && b.at && a.at[0] === b.at[0] && Math.abs(a.at[1] - b.at[1]) <= 2 ? [] : ['자리']).join();
+      await p.evaluate(() => document.querySelectorAll('#main .q').forEach((q, i) => {
+        const o = q.querySelector('.opts button'); if (o && i % 3) o.click();
+        q.querySelectorAll('.pm-field input, .pm-field textarea').forEach(t => { if (t.type === 'checkbox') t.click(); else { t.value = '내답' + i; t.dispatchEvent(new Event('input', { bubbles: true })); } });
+      }));
+      await click(p, '#submitMock'); await sleep(900); await p.evaluate(() => window.scrollTo(0, 2500)); await sleep(300);
+      const a = await st(); ok(/합격/.test(a.res) && a.len === 1 && !a.busy, say(NM + ' 모의고사를 채점함'));
+      await go(p, '#/memo'); await back(); let d = same(a, await st());
+      ok(!d, say(NM + ' 모의고사 결과: 다녀와도 점수·해설·쓴 답·자리 그대로, 다시 기록하지 않음 ' + d));
+      await reload(p); await sleep(300); d = same(a, await st()); ok(!d, say(NM + ' 모의고사 결과: 새로고침해도 그대로 ' + d));
+      ok(!/내답/.test(await p.evaluate(() => JSON.stringify(history.state))), say(NM + ' 모의고사 결과: 쓴 답은 방문 기록에 남기지 않음'));
+      if (kind === 'pmock') {
+        const sel = ex.id === 'ipe' ? '#main .q .verdict.pend' : '';
+        const id = sel && await p.$eval(sel, e => e.closest('.q').dataset.qid).catch(() => ''), b = await st();
+        if (id) {
+          await click(p, '.q[data-qid="' + id + '"] [data-self="1"]'); const c = await st();
+          ok(c.n === b.n + 1 && c.len === 1 && c.res !== b.res, say('돌아온 뒤에도 약술형을 직접 채점해 점수에 넣음 ' + [b.n, c.n, c.len]));
+          await go(p, '#/memo'); await back(); d = same(c, await st()); ok(!d, say('직접 채점한 것도 남음 ' + d));
+          await click(p, '.q[data-qid="' + id + '"] [data-self="0"]'); ok((await st()).n === c.n, say('돌아온 뒤 채점을 바꾸면 앞의 기록을 되돌리고 다시 기록'));
+        }
+      }
+      // 그 사이 새로 풀던 모의고사는 결과 화면의 "새 모의고사 보기"가 버리지 않는다
+      await go(p, '#/'); await go(p, '#/' + kind); const f = await st();
+      ok(f.busy && !f.res && f.ids !== a.ids, say(NM + ' 모의고사: 링크로 들어오면 새 모의고사'));
+      await p.evaluate(() => { const q = document.querySelector('#main .q'), o = q.querySelector('.opts button'), t = q.querySelector('.pm-field input, .pm-field textarea'); if (o) o.click(); else if (t.type === 'checkbox') t.click(); else { t.value = 'zz'; t.dispatchEvent(new Event('input', { bubbles: true })); } }); await sleep(900);
+      await back(); await back(); ok((await st()).ids === a.ids && !(await st()).busy, say(NM + ' 모의고사: 뒤로 두 번이면 다시 채점 결과'));
+      await click(p, '#newMock'); ok((await st()).ids === f.ids && (await st()).busy, say(NM + ' 모의고사: 풀던 새 모의고사를 이어서 엶'));
+      await go(p, '#/'); await go(p, '#/' + kind); await click(p, '#submitMock'); await sleep(600);
+      await go(p, '#/memo'); await p.evaluate(l => { IPEStore.get()[l].length = 0; }, list); await back();
+      ok((await st()).len === 0 && !!(await st()).res, say(NM + ' 모의고사: 지운 점수 기록을 되살리지 않음'));
+      await go(p, '#/memo'); await p.evaluate(() => IPEStore.replace(IPEStore.get(), 'someone')); await back();
+      ok(!(await st()).res, say(NM + ' 모의고사: 계정이 바뀌면 앞사람의 결과가 보이지 않음'));
+      await p.ctx.close();
+    }
+
     // ---- 읽을 수 없는 기록
     const HALF = '{"done":{"s1-1-1":1},"wrong":{"s1-1-1#0":{"t":1';
     for (const [name, bad] of [['잘린 기록', HALF], ['모양이 다른 기록', '{"done":5,"wrong":[]}'], ['객체가 아닌 기록', '[1,2]']]) {
