@@ -81,6 +81,8 @@ function serve(root = ROOT, port = 0, rewrite = null) {
 function reporter(name) {
   let fails = 0, passes = 0;
   const gha = msg => String(msg).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A').slice(0, 900);
+  // 검사가 실패한 것이 아니라 테스트가 도중에 멈췄을 때도(console.error(오류) 뒤 끝남) 까닭과 줄 번호를 남긴다. 없으면 'exit code 1'로만 보인다
+  if (process.env.GITHUB_ACTIONS) { const ce = console.error; console.error = (...a) => { a.forEach(e => { if (e instanceof Error) console.log(`::error title=${name}::${gha(e.stack)}`); }); ce(...a); }; }
   return {
     ok(cond, msg) {
       if (cond) passes++; else fails++;

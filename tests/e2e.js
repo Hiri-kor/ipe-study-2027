@@ -22,6 +22,8 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   page.on('dialog', d => { dialogs.push(d.type() + ':' + d.message().slice(0, 30)); dialogMode === 'accept' ? d.accept() : d.dismiss(); });
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await sleep(120); };
   const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('ipe2027-study-v1') || '{}'));
+  // 쓴 답은 멈춘 지 0.8초 뒤에 저장된다. 느린 기계에서는 0.9초를 기다려도 모자라서, 저장된 것을 보고 넘어간다(끝내 안 되면 다음 검사가 실패로 알림)
+  const draftHas = w => page.waitForFunction(w => JSON.stringify(IPEStore.get().drafts.pmock || 0).includes(w), { timeout: 8000 }, w).catch(() => {});
   const badge = async () => +(await page.$eval('#wrongCount', e => e.textContent));
   // 그 문제를 n일 전에 푼 것으로 바꾼다(복습 간격 확인용)
   const ago = (qid, n) => page.evaluate((q, n) => { const s = IPEStore.get(), t = Date.now() - n * 86400000; if (s.stats[q]) s.stats[q].t = t; if (s.wrong[q]) s.wrong[q].t = t; }, qid, n);
@@ -267,7 +269,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(await page.$$eval('.q', qs => qs.every(q => q.querySelector('.pm-field input, .pm-field textarea'))), '문제마다 답칸');
   // 답 쓰기 → 나갔다 오면 그대로
   const firstShort = pq.find(x => QBY[x].type === 'short');
-  await page.type(`.q[data-qid="${firstShort}"] input`, 'abc'); await sleep(900);
+  await page.type(`.q[data-qid="${firstShort}"] input`, 'abc'); await draftHas('"abc"');
   ok((await store()).drafts.pmock.ans[firstShort] === 'abc', '쓴 답 자동 저장');
   await page.keyboard.press('Enter'); await sleep(100);
   ok(await page.evaluate(q => { const c = document.querySelector('.q.cur'); return c && c.previousElementSibling && c.previousElementSibling.dataset.qid === q; }, firstShort), '답칸에서 Enter → 다음 문제');
@@ -327,7 +329,7 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(!dialogs.length, '손대지 않은 모의고사는 확인 없이 나감');
   // 시계가 빠른 기기에서 온 지운 기록이 있어도 새로 푸는 모의고사가 지워지지 않음
   await page.evaluate(() => { IPEStore.get().del['drafts:pmock'] = Date.now() + 600000; });
-  await go('#/pmock'); await page.type('.q input', 'a'); await sleep(900);
+  await go('#/pmock'); await page.type('.q input', 'a'); await draftHas('"a"');
   ok(await page.evaluate(() => !!IPESync.merge(IPEStore.get(), { del: { 'drafts:pmock': Date.now() + 590000 } }).drafts.pmock), '기기 시계가 달라도 새 모의고사 유지');
   // 시간 종료 → 자동 제출, 미응답은 0점
   await go('#/'); await page.evaluate(() => { IPEStore.get().drafts.pmock.left = 1500; }); await go('#/pmock'); await sleep(2600);
