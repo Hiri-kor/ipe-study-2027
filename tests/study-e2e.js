@@ -131,6 +131,10 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       const base = await ask(S.base), forms = []; for (const w of S.forms) forms.push(await ask(w));
       const head = await ask(S.head), some = await ask(S.some), zero = await ask('없는말xyz');
       ok(!/줄여서|일부/.test(base[0]) && base[1] && forms.every(x => x[0].includes('줄여서 찾았습니다: ' + S.base + '.') && x[1] === base[1]) && /일부 낱말/.test(some[0]) && some[1].split(',')[0] === head[1].split(',')[0] && !zero[1], say('말투가 붙은 검색어 ' + JSON.stringify([forms.map(x => x[0]), some[0], zero])));
+      // 한/영 키를 잘못 두고 친 말
+      const K = ex.dir ? [['rufcmrrkqt', '결측값'], ['ㅔㅊㅁ', 'pca']] : [['wjdrbghk', '정규화'], ['WJDRBGHK', '정규화'], ['ㅅ체', 'tcp'], ['dmdwlqeh rufgkqeh', '응집도 결합도']], kr = [];
+      for (const [typed, want] of K) { const a = await ask(typed), b = await ask(want); kr.push(a[0].includes('한/영 키가 바뀐 것으로 보고 찾았습니다: ' + want + '.') && a[1] === b[1]); }
+      ok(kr.every(Boolean), say('한/영 키가 바뀐 검색어 ' + JSON.stringify(kr)));
       await ask(S.forms[0]); await page.click('.search-hit'); await sleep(200);
       ok(await page.evaluate(w => [...document.querySelectorAll('mark.found')].some(m => m.textContent.includes(w)), S.base), say('줄여서 찾은 결과를 누르면 찾은 말을 표시'));
       // 고대비 화면(검은 바탕): 강조한 말이 보이고, 누른 단추와 고른 보기가 구별된다

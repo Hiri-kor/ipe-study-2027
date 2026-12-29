@@ -1417,8 +1417,23 @@
       return pagesWith(queryOf(o.words)).filter(function (h) { return h.i === o.i; })[0];
     }).filter(Boolean);
   }
-  function renderSearch(q) {
-    $('#searchInput').value = q;   // 새로고침하거나 뒤로 가도 지금 검색어가 보이게
+  // 한/영 키를 잘못 두고 친 말을 바꾼다(두벌식): wjdrbghk → 정규화, ㅅ체 → tcp. 바꿀 수 없으면 ''
+  var CHO = 'rRseEfaqQtTdwWczxvg', JUNG = 'k o i O j p u P h hk ho hl y n nj np nl b m ml l'.split(' '),
+    JONG = ' r R rt s sw sg e f fr fa fq ft fx fv fg a q qt t T d w c z x v g'.split(' '),
+    JAMO = 'r R rt s sw sg e E f fr fa fq ft fx fv fg a q Q qt t T d w W c z x v g'.split(' ').concat(JUNG);   // ㄱ(U+3131)부터 차례로
+  function swapKeys(q) {
+    if (/[ㄱ-ㅣ가-힣]/.test(q)) return q.replace(/[ㄱ-ㅣ]/g, function (c) { return JAMO[c.charCodeAt(0) - 0x3131]; }).replace(/[가-힣]/g, function (c) {
+      var n = c.charCodeAt(0) - 0xAC00;
+      return CHO.charAt(Math.floor(n / 588)) + JUNG[Math.floor(n % 588 / 28)] + JONG[n % 28];
+    });
+    var t = (/[a-z]/.test(q) ? q : q.toLowerCase()).replace(/[A-Z]/g, function (c) { return /[RETQWOP]/.test(c) ? c : c.toLowerCase(); })
+      .replace(/([rRseEfaqQtTdwWczxvg])(hk|ho|hl|nj|np|nl|ml|[koiOjpuPhynbml])((?:rt|sw|sg|fr|fa|fq|ft|fx|fv|fg|qt|[rRsefaqtTdwczxvg])(?![koiOjpuPhynbml]))?/g, function (m, a, b, c) {
+        return String.fromCharCode(0xAC00 + CHO.indexOf(a) * 588 + JUNG.indexOf(b) * 28 + JONG.indexOf(c || ''));
+      });
+    return /[가-힣]/.test(t) && !/[a-z]/i.test(t) ? t : '';
+  }
+  // 찾기: { hits: 페이지, mine: 내가 올린 문제 id, how: 그대로는 없어 바꿔 찾았으면 그 설명, some: 일부 낱말만 맞음 }
+  function lookup(q) {
     var words = q.trim().split(/\s+/).map(function (w) { return squash(w).s; }).filter(Boolean);
     var f = queryOf(words), hits = words.length ? pagesWith(f) : [], mineHits = words.length ? mineWith(f) : [], how = '';
     if (!hits.length && !mineHits.length && words.length) {
@@ -1429,9 +1444,19 @@
       }
       if (!how && plain.length > 1) {
         hits = pagesWithSome(plain);
-        if (hits.length) how = '모두 나오는 곳이 없어 일부 낱말로 찾았습니다. ';
+        if (hits.length) return { hits: hits, mine: [], how: '모두 나오는 곳이 없어 일부 낱말로 찾았습니다. ', some: true };
       }
     }
+    return { hits: hits, mine: mineHits, how: how };
+  }
+  function renderSearch(q) {
+    $('#searchInput').value = q;   // 새로고침하거나 뒤로 가도 지금 검색어가 보이게
+    var r = lookup(q), other = r.hits.length || r.mine.length ? '' : swapKeys(q);
+    if (other) {
+      var r2 = lookup(other);
+      if (!r2.some && (r2.hits.length || r2.mine.length)) { r = r2; r.how = '한/영 키가 바뀐 것으로 보고 찾았습니다: <b>' + esc(other) + '</b>. '; }
+    }
+    var hits = r.hits, mineHits = r.mine, how = r.how;
     var html = '<article class="page"><h1>검색: ' + esc(q) + '</h1><p class="lead">' + how + hits.length + '개 페이지' + (mineHits.length ? ', 내가 올린 문제 ' + mineHits.length + '개' : '') + '에서 찾았습니다.</p>';
     if (!hits.length && !mineHits.length) html += '<div class="empty">찾는 용어가 없습니다. 더 짧게, 또는 영문 약어(' + EXAM.searchHint + ')로 찾아보세요.</div>';
     hits.forEach(function (h) {
