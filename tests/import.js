@@ -118,12 +118,18 @@ ok(r.items.length === 3 && r.items[0].a === 3 && r.items[0].my === 1 && r.items[
 });
 r = I.parseText('1. 문제\n① a\n② b\n1) 덧붙인 글\n정답: ②', {});
 ok(r.items.length === 1 && r.items[0].o.length === 2 && r.items[0].a === 2, '①② 보기 뒤의 1)은 보기를 조건으로 바꾸지 않음');
-// 정답이 여러 개면 하나만 저장하지 않고 알린다
+// 정답이 여러 개면 알리지 않고 모두 정답으로 저장한다(a: 첫 정답, also: 나머지)
+const both = g => !g.errors.length && g.items.length === 1 && g.items[0].a === 1 && eq(g.items[0].also, [3]);
 ['①, ③', '①③', '1, 3', '1번, 3번', '① 및 ③'].forEach(v => {
   const g = I.parseText('1. 문제\n① a\n② b\n③ c\n정답: ' + v, {});
-  ok(!g.items.length && g.errors.length === 1 && /정답이 여러 개임\(①, ③\)/.test(g.errors[0].msg), '복수 정답 ' + v + ' → 오류로 알림');
+  ok(both(g), '복수 정답 ' + v + ' → 모두 정답 ' + JSON.stringify(g));
 });
-ok(/여러 개/.test(I.parseText('1. 문제\n1) a (정답)\n2) b\n3) c (정답)', {}).errors[0].msg), '보기에 (정답) 표시가 둘이면 알림');
+ok(both(I.parseText('1. 문제\n1) a (정답)\n2) b\n3) c (정답)', {})), '보기에 (정답) 표시가 둘이면 모두 정답');
+ok(!('also' in I.parseText('1. 문제\n① a\n② b\n정답: ②', {}).items[0]) && /정답 번호/.test(I.parseText('1. 문제\n① a\n② b\n정답: ①, ③', {}).errors[0].msg), '정답이 하나면 also 없음, 없는 보기가 섞인 복수 정답은 알림');
+{
+  const g = I.parseText('1. 문제\n① a\n② b\n③ c\n2. 문제2\n① a\n② b\n\n1. ①,③ 2. ②', {});
+  ok(!g.errors.length && g.items.length === 2 && g.items[0].a === 1 && eq(g.items[0].also, [3]) && g.items[1].a === 2 && !g.items[1].also, '끝에 모은 정답표의 복수 정답 ' + JSON.stringify(g));
+}
 r = I.parseText('1. 순서는?\n① 1, 2\n② 2, 1\n정답: 2, 1\n2. 문제\n① a\n② b\n정답: ②, ②', {});
 ok(r.items.length === 2 && r.items[0].a === 2 && r.items[1].a === 2, '보기 글과 같은 정답·같은 번호를 두 번 적은 것은 하나로');
 // 해설이 정답보다 먼저, 해설 속 번호 목록
@@ -166,7 +172,7 @@ r = I.parseText('1. 설명하는 용어는?\nA. 조건\nB. 조건\n정답: 결�
 ok(r.items.length === 1 && r.items[0].type === 'short' && r.items[0].q === '설명하는 용어는?\nA. 조건\nB. 조건' && eq(r.items[0].ans, ['결합도']), 'A. B. 조건이 있는 단답은 그대로');
 r = I.parseText('1. 모두 고른 것은?\nA. 갑\nB. 을\n① A\n② A, B\n정답: ②', {});
 ok(r.items.length === 1 && eq(r.items[0].o, ['A', 'A, B']) && r.items[0].a === 2, 'A. B. 조건 + ①② 보기');
-ok(/여러 개/.test((I.parseText('1. 문제\nA. a\nB. b\nC. c\n정답: A, C', {}).errors[0] || {}).msg) && /여러 개/.test((I.parseText('1. 문제\n(1) a\n(2) b\n(3) c\n정답: (1), (3)', {}).errors[0] || {}).msg), 'A, C·(1), (3)도 복수 정답으로 알림');
+ok(both(I.parseText('1. 문제\nA. a\nB. b\nC. c\n정답: A, C', {})) && both(I.parseText('1. 문제\n(1) a\n(2) b\n(3) c\n정답: (1), (3)', {})), 'A, C·(1), (3)도 모두 정답');
 r = I.parseText('1. 결과는?\nq1.next = null;\nQ1.next();\n정답: 3', {});
 ok(r.items.length === 1 && /q1\.next[^]*Q1\.next/.test(r.items[0].q), '코드의 q1.next는 문제 번호가 아님');
 
@@ -189,6 +195,28 @@ ok(r.items.length === 1 && r.items[0].sub === 's2' && r.items[0].a === 3, '배�
 r = I.parseJSON('{"items":[{"q":"","o":["a","b"],"a":1},{"q":"x","o":["a"],"a":1},{"q":"y","o":["a","b"],"a":5},{"q":"z","o":["a","b"],"a":1}]}');
 ok(r.items.length === 1 && r.errors.length === 3 && /문제가 비어/.test(r.errors[0].msg) && /보기는 2~5개/.test(r.errors[1].msg) && /정답 번호/.test(r.errors[2].msg), '잘못된 항목은 이유와 함께 제외');
 ok(/JSON 형식이 아닙니다/.test(I.parseJSON('{abc').errors[0].msg) && /items/.test(I.parseJSON('{"a":1}').errors[0].msg), 'JSON 오류 안내');
+// AI가 준 답을 그대로 붙인 글: 코드 블록, 앞뒤 설명, 끝 쉼표
+{
+  const J = JSON.stringify({ title: 'T', items: [{ q: '문제 [1] {x}, }', o: ['가', '나,]'], a: 2 }] });
+  const F = '```';
+  [['코드 블록', F + 'json\n' + J + '\n' + F], ['앞뒤 설명', '다음은 [변환] 결과입니다.\n' + F + 'json\n' + J + '\n' + F + '\n확인해 주세요.'], ['끝 쉼표', J.replace(/\}\]\}$/, ',}, ],}')]].forEach(([name, t]) => {
+    const g = I.parseJSON(t); ok(!g.errors.length && g.set === 'T' && g.items.length === 1 && g.items[0].q === '문제 [1] {x}, }' && g.items[0].o[1] === '나,]' && g.items[0].a === 2, 'JSON ' + name + ' ' + JSON.stringify(g));
+  });
+  const two = I.parseJSON(F + 'json\n' + J + '\n' + F + '\n' + F + 'json\n' + J + '\n' + F);
+  ok(!two.items.length && /JSON 형식이 아닙니다/.test(two.errors[0].msg), 'JSON 덩어리가 둘이면 하나만 조용히 읽지 않고 알림');
+  const cut = I.parseJSON('{"items":[{"q":"가","o":["a","b"],"a":1},{"q":"나","o":["a","b"]'); ok(!cut.items.length && /JSON 형식이 아닙니다/.test(cut.errors[0].msg), '중간에 끊긴 JSON은 알림 ' + JSON.stringify(cut));
+  const single = I.parseJSON(JSON.stringify({ q: '하나', o: ['a', 'b'], a: 1 })); ok(single.items.length === 1 && single.items[0].q === '하나', '문제 하나만 있는 JSON');
+}
+// 정답과 보기의 여러 모양
+{
+  const g = x => I.check(Object.assign({ q: '문제', o: ['가', '나', '다'] }, x)), a = x => { const r = g(x); return r.errors.length ? r.errors.join() : r.item.a; };
+  ok(a({ a: 'C' }) === 3 && a({ a: 'b' }) === 2 && a({ a: '다' }) === 3 && a({ a: [3] }) === 3 && a({ answer: '②' }) === 2 && a({ a: '3번' }) === 3, '정답을 영문·보기 글·배열로 적은 것');
+  ok([[1, 3], ['①', '③'], '①, ③', '1, 3', 'A, C', ['A', 'C']].every(v => both({ errors: g({ a: v }).errors, items: [g({ a: v }).item] })), 'JSON의 복수 정답도 모두 정답 ' + JSON.stringify([[1, 3], '①, ③', '1, 3', 'A, C', ['A', 'C']].map(v => a({ a: v }))));
+  ok(a({ o: ['B', 'A'], a: 'A' }) === 2 && /찾지 못함/.test(a({ a: 'E' })) && /찾지 못함/.test(a({ a: '라' })) && /찾지 못함/.test(a({ a: 0 })) && /찾지 못함/.test(a({ o: ['가', '가'], a: '가' })), '보기 글이 먼저, 없는 보기나 겹치는 보기는 찾지 못함');
+  const o = g({ o: { A: '가', B: '나' }, a: 'B' }); ok(!o.errors.length && eq(o.item.o, ['가', '나']) && o.item.a === 2, '보기를 { A, B }로 적은 것');
+  const c = g({ o: null, choices: ['① 가', '② 나'], a: 2, my: 'A', explanation: '까닭' }); ok(!c.errors.length && eq(c.item.o, ['가', '나']) && c.item.my === 1 && c.item.e === '까닭', 'choices·explanation, 보기 앞 번호 떼기 ' + JSON.stringify(c));
+  ok(eq(g({ o: ['A. 가', 'B. 나'], a: 1 }).item.o, ['가', '나']) && eq(g({ o: ['② 가', '① 나'], a: 1 }).item.o, ['② 가', '① 나']) && eq(g({ o: ['1.5', '2.5'], a: 1 }).item.o, ['1.5', '2.5']), '차례가 맞는 번호만 뗌');
+}
 r = I.parseJSON(JSON.stringify({ items: Array.from({ length: 301 }, () => ({ q: 'q', o: ['a', 'b'], a: 1 })) }));
 ok(r.items.length === 300 && /300문제까지/.test(r.errors[0].msg), '한 번에 300문제까지');
 ok(I.check({ q: 'x'.repeat(5000), o: ['a', 'b'], a: 1 }).errors.some(e => /너무 김/.test(e)), '너무 긴 글은 거부');

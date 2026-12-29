@@ -344,6 +344,25 @@ const TEXT = `2024년 2회 필기
   }
   ok([...orders.no].join() === '01234' && [...orders.all].join() === '01234', '보기를 번호("②번은")나 자리("위의 것 모두")로 가리키면 적은 순서 그대로 ' + [...orders.no, ...orders.all]);
   ok([0, 1, 2, 3, 4].every(i => [...orders['lab' + i]].join() === '01234'), '해설이 보기를 1)·A.·보기 B·(2)·가.로 가리켜도 적은 순서 그대로 ' + [0, 1, 2, 3, 4].map(i => orders['lab' + i].size));
+  // 17) 정답이 여러 개인 문제: 어느 것을 골라도 정답, 나머지는 오답. 내보내기·고치기에서도 정답이 줄지 않는다
+  {
+    await go('#/mine'); await page.click('#mtab-text'); await page.$eval('#mSet', e => { e.value = ''; e.dispatchEvent(new Event('input')); }); await page.type('#mSet', '복수');
+    await page.$eval('#mText', e => { e.value = '1. 복수 문제\n① 하나\n② 둘\n③ 셋\n④ 넷\n정답: ①, ③\n해설: 까닭'; });
+    await page.click('#mParseText'); await sleep(60);
+    const pv = await page.$eval('.mine-preview', e => e.textContent);
+    ok(/1문제를 읽었습니다/.test(pv) && !/복수 정답|여러 개/.test(pv.replace('복수 문제', '')), '복수 정답 문제를 안내 없이 읽음 ' + pv.slice(0, 120));
+    await page.click('#mAdd'); await sleep(80);
+    const cid = await page.evaluate(() => { const c = IPEStore.get().custom; return Object.keys(c).find(k => c[k].q === '복수 문제'); }), one = `.q[data-qid="c:${cid}"]`;
+    const pickOne = async i => { await go('#/'); await go('#/mine/solve/' + encodeURIComponent('복수')); await page.click(`${one} .opts button[data-i="${i}"]`); await sleep(40); return page.$eval(one, e => ({ v: e.querySelector('.verdict').textContent, t: e.querySelector('.explain').textContent, right: [...e.querySelectorAll('.opts button.correct')].map(b => b.dataset.i).sort().join('') })); };
+    const p0 = await pickOne(0), p2 = await pickOne(2), p1 = await pickOne(1);
+    ok(p0.v === '정답' && p2.v === '정답' && p1.v === '오답' && [p0, p1, p2].every(x => x.right === '02' && !/복수 정답/.test(x.t)), '두 정답 가운데 어느 것을 골라도 정답 ' + JSON.stringify([p0, p2, p1]));
+    await go('#/mine/edit/' + cid); 
+    ok(await page.$eval('#mForm', f => f.multi.checked && [...f.querySelectorAll('input[name=a]:checked')].map(x => x.value).join() === '1,3'), '고치기 화면에 두 정답이 표시됨');
+    await page.click('#mForm button[type=submit]'); await sleep(60);
+    const c1 = await page.evaluate(k => IPEStore.get().custom[k], cid); ok(c1.a === 1 && JSON.stringify(c1.also) === '[3]', '그대로 저장해도 두 정답 유지 ' + JSON.stringify(c1));
+    await go('#/mine/edit/' + cid); await page.click('#mForm input[name=multi]'); await page.click('#mForm input[name=a][value="2"]'); await page.click('#mForm button[type=submit]'); await sleep(60);
+    const c2 = await page.evaluate(k => IPEStore.get().custom[k], cid); ok(c2.a === 2 && !c2.also, '정답 하나로 바꾸면 하나만 저장 ' + JSON.stringify(c2));
+  }
   ok(orders.mix.size > 1, '그 밖의 올린 문제는 보기를 섞음 ' + orders.mix.size + '가지');
 
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

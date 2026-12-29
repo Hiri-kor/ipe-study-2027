@@ -135,6 +135,8 @@ for (const p of pages) {
     } else if (q.type === 'short') {
       st.short++;
       if (!Array.isArray(q.ans) || !q.ans.length || q.ans.some(a => typeof a !== 'string' || !a.trim())) err('단답 정답 형식', qid);
+      // 한 줄 입력칸은 줄바꿈을 지워 'True\n4'가 'True4'가 된다. 여러 줄 출력은 띄어쓰기로 적는다
+      else if (q.ans.some(a => /[\r\n\t]/.test(a))) err('단답 정답에 줄바꿈이 있음(띄어쓰기로 쓰기)', qid, q.ans);
       else if (!q.ans.every(a => GRADE.short(q, a))) err('단답 정답이 자기 채점을 통과하지 못함', qid, q.ans);
     } else {
       st.mc++;

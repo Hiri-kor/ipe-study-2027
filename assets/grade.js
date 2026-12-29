@@ -15,7 +15,8 @@
   function part(p, input) {
     var ans = p.ans || [];
     if (p.kind === 'num') {
-      var x = num(input), tol = Math.abs(+p.tol || 0);
+      // Colab에 찍힌 그대로 옮긴 값('np.float64(0.85)')과 전각 숫자도 읽는다
+      var x = num(plain(input).replace(/^(?:np|numpy)\.(?:float|int)\d*\(([^()]+)\)$/, '$1')), tol = Math.abs(+p.tol || 0);
       if (isNaN(x)) return false;
       return ans.some(function (a) { var y = num(a); return !isNaN(y) && Math.abs(x - y) <= tol + 1e-9; });
     }

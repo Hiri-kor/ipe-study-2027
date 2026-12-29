@@ -33,8 +33,38 @@
   }
   function str(v) { return v == null ? '' : String(v).replace(/\r\n?/g, '\n').trim(); }
 
+  // JSON의 보기: 배열이나 { A: '가', B: '나' }. 모든 보기 앞에 차례대로 붙은 번호('① 가', 'A. 가')는 뗀다
+  var OPT_MARK = [/^([①②③④⑤])\s*(?=\S)/, /^\(?([1-5])\)\s*(?=\S)/, /^\(?([A-E])[.)]\s+(?=\S)/];
+  function optList(opts) {
+    if (opts && typeof opts === 'object' && !Array.isArray(opts)) opts = Object.keys(opts).map(function (k) { return opts[k]; });
+    if (!Array.isArray(opts)) return [];
+    opts = opts.map(str);
+    OPT_MARK.some(function (re, k) {
+      var hit = opts.length > 1 && opts.every(function (t, i) { var m = t.match(re); return m && m[1] === [CIRC, '12345', ALPHA][k].charAt(i); });
+      if (hit) opts = opts.map(function (t) { return t.replace(re, ''); });
+      return hit;
+    });
+    return opts;
+  }
+  // JSON의 정답 → 번호(1부터). 보기 글이나 A~E로 적은 것도 찾고, 여러 개면 '①, ③', 못 찾으면 NaN
+  function pick(v, opts, keys) {
+    if (Array.isArray(v)) {
+      var nos = v.map(function (x) { return pick(x, opts, keys); });
+      if (nos.length > 1 && nos.every(function (n) { return n >= 1; })) return circles(nos) || nos[0];
+      return nos.length === 1 ? nos[0] : NaN;
+    }
+    if (typeof v === 'number') return v;
+    v = str(v);
+    var at = keys.indexOf(v) >= 0 ? keys.indexOf(v) : opts.indexOf(v), letter = v.match(/^\(?([A-E])[.)]?$/i);
+    var many = at < 0 && (manyOf(v) || (/^[A-E](\s*[,\/·]\s*[A-E])+$/i.test(v) && circles(v.toUpperCase().match(/[A-E]/g).map(function (c) { return ALPHA.indexOf(c) + 1; }))));
+    if (many) return many;
+    if (keys.indexOf(v) < 0 && !isNaN(numOf(v))) return numOf(v);   // '3'은 보기 글이 숫자여도 번호로 본다
+    if (at >= 0) return keys.indexOf(v) >= 0 || opts.lastIndexOf(v) === at ? at + 1 : NaN;
+    return letter ? ALPHA.indexOf(letter[1].toUpperCase()) + 1 : NaN;
+  }
+
   // 문제 하나 검사 → { item, errors[] }
-  //   저장용 item: { type:'mc'|'short', set, sub, q, o[], a(1부터), my(1부터, 없으면 0), ans[], e, code }
+  //   저장용 item: { type:'mc'|'short', set, sub, q, o[], a(1부터), also[](정답이 여러 개일 때 a 말고 나머지), my(1부터, 없으면 0), ans[], e, code }
   function check(raw, defaults) {
     defaults = defaults || {};
     var errs = [], it = {};
@@ -45,16 +75,15 @@
     var other = !!(raw.exam && EXAM_ID && raw.exam !== EXAM_ID);
     it.sub = other ? subjectOf(defaults.subject) : subjectOf(raw.subject != null && raw.subject !== '' ? raw.subject : (raw.sub != null ? raw.sub : defaults.subject));
     it.q = str(raw.q || raw.question);
-    it.e = str(raw.e || raw.explain || raw.memo);
+    it.e = str(raw.e || raw.explain || raw.explanation || raw.memo);
     it.code = str(raw.code);
     var pg = str(raw.page || raw.pg);   // 연결한 세부항목 페이지 id(있을 때만 저장). 실제 있는 페이지인지는 화면에서 확인
     if (!other && (raw.exam || !defaults.foreign) && /^[a-z0-9][a-z0-9-]{0,29}$/.test(pg)) it.pg = pg;
     if (!it.q) errs.push('문제가 비어 있음');
-    if (raw.many) errs.push('정답이 여러 개임(' + raw.many + '). 정답이 하나인 문제만 올릴 수 있음');
     if (it.q.length > LIMIT.q) errs.push('문제가 너무 김(' + LIMIT.q + '자까지)');
     if (it.e.length > LIMIT.e) errs.push('해설이 너무 김(' + LIMIT.e + '자까지)');
     if (it.code.length > LIMIT.code) errs.push('코드가 너무 김(' + LIMIT.code + '자까지)');
-    var opts = raw.o || raw.options;
+    var opts = raw.o || raw.options || raw.choices;
     var isShort = raw.type === 'short' || (!opts && (raw.ans != null || raw.answer != null && isNaN(numOf(raw.answer))));
     if (isShort) {
       it.type = 'short';
@@ -66,13 +95,17 @@
       if (myS) it.myText = myS.slice(0, LIMIT.o);
     } else {
       it.type = 'mc';
-      it.o = Array.isArray(opts) ? opts.map(str) : [];
+      var keys = opts && typeof opts === 'object' && !Array.isArray(opts) ? Object.keys(opts) : [];
+      it.o = optList(opts);
       if (it.o.length < 2 || it.o.length > 5) errs.push('보기는 2~5개여야 함(지금 ' + it.o.length + '개)');
       else if (it.o.some(function (x) { return !x; })) errs.push('빈 보기가 있음');
       if (it.o.some(function (x) { return x.length > LIMIT.o; })) errs.push('보기가 너무 김');
-      it.a = numOf(raw.a != null ? raw.a : raw.answer);
-      if (!(it.a >= 1 && it.a <= it.o.length)) { errs.push('정답 번호를 찾지 못함'); it.a = 0; }
-      var my = numOf(raw.my);
+      var a = raw.many || pick(raw.a != null ? raw.a : raw.answer, it.o, keys);
+      var right = typeof a === 'string' ? a.split(', ').map(numOf) : [a];   // '①, ③' → [1, 3]: 어느 것을 골라도 정답
+      if (!right.every(function (n) { return n >= 1 && n <= it.o.length; })) { errs.push('정답 번호를 찾지 못함'); right = [0]; }
+      it.a = right[0];
+      if (right.length > 1) it.also = right.slice(1);
+      var my = pick(raw.my, it.o, keys);
       it.my = my >= 1 && my <= it.o.length ? my : 0;
     }
     return { item: it, errors: errs };
@@ -90,12 +123,31 @@
     return { set: str(defaults.set), items: items, errors: errors };
   }
 
+  // AI가 준 답을 그대로 붙인 글도 읽는다: 앞뒤의 설명과 코드 블록 표시, 닫는 괄호 앞의 쉼표. 덩어리가 둘이거나 끊긴 글은 처음 오류를 그대로 알린다
+  function readJSON(text) {
+    text = String(text).replace(/^\uFEFF/, '');
+    try { return JSON.parse(text); }
+    catch (e) {
+      var starts = [text.indexOf('{'), text.indexOf('[')].filter(function (i) { return i >= 0; }).sort(function (a, b) { return a - b; });
+      for (var i = 0; i < starts.length; i++) {
+        var body = text.slice(starts[i], text.lastIndexOf(text.charAt(starts[i]) === '{' ? '}' : ']') + 1);
+        // 따옴표 안의 글은 그대로 두고 남는 쉼표만 지운다
+        body = body.replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, function (_, s) { return s || ''; });
+        try {
+          var data = JSON.parse(body);
+          if (!Array.isArray(data) || data.every(function (x) { return x && typeof x === 'object' && !Array.isArray(x); })) return data;
+        } catch (e2) {}
+      }
+      throw e;
+    }
+  }
+
   // opts.foreign: 글이 다른 시험 문제로 보임(화면에서 판단)
   function parseJSON(text, opts) {
     var data;
-    try { data = JSON.parse(String(text).replace(/^\uFEFF/, '')); }
+    try { data = readJSON(text); }
     catch (e) { return { set: '', items: [], errors: [{ n: 0, msg: 'JSON 형식이 아닙니다: ' + e.message }] }; }
-    var list = Array.isArray(data) ? data : (data && (data.items || data.questions));
+    var list = Array.isArray(data) ? data : (data && (data.items || data.questions || ((data.q || data.question) && [data])));
     if (!Array.isArray(list)) return { set: '', items: [], errors: [{ n: 0, msg: 'items 배열을 찾지 못했습니다.' }] };
     return finish(list, { set: data.title || data.set || '', subject: data.subject, foreign: !!(opts && opts.foreign) });
   }
@@ -125,7 +177,7 @@
     says: /^\s*정\s*답은\s*([①②③④⑤]|[1-5](?=\s*번))\s*번?\s*(?:입니다|이다|임)?\s*\.?\s*$/,
     alone: /^\s*[\[【(<]?\s*정\s*답\s*(표|및\s*해\s*설)?\s*[\]】)>]?\s*[:：]?\s*$/,
     both: /\s+(?=[\[【(]\s*해\s*설\s*[\]】)]|해\s*설\s*[:：])/,
-    table: /^\s*(?:\d{1,3}\s*(?:[.):번]\s*)?[①②③④⑤]\s*(?:[,\/|]\s*)?)+$/
+    table: /^\s*(?:\d{1,3}\s*(?:[.):번]\s*)?[①②③④⑤](?:[,·]?\s?[①②③④⑤])*\s*(?:[,\/|]\s*)?)+$/
   };
   function tidy(lines) {
     var out = [];
@@ -260,12 +312,12 @@
     // '1. ② 2. ①'처럼 끝에 모아 적은 정답표: 정답이 없는 같은 번호의 문제에 앞에서부터 채운다
     function answerTable(t) {
       if (!TIDY.table.test(t)) return false;
-      var pairs = t.match(/\d{1,3}\s*[.):번]?\s*[①②③④⑤]/g).map(function (p) { return { n: parseInt(p, 10), a: CIRC.indexOf(p.charAt(p.length - 1)) + 1 }; });
+      var pairs = t.match(/\d{1,3}\s*[.):번]?\s*[①②③④⑤](?:[,·]?\s?[①②③④⑤])*/g).map(function (p) { var nos = p.match(/[①②③④⑤]/g).map(numOf); return { n: parseInt(p, 10), a: nos[0], many: circles(nos) }; });
       var open = function (n) { return list.filter(function (r) { return r.n === n && r.o && r.o.length && !r.a && !r.many; })[0]; };
       var mine = cur && cur.o.length && !cur.a && !cur.ansText && pairs.some(function (p) { return p.n === cur.no; });
       if (!mine && !pairs.some(function (p) { return open(p.n); })) return false;
       push();
-      pairs.forEach(function (p) { var r = open(p.n); if (r) r.a = p.a; });
+      pairs.forEach(function (p) { var r = open(p.n); if (r) { r.a = p.a; r.many = p.many; } });
       return true;
     }
     function addExplain(t) {

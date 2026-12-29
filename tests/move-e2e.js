@@ -136,7 +136,7 @@ const LINE = /var SITE = \{[^\n]*\};/;
     pmocks: [{ t, score: XSS, right: XSS, n: XSS, pend: XSS }, { t: t + 2, score: 63, pass: true, right: 12, n: 20, used: 5, pend: 0, u: t + 2 }],
     prefs: { examDate: { v: ['2027-03-01'], kind: '필기', t } },
     drafts: { mock: { u: t, left: 1000, sets: 'x' }, pmock: { u: t, left: 1000, qids: [XSS] } },
-    custom: { ok1: { t, set: '회차', sub: 's1', type: 'mc', q: '정상 문제', o: ['가', '나'], a: 1, my: 0, e: '' }, noopt: { t, set: '회차', sub: 's1', type: 'mc', q: '보기 없음', a: 1 }, '"><img src=x onerror="window.__xss=1">': { t, set: '회차', sub: 's1', type: 'mc', q: '이상한 id', o: ['가', '나'], a: 1 }, sh: { t, set: '회차', sub: 'p', type: 'short', q: '단답', ans: ['답'], myText: '내가 쓴 답', e: '해설' } },
+    custom: { ok1: { t, set: '회차', sub: 's1', type: 'mc', q: '정상 문제', o: ['가', '나'], a: 1, also: [2], my: 0, e: '' }, noopt: { t, set: '회차', sub: 's1', type: 'mc', q: '보기 없음', a: 1 }, '"><img src=x onerror="window.__xss=1">': { t, set: '회차', sub: 's1', type: 'mc', q: '이상한 id', o: ['가', '나'], a: 1 }, sh: { t, set: '회차', sub: 'p', type: 'short', q: '단답', ans: ['답'], myText: '내가 쓴 답', e: '해설' } },
     del: {}
   };
   await put(newPage, KEY, null);
@@ -148,7 +148,7 @@ const LINE = /var SITE = \{[^\n]*\};/;
   ok(!(await newPage.evaluate(() => window.__xss)) && !(await newPage.$('#main img[src="x"]')), '기록 파일에 넣은 스크립트가 실행되지 않음');
   ok(errs.length === ne && /모의고사 기록/.test(await text(newPage, '#main .stats')), '모양이 이상한 기록이 있어도 화면이 멈추지 않음 ' + errs.slice(ne).join(' / '));
   ok(Object.keys(r52.done).join() === 's1-1-1' && Object.keys(r52.custom).sort().join() === 'ok1,sh' && r52.mocks.map(m => m.avg).join() === '62' && r52.pmocks.map(m => m.score).join() === '63' && r52.stats['s1-1-1#1'].w === 3, '정상인 기록은 그대로 옮김 ' + JSON.stringify([Object.keys(r52.done), Object.keys(r52.custom), r52.mocks.length, r52.pmocks.length]));
-  ok(r52.custom.sh.myText === '내가 쓴 답' && r52.custom.sh.e === '해설' && r52.custom.sh.sub === 'p' && r52.custom.ok1.t === t, '올린 문제의 내용(내 답·해설·과목·시각)을 그대로 유지');
+  ok(r52.custom.sh.myText === '내가 쓴 답' && r52.custom.sh.e === '해설' && r52.custom.sh.sub === 'p' && r52.custom.ok1.t === t && r52.custom.ok1.a === 1 && r52.custom.ok1.also.join() === '2', '올린 문제의 내용(내 답·해설·과목·시각)을 그대로 유지');
   // 화면에서 만든 실제 기록(필기·실기 모의고사를 푸는 중)은 검사를 거쳐도 바뀌지 않음
   await put(newPage, KEY, GUEST); await newPage.reload({ waitUntil: 'load' });
   await newPage.evaluate(() => { location.hash = '#/mock'; }); await sleep(200);

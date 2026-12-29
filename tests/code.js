@@ -51,7 +51,8 @@ for (const q of allQuestions(loadIPE()).filter(q => q.code).filter((q, i) => !PA
   out = out.replace(/\r/g, '').replace(/\n$/, '');
   const expected = q.type === 'short' ? q.ans : [q.o[q.a]];
   // 첫 번째 정답(화면에 "정답"으로 보이는 값)은 실제 출력과 글자 그대로 같아야 하고, 나머지는 채점 규칙(IPEGrade.short)으로 같으면 된다.
-  const exact = expected[0] === out, loose = GRADE.short({ q: q.q, code, ans: expected }, out);
+  // 단답 정답은 한 줄 입력칸에 쓰므로 여러 줄 출력을 띄어쓰기로 잇는다(tests/check.js)
+  const exact = expected[0] === out || (q.type === 'short' && expected[0] === out.replace(/\n/g, ' ')), loose = GRADE.short({ q: q.q, code, ans: expected }, out);
   if (!exact) { bad++; console.log('DIFF ' + lang.padEnd(5) + q.id.padEnd(12) + JSON.stringify(out) + '  정답 ' + JSON.stringify(expected) + (loose ? '  (채점은 통과)' : '')); }
   else if (process.env.VERBOSE) console.log('OK   ' + lang.padEnd(5) + q.id);
 }

@@ -25,6 +25,9 @@ t(num('0.85'), '0.86', false);
 t(num('0.85', 0.01), '0.86', true);
 t(num('0.85', 0.01), '0.87', false);
 t(num('0.85', 0.01), '0.84', true);
+// Colab에 찍힌 대로 옮긴 값과 전각 숫자·빼기 기호
+t(num('0.85'), 'np.float64(0.85)', true); t(num('-3'), 'np.int64(-3)', true); t(num('0.85'), 'numpy.float64(0.85)', true); t(num('0.85'), '０．８５', true); t(num('-0.5'), '−0.5', true);
+t(num('0.85'), 'np.float64(0.86)', false); t(num('64'), 'np.float64()', false); t(num('0.85'), 'np.float64(0.85', false); t(num('0.85'), '85%', false); t(num('0.85'), '약 0.85', false);
 t(num('0.85'), '', false);
 t(num('0.85'), '   ', false);
 t(num('0.85'), null, false);

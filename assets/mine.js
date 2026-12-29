@@ -89,7 +89,7 @@ window.IPEParts.mine = function (A) {
     var o = { exam: EXAM.id, subject: /^s[1-4]$/.test(c.sub) ? +c.sub.charAt(1) : c.sub === 'p' ? '실기' : undefined, q: c.q };
     if (c.code) o.code = c.code;
     if (c.type === 'short') { o.type = 'short'; o.ans = c.ans; if (c.myText) o.my = c.myText; }
-    else { o.o = c.o; o.a = c.a; if (c.my) o.my = c.my; }
+    else { o.o = c.o; o.a = c.also ? [c.a].concat(c.also) : c.a; if (c.my) o.my = c.my; }
     if (c.e) o.e = c.e;
     if (c.pg) o.page = c.pg;
     return o;
@@ -148,8 +148,9 @@ window.IPEParts.mine = function (A) {
         '<details' + (c.code ? ' open' : '') + '><summary>코드 (문제에 코드가 있을 때만)</summary><textarea name="code" rows="5" class="mono" aria-label="코드">' + ev(c.code) + '</textarea></details>' +
         '<fieldset class="mf-mc"' + (c.type === 'short' ? ' hidden' : '') + '><legend>보기 · 정답에 표시</legend>' +
         nums.map(function (i) {
-          return '<div class="mf-opt"><label class="mf-a" title="정답"><input type="radio" name="a" value="' + i + '"' + (c.a === i ? ' checked' : '') + '><span>' + '①②③④⑤'[i - 1] + '</span></label><input name="o' + i + '" aria-label="보기 ' + i + '" placeholder="보기 ' + i + '" value="' + ev(c.o && c.o[i - 1]) + '"></div>';
+          return '<div class="mf-opt"><label class="mf-a" title="정답"><input type="' + (c.also ? 'checkbox' : 'radio') + '" name="a" value="' + i + '"' + (c.a === i || c.also && c.also.indexOf(i) >= 0 ? ' checked' : '') + '><span>' + '①②③④⑤'[i - 1] + '</span></label><input name="o' + i + '" aria-label="보기 ' + i + '" placeholder="보기 ' + i + '" value="' + ev(c.o && c.o[i - 1]) + '"></div>';
         }).join('') +
+        '<label class="check"><input type="checkbox" name="multi"' + (c.also ? ' checked' : '') + '> 정답을 여러 개 표시(어느 것을 골라도 정답)</label>' +
         '<label>CBT에서 고른 답 <select name="my"><option value="0">모름·생략</option>' + nums.map(function (i) { return '<option value="' + i + '"' + (c.my === i ? ' selected' : '') + '>' + '①②③④⑤'[i - 1] + '</option>'; }).join('') + '</select></label></fieldset>' +
         '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
         '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
@@ -219,7 +220,7 @@ window.IPEParts.mine = function (A) {
       if (r.errors.length) h += '<div class="note"><ul>' + r.errors.map(function (e) { return '<li>' + (e.n ? e.n + '번: ' : '') + esc(e.msg) + (e.q ? ' — ' + esc(e.q) : '') + '</li>'; }).join('') + '</ul>' + (r.items.length ? '읽은 문제만 추가하거나, ' : '') + '글을 고쳐 다시 읽어 오거나 직접 입력으로 넣으세요.</div>';
       if (r.items.length) {
         h += '<ol class="mine-items">' + r.items.map(function (it, i) {
-          var ans = it.type === 'short' ? it.ans.join(' / ') : '①②③④⑤'[it.a - 1] + ' ' + it.o[it.a - 1];
+          var ans = it.type === 'short' ? it.ans.join(' / ') : [it.a].concat(it.also || []).map(function (n) { return '①②③④⑤'[n - 1] + ' ' + it.o[n - 1]; }).join(' / ');
           return '<li><span class="tag">' + previewSubj(it) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span>' +
             '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false, nearFor(it)) + '</select></li>';
         }).join('') + '</ol>';
@@ -270,6 +271,10 @@ window.IPEParts.mine = function (A) {
     form.querySelectorAll('input[name=type]').forEach(function (r) {
       r.onchange = function () { var short = form.type.value === 'short'; form.querySelector('.mf-mc').hidden = short; form.querySelector('.mf-short').hidden = !short; };
     });
+    form.multi.onchange = function () {
+      var first = form.querySelector('input[name=a]:checked');
+      form.querySelectorAll('input[name=a]').forEach(function (x) { x.type = form.multi.checked ? 'checkbox' : 'radio'; x.checked = x === first; });
+    };
     form.onsubmit = function (e) {
       e.preventDefault();
       var short = form.type.value === 'short', pgSel = form.pg.value, raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value, page: pgSel === '*' ? '' : pgSel };
@@ -277,7 +282,7 @@ window.IPEParts.mine = function (A) {
       else {
         raw.o = nums.map(function (i) { return form['o' + i].value; });
         while (raw.o.length > 2 && !raw.o[raw.o.length - 1].trim()) raw.o.pop();   // 보기가 2~3개인 문제
-        raw.a = +((form.querySelector('input[name=a]:checked') || {}).value || 0);
+        raw.a = Array.prototype.map.call(form.querySelectorAll('input[name=a]:checked'), function (x) { return +x.value; });
         raw.my = +form.my.value;
       }
       var r = IPEImport.check(raw, edit ? { set: form.set.value } : defaults());

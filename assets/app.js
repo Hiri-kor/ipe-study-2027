@@ -7,7 +7,7 @@
   // state.stats  : { 문제id: { c: 맞힌 횟수, w: 틀린 횟수, s: 연속 정답, t: 마지막 풀이 시각 } }
   // state.mocks  : [ { t, avg, pass, s: [과목별 점수], used: 걸린 초 } ]  — 모의고사 기록(최근 50회)
   // state.del    : { '종류:키': 지운 시각 } — 지운 기록(기기 간 동기화 때 다른 기기에서 되살아나지 않게). 'mocks'는 그 시각 이전 모의고사 기록 전체 삭제
-  // state.custom : { 내문제id: { t, set, sub, pg, type:'mc'|'short', q, o[], a, my, ans[], myText, e, code } } (pg: 연결한 세부항목 페이지 id, 없을 수 있음) — 다른 CBT에서 틀려 직접 올린 문제(#/mine).
+  // state.custom : { 내문제id: { t, set, sub, pg, type:'mc'|'short', q, o[], a, also[](정답이 여러 개일 때 나머지), my, ans[], myText, e, code } } (pg: 연결한 세부항목 페이지 id, 없을 수 있음) — 다른 CBT에서 틀려 직접 올린 문제(#/mine).
   //                 오답노트·통계에서는 문제id 'c:내문제id'로 쓴다.
   // state.prefs  : { 설정이름: { v: 값, t: 바꾼 시각 } } — 시험일(examDate) 등. 전체 지우기에서도 남긴다.
   // state.pmocks : [ { t, score, pass, right, n, used, pend: 채점 안 한 약술형 수, u: 고친 시각 } ] — 실기 모의고사 기록(최근 50회)
@@ -238,12 +238,14 @@
   // 해설에서만 보는 것: '1) … 2) …', 'A. …', '(2)는', '보기 B', '정답 B'처럼 보기의 표시로 설명한 글(문제에서는 '가. 나.' 조건일 수 있어 보지 않는다)
   var LABELS = /(^|\s)\(?([1-5]|[A-E]|[가나다라마])[.)](\s|$|[은는이가의])|(보기|정답)\s*[:：은는]?\s*[A-E](?![A-Za-z])/;
   function pointsAt(c) { return LABELS.test(String(c.e || '')) || [c.q, c.e].concat(c.o).some(function (t) { return POINTS.test(String(t || '')); }); }
+  // 고른 보기가 정답인지. 올린 문제는 정답이 여러 개일 수 있고(also) 어느 것을 골라도 맞음
+  function isRight(it, i) { return i === it.a || !!it.also && it.also.indexOf(i) >= 0; }
   function mineItem(c) {
     if (c.type === 'short') {
       return { type: 'short', q: brText(c.q), ans: c.ans, code: c.code,
         e: (c.myText ? '<p class="muted">CBT에서 쓴 답: ' + esc(c.myText) + '</p>' : '') + brText(c.e) };
     }
-    return { mine: true, keep: pointsAt(c), q: brText(c.q), o: c.o.map(esc), a: c.a - 1, code: c.code,
+    return { mine: true, keep: pointsAt(c), q: brText(c.q), o: c.o.map(esc), a: c.a - 1, also: Array.isArray(c.also) ? c.also.map(function (n) { return n - 1; }) : null, code: c.code,
       e: (c.my ? '<p class="muted">CBT에서 고른 답: ' + esc(c.o[c.my - 1]) + '</p>' : '') + brText(c.e) };
   }
   function rebuildMine() {
@@ -635,7 +637,7 @@
               if (opts.onPick) opts.onPick(qEl, pick);
               return;
             }
-            var ok = pick === it.a;
+            var ok = isRight(it, pick);
             var how = record(qid, ok);
             reveal(qEl, it, pick, wrongNote(qid, ok, how));
           };
@@ -648,13 +650,13 @@
     btns.forEach(function (x) {
       var i = +x.getAttribute('data-i');   // 원래 보기 인덱스(화면 위치와 다를 수 있음)
       x.disabled = true; x.classList.remove('picked');
-      if (i === it.a) x.classList.add('correct');
+      if (isRight(it, i)) x.classList.add('correct');
       else if (i === pick) x.classList.add('wrong');
     });
     var ex = qEl.querySelector('.explain');
     ex.hidden = false;
-    var ok = pick === it.a;
-    ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답은 ' + '①②③④⑤'[(qEl.getAttribute('data-order') || '').split(',').indexOf(String(it.a))] +
+    var ok = isRight(it, pick), nos = (qEl.getAttribute('data-order') || '').split(',').map(function (i, pos) { return isRight(it, +i) ? '①②③④⑤'[pos] : ''; }).filter(Boolean);
+    ex.innerHTML = '<span class="verdict ' + (ok ? 'ok">정답' : 'bad">' + (pick == null ? '미응답' : '오답')) + '</span>정답은 ' + nos.join(', ') +
       (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + (note || '');
   }
   // 연습문제 안내: 페이지에 있는 문제 유형에 맞는 채점 방법만 적는다(실기 페이지에 "선택하면 채점"이 나오지 않게)
@@ -1133,11 +1135,11 @@
       if (it.type === 'essay') return '<span class="muted">모범 답안</span> ' + prep(it.model);
       if (it.type === 'task') return it.parts.map(function (p, j) { return '(' + (j + 1) + ') ' + esc(p.ans[0]) + (p.tol ? ' <span class="muted">(±' + p.tol + ')</span>' : ''); }).join(' · ');
       if (it.type === 'project') return '<span class="muted">체크리스트</span> ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상';
-      return '①②③④⑤'[printOrder(it).indexOf(it.a)] + ' ' + it.o[it.a];
+      return printOrder(it).map(function (i, pos) { return isRight(it, i) ? '①②③④⑤'[pos] + ' ' + it.o[i] : ''; }).filter(Boolean).join(' / ');
     };
     var items = ids.map(function (k, n) {
       var x = qById[k], it = x.item, st = state.stats[k] || { w: 1 };
-      var body = it.o ? '<ol class="ps-opts">' + printOrder(it).map(function (i, pos) { return '<li' + (i === it.a ? ' class="ps-correct"' : '') + '><span class="on">' + '①②③④⑤'[pos] + '</span> ' + it.o[i] + '</li>'; }).join('') + '</ol>'
+      var body = it.o ? '<ol class="ps-opts">' + printOrder(it).map(function (i, pos) { return '<li' + (isRight(it, i) ? ' class="ps-correct"' : '') + '><span class="on">' + '①②③④⑤'[pos] + '</span> ' + it.o[i] + '</li>'; }).join('') + '</ol>'
         : it.type === 'task' ? it.parts.map(function (p, j) { return '<div class="ps-blank">(' + (j + 1) + ') ' + p.q + '<br>답:</div>'; }).join('')
         : '<div class="ps-blank">' + (it.type === 'essay' ? '답안:' : it.type === 'project' ? '답안 코드:' : '답:') + '</div>';
       var files = it.files && it.files.length ? '<p class="ps-src">데이터: ' + esc(it.files.join(', ')) + (it.answer ? ' · 정답 파일: ' + esc(it.answer) : '') + '</p>' : '';

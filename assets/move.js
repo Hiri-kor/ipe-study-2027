@@ -57,7 +57,7 @@
     }
   };
   function cleanCustom(c) {   // 올린 문제는 직접 입력·JSON과 같은 규칙으로 검사한다(assets/import.js)
-    var it = window.IPEImport.check({ set: c.set, subject: c.sub, q: c.q, e: c.e, code: c.code, page: c.pg, type: c.type, o: c.o, a: c.a, ans: c.ans, my: c.type === 'short' ? c.myText : c.my });
+    var it = window.IPEImport.check({ set: c.set, subject: c.sub, q: c.q, e: c.e, code: c.code, page: c.pg, type: c.type, o: c.o, a: Array.isArray(c.also) ? [c.a].concat(c.also) : c.a, ans: c.ans, my: c.type === 'short' ? c.myText : c.my });
     if (it.errors.length) return null;
     it.item.t = c.t;
     return it.item;
