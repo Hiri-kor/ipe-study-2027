@@ -359,7 +359,7 @@
     return !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: window-controls-overlay)').matches));
   })();
   if (APP) document.documentElement.classList.add('app-mode');
-  var backBtn = null, popped = false, resumeY = null, LAST_KEY = KEY + '-last';
+  var backBtn = null, popped = false, resumeY = null, resumeVer = '', LAST_KEY = KEY + '-last';
   // 같은 사이트의 다른 문서(정처기 ↔ 빅분기)에서 넘어왔으면 그 화면으로 돌아갈 수 있다
   function fromSite() { try { return history.length > 1 && !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { return false; } }
   if (APP) {
@@ -380,14 +380,14 @@
     if (!APP) return;
     var h = location.hash;
     if (!/^#\/./.test(h) || /^#\/(move|backup|search\/)/.test(h)) h = '';   // 처음 화면·옮기기·검색은 이어 볼 것이 없음
-    try { if (h) localStorage.setItem(LAST_KEY, JSON.stringify({ h: h, t: document.title.split(' · ')[0], y: /^#\/(practice|drill)/.test(h) ? 0 : spotY })); else localStorage.removeItem(LAST_KEY); } catch (e) {}
+    try { if (h) localStorage.setItem(LAST_KEY, JSON.stringify({ h: h, t: document.title.split(' · ')[0], y: /^#\/(practice|drill)/.test(h) ? 0 : spotY, v: shownVer })); else localStorage.removeItem(LAST_KEY); } catch (e) {}
   }
   // 앱 아이콘으로 열면 늘 처음 화면부터라(브라우저 탭과 다름) 마지막으로 보던 화면을 이어 볼지 묻는다
   function offerResume() {
     if (!APP || /^#\/./.test(location.hash)) return;
     var last = null; try { last = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) {}
     if (!last || !last.h || last.t === EXAM.title) return;
-    toast('마지막으로 보던 화면: ' + last.t, 10000, { label: '이어 보기', fn: function () { resumeY = last.y || 0; location.hash = last.h; } });
+    toast('마지막으로 보던 화면: ' + last.t, 10000, { label: '이어 보기', fn: function () { resumeY = last.y || 0; resumeVer = last.v === 'easy' || last.v === 'full' ? last.v : ''; location.hash = last.h; } });
   }
   function reloadApp() {
     if (mock.kind() && !confirm('풀던 모의고사는 저장되어 이어서 풀 수 있습니다. 새로고침할까요?')) return false;
@@ -408,7 +408,7 @@
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open && !menuMarked) {
       menuMarked = true;
-      try { var hs = history.state || {}; history.pushState({ y: spotY, d: navDepth, menu: 1, set: hs.set, done: hs.done, a: hs.a }, ''); } catch (e) { menuMarked = false; }
+      try { var hs = history.state || {}; history.pushState({ y: spotY, d: navDepth, menu: 1, set: hs.set, done: hs.done, a: hs.a, v: hs.v }, ''); } catch (e) { menuMarked = false; }
     } else if (!open && menuMarked) { menuMarked = false; history.back(); }
   }
   // 다른 시험으로 가는 버튼(EXAM.other). 넓은 화면은 상단바, 좁은 화면은 목차 맨 위에 보인다(style.css)
@@ -888,11 +888,11 @@
     now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return Math.round((d - now) / 86400000);
   }
-  // EXAM.schedules: 공고된 회차 { name, kind, v: 시험일(기간이면 첫날), end: 기간의 마지막 날 }. 오늘 이후 것만 버튼으로 보여 준다
+  // EXAM.schedules: 공고된 회차 { name, kind, v: 시험일(기간이면 첫날), end: 기간의 마지막 날 }. 끝나지 않은 것만 버튼으로 보여 준다
   var SCHEDULES = EXAM.schedules || [];
   function dayText(ymd) { var p = ymd.split('-'); return +p[1] + '.' + +p[2] + '(' + '일월화수목금토'[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] + ')'; }
   function roundsHTML() {
-    var list = SCHEDULES.filter(function (s) { return dayDiff(s.v) >= 0; });
+    var list = SCHEDULES.filter(function (s) { return dayDiff(s.end || s.v) >= 0; });
     return list.length ? '<div class="rounds" role="group" aria-label="공고된 시험 회차">' + list.map(function (s) {
       return '<button class="btn" type="button" data-round="' + SCHEDULES.indexOf(s) + '"><b>' + esc(s.name) + '</b> ' + dayText(s.v) + (s.end ? '~' + dayText(s.end) : '') + '</button>';
     }).join('') + '</div><span class="muted rounds-or">회차를 고르거나 날짜를 직접 넣으세요. 일정은 바뀔 수 있습니다.</span>' : '';
@@ -903,9 +903,11 @@
       var n = dayDiff(v), wd = '일월화수목금토'[new Date(v + 'T00:00:00').getDay()];
       // 필기처럼 기간 동안 치르는 회차의 첫날로 정했으면 기간임을 알려 준다
       var term = SCHEDULES.filter(function (s) { return s.end && s.v === v && s.kind === (ex.kind || '필기'); })[0];
-      html += '<div class="dday-main"><b class="dday-n">' + (n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : '지남') + '</b><span>' + esc(ex.kind || '필기') + ' 시험 ' + v.replace(/-/g, '.') + ' (' + wd + ')' +
-        (n < 0 ? ' · 다음 시험일을 정해 주세요' : n === 0 ? ' · 오늘 시험입니다. 잘 보세요!' : '') + '</span></div>' +
-        (term ? '<div class="dday-sub">' + esc(term.name) + ' 기간(' + dayText(term.v) + '~' + dayText(term.end) + ')의 첫날입니다. 시험 볼 날을 정했으면 바꿔 주세요.</div>' : '');
+      var now = !!term && n <= 0 && dayDiff(term.end) >= 0;   // 첫날이 지나도 기간이 끝날 때까지는 지난 시험이 아니다
+      html += '<div class="dday-main"><b class="dday-n">' + (n > 0 ? 'D-' + n : now ? '기간 중' : n === 0 ? 'D-DAY' : '지남') + '</b><span>' + esc(ex.kind || '필기') + ' 시험 ' + (now ? dayText(term.v) + '~' + dayText(term.end) : v.replace(/-/g, '.') + ' (' + wd + ')') +
+        (now ? ' · 지금 ' + esc(term.name) + ' 기간입니다' + (n === 0 ? '. 오늘 시험이면 잘 보세요!' : '') : n < 0 ? ' · 다음 시험일을 정해 주세요' : n === 0 ? ' · 오늘 시험입니다. 잘 보세요!' : '') + '</span></div>' +
+        (now ? '<div class="dday-sub">시험 볼 날을 정했으면 바꿔 주세요. 시험을 마쳤으면 다음 시험일로 바꾸면 됩니다.</div>' :
+          term && n > 0 ? '<div class="dday-sub">' + esc(term.name) + ' 기간(' + dayText(term.v) + '~' + dayText(term.end) + ')의 첫날입니다. 시험 볼 날을 정했으면 바꿔 주세요.</div>' : '');
       // 실기 시험이면 실기 모의고사, 필기면 필기 모의고사 추이를 보여 준다
       var pr = ex.kind === '실기', ms = (pr ? state.pmocks : state.mocks).map(function (m) { return pr ? m.score : m.avg; });
       var mean = function (a) { return Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length); };
@@ -922,7 +924,7 @@
         html += '<div class="dday-sub">최근 ' + (pr ? '실기 ' : '') + '모의고사 ' + last3.length + '회 평균 <b>' + avg + '점</b>' + (pavg !== null ? ' (그 전 ' + prev.length + '회 ' + pavg + '점, ' + (avg - pavg >= 0 ? '+' : '') + (avg - pavg) + ')' : '') +
           (avg >= 60 ? (lowN ? ' · 평균은 합격선 위지만 과락(40점 미만)이 ' + lowN + '회 있었습니다: ' + Object.keys(low).sort().join(', ') : ' · 합격선 위') : ' · 합격선(60점)까지 ' + (60 - avg) + '점') + '</div>';
       } else if (!pr || EXAM.pmock) html += '<div class="dday-sub">아직 ' + (pr ? '실기 ' : '') + '모의고사 기록이 없습니다. <a href="#/' + (pr ? 'pmock' : 'mock') + '">' + (pr ? '실기 ' : '') + '모의고사 풀기</a></div>';
-      if (n >= 0 && n <= 14) html += '<div class="dday-sub"><a href="#/memo">시험 직전 요약</a>에서 외울 것과 헷갈리는 점만 모아 볼 수 있습니다.</div>';
+      if (now || (n >= 0 && n <= 14)) html += '<div class="dday-sub"><a href="#/memo">시험 직전 요약</a>에서 외울 것과 헷갈리는 점만 모아 볼 수 있습니다.</div>';
     } else {
       html += '<div class="dday-main"><span>시험 날짜를 정하면 남은 날과 모의고사 추이를 여기서 보여 줍니다. 날짜는 ' + esc(EXAM.source) + ' 공고에서 확인하세요.</span></div>';
     }
@@ -1040,22 +1042,22 @@
   }
 
   // 쉬운 설명(IPE.easy)이 있는 페이지는 자세한 설명과 바꿔 볼 수 있다. 고른 쪽은 이 기기에 기억해 다음 페이지에도 쓴다.
-  // fullAt: 쉬운 설명을 골랐어도 자세한 설명으로 연 페이지(검색에서 왔거나 세세항목을 눌렀을 때). 다녀와도 같은 쪽이 보이게
-  var EASY_KEY = KEY + '-easy', fullAt = {}, easyPref = false;
+  // shownVer: 지금 보이는 쪽('easy'·'full', 고를 것이 없는 화면은 ''). 검색에서 왔거나 세세항목을 누르면 고른 쪽과 달리 자세한 설명이 열리므로
+  // 방문 기록(history.state.v)에도 적어, 다녀오거나 새로고침하면 보던 쪽이 그대로 보이게 한다(높이가 달라 읽던 자리도 어긋난다)
+  var EASY_KEY = KEY + '-easy', shownVer = '', easyPref = false;
   try { easyPref = localStorage.getItem(EASY_KEY) === '1'; } catch (e) {}
-  function easyOn(id) { return easyPref && !!IPE.easy[id] && !fullAt[id]; }
-  function showVer(id) {
-    var on = easyOn(id), box = $('.content.easy', main); if (!box) return;
-    box.hidden = !on; $('.content:not(.easy)', main).hidden = on;
+  function showVer(v) {
+    var on = v === 'easy', box = $('.content.easy', main); if (!box) return;
+    shownVer = v; box.hidden = !on; $('.content:not(.easy)', main).hidden = on;
     main.querySelectorAll('[data-ver]').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-ver') === 'easy') === on ? 'true' : 'false'); });
     focusWide();
   }
-  function setVer(id, easy) {
-    easyPref = easy; delete fullAt[id];
+  function setVer(easy) {
+    easyPref = easy;
     try { if (easy) localStorage.setItem(EASY_KEY, '1'); else localStorage.removeItem(EASY_KEY); } catch (e) {}
-    showVer(id);
+    showVer(easy ? 'easy' : 'full'); keepSpot();
   }
-  function openFull(id) { if (easyOn(id)) { fullAt[id] = true; showVer(id); } }
+  function openFull() { if (shownVer === 'easy') { showVer('full'); keepSpot(); } }
   function renderPage(id) {
     var p = pageById[id];
     if (!p) { main.innerHTML = '<div class="empty">없는 페이지입니다. <a href="#/">처음 화면으로</a></div>'; renderSidebar(null); return; }
@@ -1078,11 +1080,11 @@
       (next ? '<a href="#/p/' + next.id + '" style="text-align:right"><small>다음</small>' + esc(next.code + ' ' + next.sub.title) + '</a>' : '') + '</nav></article>';
     main.innerHTML = html;
     var heads = main.querySelectorAll('.content:not(.easy) > h2');
-    main.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { setVer(id, b.getAttribute('data-ver') === 'easy'); }; });
-    if ($('#toFull')) $('#toFull').onclick = function () { setVer(id, false); var b = $('[data-ver="full"]', main); window.scrollTo(0, Math.max(0, Math.round(b.getBoundingClientRect().top + window.pageYOffset - headBottom() - 12))); b.focus({ preventScroll: true }); };
-    showVer(id);
+    main.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { setVer(b.getAttribute('data-ver') === 'easy'); }; });
+    if ($('#toFull')) $('#toFull').onclick = function () { setVer(false); var b = $('[data-ver="full"]', main); window.scrollTo(0, Math.max(0, Math.round(b.getBoundingClientRect().top + window.pageYOffset - headBottom() - 12))); b.focus({ preventScroll: true }); };
+    showVer(resumeVer || (history.state || {}).v || (easyPref ? 'easy' : 'full'));
     main.querySelectorAll('.topics a').forEach(function (a) {
-      a.onclick = function (e) { e.preventDefault(); var h = heads[+a.getAttribute('data-t')]; openFull(id); if (h) h.scrollIntoView({ behavior: 'smooth' }); };
+      a.onclick = function (e) { e.preventDefault(); var h = heads[+a.getAttribute('data-t')]; openFull(); if (h) h.scrollIntoView({ behavior: 'smooth' }); };
     });
     $('#doneBtn').onclick = function () {
       if (state.done[id]) unsetItem('done', id); else setItem('done', id, Date.now());
@@ -1408,7 +1410,7 @@
   function goFound(s) {
     var p = s.hit.p, f = s.f, box = $('.content:not(.easy)', main), quiz = $('.quiz', main), to = null, gap = 12;
     if (!box) return;
-    openFull(p.id);   // 찾은 자리는 자세한 설명에 있다
+    openFull();   // 찾은 자리는 자세한 설명에 있다
     var marks = markFound(box, f), full = function (el) { return !!el && matchOf(squash(el.textContent), f) > 0; };
     if (matchOf(p.idx.title, f)) return;   // 페이지 전체가 찾던 내용: 맨 위부터
     // 찾은 말이 든 제목 → 낱말이 한 문단에 모두 나오는 곳 → 처음 나오는 곳
@@ -1635,7 +1637,7 @@
     if (location.hash !== shownHash) return;   // 주소만 바뀌고 화면은 아직 앞의 것
     spotY = Math.round(window.pageYOffset);
     var st = history.state || {};
-    if ((st.y || 0) !== spotY || st.d !== navDepth) putState({ y: spotY, d: navDepth, menu: st.menu, set: st.set, done: st.done, a: st.set || st.done ? topQ() : null });
+    if ((st.y || 0) !== spotY || st.d !== navDepth || (st.v || '') !== shownVer) putState({ y: spotY, d: navDepth, menu: st.menu, set: st.set, done: st.done, a: st.set || st.done ? topQ() : null, v: shownVer });
   }
   function putState(st) { try { history.replaceState(st, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
   // 랜덤 풀기에서 뽑은 문제도 방문 기록에 적어, 개념을 보러 다녀오거나 새로고침하면 풀던 그대로 보여 준다(링크로 새로 들어오면 새로 뽑음).
@@ -1743,7 +1745,7 @@
     if (backBtn) backBtn.hidden = h === '' && navDepth === 0;
     // 처음 열거나 새로고침한 화면은 0으로 둔다. 새로고침이면 브라우저가 페이지를 다 불러온 뒤 적어 둔 자리로 되돌린다.
     // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기에서 새로 뽑았을 때도 맨 위(keepSet). 앱에서 "이어 보기"는 보던 자리로
-    var goY = resumeY, inSet = !!((history.state || {}).set || (history.state || {}).done); resumeY = null;
+    var goY = resumeY, inSet = !!((history.state || {}).set || (history.state || {}).done); resumeY = null; resumeVer = '';
     if (history.scrollRestoration) history.scrollRestoration = inSet ? 'manual' : 'auto';   // 랜덤 풀기와 모의고사 결과는 새로고침해도 브라우저 대신 spotOf가 자리를 찾는다(방문 기록마다 따로 정해짐)
     window.scrollTo(0, goY !== null ? goY : first && !inSet ? 0 : spotOf(history.state || {}));
     if (seek && seek.hash === location.hash) goFound(seek);
@@ -1752,7 +1754,7 @@
     if (!first) keepSpot();
   }
   function render(h) {
-    shownHash = location.hash; shownDay = dayNo(Date.now());
+    shownHash = location.hash; shownDay = dayNo(Date.now()); shownVer = '';
     // 검색 결과가 아닌 화면으로 옮기면 지난 검색어를 지운다(휴대폰에서는 검색칸이 눌려 있어 다른 화면에서도 남은 검색어가 보였다). 쓰는 중이면 그대로
     var si = $('#searchInput');
     if (si && h.indexOf('search/') !== 0 && document.activeElement !== si) si.value = '';

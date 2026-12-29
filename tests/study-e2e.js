@@ -114,6 +114,18 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       await go('#/search/' + encodeURIComponent(term)); await page.evaluate(h => { const a = document.querySelector('.search-hit[href="' + h + '"]'); if (a) a.click(); }, '#/p/' + id); await sleep(150);
       ok(is(await v(), 'full') && !!(await page.$('.content:not(.easy) mark.found')), say('검색에서 오면 찾은 말이 있는 자세한 설명으로 ' + term));
       ok((await page.evaluate(k => localStorage.getItem(k), ex.key + '-easy')) === '1', say('그래도 고른 쪽은 바뀌지 않음'));
+      await page.reload({ waitUntil: 'load' }); await sleep(150); ok(is(await v(), 'full'), say('검색으로 연 자세한 설명은 새로고침해도 그대로'));
+      await go('#/'); await go('#/p/' + id); ok(is(await v(), 'easy'), say('나중에 새로 열면 고른 쪽'));
+      // 읽던 쪽은 방문 기록마다: 다른 페이지에서 바꿔도, 돌아오면 읽던 설명의 읽던 자리
+      await page.evaluate(() => scrollTo(0, 900)); await sleep(300); await go('#/p/' + ids[1]); await click('[data-ver="full"]'); await page.goBack(); await sleep(300);
+      const back = await v(); ok(is(back, 'easy') && Math.abs(back.y - 900) < 5, say('다른 페이지에서 쪽을 바꾸고 돌아와도 읽던 그대로 ' + JSON.stringify(back)));
+      await page.emulateMediaType('print'); ok(await page.evaluate(() => ['.ver', '#toFull'].every(s => !document.querySelector(s).getClientRects().length) && document.querySelector('.content.easy').getClientRects().length > 0), say('인쇄: 보던 설명만, 고르는 단추는 빼고')); await page.emulateMediaType(null);
+      // 고대비 화면(검은 바탕): 강조한 말이 보이고, 누른 단추와 고른 보기가 구별된다
+      const hc = await page.createCDPSession(); await hc.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: 'dark' }] });
+      await click('[data-ver="full"]'); await page.evaluate(() => document.querySelector('.q .opts button').click()); await sleep(100);
+      const c = await page.evaluate(() => { const g = s => { const x = getComputedStyle(document.querySelector(s)); return [x.color, x.backgroundColor]; }; return { mark: g('.content:not(.easy) mark'), on: g('.ver [aria-pressed="true"]')[1], off: g('.ver [aria-pressed="false"]')[1], right: g('.opts .correct')[1], other: g('.opts button:not(.correct):not(.wrong)')[1] }; });
+      ok(c.mark[0] !== c.mark[1] && !/^rgba\(.*, 0\)$/.test(c.mark[1]) && c.on !== c.off && c.right !== c.other, say('고대비 화면: 강조와 고른 것이 보임 ' + JSON.stringify(c)));
+      await hc.send('Emulation.setEmulatedMedia', { features: [] }); await hc.detach();
       await page.evaluate(k => localStorage.removeItem(k), ex.key + '-easy'); await page.setViewport({ width: 1280, height: 900 }); await page.reload({ waitUntil: 'load' }); await go('#/');
     }
 

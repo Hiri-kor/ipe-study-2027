@@ -450,6 +450,13 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
       p = await open(ex, { init: at(2028, 1, 2) }); await click(p, '#ddayEdit');
       ok(!(await p.$('#ddayForm [data-round]')) && await p.$('#ddayForm input[type=date]'), say('남은 회차가 없으면 직접 입력만')); await p.ctx.close();
     }
+    // 기간 동안 치르는 회차: 첫날이 지나도 끝날 때까지는 "기간 중"이고 회차 버튼도 남는다
+    const seen = [];
+    for (const [m, d] of [[2, 11], [2, 12], [2, 20], [3, 2], [3, 3]]) {
+      const p = await open(EXAMS[0], { init: at(2027, m, d), state: { prefs: { examDate: { v: '2027-02-12', kind: '필기', t: 1 } } } });
+      seen.push([await text(p, '.dday-n'), (await p.$$eval('#ddayForm [data-round]', a => a.map(b => b.textContent))).some(t => t.includes('1회 필기')), /다음 시험일을 정해/.test(await text(p, '#dday'))].join()); await p.ctx.close();
+    }
+    ok(seen.join(' / ') === 'D-1,true,false / 기간 중,true,false / 기간 중,true,false / 기간 중,true,false / 지남,false,true', '시험 기간의 전날·첫날·중간·마지막 날·다음 날 ' + seen.join(' / '));
   }
 
   // ---- 모범 코드 복사, 실기 모의고사의 "헷갈렸어요", 기록 표와 점수 추이, 인쇄 정렬
