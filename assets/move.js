@@ -11,7 +11,8 @@
 (function () {
   'use strict';
   if (typeof SITE === 'undefined' || !window.IPEStore || !window.IPESync) return;
-  var KIND = 'gisa-note-move', BACKUP = 'gisa-note-backup', RESTORED = 'ipe2027-restored', THEME_KEY = 'ipe2027-theme', MAX = 5000000;
+  var KIND = 'gisa-note-move', BACKUP = 'gisa-note-backup', RESTORED = 'ipe2027-restored', THEME_KEY = 'ipe2027-theme';
+  var MAX = 20000000;   // 고를 수 있는 기록 파일의 크기(바이트). 브라우저에 담기는 기록은 약 520만 글자이고 한글은 글자마다 3바이트라, 이 사이트가 저장한 파일은 모두 읽을 수 있다
   var here = location.origin, isOld = SITE.old.indexOf(here) >= 0, isNew = here === SITE.home;
   var homeName = SITE.home.replace(/^https?:\/\//, '');
   var sync = window.IPESync, store = window.IPEStore;

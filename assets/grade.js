@@ -24,14 +24,20 @@
     return !!m && (ans.some(function (a) { return norm(a) === m; }) || (!!v && verdict(input) === v));
   }
   // 가설검정의 결론: 'r' 귀무가설 기각, 'a' 채택(기각하지 않음), 결론으로 읽을 수 없으면 ''
-  var DO = '(한다|했다|하였다|합니다|함|된다|됩니다|됨)?$', REJECT = new RegExp('^(기각|reject)' + DO), ACCEPT = new RegExp('^(채택|accept)' + DO),
-    NOT_REJECT = /^기각(하지(않|못)(는다|한다|습니다|합니다|음|함)|할수없(다|습니다|음)|안(함|한다)|못(함|한다)|불가)$/;
+  var DO = '((하|되)였다|(했|됐|하였|되었)(다|습니다|음)|한다|합니다|함|된다|됩니다|됨|임|이다|입니다|할수있(다|습니다|음))?$', REJECT = new RegExp('^(기각|reject)' + DO), ACCEPT = new RegExp('^(채택|accept)' + DO),
+    NOT_REJECT = /^기각([하되]지(않|못)(는다|한다|습니다|합니다|음|함|(았|했|하였)(다|습니다|음))|할수없(었)?(다|습니다|음)|(안|못)(함|한다|했다|됨|된다|됐다)|불가)$/;
+  // 가설의 이름과 기호('귀무가설', 'H0', '귀무가설(H0)', 'H0(귀무가설)'). 이름과 기호가 어긋나면('귀무가설(H1)') 읽지 않는다
+  var NULL_H = /^((귀무|영)가설(h0)?|h0((귀무|영)가설)?)/, ALT_H = /^((대립|연구)가설(h[1a])?|h[1a]((대립|연구)가설)?)/;
+  // 두 가설을 함께 적은 답('귀무가설을 기각하고 대립가설을 채택한다'). 둘의 뜻이 같아야 한다
+  var BOTH = /^(.*?(?:기각|채택))(?:[하되](?:고|며|므로)|함)?((?:귀무|영|대립|연구|h[01a]).*)$/;
   function verdict(s) {
     var pair = PAIR.exec(basic(s));
     if (pair) { var out = verdict(pair[1]); return out && out === verdict(pair[2]) ? out : ''; }   // '기각(reject)'
-    var m = /^(귀무가설|영가설|h0|대립가설|연구가설|h1)?[을를은는]?(.*)$/.exec(norm(basic(s)));
-    if (/^(대립|연구|h1)/.test(m[1] || '')) return ACCEPT.test(m[2]) ? 'r' : '';
-    return REJECT.test(m[2]) ? 'r' : ACCEPT.test(m[2]) || NOT_REJECT.test(m[2]) ? 'a' : '';
+    var t = norm(basic(s)), both = BOTH.exec(t);
+    if (both) { var one = verdict(both[1]); return one && one === verdict(both[2]) ? one : ''; }
+    var alt = ALT_H.test(t), act = t.replace(alt ? ALT_H : NULL_H, '').replace(/^[을를은는이가]/, '');
+    if (alt) return ACCEPT.test(act) ? 'r' : '';
+    return REJECT.test(act) ? 'r' : ACCEPT.test(act) || NOT_REJECT.test(act) ? 'a' : '';
   }
 
   // ---------- 단답 ----------

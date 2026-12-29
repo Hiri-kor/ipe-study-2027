@@ -157,6 +157,14 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     }
     await upload(p2, { kind: 'gisa-note-backup', v: 1, exams: { [ex.id]: { stats: { [q1.id]: { c: '<img src=x onerror=window.pwn=1>', w: 1, s: 0, t } }, done: { 's1-1-1': t } } } });
     ok(/뺀 기록 1개/.test(await text(p2, '#backupBox')) && !(await p2.evaluate(() => window.pwn)), say('모양이 맞지 않는 기록은 뺌'));
+    // 한글이 많은 기록: 글자마다 3바이트라 브라우저에 담기는 기록도 파일은 5MB를 넘을 수 있다
+    {
+      const many = {}; for (let i = 0; i < 1000; i++) many['b' + i] = { t, set: '큰 회차', sub: 's1', type: 'mc', q: '문제 ' + i, o: ['가', '나'], a: 1, my: 0, e: '긴해설'.repeat(600), code: '' };
+      const big = JSON.stringify({ kind: 'gisa-note-backup', v: 1, exams: { [ex.id]: { custom: many } }, owner: [] });
+      await go(p2, '#/'); await go(p2, '#/backup'); await upload(p2, big);
+      await p2.waitForFunction(() => document.querySelector('#backupBox').textContent, { timeout: 10000 }).catch(() => {});
+      ok(Buffer.byteLength(big) > 5000000 && /올린 문제 1000/.test(await text(p2, '#backupBox')) && !!(await p2.$('#backupApply')), say('5MB가 넘는 백업 파일도 읽음 ' + (await text(p2, '#backupBox')).slice(0, 60)));
+    }
     await p.ctx.close(); await p2.ctx.close();
   }
 
