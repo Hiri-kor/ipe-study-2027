@@ -3,7 +3,7 @@
 importScripts('assets/sw-common.js');
 startSW({
   prefix: 'ipe2027-',
-  version: 'v11',
+  version: 'v12',
   skip: /^\/bigdata(\/|$)/,   // 빅분기는 자기 서비스 워커(bigdata/sw.js)가 맡는다
   core: [
     './',

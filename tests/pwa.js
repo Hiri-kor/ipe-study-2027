@@ -55,12 +55,24 @@ const T = reporter('pwa'), ok = T.ok;
   ok(probe.controlled && !probe.hit.length, '정처기 서비스 워커는 /bigdata/ 요청을 저장하지 않음 ' + JSON.stringify(probe));
   ok(!(await p2.$('#toast.show')), '바뀐 게 없으면 새 버전 안내 없음');
   fs.appendFileSync(path.join(tmp, 'assets', 'app.js'), '\n// 새 버전\n');
-  await p2.reload({ waitUntil: 'load' }); await sleep(1200);
+  // 안내는 새 파일을 모두 받아 저장본을 바꾼 뒤에(화면이 열리고 1초 넘게 지나서) 뜬다
+  const told = () => p2.waitForSelector('#toast.show .toast-btn', { timeout: 10000 }).catch(() => {});
+  await p2.reload({ waitUntil: 'load' }); await told();
   const upd = await p2.$eval('#toast', e => e.classList.contains('show') && e.textContent).catch(() => '');
   ok(/새 버전이 게시되었습니다/.test(upd) && !!(await p2.$('#toast .toast-btn')), '새로 게시하면 새로고침 안내');
   await p2.click('#toast .toast-btn'); await sleep(800);
   const fresh = await p2.evaluate(async () => (await (await fetch('assets/app.js')).text()).includes('// 새 버전'));
   ok(fresh && !(await p2.$('#toast.show')), '새로고침하면 새 버전 적용');
+  // 새 버전의 파일 하나를 받지 못하면 아무것도 바꾸지 않는다(옛 파일과 새 파일이 섞이지 않게). 받을 수 있게 되면 한꺼번에
+  const s3 = path.join(tmp, 'data', 's3.js'), s3txt = fs.readFileSync(s3);
+  for (const f of ['app.js', 'core.js']) fs.appendFileSync(path.join(tmp, 'assets', f), '\n// 다음 버전\n');
+  fs.rmSync(s3);
+  const have = () => p2.evaluate(async () => { const o = []; for (const f of ['app.js', 'core.js']) o.push((await (await fetch('assets/' + f)).text()).includes('// 다음 버전')); return o.join(); });
+  await p2.reload({ waitUntil: 'load' }); await sleep(2000);
+  const part = [await have(), !!(await p2.$('#toast.show')), await p2.evaluate(() => !!document.querySelector('.hero h1'))];
+  fs.writeFileSync(s3, s3txt);
+  await p2.reload({ waitUntil: 'load' }); await told(); const all = await have();
+  ok(part.join() === 'false,false,false,true' && all === 'true,true', '새 버전은 모두 받은 뒤 한꺼번에 바뀜 ' + JSON.stringify([part, all]));
   await b2.close(); await srv2.close(); fs.rmSync(tmp, { recursive: true, force: true });
 
   // 느린 연결의 첫 방문: 스크립트가 늦게 와도 화면이 크게 밀리지 않아야 한다(빈 바닥글이 위에 그려졌다가 내려가던 문제)
