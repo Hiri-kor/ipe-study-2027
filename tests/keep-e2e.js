@@ -233,6 +233,15 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     await click(d, '.back-btn'); await sleep(700);
     ok(await d.evaluate(() => location.hash) === '#/' && !!(await d.$('.hero')), say('돌아갈 기록이 없으면 처음 화면으로 ' + await d.evaluate(() => location.hash)));
     await d.ctx.close();
+    // 멈춰 있던 화면은 다른 탭이 저장했다는 알림(storage)을 못 받을 수 있다. 돌아왔을 때 다시 읽지 않으면 다음에 저장할 때 덮어쓴다
+    for (const [how, ev] of [['뒤로 가기로 되살아난 화면', "window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))"], ['다시 보인 화면', "document.dispatchEvent(new Event('visibilitychange'))"]]) {
+      const r = await p.evaluate((k, ev) => {
+        const s = JSON.parse(localStorage.getItem(k) || '{}'), id = 's1-1-1#' + (ev.length % 7 + 1); s.stats = s.stats || {}; s.stats[id] = { c: 1, w: 0, s: 1, t: Date.now() };
+        localStorage.setItem(k, JSON.stringify(s)); (0, eval)(ev); IPEStore.replace(IPEStore.get(), IPEStore.get().owner);
+        return [!!(JSON.parse(localStorage.getItem(k)).stats || {})[id], !!IPEStore.get().stats[id]];
+      }, ex.key, ev);
+      ok(r[0] && r[1], say(how + '이 다른 탭의 기록을 덮어쓰지 않음 ' + r));
+    }
     // 아이콘으로 다시 열면 마지막 화면을 이어 볼 수 있다
     await link(pages[1]); await p.evaluate(() => window.scrollTo(0, 500)); await sleep(300);
     await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));

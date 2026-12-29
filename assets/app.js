@@ -1654,6 +1654,16 @@
   }
   // 같은 브라우저의 다른 탭에서 기록이 바뀌면 이 탭도 따라간다(안 그러면 이 탭이 저장할 때 덮어씀)
   window.addEventListener('storage', function (e) { if (e.key === KEY) { swapState(load()); softRefresh(); warnBroken(); } });
+  // 멈춰 있던 화면(뒤로 가기로 되살아남, 뒤에 있던 탭)은 그 알림을 못 받았을 수 있어, 돌아오면 저장된 기록과 견주어 다르면 다시 읽는다
+  function reread() {
+    if (saveBad) return;   // 저장하지 못한 기록은 이 탭에만 있다
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw || JSON.stringify(normalize(JSON.parse(raw))) === JSON.stringify(state)) return;
+    } catch (e) { return; }
+    swapState(load()); softRefresh();
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reread(); });
   window.addEventListener('hashchange', route);
   window.addEventListener('popstate', function (e) {
     popped = true;
@@ -1677,6 +1687,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { mock.save(true); saveLast(); }   // 앱은 숨긴 뒤 그대로 닫히기도 한다
     else {
+      reread();
       mock.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
       // 켜 둔 처음 화면으로 다음 날 돌아오면 D-day와 오늘 복습을 다시 센다(시험 날짜를 고르는 중이면 그대로)
       if (shownDay !== dayNo(Date.now()) && location.hash.replace(/^#\/?/, '') === '' && $('#ddayForm', main) && $('#ddayForm', main).hidden) softRefresh();

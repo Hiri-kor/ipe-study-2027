@@ -388,7 +388,7 @@ a.btn { display: inline-block; text-decoration: none; }
 /* 안내에 붙는 버튼(새 버전 새로고침 등) */
 #toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
 .toast-btn { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 6px; padding: 5px 12px; background: var(--on-strong); color: var(--ink); cursor: pointer; }
-.toast-x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--on-strong); cursor: pointer; padding: 2px 4px; opacity: .8; }
+.toast-x { font: inherit; font-size: 18px; line-height: 1; border: 0; background: none; color: var(--on-strong); cursor: pointer; min-width: 36px; min-height: 36px; margin: -6px -10px -6px -4px; padding: 0; opacity: .8; }
 #toast:not(.show) { visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s .2s; }
 
 /* 로그인(기기 간 동기화) — assets/sync.js */
@@ -435,7 +435,7 @@ a.btn { display: inline-block; text-decoration: none; }
 /* 화면 아래 버전·변경 내역 */
 .site-foot { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 16px 48px 28px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .site-foot:empty { display: none; }   /* 스크립트가 채우기 전에 빈 채로 그려졌다가 아래로 밀려나는 것을 막는다 */
-.site-foot a { color: var(--muted); }
+.site-foot a { color: var(--muted); padding: 3px 0; }
 .site-foot a:hover { color: var(--ink); }
 .changes h2 { font-size: 18px; }
 
