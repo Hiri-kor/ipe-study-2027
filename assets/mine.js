@@ -415,7 +415,7 @@ window.IPEParts.mine = function (A) {
 
   // 기록을 버릴 때(로그아웃, 계정이 바뀜): 두 시험에서 쓰던 글·고치던 내용·옮기던 글도 지운다
   function clearNotes() {
-    try { Object.keys(sessionStorage).forEach(function (k) { if (/^mine-(draft-|edit-|carry$)/.test(k)) sessionStorage.removeItem(k); }); } catch (e) {}
+    try { Object.keys(sessionStorage).forEach(function (k) { if (/^(mine-(draft-|edit-|carry$)|typed-)/.test(k)) sessionStorage.removeItem(k); }); } catch (e) {}
     mineLast = { set: '', subj: '' }; minePreview = null;
   }
 

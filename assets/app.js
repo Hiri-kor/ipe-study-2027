@@ -273,6 +273,7 @@
   // 돌려주는 값: 'out' 오답노트에서 뺌 · 'same' 오늘 이미 푼 문제라 연속 정답에 안 넣음 · '' 그 밖
   // quiet: 저장하지 않는다. 모의고사처럼 여러 문제를 한꺼번에 기록할 때 쓰고, 끝난 뒤 save()와 updateWrongCount()를 한 번 부른다
   function record(qid, ok, quiet) {
+    keepTyped(qid, null);
     if (!state.stats[qid]) setItem('stats', qid, { c: 0, w: 0, s: 0 });
     var st = state.stats[qid], same = !!st.t && dayNo(st.t) === dayNo(Date.now()), how = '';
     st.t = Date.now();
@@ -499,7 +500,21 @@
       e.preventDefault(); goNext(qEl);
     });
   }
+  // 쓰던 답: 채점하기 전에 개념을 보러 다녀오거나 새로고침해도 남게 이 탭(sessionStorage)에 둔다. 채점하면 지운다(record).
+  // 기록(동기화·백업)에는 넣지 않고, 로그아웃하면 지운다(mine.js의 clearNotes)
+  var TYPED = 'typed-' + EXAM.id;
+  function readTyped() {
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem(TYPED) || 'null'); } catch (e) {}
+    return d && d.v && d.owner === (state.owner || '') ? d.v : {};
+  }
+  function keepTyped(qid, vals) {
+    var v = readTyped();
+    if (vals && vals.join('').trim()) v[qid] = vals; else if (v[qid]) delete v[qid]; else return;
+    try { sessionStorage.setItem(TYPED, JSON.stringify({ owner: state.owner || '', v: v })); } catch (e) {}
+  }
   function bindQuiz(root, opts) {
+    var typed = readTyped();
     root.querySelectorAll('.q').forEach(function (qEl) {
       var qid = qEl.getAttribute('data-qid');
       var it = qById[qid].item;
@@ -510,6 +525,13 @@
       var last = null;
       // 풀기 전에 정답을 보고 그대로 쓴 답은 맞힌 것으로 기록하지 않는다(오답노트의 연속 정답이 올라가지 않게). 직접 고르게 한다
       var peeked = false, copied = function () { return peeked && !last; };
+      // 정답을 본 뒤에 쓴 글은 남기지 않는다. 다녀오면 정답을 본 것을 잊어 맞힌 것으로 기록되기 때문
+      var fields = Array.prototype.slice.call(qEl.querySelectorAll('form input[type="text"], form textarea'));
+      var peek = function () { peeked = true; keepTyped(qid, null); };
+      fields.forEach(function (f, j) {
+        if (typed[qid] && typed[qid][j]) f.value = typed[qid][j];
+        f.addEventListener('input', function () { if (!peeked) keepTyped(qid, fields.map(function (x) { return x.value; })); });
+      });
       var selfText = function (verdict) {
         return verdict === null ? '내 답과 비교해 직접 채점하세요.' : verdict && copied() ? '정답을 본 뒤에 쓴 답이라 기록하지 않았습니다. 스스로 풀 수 있었는지 직접 고르세요.' : '채점 결과가 실제와 다르면 직접 고르세요.';
       };
@@ -549,7 +571,7 @@
           show(ok, wrongNote(qid, ok, how));
           selfButtons();
         };
-        form.querySelector('.reveal').onclick = function () { peeked = true; show(null); selfButtons(); };
+        form.querySelector('.reveal').onclick = function () { peek(); show(null); selfButtons(); };
       } else if (it.type === 'essay') {
         // 약술형: 자동 채점은 하지 않고, 핵심 키워드 포함 여부를 보여준 뒤 스스로 채점한다.
         // keys 항목의 '|'는 같은 뜻의 다른 표기(예: '원자성|Atomicity').
@@ -611,7 +633,7 @@
           tshow(results, ok, wrongNote(qid, ok, how));
           selfButtons();
         };
-        tform.querySelector('.reveal').onclick = function () { peeked = true; tshow(null, null); selfButtons(); };
+        tform.querySelector('.reveal').onclick = function () { peek(); tshow(null, null); selfButtons(); };
       } else if (it.type === 'project') {
         // 체크리스트에서 내 코드가 해낸 것을 골라 점수를 매긴다. 점수 기록을 다시 누르면 앞의 기록을 되돌리고 새로 기록한다.
         var pform = qEl.querySelector('form'), pbefore = null, pass = projPass(it);
@@ -1317,7 +1339,7 @@
     if (mineHits.length) html += '<h2 class="search-sub">내가 올린 문제</h2>';
     mineHits.slice(0, 50).forEach(function (id) {
       var c = state.custom[id];
-      html += '<a class="search-hit" href="#/mine/edit/' + id + '"><small>내 문제 · ' + esc(c.set || '이름 없는 회차') + '</small><b>' + esc(c.q.split('\n')[0].slice(0, 80)) + '</b>' +
+      html += '<a class="search-hit" href="#/mine/edit/' + esc(id) + '"><small>내 문제 · ' + esc(c.set || '이름 없는 회차') + '</small><b>' + esc(c.q.split('\n')[0].slice(0, 80)) + '</b>' +
         (c.e ? '<p>' + esc(c.e.slice(0, 120)) + '</p>' : '') + '</a>';
     });
     main.innerHTML = html + '</article>';

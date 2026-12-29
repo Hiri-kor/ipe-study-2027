@@ -427,6 +427,8 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   const wN = (await page.$$('.q')).length;
   await page.click('a[href="#/wrong/print"]'); await sleep(200);
   ok((await page.$$('.ps-item')).length === wN && await page.$$eval('.ps-item', els => els.every(e => getComputedStyle(e.querySelector('.ps-ans')).display !== 'none')), `인쇄 화면: 오답 ${wN}문제, 정답·해설 펼침`);
+  const cv = () => page.$eval('.ps-item', e => getComputedStyle(e).contentVisibility), onScreen = await cv(); await page.emulateMediaType('print'); const onPaper = await cv(); await page.emulateMediaType(null);
+  ok(onScreen === 'auto' && onPaper === 'visible', '화면에서만 화면 밖 문제를 나중에 그림(인쇄에는 모두 그림) ' + onScreen + '/' + onPaper);
   ok(await page.$$eval('.ps-item', els => els.filter(e => e.querySelector('.ps-opts')).every(e => e.querySelectorAll('.ps-correct').length === 1)), '객관식은 정답 보기 표시');
   await page.click('#printSep'); await sleep(80);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('.ps-ans')).display === 'none' && getComputedStyle(document.querySelector('.ps-key')).display !== 'none' && document.querySelectorAll('.ps-key li').length === document.querySelectorAll('.ps-item').length), '문제지 모드: 정답은 맨 뒤 정답표로');

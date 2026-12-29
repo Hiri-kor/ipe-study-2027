@@ -91,6 +91,30 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     ok(F.exams && F.exams[ex.id] && F.exams[ex.id].stats[q1.id] && F.exams[ex.id].stats[q2.id], say('저장하지 못한 기록도 백업 파일에 들어감'));
     await p.ctx.close();
 
+    // ---- 연습문제에 쓰던 답: 채점하기 전에 다른 화면에 다녀오거나 새로고침해도 남는다
+    {
+      const kind = ex.id === 'ipe' ? 'essay' : 'task', F = '#main .q input[type=text], #main .q textarea';
+      const q = QS.filter(x => x.type === kind)[0], at = '.q[data-qid="' + q.id + '"] ';
+      const box = at + (kind === 'essay' ? 'textarea' : 'input'), val = () => p.$eval(box, e => e.value), raw = () => p.evaluate(() => JSON.stringify(Object.assign({}, sessionStorage)));
+      p = await open(ex.dir + '#/p/' + q.pid);
+      await p.focus(box); await p.keyboard.type('mytext 1'); await go(p, '#/memo'); await go(p, '#/p/' + q.pid);
+      ok(await val() === 'mytext 1', say('쓰던 답이 다른 화면에 다녀와도 남음 ' + await val()));
+      ok(await p.$$eval(F, a => a.filter(e => e.value).length) === 1, say('다른 문제의 답칸은 비어 있음'));
+      await p.reload({ waitUntil: 'load' }); await sleep(200);
+      ok(await val() === 'mytext 1', say('새로고침해도 남음 ' + await val()));
+      ok(!/mytext/.test(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)))), say('쓰던 답은 기록(동기화·백업)에 넣지 않음'));
+      await click(p, at + 'button[type=submit]'); if (kind === 'essay') await click(p, at + '[data-self="0"]');
+      await go(p, '#/memo'); await go(p, '#/p/' + q.pid);
+      ok(await val() === '' && !/mytext/.test(await raw()), say('채점한 답은 남기지 않음 ' + await val()));
+      if (kind === 'task') {
+        await click(p, at + '.reveal'); await p.focus(box); await p.keyboard.type('peek'); await go(p, '#/memo'); await go(p, '#/p/' + q.pid);
+        ok(await val() === '', say('정답을 본 뒤에 쓴 답은 남기지 않음 ' + await val()));
+      }
+      await p.focus(box); await p.keyboard.type('secret'); await p.evaluate(() => IPEStore.clearDraft()); await go(p, '#/p/' + q.pid);
+      ok(!/secret/.test(await raw()), say('로그아웃하면 쓰던 답도 지움'));
+      await p.ctx.close();
+    }
+
     // ---- 읽을 수 없는 기록
     const HALF = '{"done":{"s1-1-1":1},"wrong":{"s1-1-1#0":{"t":1';
     for (const [name, bad] of [['잘린 기록', HALF], ['모양이 다른 기록', '{"done":5,"wrong":[]}'], ['객체가 아닌 기록', '[1,2]']]) {

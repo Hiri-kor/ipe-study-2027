@@ -471,6 +471,8 @@ a.btn { display: inline-block; text-decoration: none; }
 .ps-meta { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
 .ps-list { list-style: none; margin: 0; padding: 0; }
 .ps-item { border-top: 1px solid var(--line); padding: 14px 0; break-inside: avoid; page-break-inside: avoid; }
+/* 오답이 수백 개면 배치에 몇 초가 걸려, 화면에서는 화면 밖 문제를 보일 때 그린다(인쇄에는 적용하지 않음) */
+@media screen { .ps-item { content-visibility: auto; contain-intrinsic-size: auto 480px; } }
 .ps-head { font-size: 14px; }
 .ps-src { color: var(--muted); font-size: 12.5px; }
 .ps-q { font-weight: 600; margin: 4px 0 6px; }
