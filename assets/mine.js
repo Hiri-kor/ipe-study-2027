@@ -406,10 +406,12 @@ window.IPEParts.mine = function (A) {
     var x = mineSets().filter(function (s) { return s.name === name; })[0];
     if (!x) { main.innerHTML = '<div class="empty">없는 회차입니다. <a href="#/mine">내 문제로</a></div>'; renderSidebar(null); return; }
     var entries = x.ids.map(function (id) { var q = qById['c:' + id]; return { qid: 'c:' + id, item: q.item, page: q.page }; });
+    var set = A.savedSet(true) || A.newSet(), opts = A.setOpts(set, false);   // 다녀온 화면이면 풀던 그대로(app.js의 savedSet)
+    entries.forEach(function (en) { A.addToSet(set, en); }); A.keepSet(set);
     main.innerHTML = '<article class="page"><div class="crumb"><a href="#/mine">내 문제</a></div><h1>' + esc(name || '이름 없는 회차') + '</h1>' +
       '<p class="lead">' + entries.length + '문제 · 틀리면 오답노트에 들어가고, 오답노트 문제는 서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 빠집니다. ' + KBD_HINT + '</p>' +
-      '<section class="quiz" style="margin-top:0">' + quizHTML(entries, { instant: true, showSource: false }) + '</section></article>';
-    bindQuiz(main, { instant: true });
+      '<section class="quiz" style="margin-top:0">' + quizHTML(entries, opts) + '</section></article>';
+    bindQuiz(main, opts);
     renderSidebar(null);
   }
 

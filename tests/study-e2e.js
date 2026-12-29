@@ -84,6 +84,53 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       await page.evaluate(() => { const s = IPEStore.get(); s.stats = {}; s.wrong = {}; s.mocks = []; s.pmocks = []; s.del = {}; IPEStore.replace(s); }); await go('#/');
     }
 
+    // ---- 오답노트·회차 풀기: 개념 페이지에 다녀와도 풀던 그대로
+    {
+      const net = await page.createCDPSession(); await net.send('Network.enable'); await net.send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*'] }); await page.setCacheEnabled(false);
+      const W = QS.filter(q => q.o).filter((q, i) => i % 7 === 0).slice(0, 45).map(q => q.id);
+      const put = (ids, mine) => page.evaluate((ids, mine) => {
+        const s = IPEStore.get(), t = Date.now() - 5 * 86400000; s.stats = {}; s.wrong = {}; s.del = {}; s.custom = {};
+        ids.forEach((k, i) => { s.wrong[k] = { t: t - i * 1000 }; s.stats[k] = { c: 0, w: 1, s: i ? 0 : 2, t: t - 4 * 86400000 - i * 1000 }; });
+        if (mine) for (let i = 0; i < 4; i++) s.custom['bk' + i] = { t: t + i, type: 'mc', set: '되살리기', sub: 's1', q: '올린 문제 ' + i, o: ['가', '나', '다', '라'], a: 1, e: '', code: '' };
+        IPEStore.replace(s);
+      }, ids, mine);
+      const st = () => page.evaluate(() => {
+        const q = [...document.querySelectorAll('#main .q')], top = q.filter(x => x.getBoundingClientRect().bottom > 160)[0], s = IPEStore.get();
+        return { ids: q.map(x => x.dataset.qid).join(), no: q.map(x => x.querySelector('.n').textContent).join(''), opt: q.map(x => [...x.querySelectorAll('.opts button')].map(b => b.dataset.i + (b.className.match(/correct|wrong/) || '')).join('')).join('|'),
+          ex: q.map(x => x.querySelector('.explain').hidden ? '' : x.querySelector('.explain').innerText).join('|'), rec: Object.values(s.stats).reduce((a, v) => a + v.c + v.w, 0), more: (document.querySelector('#moreWrong') || {}).textContent || '', at: top ? [top.dataset.qid, Math.round(top.getBoundingClientRect().top)] : 0 };
+      });
+      const diff = (a, b) => Object.keys(a).filter(k => k === 'at' ? !(a.at && b.at && a.at[0] === b.at[0] && Math.abs(a.at[1] - b.at[1]) <= 2) : a[k] !== b[k]).map(k => k === 'at' ? 'at ' + a.at + ' → ' + b.at : k).join();
+      const answer = ns => page.evaluate(ns => ns.forEach(([i, right]) => { const q = document.querySelectorAll('#main .q')[i], a = IPE_ANS(q.dataset.qid); [...q.querySelectorAll('.opts button')].find(b => (+b.dataset.i === a) === right).click(); }), ns);
+      const ans = () => page.evaluate(m => { window.IPE_ANS = k => k in m ? m[k] : 0; }, Object.fromEntries(QS.filter(q => q.o).map(q => [q.id, q.a])));
+      const topTo = i => page.evaluate(i => document.querySelectorAll('#main .q')[i].scrollIntoView({ block: 'start' }), i).then(() => sleep(300));
+      const back = async () => { await go('#/privacy'); await page.goBack(); await sleep(350); }, rel = async () => { await page.reload({ waitUntil: 'load' }); await sleep(350); await ans(); };
+      await go('#/'); await rel(); await put(W, true);   // 글꼴을 막은 채로 다시 열어 앞뒤의 줄바꿈을 같게 한다
+      await go('#/wrong'); await click('#moreWrong'); await answer([[0, true], [1, false], [24, true], [25, false]]); await topTo(25);
+      const a = await st(); let d;
+      ok(a.ids.split(',').length === 40 && /남은 5문제/.test(a.more) && /오답노트에서 뺐습니다/.test(a.ex), say('오답노트: 더 보기로 40문제를 펴고 넷을 채점 ' + a.more));
+      await back(); d = diff(a, await st()); ok(!d, say('오답노트: 다녀와도 편 문제·보기 순서·채점·자리 그대로, 다시 기록하지 않음 ' + d));
+      await rel(); d = diff(a, await st()); ok(!d, say('오답노트: 새로고침해도 그대로 ' + d));
+      await click('#moreWrong'); ok((await st()).ids.split(',').length === 45 && new Set((await st()).ids.split(',')).size === 45, say('돌아온 뒤 더 보기를 누르면 나머지가 겹치지 않고 이어짐'));
+      const cut = (await st()).ids.split(',')[2]; await click('.q[data-qid="' + cut + '"] .wrong-bar .btn.ok'); await back();
+      ok(!(await st()).ids.includes(cut + ',') && (await st()).ids.split(',').length === 44, say('뺀 문제는 돌아와도 나오지 않음'));
+      const u = (await st()).ids, u1 = u.split(',')[4]; await click('.q[data-qid="' + u1 + '"] .wrong-bar .btn.ok'); await click('#toast button'); await back();
+      ok((await st()).ids === u, say('뺐다가 되돌린 문제는 돌아와도 제자리에 있음'));
+      await page.select('#wrongSort', 'recent'); await sleep(80); const r = await st();
+      ok(!r.ex.replace(/\|/g, '') && r.ids.split(',').length === 20, say('정렬을 바꾸면 처음부터 다시')); await back(); ok(await page.$eval('#wrongSort', e => e.value) === 'recent' && (await st()).ids === r.ids, say('고른 정렬도 그대로'));
+      await page.select('#wrongSort', 'std'); await answer([[3, false]]);
+      await go('#/'); await go('#/wrong'); ok(!(await st()).ex.replace(/\|/g, ''), say('링크로 새로 들어오면 지금 오답으로 새로 만듦'));
+      await answer([[0, false]]); await go('#/privacy'); await page.evaluate(() => { const D = Date.now, n = () => D() + 86400000; Date.now = n; }); await page.goBack(); await sleep(300);
+      ok(!(await st()).ex.replace(/\|/g, ''), say('다음 날 돌아오면 지난 채점 대신 그날의 목록')); await page.reload({ waitUntil: 'load' }); await sleep(200); await ans();
+      await put(W, true); await go('#/'); await go('#/wrong/due'); await answer([[0, true], [1, false]]); const e = await st(); await back(); d = diff(e, Object.assign(await st(), { more: e.more }));
+      ok(!d && e.ids.split(',').length === 20, say('오늘 복습할 오답: 다녀와도 푼 문제가 목록에서 사라지지 않음 ' + d));
+      await go('#/mine/solve/' + encodeURIComponent('되살리기')); await answer([[0, true], [2, false]]); await topTo(2); const m = await st(); await back(); d = diff(m, await st());
+      ok(!d && m.ids.split(',').length === 4, say('회차 풀기: 다녀와도 그대로 ' + d));
+      await go('#/wrong'); await answer([[0, false]]); await go('#/privacy'); await page.evaluate(() => IPEStore.replace(IPEStore.get(), 'someone')); await page.goBack(); await sleep(300);
+      ok(!(await st()).ex.replace(/\|/g, ''), say('계정이 바뀌면 앞사람의 채점이 보이지 않음'));
+      await page.evaluate(() => { const s = IPEStore.get(); s.stats = {}; s.wrong = {}; s.custom = {}; s.del = {}; IPEStore.replace(s, ''); }); await go('#/');
+      await net.send('Network.setBlockedURLs', { urls: [] }); await page.setCacheEnabled(true);
+    }
+
     // ---- "헷갈렸어요": 맞힌 문제를 오답노트에 넣는다
     const mc = QS.filter(q => q.o && q.sid === 's1');
     const pick = (q, right) => page.evaluate((id, a, r) => { [...document.querySelectorAll(`.q[data-qid="${id}"] .opts button`)].find(b => (+b.dataset.i === a) === r).click(); }, q.id, q.a, right);

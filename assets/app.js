@@ -1120,40 +1120,51 @@
         return n || filter === 'mine' ? chip('mine', '내가 올린 문제', n) : '';
       })() + '</ul></nav>';
   }
-  function renderWrong(filter) {
-    var all = allWrong();
+  // anew: 돌아온 화면이라도 지금 오답으로 새로 늘어놓는다(정렬을 바꿨을 때 등)
+  function renderWrong(filter, anew) {
+    var all = allWrong(), old = anew ? null : savedSet(true), set = old || newSet();   // 다녀온 화면이면 펴 둔 문제(set.q)를 그대로, 나머지는 그 뒤에
+    if (old) {
+      if (old.s) wrongSort = old.s;
+      old.q = old.q.filter(function (k) { return state.wrong[k] || k in old.m; });   // 그 사이 오답노트에서 빠진 문제는 여기서 채점한 것만 남긴다
+    }
+    set.s = wrongSort;
     var ids = sortedWrong(filter, true), due = filter === 'due';
+    if (old) ids = old.q.concat(ids.filter(function (k) { return old.q.indexOf(k) < 0; }));
     var dueN = dueWrong().length;
     var html = '<article class="page"><h1>오답노트' + (wrongTitle(filter) ? ' · ' + wrongTitle(filter) : '') + '</h1>' +
       (due ? '<p class="note resume">복습할 날이 된 오답을 오래된 순서로 최대 ' + REVIEW_MAX + '문제 보여 줍니다' + (dueN > REVIEW_MAX ? ' (남은 문제 ' + dueN + '개)' : '') + '. 틀린 문제는 다음 날, 맞힌 문제는 ' + REVIEW_STEPS.slice(1).join('일, ') + '일 뒤로 간격을 늘려 다시 나옵니다. 풀면 목록에서 빠지고, 다음에 들어오면 다음 문제가 나옵니다.</p>' : '') +
       '<p class="lead">틀린 문제가 모입니다. 다시 풀어서 <b>서로 다른 날에 연속 ' + STREAK_OUT + '번 맞히면 자동으로 빠지고</b>, 확실히 알게 된 문제는 "오답노트에서 빼기"로 바로 뺄 수 있습니다. ' + KBD_HINT + '</p>';
-    if (!all.length) { main.innerHTML = html + '<div class="empty">아직 틀린 문제가 없습니다. 페이지 끝의 연습문제나 모의고사를 풀면 여기에 쌓입니다. 다른 CBT에서 틀린 문제는 <a href="#/mine">내 문제 올리기</a>로 넣을 수 있습니다.</div></article>'; renderSidebar(null); return; }
+    if (!all.length && !ids.length) { main.innerHTML = html + '<div class="empty">아직 틀린 문제가 없습니다. 페이지 끝의 연습문제나 모의고사를 풀면 여기에 쌓입니다. 다른 CBT에서 틀린 문제는 <a href="#/mine">내 문제 올리기</a>로 넣을 수 있습니다.</div></article>'; renderSidebar(null); return; }
     html += wrongChips(filter) + '<p class="tools">' + sortHTML('wrongSort', filter) +
       (wrongSort === 'shuffle' ? '<button class="btn" type="button" id="wrongReshuffle">다시 섞기</button>' : '') + '<a class="btn" href="#/wrong/print' + (filter ? '/' + filter : '') + '">인쇄·PDF</a><a class="btn" href="#/mine">CBT 오답 올리기</a></p>';
     if (!ids.length) { main.innerHTML = html + '<div class="empty">' + (due ? '오늘 복습할 오답이 없습니다. ' + nextReviewText(all) : '이 과목에는 틀린 문제가 없습니다.') + '</div></article>'; }
     else {
       var entries = ids.map(function (k) { var x = qById[k]; return { qid: k, item: x.item, page: x.page }; });
       main.innerHTML = html + '<section class="quiz" style="margin-top:0"></section></article>';
-      showWrong(entries, 0, filter);
+      showWrong(entries, 0, filter, set);
     }
-    $('#wrongSort').onchange = function () { wrongSort = this.value; renderWrong(filter); };
-    if ($('#wrongReshuffle')) $('#wrongReshuffle').onclick = function () { renderWrong(filter); };
+    $('#wrongSort').onchange = function () { wrongSort = this.value; renderWrong(filter, true); };
+    if ($('#wrongReshuffle')) $('#wrongReshuffle').onclick = function () { renderWrong(filter, true); };
     renderSidebar(null);
   }
   // entries의 from번째부터 WRONG_PAGE문제를 목록 끝에 붙인다. 앞에서 푼 문제는 다시 그리지 않아 채점 결과가 남는다
-  function showWrong(entries, from, filter) {
-    var box = document.createElement('div'), to = Math.min(from + WRONG_PAGE, entries.length);
-    box.innerHTML = quizHTML(entries.slice(from, to), { instant: true, showSource: true, from: from });
+  function showWrong(entries, from, filter, set) {
+    var box = document.createElement('div'), to = Math.min(from + Math.max(WRONG_PAGE, from ? 0 : set.q.length), entries.length), opts = setOpts(set, true);
+    entries.slice(from, to).forEach(function (en) { addToSet(set, en); });
+    keepSet(set);
+    opts.from = from;
+    box.innerHTML = quizHTML(entries.slice(from, to), opts);
     box.querySelectorAll('.q').forEach(function (qEl) {
       var qid = qEl.getAttribute('data-qid'), x = qById[qid], page = x.page, st = state.stats[qid] || { w: 1, s: 0 };
       var bar = document.createElement('div');
       bar.className = 'wrong-bar';
       bar.innerHTML = '<span class="muted">' + wrongTimes(qid).replace(/\d$/, '$&회') + ' · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
       bar.querySelector('.btn.ok').onclick = function () {
-        var was = state.wrong[qid], list = qEl.parentNode, after = qEl.nextSibling;
+        var was = state.wrong[qid], list = qEl.parentNode, after = qEl.nextSibling, at = set.q.indexOf(qid);
         unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove();
+        if (at >= 0) { set.q.splice(at, 1); keepSet(set); }
         // 보이던 문제를 다 뺐으면 남은 문제나 빈 안내를 다시 그린다
-        if (!main.querySelector('.q')) { renderWrong(filter); main.focus({ preventScroll: true }); }
+        if (!main.querySelector('.q')) { renderWrong(filter, true); main.focus({ preventScroll: true }); }
         else $('.drill-areas', main).parentNode.outerHTML = wrongChips(filter);
         toast('오답노트에서 뺐습니다.', 6000, { label: '되돌리기', fn: function () {
           if (!was || state.wrong[qid] || !qById[qid]) return;
@@ -1162,19 +1173,21 @@
           save(); updateWrongCount();
           if (document.contains(list)) {   // 보던 목록이면 제자리에
             list.insertBefore(qEl, after && after.parentNode === list ? after : $('#moreWrong', list));
+            var nx = qEl.nextElementSibling, j = nx ? set.q.indexOf(nx.getAttribute('data-qid')) : -1;
+            set.q.splice(j < 0 ? at : j, 0, qid); keepSet(set);
             $('.drill-areas', main).parentNode.outerHTML = wrongChips(filter);
             qEl.focus({ preventScroll: true });
-          } else if (/^#\/?wrong(?!\/print)/.test(location.hash)) route();
+          } else if (/^#\/?wrong(?!\/print)/.test(location.hash)) { keepSet(null); route(); }
         } });
       };
       qEl.appendChild(bar);
     });
-    bindQuiz(box, { instant: true });
+    bindQuiz(box, opts);
     if (to < entries.length) {
       var more = document.createElement('button');
       more.type = 'button'; more.id = 'moreWrong'; more.className = 'btn';
       more.textContent = '더 보기 (남은 ' + (entries.length - to) + '문제)';
-      more.onclick = function () { more.remove(); var q = showWrong(entries, to, filter); setCur(q); q.focus({ preventScroll: true }); };   // 답칸이 아니라 문제에 초점을 둔다(휴대폰 자판이 올라오지 않게)
+      more.onclick = function () { more.remove(); var q = showWrong(entries, to, filter, set); setCur(q); q.focus({ preventScroll: true }); };   // 답칸이 아니라 문제에 초점을 둔다(휴대폰 자판이 올라오지 않게)
       box.appendChild(more);
     }
     $('.quiz', main).appendChild(box);
@@ -1265,7 +1278,7 @@
     weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
-    pageOf: pageOf, savedSet: savedSet, keepSet: keepSet, savedDone: savedDone, keepDone: keepDone, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
+    pageOf: pageOf, newSet: newSet, addToSet: addToSet, setOpts: setOpts, savedSet: savedSet, keepSet: keepSet, savedDone: savedDone, keepDone: keepDone, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
   };
   Object.defineProperty(A, 'state', { get: function () { return state; } });
   var mock = window.IPEParts.mock(A), mineView = window.IPEParts.mine(A);
@@ -1559,16 +1572,23 @@
   // 랜덤 풀기에서 뽑은 문제도 방문 기록에 적어, 개념을 보러 다녀오거나 새로고침하면 풀던 그대로 보여 준다(링크로 새로 들어오면 새로 뽑음).
   // { q: 문제 id들, o: { id: 보기 순서 }, m: { id: 고른 보기, 객관식이 아니면 맞혔는지 1·0 }, h: { id: record가 돌려준 값 }, w: 푼 계정 }.
   // history.state.a: 보던 문제와 화면에서의 높이 [id, px]. 쓴 글은 적지 않는다(로그아웃해도 지울 수 없어서)
-  function savedSet() {
+  // 오답노트와 회차 풀기도 같은 방식으로 되살린다. 목록이 묵지 않게 그날(d) 안에서만(today)
+  function newSet() { return { q: [], o: {}, m: {}, h: {}, w: state.owner || '', d: dayNo(Date.now()) }; }
+  function addToSet(set, en) { if (set.q.indexOf(en.qid) < 0) set.q.push(en.qid); if (en.item.o && !set.o[en.qid]) set.o[en.qid] = optionOrder(en.item); }
+  function setOpts(set, showSource) {
+    return { instant: true, showSource: showSource, orders: set.o, marks: set.m, hows: set.h, onMark: function (qid, v, how) { set.m[qid] = v; if (how) set.h[qid] = how; else delete set.h[qid]; keepSet(set); } };
+  }
+  function savedSet(today) {
     var s = (history.state || {}).set;
-    return s && s.q.length && s.w === (state.owner || '') && s.q.every(function (k) {
+    return s && s.q.length && (!today || s.d === dayNo(Date.now())) && s.w === (state.owner || '') && s.q.every(function (k) {
       var x = qById[k]; return x && (!x.item.o || (s.o[k] || []).length === x.item.o.length);
     }) ? s : null;
   }
-  // 채점한 문제의 해설은 되살리면 높이가 조금 달라질 수 있어, 스크롤 값 대신 보던 문제를 같은 높이에 놓는다
+  // 채점한 문제의 해설은 되살리면 높이가 조금 달라질 수 있어, 스크롤 값 대신 보던 문제를 같은 높이에 놓는다.
+  // 끝자락(60px)만 보이는 문제는 보던 문제로 치지 않는다: 그 문제가 짧아지면 정작 보던 다음 문제가 밀린다
   function topQ() {
     if (window.pageYOffset < 1) return null;
-    var head = headBottom(), q = Array.prototype.filter.call(main.querySelectorAll('.q'), function (x) { return x.getBoundingClientRect().bottom > head; })[0];
+    var head = headBottom() + 60, q = Array.prototype.filter.call(main.querySelectorAll('.q'), function (x) { return x.getBoundingClientRect().bottom > head; })[0];
     return q ? [q.getAttribute('data-qid'), Math.round(q.getBoundingClientRect().top)] : null;
   }
   function spotOf(st) {

@@ -254,13 +254,13 @@ window.IPEParts.mock = function (A) {
   function drawSet(make, shown) {
     var set = shown ? null : A.savedSet();
     if (!set) {
-      set = { q: [], o: {}, m: {}, h: {}, w: A.state.owner || '' };
-      make().forEach(function (en) { set.q.push(en.qid); if (en.item.o) set.o[en.qid] = optionOrder(en.item); });
+      set = A.newSet();
+      make().forEach(function (en) { A.addToSet(set, en); });
       A.keepSet(set, true);
     }
     return {
       list: set.q.map(function (k) { return { qid: k, item: qById[k].item, page: qById[k].page }; }),
-      opts: { instant: true, showSource: true, orders: set.o, marks: set.m, hows: set.h, onMark: function (qid, v, how) { set.m[qid] = v; if (how) set.h[qid] = how; else delete set.h[qid]; A.keepSet(set); } }
+      opts: A.setOpts(set, true)
     };
   }
   // shown: "다른 문제 뽑기"를 눌렀을 때 화면에 있던 문제 id

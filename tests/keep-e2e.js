@@ -134,8 +134,9 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
       ok(d.ids !== c.ids && (await st()).ids === d.ids, say('"다른 문제 뽑기"로 바꾼 묶음도 그대로'));
       await go(p, '#/drill'); const kind = ex.id === 'ipe' ? 'short' : 'task', f = '#main form.' + kind;
       await p.$eval(f, x => { x.querySelectorAll('input').forEach(i => { i.value = 'zzz'; }); x.querySelector('[type=submit]').click(); }); await sleep(100);
-      await p.evaluate(() => window.scrollTo(0, 1500)); await sleep(300); const g = await st(); await go(p, '#/memo'); await back();
-      ok(same(g, await st()) && await p.$eval(f, x => /오답/.test(x.closest('.q').querySelector('.explain').textContent)), say('실기 랜덤: 다녀와도 같은 문제와 채점 결과'));
+      // 채점한 문제는 돌아오면 직접 채점 단추가 빠져 조금 짧아진다. 그 문제가 끝자락만 보일 때도 보고 있던 다음 문제는 밀리지 않아야 한다
+      await p.$eval(f, x => window.scrollBy(0, x.closest('.q').getBoundingClientRect().bottom - 100)); await sleep(300); const g = await st(); await go(p, '#/memo'); await back();
+      ok(same(g, await st()) && await p.$eval(f, x => /오답/.test(x.closest('.q').querySelector('.explain').textContent)), say('실기 랜덤: 다녀와도 같은 문제와 채점 결과 ' + [g.at, (await st()).at]));
       ok(!/zzz/.test(await p.evaluate(() => JSON.stringify(history.state))), say('쓴 답은 방문 기록에 남기지 않음'));
       await go(p, '#/memo'); await p.evaluate(() => IPEStore.replace(IPEStore.get(), 'someone')); await back();
       ok(!(await st()).done, say('계정이 바뀌면 앞사람의 채점 표시가 보이지 않음'));
