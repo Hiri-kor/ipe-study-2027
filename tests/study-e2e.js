@@ -120,6 +120,11 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       await page.evaluate(() => scrollTo(0, 900)); await sleep(300); await go('#/p/' + ids[1]); await click('[data-ver="full"]'); await page.goBack(); await sleep(300);
       const back = await v(); ok(is(back, 'easy') && Math.abs(back.y - 900) < 5, say('다른 페이지에서 쪽을 바꾸고 돌아와도 읽던 그대로 ' + JSON.stringify(back)));
       await page.emulateMediaType('print'); ok(await page.evaluate(() => ['.ver', '#toFull'].every(s => !document.querySelector(s).getClientRects().length) && document.querySelector('.content.easy').getClientRects().length > 0), say('인쇄: 보던 설명만, 고르는 단추는 빼고')); await page.emulateMediaType(null);
+      // 본문을 읽는 중의 단축키: 저 아래 보이지 않는 문제를 채점하지 않고, J는 첫 문제를 건너뛰지 않는다
+      await page.setViewport({ width: 1100, height: 700 }); await page.goto('about:blank'); await page.goto(srv.url + ex.dir + '#/p/s1-1-1', { waitUntil: 'load' }); await sleep(200);
+      const key = async k => { await page.keyboard.press(k); await sleep(100); return page.evaluate(() => { const q = [...document.querySelectorAll('.q')], c = document.querySelector('.q.cur'); return [q.filter(x => x.querySelector('.opts button:disabled')).length, c ? q.indexOf(c) + 1 : 0, Math.round(scrollY)]; }); };
+      const k1 = await key('1'), kj = await key('j'), k2 = await key('1');
+      ok(k1[0] === 0 && k1[2] === 0 && kj[0] === 0 && kj[1] === 1 && kj[2] > 300 && k2[0] === 1, say('본문을 읽는 중의 숫자 키와 J ' + JSON.stringify([k1, kj, k2])));
       // 고대비 화면(검은 바탕): 강조한 말이 보이고, 누른 단추와 고른 보기가 구별된다
       const hc = await page.createCDPSession(); await hc.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: 'dark' }] });
       await click('[data-ver="full"]'); await page.evaluate(() => document.querySelector('.q .opts button').click()); await sleep(100);

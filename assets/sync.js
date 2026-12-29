@@ -127,6 +127,21 @@
   // 초점: 열 때는 [autofocus] 버튼(없으면 대화상자 자체 — 꼭 골라야 하는 창에서 실수로 Enter를 눌러도 아무것도 고르지 않게),
   // 닫으면 연 버튼으로 돌려보낸다. 제목은 aria-labelledby로 연결한다.
   var dlgSeq = 0;
+  // <dialog>를 모르는 옛 브라우저(iOS 15.3 이하 등): 여는 데서 오류가 나 로그인할 수 없으므로 같은 일을 하는 것을 붙인다
+  function oldDialog(d, sticky) {
+    var back = document.createElement('div');
+    back.className = 'old-back'; d.className += ' old'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.showModal = function () { document.body.insertBefore(back, d); d.setAttribute('open', ''); };
+    d.close = function () { if (!d.hasAttribute('open')) return; d.removeAttribute('open'); back.remove(); d.dispatchEvent(new Event('close')); };
+    if (!sticky) back.onclick = function () { d.close(); };
+    d.addEventListener('keydown', function (e) {
+      e.stopPropagation();   // 뒤 화면의 단축키가 듣지 않게
+      if (e.key === 'Escape' && !sticky) { d.close(); return; }
+      if (e.key !== 'Tab') return;
+      var f = d.querySelectorAll('button:not([disabled]), input, a[href]'), a = document.activeElement;
+      if (e.shiftKey ? a === f[0] || a === d : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    });
+  }
   function dialog(html, onReady, sticky) {
     var d = document.createElement('dialog'), opener = document.activeElement;
     d.className = 'sync-dialog';
@@ -134,6 +149,7 @@
     d.tabIndex = -1;
     var h = d.querySelector('h2'); if (h) { h.id = 'dlgTitle' + (++dlgSeq); d.setAttribute('aria-labelledby', h.id); }
     document.body.appendChild(d);
+    if (!d.showModal) oldDialog(d, sticky);
     d.addEventListener('close', function () {
       d.remove();
       var back = opener && opener !== document.body && document.contains(opener) ? opener : btn;

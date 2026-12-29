@@ -27,6 +27,27 @@ const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, B = { uid: 'uidB
   const server = p => p.evaluate(() => JSON.parse(localStorage.getItem('fake-server') || '{}'));
   const text = (p, sel) => p.$eval(sel, e => e.textContent).catch(() => '');
 
+  // 0-1) <dialog>를 모르는 옛 브라우저(iOS 15.3 이하): 로그인 창이 열리고, Esc·바깥 누르기로 닫히고, 로그인·로그아웃이 된다
+  const old = await open('about:blank');
+  await old.evaluateOnNewDocument(() => { ['showModal', 'show', 'close'].forEach(k => { delete HTMLDialogElement.prototype[k]; }); });
+  for (const width of [1000, 320]) {
+    await old.setViewport({ width, height: 600 }); await old.goto('about:blank'); await old.goto(srv.url, { waitUntil: 'load' }); await sleep(150);
+    await old.evaluate(u => localStorage.setItem('fake-next', JSON.stringify(u)), A);
+    const shown = () => old.evaluate(() => { const d = document.querySelector('.sync-dialog'); if (!d) return false; const r = d.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && d.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)); });
+    await old.click('#accountBtn'); await sleep(50);
+    const a = await shown(), foc = await old.evaluate(() => document.activeElement.id);
+    await old.keyboard.press('Tab'); const loop = await old.evaluate(() => document.querySelector('.sync-dialog').contains(document.activeElement) && document.activeElement.id !== 'googleLogin');
+    await old.keyboard.press('Escape'); const b = await shown(), backFoc = await old.evaluate(() => document.activeElement.id);
+    await old.click('#accountBtn'); await sleep(50); await old.mouse.click(4, 4); await sleep(50); const c = await shown();
+    await old.click('#accountBtn'); await sleep(50); await old.click('#googleLogin'); await sleep(400);
+    const inn = await old.$eval('#accountBtn', e => e.title), left = await old.evaluate(() => document.querySelectorAll('.sync-dialog, .old-back').length);
+    ok(a && foc === 'googleLogin' && loop && !b && backFoc === 'accountBtn' && !c && /@example\.com/.test(inn) && left === 0, '옛 브라우저의 로그인 창(폭 ' + width + ') ' + JSON.stringify([a, foc, loop, b, backFoc, c, inn, left]));
+    await old.click('#accountBtn'); await sleep(50); await old.click('#logout'); await sleep(400);
+    ok((await text(old, '#accountBtn')) === '로그인', '옛 브라우저에서 로그아웃');
+    await old.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  }
+  await old.close();
+
   // 0) 설정이 없으면 로그인 버튼이 없다
   let page = await open(srv.url, false);
   ok(!(await page.$('#accountBtn')), '설정이 없으면 로그인 버튼 없음(기기에만 저장)');

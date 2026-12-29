@@ -1469,7 +1469,7 @@
   function shownQs() { return Array.prototype.slice.call(main.querySelectorAll('.q:not([hidden])')); }
   // 다음 문제로. 마지막 문제면 그대로 두고, 오답노트에 "더 보기"가 남아 있으면 펼친다
   function goNext(q) {
-    var list = shownQs(), i = list.indexOf(q);
+    var list = shownQs(), i = q ? list.indexOf(q) : list.length - 1;   // 없으면 마지막 문제보다 아래에 있는 것
     if (i === list.length - 1 && $('#moreWrong')) { $('#moreWrong').click(); list = shownQs(); }
     scrollToQ(list[Math.min(list.length - 1, i + 1)]);
   }
@@ -1483,6 +1483,12 @@
     for (var i = 0; i < qs.length; i++) { if (qs[i].getBoundingClientRect().bottom > top + 40) return qs[i]; }
     return null;
   }
+  // 그 문제까지 내려왔는지(풀 자리가 화면에 보이는지). 본문을 읽는 중에 숫자 키를 잘못 눌러 저 아래 보이지 않는 문제가 채점되지 않게 한다
+  function reached(q) {
+    var h = window.innerHeight, c = q.querySelector('.opts button, input, textarea, select');
+    if (q.getBoundingClientRect().top >= h) return false;
+    return q.classList.contains('cur') || !c || c.getBoundingClientRect().top < h;
+  }
   main.addEventListener('click', function (e) { var q = e.target.closest && e.target.closest('.q'); if (q) setCur(q); });
   main.addEventListener('focusin', function (e) { var q = e.target.closest && e.target.closest('.q'); if (q) setCur(q); });
   document.addEventListener('keydown', function (e) {
@@ -1495,13 +1501,13 @@
     }
     if (typing) return;
     var list = shownQs(); if (!list.length) return;
-    var cur = currentQ(), i = cur ? list.indexOf(cur) : -1;
-    if (/^[1-5]$/.test(e.key) && cur) {
+    var cur = currentQ(), i = cur ? list.indexOf(cur) : list.length, here = !cur || reached(cur);
+    if (/^[1-5]$/.test(e.key) && cur && here) {
       var b = cur.querySelectorAll('.opts button')[+e.key - 1];
       if (b && !b.disabled) { e.preventDefault(); setCur(cur); b.click(); }
     } else if (/^[jJㅓ]$/.test(e.key) || (e.key === 'Enter' && (t === document.body || t === main || t.classList.contains('q')))) {
       e.preventDefault();
-      goNext(cur);
+      if (here) goNext(cur); else scrollToQ(cur);   // 아직 첫 문제보다 위에 있으면 건너뛰지 않고 그 문제로
     } else if (/^[kKㅏ]$/.test(e.key)) {   // Mac은 한글 자판이면 J·K가 'ㅓ'·'ㅏ'로 들어온다
       e.preventDefault(); scrollToQ(list[Math.max(0, i - 1)]);
     }
