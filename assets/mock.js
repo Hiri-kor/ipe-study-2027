@@ -242,18 +242,31 @@ window.IPEParts.mock = function (A) {
     var n = pool.filter(function (en) { return !!en.item.o === practical; }).length;
     return !n ? '' : (practical ? '객관식도 ' : '단답형도 ') + n + '문제 섞여 있습니다. 실제 ' + (practical ? '실기' : '필기') + '와 형식이 다른 개념 확인용이고, 모의고사에는 나오지 않습니다. ';
   }
+  // 랜덤 풀기의 문제: 다녀오거나 새로고침한 화면이면 풀던 그대로, 아니면 make()로 새로 뽑는다(app.js의 savedSet)
+  function drawSet(make, shown) {
+    var set = shown ? null : A.savedSet();
+    if (!set) {
+      set = { q: [], o: {}, m: {}, h: {}, w: A.state.owner || '' };
+      make().forEach(function (en) { set.q.push(en.qid); if (en.item.o) set.o[en.qid] = optionOrder(en.item); });
+      A.keepSet(set, true);
+    }
+    return {
+      list: set.q.map(function (k) { return { qid: k, item: qById[k].item, page: qById[k].page }; }),
+      opts: { instant: true, showSource: true, orders: set.o, marks: set.m, hows: set.h, onMark: function (qid, v, how) { set.m[qid] = v; if (how) set.h[qid] = how; else delete set.h[qid]; A.keepSet(set); } }
+    };
+  }
   // shown: "다른 문제 뽑기"를 눌렀을 때 화면에 있던 문제 id
   function renderDrill(areaId, shown) {
     var area = DRILL_AREAS.filter(function (a) { return a.id === areaId; })[0] || DRILL_AREAS[0];
     var pool = drillPool(area);
-    var list = shuffle(freshFirst(pool, shown).slice(0, 20));
+    var drawn = drawSet(function () { return shuffle(freshFirst(pool, shown).slice(0, 20)); }, shown), list = drawn.list;
     var chips = '<nav aria-label="실기 영역 선택"><ul class="topics drill-areas">' + DRILL_AREAS.map(function (a) {
       var on = a.id === area.id;
       return '<li><a href="#/drill/' + a.id + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + a.name + ' <span class="n">' + drillPool(a).length + '</span></a></li>';
     }).join('') + '</ul></nav>';
     main.innerHTML = '<article class="page"><h1>실기 랜덤 ' + list.length + '문제' + (area.id === 'all' ? '' : ' · ' + area.name) + '</h1><p class="lead">고른 영역에서 안 푼 문제부터 뽑고, 다 풀었으면 푼 지 오래된 문제부터 나옵니다. 안 푼 문제 ' + unseenOf(pool).length + '개 / 전체 ' + pool.length + '개. ' + mixedText(pool, true) + EXAM.drillLead + ' ' + ENTER_HINT + '</p>' +
-      chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section></article>';
-    bindQuiz(main, { instant: true });
+      chips + '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, drawn.opts) + '</section></article>';
+    bindQuiz(main, drawn.opts);
     $('#again').onclick = function () { renderDrill(area.id, qidsOf(list)); window.scrollTo(0, 0); };
     renderSidebar(null);
   }
@@ -268,7 +281,9 @@ window.IPEParts.mock = function (A) {
       .concat([{ id: 'weak', name: '약한 세부항목', pool: entriesIn(weak) }]);
     var area = areas.filter(function (a) { return a.id === filter; })[0] || areas[0];
     var unseen = unseenOf(area.pool);
-    var list = unseen.length >= PRACTICE_N ? pickSpread(unseen, PRACTICE_N, area.id === 'weak' ? function (en) { return en.page.id; } : majorOf) : shuffle(freshFirst(area.pool, shown).slice(0, PRACTICE_N));
+    var drawn = drawSet(function () {
+      return unseen.length >= PRACTICE_N ? pickSpread(unseen, PRACTICE_N, area.id === 'weak' ? function (en) { return en.page.id; } : majorOf) : shuffle(freshFirst(area.pool, shown).slice(0, PRACTICE_N));
+    }, shown), list = drawn.list;
     var html = '<article class="page"><h1>필기 랜덤 ' + (list.length || PRACTICE_N) + '문제' + (area.id === 'all' ? '' : ' · ' + esc(area.name)) + '</h1>' +
       '<p class="lead">고른 범위에서 안 푼 문제부터 고르게 뽑고, 풀면 바로 채점합니다. 안 푼 문제 ' + unseen.length + '개 / 전체 ' + area.pool.length + '개. ' + mixedText(area.pool, false) + KBD_HINT + '</p>' +
       '<nav aria-label="필기 범위 선택"><ul class="topics drill-areas">' + areas.map(function (a) {
@@ -276,10 +291,10 @@ window.IPEParts.mock = function (A) {
       }).join('') + '</ul></nav>';
     if (area.id === 'weak') html += weak.length ? '<p class="muted">정답률이 낮은 순: ' + weak.map(function (p) { return '<a href="#/p/' + p.id + '">' + esc(p.code + ' ' + p.sub.title) + '</a>'; }).join(' · ') + '</p>' :
       '<div class="empty">약한 세부항목이 아직 없습니다. 3번 이상 푼 필기 세부항목 중 정답률이 80% 미만인 것이 여기에 모입니다.</div>';
-    if (list.length) html += '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, { instant: true, showSource: true }) + '</section>';
+    if (list.length) html += '<p><button class="btn" type="button" id="again">다른 ' + list.length + '문제 뽑기</button></p><section class="quiz" style="margin-top:12px">' + quizHTML(list, drawn.opts) + '</section>';
     main.innerHTML = html + '</article>';
     if (list.length) {
-      bindQuiz(main, { instant: true });
+      bindQuiz(main, drawn.opts);
       $('#again').onclick = function () { renderPractice(area.id, qidsOf(list)); window.scrollTo(0, 0); };
     }
     renderSidebar(null);

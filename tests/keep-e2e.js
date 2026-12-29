@@ -115,6 +115,33 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
       await p.ctx.close();
     }
 
+    // ---- 랜덤 풀기: 개념을 보러 다녀오거나 새로고침해도 풀던 문제 그대로, 새로 들어오면 새로 뽑는다
+    {
+      p = await open(ex.dir + '#/practice');
+      // 재는 도중에 웹 글꼴이 도착하면 줄바꿈이 바뀌어 한 줄(27px)쯤 달라진다. 글꼴 서버의 속도와 상관없게 막아 둔다
+      const net = await p.createCDPSession(); await net.send('Network.enable'); await net.send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*'] }); await p.setCacheEnabled(false); await reload(p);
+      const st = () => p.evaluate(() => { const q = [...document.querySelectorAll('#main .q')]; return { ids: q.map(x => x.dataset.qid).join(), ord: q.map(x => x.dataset.order || '').join('|'), done: q.filter(x => !x.querySelector('.explain').hidden).map(x => x.dataset.qid).join(), y: Math.round(window.pageYOffset), at: q.filter(x => x.getBoundingClientRect().bottom > 120).slice(0, 1).map(x => [x.dataset.qid, Math.round(x.getBoundingClientRect().top)])[0], n: Object.values(IPEStore.get().stats).reduce((a, s) => a + s.c + s.w, 0) }; });
+      const back = async () => { await p.goBack(); await sleep(300); }, same = (a, b) => ['ids', 'ord', 'done', 'n'].every(k => a[k] === b[k]) && a.done !== '' && a.at[0] === b.at[0] && Math.abs(a.at[1] - b.at[1]) <= 2;
+      await p.$$eval('#main .q .opts', a => a.slice(0, 3).forEach(o => o.querySelector('button').click())); await p.evaluate(() => window.scrollTo(0, 900)); await sleep(300);
+      const a = await st(); await go(p, '#/memo'); await back(); const b = await st();
+      ok(same(a, b) && a.done.split(',').length === 3, say('필기 랜덤: 다녀와도 같은 문제·보기 순서·채점 표시·자리, 다시 기록하지 않음 ' + [a.at, b.at, a.n, b.n]));
+      ok(await p.$$eval('#main .explain:not([hidden])', a => a.every(e => e.querySelector('.guess button, .note'))), say('채점 아래의 오답노트 안내와 "헷갈렸어요"도 그대로'));
+      ok(await p.$eval('#main .q .opts', o => [...o.querySelectorAll('button')].every(x => x.disabled)), say('채점한 문제는 다시 고를 수 없음'));
+      await p.reload({ waitUntil: 'load' }); await sleep(400); ok(same(a, await st()), say('필기 랜덤: 새로고침해도 그대로 ' + [a.at, (await st()).at]));
+      await go(p, '#/'); await go(p, '#/practice'); let c = await st();
+      ok(c.ids !== a.ids && !c.done && c.y === 0, say('링크로 새로 들어오면 새로 뽑고 맨 위부터'));
+      await click(p, '#again'); const d = await st(); await go(p, '#/memo'); await back();
+      ok(d.ids !== c.ids && (await st()).ids === d.ids, say('"다른 문제 뽑기"로 바꾼 묶음도 그대로'));
+      await go(p, '#/drill'); const kind = ex.id === 'ipe' ? 'short' : 'task', f = '#main form.' + kind;
+      await p.$eval(f, x => { x.querySelectorAll('input').forEach(i => { i.value = 'zzz'; }); x.querySelector('[type=submit]').click(); }); await sleep(100);
+      await p.evaluate(() => window.scrollTo(0, 1500)); await sleep(300); const g = await st(); await go(p, '#/memo'); await back();
+      ok(same(g, await st()) && await p.$eval(f, x => /오답/.test(x.closest('.q').querySelector('.explain').textContent)), say('실기 랜덤: 다녀와도 같은 문제와 채점 결과'));
+      ok(!/zzz/.test(await p.evaluate(() => JSON.stringify(history.state))), say('쓴 답은 방문 기록에 남기지 않음'));
+      await go(p, '#/memo'); await p.evaluate(() => IPEStore.replace(IPEStore.get(), 'someone')); await back();
+      ok(!(await st()).done, say('계정이 바뀌면 앞사람의 채점 표시가 보이지 않음'));
+      await p.ctx.close();
+    }
+
     // ---- 읽을 수 없는 기록
     const HALF = '{"done":{"s1-1-1":1},"wrong":{"s1-1-1#0":{"t":1';
     for (const [name, bad] of [['잘린 기록', HALF], ['모양이 다른 기록', '{"done":5,"wrong":[]}'], ['객체가 아닌 기록', '[1,2]']]) {

@@ -374,7 +374,7 @@
     if (!APP) return;
     var h = location.hash;
     if (!/^#\/./.test(h) || /^#\/(move|backup|search\/)/.test(h)) h = '';   // 처음 화면·옮기기·검색은 이어 볼 것이 없음
-    try { if (h) localStorage.setItem(LAST_KEY, JSON.stringify({ h: h, t: document.title.split(' · ')[0], y: spotY })); else localStorage.removeItem(LAST_KEY); } catch (e) {}
+    try { if (h) localStorage.setItem(LAST_KEY, JSON.stringify({ h: h, t: document.title.split(' · ')[0], y: /^#\/(practice|drill)/.test(h) ? 0 : spotY })); else localStorage.removeItem(LAST_KEY); } catch (e) {}
   }
   // 앱 아이콘으로 열면 늘 처음 화면부터라(브라우저 탭과 다름) 마지막으로 보던 화면을 이어 볼지 묻는다
   function offerResume() {
@@ -402,7 +402,7 @@
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open && !menuMarked) {
       menuMarked = true;
-      try { history.pushState({ y: spotY, d: navDepth, menu: 1 }, ''); } catch (e) { menuMarked = false; }
+      try { history.pushState({ y: spotY, d: navDepth, menu: 1, set: (history.state || {}).set }, ''); } catch (e) { menuMarked = false; }
     } else if (!open && menuMarked) { menuMarked = false; history.back(); }
   }
   // 다른 시험으로 가는 버튼(EXAM.other). 넓은 화면은 상단바, 좁은 화면은 목차 맨 위에 보인다(style.css)
@@ -513,6 +513,7 @@
     if (vals && vals.join('').trim()) v[qid] = vals; else if (v[qid]) delete v[qid]; else return;
     try { sessionStorage.setItem(TYPED, JSON.stringify({ owner: state.owner || '', v: v })); } catch (e) {}
   }
+  // opts.marks: 이미 채점한 문제 { id: 고른 보기 또는 1·0 }. 기록하지 않고 결과만 다시 보인다. opts.onMark(id, 값): 채점할 때마다 부른다
   function bindQuiz(root, opts) {
     var typed = readTyped();
     root.querySelectorAll('.q').forEach(function (qEl) {
@@ -522,9 +523,12 @@
       bindColab(qEl, it);
       // 스스로 채점 버튼: 이번에 이미 기록했으면(자동 채점이나 앞의 직접 채점) 되돌리고 다시 기록한다.
       // last: 이번 기록을 하기 전의 상태. '정답 보기'를 눌러도 남겨 두어 한 번 푼 것이 두 번 기록되지 않게 한다
-      var last = null;
+      var last = null, was = opts.marks && opts.marks[qid], again = was !== undefined && was !== null;
+      var mark = function (v, how) { if (opts.onMark) opts.onMark(qid, typeof v === 'number' ? v : v ? 1 : 0, how); };
+      var oldNote = function (ok) { return wrongNote(qid, ok, (opts.hows || {})[qid] || ''); };
+      var noSelf = function () { var s = ex.querySelector('.self'); if (s) s.innerHTML = (was ? '맞힌' : '틀린') + ' 문제로 기록했습니다.' + (it.type === 'essay' ? oldNote(!!was) : ''); };
       // 풀기 전에 정답을 보고 그대로 쓴 답은 맞힌 것으로 기록하지 않는다(오답노트의 연속 정답이 올라가지 않게). 직접 고르게 한다
-      var peeked = false, copied = function () { return peeked && !last; };
+      var peeked = again, copied = function () { return peeked && !last; };
       // 정답을 본 뒤에 쓴 글은 남기지 않는다. 다녀오면 정답을 본 것을 잊어 맞힌 것으로 기록되기 때문
       var fields = Array.prototype.slice.call(qEl.querySelectorAll('form input[type="text"], form textarea'));
       var peek = function () { peeked = true; keepTyped(qid, null); };
@@ -540,7 +544,7 @@
           b.onclick = function () {
             var self = b.getAttribute('data-self') === '1';
             if (last) restore(qid, last); else last = snapshot(qid);
-            var how = record(qid, self);
+            var how = record(qid, self); mark(self, how);
             b.parentNode.innerHTML = (self ? '맞힌 문제로 기록했습니다.' : '틀린 문제로 기록했습니다.') + wrongNote(qid, self, how);
           };
         });
@@ -567,11 +571,12 @@
           input.className = ok ? 'correct' : 'wrong';
           if (ok && copied()) { show(ok); selfButtons(); return; }
           last = snapshot(qid);
-          var how = record(qid, ok);
+          var how = record(qid, ok); mark(ok, how);
           show(ok, wrongNote(qid, ok, how));
           selfButtons();
         };
         form.querySelector('.reveal').onclick = function () { peek(); show(null); selfButtons(); };
+        if (again) { show(!!was, oldNote(!!was)); noSelf(); }
       } else if (it.type === 'essay') {
         // 약술형: 자동 채점은 하지 않고, 핵심 키워드 포함 여부를 보여준 뒤 스스로 채점한다.
         // keys 항목의 '|'는 같은 뜻의 다른 표기(예: '원자성|Atomicity').
@@ -592,6 +597,7 @@
           if (ta.value !== compared) last = null;   // 답안을 고쳐 다시 비교하면 새로 푼 것으로, 같은 답안이면 채점을 고치는 것으로 본다
           compared = ta.value; selfButtons();
         };
+        if (again) { eform.onsubmit({ preventDefault: function () {} }); noSelf(); }
       } else if (it.type === 'task') {
         // 소문항을 모두 맞혀야 맞힌 문제로 기록한다. 답칸에서 Enter를 누르면 다음 답칸으로, 마지막 칸이면 채점한다.
         var tform = qEl.querySelector('form'), ins = tform.querySelectorAll('input');
@@ -629,11 +635,12 @@
           ins.forEach(function (inp, j) { inp.className = results[j] ? 'correct' : 'wrong'; });
           if (ok && copied()) { tshow(results, ok); selfButtons(); return; }
           last = snapshot(qid);
-          var how = record(qid, ok);
+          var how = record(qid, ok); mark(ok, how);
           tshow(results, ok, wrongNote(qid, ok, how));
           selfButtons();
         };
         tform.querySelector('.reveal').onclick = function () { peek(); tshow(null, null); selfButtons(); };
+        if (again) { tshow(null, !!was, oldNote(!!was)); noSelf(); }
       } else if (it.type === 'project') {
         // 체크리스트에서 내 코드가 해낸 것을 골라 점수를 매긴다. 점수 기록을 다시 누르면 앞의 기록을 되돌리고 새로 기록한다.
         var pform = qEl.querySelector('form'), pbefore = null, pass = projPass(it);
@@ -645,10 +652,11 @@
           bindChecks(ex, it, function (got) {
             var ok = got >= pass;
             if (pbefore) restore(qid, pbefore); else pbefore = snapshot(qid);
-            var how = record(qid, ok);
+            var how = record(qid, ok); mark(ok, how);
             ex.querySelector('.proj-note').innerHTML = '<p>' + got + '점으로 ' + (ok ? '맞힌' : '틀린') + ' 문제로 기록했습니다(' + pass + '점 이상이면 맞힘).</p>' + wrongNote(qid, ok, how);
           });
         };
+        if (again) { pform.onsubmit({ preventDefault: function () {} }); ex.querySelector('.proj-note').innerHTML = '<p>' + (was ? '맞힌' : '틀린') + ' 문제로 기록했습니다.</p>' + oldNote(!!was); }
       } else {
         var btns = qEl.querySelectorAll('.opts button');
         btns.forEach(function (b) {
@@ -661,10 +669,11 @@
               return;
             }
             var ok = isRight(it, pick);
-            var how = record(qid, ok);
+            var how = record(qid, ok); mark(pick, how);
             reveal(qEl, it, pick, wrongNote(qid, ok, how));
           };
         });
+        if (again) reveal(qEl, it, was, oldNote(isRight(it, was)));
       }
     });
   }
@@ -1249,7 +1258,7 @@
     weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
-    pageOf: pageOf, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
+    pageOf: pageOf, savedSet: savedSet, keepSet: keepSet, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText
   };
   Object.defineProperty(A, 'state', { get: function () { return state; } });
   var mock = window.IPEParts.mock(A), mineView = window.IPEParts.mine(A);
@@ -1537,8 +1546,29 @@
     if (location.hash !== shownHash) return;   // 주소만 바뀌고 화면은 아직 앞의 것
     spotY = Math.round(window.pageYOffset);
     var st = history.state || {};
-    if ((st.y || 0) !== spotY || st.d !== navDepth) { try { history.replaceState(st.menu ? { y: spotY, d: navDepth, menu: 1 } : { y: spotY, d: navDepth }, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
+    if ((st.y || 0) !== spotY || st.d !== navDepth) { if (st.set) st.set.a = topQ(); putState({ y: spotY, d: navDepth, menu: st.menu, set: st.set }); }
   }
+  function putState(st) { try { history.replaceState(st, ''); } catch (e) {} }   // 너무 자주 부르면 Safari가 오류를 낸다
+  // 랜덤 풀기에서 뽑은 문제도 방문 기록에 적어, 개념을 보러 다녀오거나 새로고침하면 풀던 그대로 보여 준다(링크로 새로 들어오면 새로 뽑음).
+  // { q: 문제 id들, o: { id: 보기 순서 }, m: { id: 고른 보기, 객관식이 아니면 맞혔는지 1·0 }, h: { id: record가 돌려준 값 },
+  //   a: 보던 문제와 화면에서의 높이 [id, px], w: 푼 계정 }. 쓴 글은 적지 않는다(로그아웃해도 지울 수 없어서)
+  function savedSet() {
+    var s = (history.state || {}).set;
+    return s && s.q.length && s.w === (state.owner || '') && s.q.every(function (k) {
+      var x = qById[k]; return x && (!x.item.o || (s.o[k] || []).length === x.item.o.length);
+    }) ? s : null;
+  }
+  // 채점한 문제의 해설은 되살리면 높이가 조금 달라질 수 있어, 스크롤 값 대신 보던 문제를 같은 높이에 놓는다
+  function topQ() {
+    if (window.pageYOffset < 1) return null;
+    var head = headBottom(), q = Array.prototype.filter.call(main.querySelectorAll('.q'), function (x) { return x.getBoundingClientRect().bottom > head; })[0];
+    return q ? [q.getAttribute('data-qid'), Math.round(q.getBoundingClientRect().top)] : null;
+  }
+  function spotOf(st) {
+    var a = st.set && st.set.a, q = a && main.querySelector('.q[data-qid="' + a[0] + '"]');
+    return q ? Math.round(q.getBoundingClientRect().top + window.pageYOffset - a[1]) : st.y || 0;
+  }
+  function keepSet(set, fresh) { var st = history.state || {}; putState({ y: fresh ? 0 : st.y, d: st.d, menu: st.menu, set: set }); }
   // 스크롤하는 동안에도 0.2초마다 적는다. 멈추자마자 브라우저의 뒤로 버튼을 눌러도(클릭이 없어도) 자리가 크게 어긋나지 않게.
   // 나가기를 취소하면 돌아갈 자리(spotY)는 바로 바꾼다
   window.addEventListener('scroll', function () {
@@ -1602,9 +1632,10 @@
     render(h);
     if (backBtn) backBtn.hidden = h === '' && navDepth === 0;
     // 처음 열거나 새로고침한 화면은 0으로 둔다. 새로고침이면 브라우저가 페이지를 다 불러온 뒤 적어 둔 자리로 되돌린다.
-    // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기는 문제가 새로 뽑히므로 늘 맨 위. 앱에서 "이어 보기"는 보던 자리로
-    var goY = resumeY; resumeY = null;
-    window.scrollTo(0, goY !== null ? goY : first || /^(practice|drill)/.test(h) ? 0 : (history.state || {}).y || 0);
+    // 링크로 새로 연 화면은 적어 둔 자리가 없어 맨 위. 랜덤 풀기에서 새로 뽑았을 때도 맨 위(keepSet). 앱에서 "이어 보기"는 보던 자리로
+    var goY = resumeY, inSet = !!(history.state || {}).set; resumeY = null;
+    if (history.scrollRestoration) history.scrollRestoration = inSet ? 'manual' : 'auto';   // 랜덤 풀기는 새로고침해도 브라우저 대신 spotOf가 자리를 찾는다(방문 기록마다 따로 정해짐)
+    window.scrollTo(0, goY !== null ? goY : first && !inSet ? 0 : spotOf(history.state || {}));
     main.focus({ preventScroll: true });
     if (!first) keepSpot();
   }
