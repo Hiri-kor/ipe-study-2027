@@ -107,6 +107,7 @@
     optCirc: /^\s*([①②③④⑤])\s*(.*)$/,
     optParen: /^\s*\(?([1-5])\)\s*(.*)$/,
     optNum: /^\s*([1-5])\s*\.\s*(.*)$/,
+    optAlpha: /^\s*\(?([A-Ea-e])[.)]\s+(.*)$/,
     optKor: /^\s*([가나다라마])\s*[.)]\s*(.*)$/,
     // '정답 ③', '정답: ③', '[정답] ③', '답 : ③' (그냥 '답'으로 시작하는 문장은 제외하려고 '답'에는 구분 기호를 요구)
     ans: /^\s*(?:[\[【(]\s*(?:정\s*답|답)(?:\s*번호)?\s*[\]】)]\s*[:：=]?|(?:정\s*답|답)(?:\s*번호)?\s*[:：=]|정\s*답\s+(?=[①②③④⑤1-5]))\s*(.+?)\s*$/,
@@ -115,7 +116,38 @@
     mark: /\s*(?:\((?:정답|정답\s*표시)\)|\[정답\]|[✔✓☑])\s*$/,
     markHead: /^\s*[✔✓☑●]\s*/
   };
-  var KOR = '가나다라마';
+  var KOR = '가나다라마', ALPHA = 'ABCDE';
+  // 여러 CBT의 적는 법을 해석기가 읽는 모양으로 맞춘다: '▶ 정답', '정답은 ②번입니다', '[문제 1]', 'Q1.', '정답'·'①'만 있는 줄(다음 줄과 잇기), 정답과 해설이 한 줄
+  var TIDY = {
+    bullet: /^\s*[▶▷►■□◆◇●○◎※•★☞]+\s*(?=[\[【(]?\s*(?:정\s*답|답|해\s*설|풀\s*이|내\s*답|나의\s*답)(?:은|[\s\]】):：=]|$))/,
+    head: /^\s*[\[【(<]?\s*(?:(?:문제|문항|문)\s*\.?\s*(\d{1,3})\s*번?\s*[\]】)>.:：]+|Q\s*\.?\s*(\d{1,3})\s*[\]】)>.:：]+(?=\s|$))\s*/,
+    rate: /^\s*[\[(]?\s*(?:정답률|오답률)\s*[:：]?\s*[\d.]+\s*%\s*[\])]?\s*$/,
+    says: /^\s*정\s*답은\s*([①②③④⑤]|[1-5](?=\s*번))\s*번?\s*(?:입니다|이다|임)?\s*\.?\s*$/,
+    alone: /^\s*[\[【(<]?\s*정\s*답\s*(표|및\s*해\s*설)?\s*[\]】)>]?\s*[:：]?\s*$/,
+    both: /\s+(?=[\[【(]\s*해\s*설\s*[\]】)]|해\s*설\s*[:：])/,
+    table: /^\s*(?:\d{1,3}\s*(?:[.):번]\s*)?[①②③④⑤]\s*(?:[,\/|]\s*)?)+$/
+  };
+  function tidy(lines) {
+    var out = [];
+    var next = function (i) { while (++i < lines.length) if (lines[i].trim()) return i; return -1; };
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].replace(TIDY.bullet, ''), m, k;
+      if (TIDY.rate.test(s)) continue;
+      if ((m = s.match(TIDY.says))) s = '정답: ' + m[1];
+      else if ((m = s.match(TIDY.head))) s = (m[1] || m[2]) + '. ' + s.slice(m[0].length);
+      else if ((m = s.match(TIDY.alone)) && (k = next(i)) > 0) {
+        if (m[1] || TIDY.table.test(lines[k]) || RE.explain.test(lines[k])) continue;
+        s = '정답: ' + lines[k].trim(); i = k;
+      } else if (/^\s*[①②③④⑤]\s*$/.test(s) && (k = next(i)) > 0 && !/^\s*[①②③④⑤]/.test(lines[k]) && !RE.ans.test(lines[k]) && !TIDY.alone.test(lines[k])) {
+        s = s.trim() + ' ' + lines[k].trim(); i = k;
+      }
+      if (RE.ans.test(s) && (k = s.search(TIDY.both)) > 0) {
+        out.push(s.slice(0, k)); s = s.slice(k).replace(/^(\s*)[\[【(]\s*해\s*설\s*[\]】)]\s*[:：]?/, '해설: ');
+      }
+      out.push(s);
+    }
+    return out;
+  }
   // 한쪽은 한글, 다른 쪽은 영문인 두 표기('결합도'와 'Coupling')
   function twoNames(a, b) {
     var ko = /[가-힣]/, en = /[A-Za-z]/;
@@ -134,7 +166,8 @@
   }
   // 정답을 번호 여러 개로 적은 글('①, ③', '1번, 3번') → '①, ③'. 하나뿐이면 ''
   function manyOf(t) {
-    if (!/^\(?([①②③④⑤]|[1-5](\s*번)?)([\s,，·/및와과]+([①②③④⑤]|[1-5](\s*번)?)|[①②③④⑤])+\)?$/.test(t || '')) return '';
+    t = String(t || '').replace(/[()]/g, ' ').trim();
+    if (!/^\(?([①②③④⑤]|[1-5](\s*번)?)([\s,，·/및와과]+([①②③④⑤]|[1-5](\s*번)?)|[①②③④⑤])+\)?$/.test(t)) return '';
     return circles(t.match(/[①②③④⑤1-5]/g).map(numOf));
   }
   function circles(nos) {
@@ -143,7 +176,9 @@
   }
   function parseText(text, defaults) {
     defaults = defaults || {};
-    var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n');
+    text = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
+    if (!/[①②③④⑤]/.test(text)) text = text.replace(/[❶❷❸❹❺]/g, function (c) { return CIRC.charAt('❶❷❸❹❺'.indexOf(c)); });
+    var lines = tidy(text.split('\n'));
     // 예전 5과목 시험이면 번호만 있는 과목 머리글을 예전 체계로 바꾼다
     var old5 = OLD5 && /(^|\n)\s*(?:제\s*)?5\s*과목/.test(lines.join('\n'));
     var OLD = { 1: 's1', 2: 's1', 3: 's2', 4: 's3', 5: 's4' };
@@ -151,16 +186,18 @@
 
     function push() {
       if (!cur) return;
+      // 'A. B.'로 적은 줄이 있는데 정답이 그 글자가 아니면 보기가 아니라 단답 문제의 조건이다
+      if (cur.kind === 'alpha' && cur.ansText && !cur.a && !optOf(cur.ansText) && !manyAlpha(cur.ansText)) toStem('');
       var raw = { n: cur.no, subject: cur.subject, q: cur.q.join('\n'), e: cur.e.join('\n') };
-      if (cur.o.length) { raw.many = optOf(cur.ansText) ? '' : cur.ansText ? manyOf(cur.ansText) : circles(cur.marks); raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a; raw.my = optOf(cur.myText) || cur.my; }
+      if (cur.o.length) { raw.many = optOf(cur.ansText) ? '' : cur.ansText ? (cur.kind === 'alpha' ? manyAlpha(cur.ansText) : manyOf(cur.ansText)) : circles(cur.marks); raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a; raw.my = optOf(cur.myText) || cur.my; }
       else if (cur.ansText) { raw.type = 'short'; raw.ans = answers(cur.ansText); raw.my = cur.myText; }
       else { raw.o = []; raw.a = 0; }
       list.push(raw);
       cur = null;
     }
-    // 정답을 번호가 아니라 보기 글로 적은 경우('정답: 3.5') 그 보기의 번호. 숫자 하나는 번호로 본다
+    // 정답을 번호가 아니라 보기 글로 적은 경우('정답: 3.5') 그 보기의 번호. 숫자 하나(A. B. 보기면 글자 하나)는 번호로 본다
     function optOf(t) {
-      return !t || /^[1-5]$/.test(t) ? 0 : cur.o.map(function (o) { return o.replace(/\s+/g, ' '); }).indexOf(t.replace(/\s+/g, ' ')) + 1;
+      return !t || /^[1-5]$/.test(t) || cur.kind === 'alpha' && /^[A-E]$/i.test(t) ? 0 : cur.o.map(function (o) { return o.replace(/\s+/g, ' '); }).indexOf(t.replace(/\s+/g, ' ')) + 1;
     }
     // 보기 없는 문제의 정답·내 답은 적힌 그대로 둔다('3.5', 'TCP/IP'). '③'·'5번'처럼 번호뿐이면 숫자만, 짝 없는 닫는 괄호는 뺀다
     function plain(v) {
@@ -169,8 +206,10 @@
       if (s.length === 1 && CIRC.indexOf(s) >= 0) return String(CIRC.indexOf(s) + 1);
       return (m = s.match(/^(\d+)\s*번$/)) ? m[1] : s;
     }
+    function manyAlpha(t) { return /^\(?[A-E]\)?(?:[\s,，·/]+\(?[A-E]\)?)+$/i.test(t) ? circles(t.toUpperCase().match(/[A-E]/g).map(function (c) { return ALPHA.indexOf(c) + 1; })) : ''; }
     function choice(v) {   // 정답·내 답 값이 번호면 숫자, 아니면 0
-      var s = String(v).replace(/[\])】]/g, '').trim();
+      var s = String(v).replace(/^[\[(【]\s*(?=[①②③④⑤1-5A-Ea-e가나다라마]\s*[\])】])/, '').replace(/[\])】]/g, '').trim();
+      if (cur.kind === 'alpha' && /^[A-E](?:$|[.\s](?!\s*[,，·/]))/i.test(s) && !manyAlpha(String(v))) return ALPHA.indexOf(s.charAt(0).toUpperCase()) + 1;
       var c = CIRC.indexOf(s.charAt(0));
       if (c >= 0) return c + 1;
       var m = s.match(/^([1-5])\s*번?(?:\s|$|[.)])/);
@@ -196,12 +235,38 @@
     function startsQuestion(i) {
       for (var j = i + 1; j < lines.length; j++) {
         var s = lines[j].trim(), m = s.match(RE.q);
-        if (RE.optCirc.test(s) || RE.optParen.test(s) || RE.optKor.test(s)) return true;
+        if (RE.optCirc.test(s) || RE.optParen.test(s) || RE.optKor.test(s) || RE.optAlpha.test(s)) return true;
         if (RE.ans.test(s)) return !!(cur.a || cur.ansText);
         if (m) return +m[1] === 1;   // '1. 2. 3.'으로 적은 보기
         if (RE.subject.test(s) && s.length < 50) return false;
       }
       return false;
+    }
+    // 해설 중에 바로 다음이 아닌 번호가 나왔을 때(틀린 문제만 골라 붙여 넣은 글) 새 문제인지: 뒤에 보기가 이어지거나, 앞 번호보다 큰 번호에 정답이 따라온다
+    function jumpsTo(i, m) {
+      var no = +m[1], opts = 0, num = 0, later = no > lastNo && no !== 1 && no !== cur.listNo + 1;
+      if (/^\d/.test(m[2]) && /^\s*\d+\.\d/.test(lines[i])) return false;   // '7.5초'
+      for (var j = i + 1; j < lines.length; j++) {
+        var s = lines[j].trim(), q = s.match(RE.q);
+        if (RE.optCirc.test(s)) opts += s.match(/[①②③④⑤]/g).length;
+        else if (RE.optParen.test(s) || RE.optKor.test(s) || RE.optAlpha.test(s)) opts++;
+        else if (RE.ans.test(s)) return opts > 1 || later && !!(cur.a || cur.ansText);
+        else if (RE.explain.test(s)) return opts > 1;
+        else if (q && +q[1] === num + 1) { num++; opts++; }   // '1. 2. 3.'으로 적은 보기
+        else if (q || RE.subject.test(s) && s.length < 50) break;
+      }
+      return opts > 1 && later;
+    }
+    // '1. ② 2. ①'처럼 끝에 모아 적은 정답표: 정답이 없는 같은 번호의 문제에 앞에서부터 채운다
+    function answerTable(t) {
+      if (!TIDY.table.test(t)) return false;
+      var pairs = t.match(/\d{1,3}\s*[.):번]?\s*[①②③④⑤]/g).map(function (p) { return { n: parseInt(p, 10), a: CIRC.indexOf(p.charAt(p.length - 1)) + 1 }; });
+      var open = function (n) { return list.filter(function (r) { return r.n === n && r.o && r.o.length && !r.a && !r.many; })[0]; };
+      var mine = cur && cur.o.length && !cur.a && !cur.ansText && pairs.some(function (p) { return p.n === cur.no; });
+      if (!mine && !pairs.some(function (p) { return open(p.n); })) return false;
+      push();
+      pairs.forEach(function (p) { var r = open(p.n); if (r) r.a = p.a; });
+      return true;
     }
     function addExplain(t) {
       var m = t.match(RE.q);
@@ -220,13 +285,14 @@
         mode = 'q';
         return;
       }
+      if (answerTable(t)) return;
       if (cur) {
         if ((m = t.match(RE.my))) { cur.my = choice(m[1]); cur.myText = plain(m[1]); mode = 'x'; return; }
         if ((m = t.match(RE.ans)) && (mode !== 'e' || !(cur.a || cur.ansText))) { cur.a = choice(m[1]) || cur.a; cur.ansText = plain(m[1]); mode = 'x'; return; }
         if ((m = t.match(RE.explain))) { if (m[1]) addExplain(m[1]); mode = 'e'; return; }
         if (mode === 'e') {
           // 해설 중에도 다음 문제 번호가 나오면 새 문제. 해설 속 번호 목록이 이어지는 중이면 뒤를 보고 정한다
-          if ((m = t.match(RE.q)) && +m[1] === lastNo + 1 && (cur.listNo !== lastNo || startsQuestion(at))) mode = 'x';   // 앞 문제의 보기로 읽지 않고 아래에서 새 문제로
+          if ((m = t.match(RE.q)) && +m[1] === lastNo + 1 && (cur.listNo !== lastNo || startsQuestion(at)) || m && jumpsTo(at, m)) mode = 'x';   // 앞 문제의 보기로 읽지 않고 아래에서 새 문제로
           else { addExplain(t); return; }
         }
         // 한 줄에 보기가 여러 개(① a ② b ③ c ④ d)
@@ -238,9 +304,11 @@
         if (mode !== 'x' && (m = t.match(RE.optCirc))) { if (m[1] === '①') toStem('circ'); addOpt(m[2], 'circ', t); return; }
         if (mode === 'o' && (m = t.match(RE.optParen)) && m[1] === '1' && toStem('paren')) { addOpt(m[2], 'paren', t); return; }
         if (mode === 'o' && (m = t.match(RE.optKor)) && m[1] === '가' && toStem('kor')) { addOpt(m[2], 'kor', t); return; }
+        if (mode === 'o' && (m = t.match(RE.optAlpha)) && /a/i.test(m[1]) && toStem('alpha')) { addOpt(m[2], 'alpha', t); return; }
         var n = cur.o.length + 1;
         if (mode !== 'x' && (m = t.match(RE.optParen)) && +m[1] === n) { addOpt(m[2], 'paren', t); return; }
         if (mode !== 'x' && (m = t.match(RE.optKor)) && KOR.indexOf(m[1]) === n - 1) { addOpt(m[2], 'kor', t); return; }
+        if (mode !== 'x' && (m = t.match(RE.optAlpha)) && ALPHA.indexOf(m[1].toUpperCase()) === n - 1 && (n === 1 || cur.kind === 'alpha')) { addOpt(m[2], 'alpha', t); return; }
         if (mode !== 'x' && (m = t.match(RE.optNum)) && +m[1] === n && !(cur.o.length >= 4 && +m[1] === lastNo + 1) && cur.q.length) { addOpt(m[2], 'num', t); return; }
       }
       if ((m = t.match(RE.q))) {

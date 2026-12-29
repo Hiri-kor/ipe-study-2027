@@ -135,6 +135,41 @@ ok(I.parseText('1. 문제\n① a\n② b\n정답: ①\n해설: 까닭\n정답: �
   ok(!r.errors.length && r.items.length === 3 && r.items[0].e === '1. 첫째\n2. 둘째\n3. 셋째' && r.items[1].q === '문제둘' && r.items[1].a === 2 && r.items[1].e === '1. 하나\n2. 둘\n3. 셋' && r.items[2].q === '문제셋', '해설 속 번호 목록과 다음 문제 구분(보기 ' + body[0] + ')');
 });
 
+// 틀린 문제만 골라 붙여 넣어 번호가 건너뛰거나 다시 시작해도, 해설 뒤의 문제를 놓치지 않는다
+const two = (a, b, name) => { const g = I.parseText(a + '\n' + b, {}); ok(!g.errors.length && g.items.length === 2 && g.items[0].e.indexOf('문제둘') < 0 && g.items[1].q === '문제둘', name + ' ' + JSON.stringify(g)); return g; };
+const one = '3. 문제하나\n① a\n② b\n정답: ②\n해설: 까닭';
+two(one, '7. 문제둘\n① c\n② d\n정답: ①', '번호를 건너뛴 문제');
+two(one, '1. 문제둘\n① c\n② d\n정답: ①', '번호가 다시 시작하는 문제');
+two(one, '7. 문제둘\n1. c\n2. d\n정답: 1', '건너뛴 문제(1. 2. 보기)');
+two(one, '7. 문제둘\n정답: 결합도', '건너뛴 단답');
+r = two(one + '\n1. 첫째\n2. 둘째\n3. 셋째', '9. 문제둘\n① c\n② d\n정답: ①', '해설 번호 목록 뒤에 건너뛴 문제');
+ok(r.items[0].e === '까닭\n1. 첫째\n2. 둘째\n3. 셋째', '번호 목록은 앞 문제의 해설로');
+r = I.parseText(one + '\n7.5초가 걸린다.\n10. 열째 항목', {});
+ok(r.items.length === 1 && /7\.5초[^]*10\. 열째/.test(r.items[0].e), '해설 속 소수·번호는 그대로 해설');
+// 여러 가지 적는 법
+[['▶ 정답 : 2\n▶ 해설 : 까닭'], ['정답\n②\n해설\n까닭'], ['정답은 ②번입니다.\n해설: 까닭'], ['정답: ② 해설: 까닭'], ['[정답] ② [해설] 까닭'], ['정답: (2)\n해설: 까닭']].forEach(([tail]) => {
+  const g = I.parseText('1. 문제\n정답률: 67%\n① a\n② b\n' + tail, {}), it = g.items[0];
+  ok(!g.errors.length && it.q === '문제' && it.a === 2 && eq(it.o, ['a', 'b']) && it.e === '까닭', '적는 법: ' + tail.replace(/\n/g, ' / ') + ' ' + JSON.stringify(g));
+});
+['Q1. 문제', '문 1) 문제', '[문제 1] 문제', '[문제 1]\n문제', '문제 1) 문제', '문항 1. 문제'].forEach(h => { const g = I.parseText(h + '\n(1) a\n(2) b\n정답: (2)', {}); ok(g.items.length === 1 && g.items[0].q === '문제' && g.items[0].a === 2, '문제 번호 적는 법: ' + h.replace(/\n/g, ' / ')); });
+r = I.parseText('1. 문제\n①\na\n②\nb\n정답\n②', {});
+ok(r.items.length === 1 && eq(r.items[0].o, ['a', 'b']) && r.items[0].a === 2, '번호와 보기 글이 다른 줄');
+r = I.parseText('1. 문제\n❶ a\n❷ b\n정답: ❷', {});
+ok(r.items.length === 1 && r.items[0].type === 'mc' && r.items[0].a === 2, '❶❷ 보기');
+r = I.parseText('1. 하나\n① a\n② b\n2. 둘\n① c\n② d\n정답\n1. ② 2. ①', {});
+ok(!r.errors.length && r.items.length === 2 && r.items[0].a === 2 && r.items[1].a === 1 && eq(r.items[1].o, ['c', 'd']), '끝에 모아 적은 정답표');
+// A. B. C. D. 보기: 전에는 단답("B")으로 저장했다
+r = I.parseText('1. 문제\nA. a\nB. b\nC. c\n정답: B\n2. 문제\na) x\nb) y\n정답: a', {});
+ok(r.items.length === 2 && r.items.every(i => i.type === 'mc') && r.items[0].a === 2 && eq(r.items[0].o, ['a', 'b', 'c']) && r.items[1].a === 1, 'A. B. C. 보기');
+ok(I.parseText('1. 문제\nA. B\nB. C\nC. A\n정답: B', {}).items[0].a === 2, 'A. B. 보기의 정답 글자는 보기 글보다 보기 표시로 먼저 봄');
+r = I.parseText('1. 설명하는 용어는?\nA. 조건\nB. 조건\n정답: 결합도', {});
+ok(r.items.length === 1 && r.items[0].type === 'short' && r.items[0].q === '설명하는 용어는?\nA. 조건\nB. 조건' && eq(r.items[0].ans, ['결합도']), 'A. B. 조건이 있는 단답은 그대로');
+r = I.parseText('1. 모두 고른 것은?\nA. 갑\nB. 을\n① A\n② A, B\n정답: ②', {});
+ok(r.items.length === 1 && eq(r.items[0].o, ['A', 'A, B']) && r.items[0].a === 2, 'A. B. 조건 + ①② 보기');
+ok(/여러 개/.test((I.parseText('1. 문제\nA. a\nB. b\nC. c\n정답: A, C', {}).errors[0] || {}).msg) && /여러 개/.test((I.parseText('1. 문제\n(1) a\n(2) b\n(3) c\n정답: (1), (3)', {}).errors[0] || {}).msg), 'A, C·(1), (3)도 복수 정답으로 알림');
+r = I.parseText('1. 결과는?\nq1.next = null;\nQ1.next();\n정답: 3', {});
+ok(r.items.length === 1 && /q1\.next[^]*Q1\.next/.test(r.items[0].q), '코드의 q1.next는 문제 번호가 아님');
+
 // 5) 문장 첫머리 "답", "설명"은 정답·해설로 보지 않음
 r = I.parseText(`1. 다음 설명 중 옳은 것은?
 설명으로 옳지 않은 것도 있다.
