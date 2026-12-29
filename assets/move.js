@@ -217,7 +217,7 @@
     var sk = main.querySelector('#moveSkip');
     if (sk) sk.onclick = function () { setMoved(); location.href = SITE.home + location.pathname; };
     var sv = main.querySelector('#moveSave');
-    if (sv) sv.onclick = function () { download('기록-옮기기-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(p)); };
+    if (sv) sv.onclick = function () { download('기록-옮기기-' + today() + '.json', JSON.stringify(p)); };
   }
 
   // 고른 파일을 읽어 검사한 묶음을 done에 넘긴다(기록 파일이 아니면 null)

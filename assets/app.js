@@ -873,8 +873,15 @@
       if (ms.length) {
         var last3 = ms.slice(-3), avg = mean(last3);
         var prev = ms.slice(-6, -3), pavg = prev.length ? mean(prev) : null;
+        // 필기는 평균이 60점을 넘어도 한 과목이라도 40점 미만이면 불합격이다
+        var low = {}, lowN = 0;
+        if (!pr) state.mocks.slice(-3).forEach(function (m) {
+          var bad = (m.s || []).map(function (x, i) { return x < 40 ? i : -1; }).filter(function (i) { return i >= 0 && writtenSubjects[i]; });
+          if (bad.length) lowN++;
+          bad.forEach(function (i) { low[writtenSubjects[i].no + '과목'] = 1; });
+        });
         html += '<div class="dday-sub">최근 ' + (pr ? '실기 ' : '') + '모의고사 ' + last3.length + '회 평균 <b>' + avg + '점</b>' + (pavg !== null ? ' (그 전 ' + prev.length + '회 ' + pavg + '점, ' + (avg - pavg >= 0 ? '+' : '') + (avg - pavg) + ')' : '') +
-          (avg >= 60 ? ' · 합격선 위' : ' · 합격선(60점)까지 ' + (60 - avg) + '점') + '</div>';
+          (avg >= 60 ? (lowN ? ' · 평균은 합격선 위지만 과락(40점 미만)이 ' + lowN + '회 있었습니다: ' + Object.keys(low).sort().join(', ') : ' · 합격선 위') : ' · 합격선(60점)까지 ' + (60 - avg) + '점') + '</div>';
       } else if (!pr || EXAM.pmock) html += '<div class="dday-sub">아직 ' + (pr ? '실기 ' : '') + '모의고사 기록이 없습니다. <a href="#/' + (pr ? 'pmock' : 'mock') + '">' + (pr ? '실기 ' : '') + '모의고사 풀기</a></div>';
       if (n >= 0 && n <= 14) html += '<div class="dday-sub"><a href="#/memo">시험 직전 요약</a>에서 외울 것과 헷갈리는 점만 모아 볼 수 있습니다.</div>';
     } else {

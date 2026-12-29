@@ -206,6 +206,8 @@ for (const f of core) if (f !== './' && !fs.existsSync(path.join(DIR, f))) err('
     g.forEach(w => { if (seen[sq(w)]) err('검색 동의어가 겹침', w); seen[sq(w)] = 1; });
   });
 }
+// toISOString은 세계 표준시라 한국에서는 오전 9시 전에 어제 날짜가 된다. 화면과 파일 이름의 날짜에 쓰지 않는다
+fs.readdirSync(path.join(ROOT, 'assets')).filter(f => /\.js$/.test(f)).forEach(f => { if (/toISOString\(\)\.slice/.test(fs.readFileSync(path.join(ROOT, 'assets', f), 'utf8'))) err('세계 표준시 날짜를 씀(getFullYear 등을 쓸 것)', f); });
 // 처음 화면의 시험 회차 버튼: 날짜 모양과 순서, 기간의 앞뒤
 (EXAM.schedules || []).forEach((s, i, all) => {
   const day = v => { const d = new Date(v + 'T00:00:00Z'); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(d) && d.toISOString().slice(0, 10) === v; };

@@ -84,6 +84,30 @@ window.IPEParts.mine = function (A) {
   var CARRY = 'mine-carry';
   function isOther(src) { var o = EXAM.other; return !!(o && o.detect && src && o.detect.test(src)); }
   function otherPath() { return EXAM.other.path + (/^https?:$/.test(location.protocol) ? '' : 'index.html') + '#/mine'; }
+  // 쓰던 글: 휴대폰에서 CBT 앱에 다녀오면 브라우저가 화면을 새로 열어 붙여 넣은 글이 사라질 수 있다. 추가하기 전까지 이 탭(sessionStorage)에 둔다.
+  // { owner: 쓴 계정, tab, set, subj, text, json, form: 직접 입력 칸들의 값 }. 다른 계정으로 쓰던 글은 보이지 않는다
+  var DRAFT = 'mine-draft-' + EXAM.id, draftSeen = false;
+  function readDraft() {
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (e) {}
+    return d && typeof d === 'object' && (!d.owner || d.owner === A.state.owner) ? d : {};
+  }
+  function writeDraft(d) { d.owner = A.state.owner || ''; try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (e) {} }
+  function dropPart(part) { var d = readDraft(); delete d[part]; writeDraft(d); }
+  function formValues(form) {
+    var els = Array.prototype.slice.call(form.elements);
+    if (!els.some(function (x) { return /^(q|code|o\d|ans|myText|e)$/.test(x.name) && x.value.trim(); })) return undefined;
+    return els.map(function (x) { return /^(radio|checkbox)$/.test(x.type) ? x.checked : x.value || ''; });
+  }
+  function fillForm(form, vals) {
+    var els = Array.prototype.slice.call(form.elements);
+    if (!Array.isArray(vals) || vals.length !== els.length) return;
+    form.multi.checked = !!vals[els.indexOf(form.multi)]; form.multi.onchange();   // 정답 칸이 여러 개 고르는 칸으로 바뀐 다음에 채운다
+    els.forEach(function (x, i) { if (/^(radio|checkbox)$/.test(x.type)) x.checked = !!vals[i]; else if (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)) x.value = vals[i]; });
+    form.querySelector('input[name=type]').onchange();
+    if (form.code.value) form.querySelector('details').open = true;
+  }
+  function ymd() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
   function removeMine(id) { unsetItem('custom', id); unsetItem('wrong', 'c:' + id); unsetItem('stats', 'c:' + id); }
   function exportItem(c) {
     var o = { exam: EXAM.id, subject: /^s[1-4]$/.test(c.sub) ? +c.sub.charAt(1) : c.sub === 'p' ? '실기' : undefined, q: c.q };
@@ -112,6 +136,12 @@ window.IPEParts.mine = function (A) {
       try { carry = JSON.parse(sessionStorage.getItem(CARRY) || 'null'); sessionStorage.removeItem(CARRY); } catch (e) { carry = null; }
       if (carry && (carry.tab === 'text' || carry.tab === 'json') && typeof carry.text === 'string') { mineTab = carry.tab; if (carry.set) mineLast.set = String(carry.set).slice(0, 60); }
       else carry = null;
+    }
+    var draft = edit ? {} : readDraft();
+    if (!edit && !draftSeen) {   // 화면을 새로 연 뒤 처음
+      draftSeen = true;
+      if (!carry) { if (/^(text|json|form)$/.test(draft.tab)) mineTab = draft.tab; mineLast.set = String(draft.set || ''); }
+      if (draft.subj) mineLast.subj = String(draft.subj);
     }
     var sets = mineSets(), total = 0;
     sets.forEach(function (x) { total += x.ids.length; });
@@ -192,7 +222,7 @@ window.IPEParts.mine = function (A) {
       mineTab = b.getAttribute('data-tab');
       tabs.forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
       main.querySelectorAll('.mine-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== mineTab; });
-      preview.innerHTML = ''; minePreview = null;
+      preview.innerHTML = ''; minePreview = null; keep();
     };
     tabs.forEach(function (b, i) {
       b.onclick = function () { pick(b); };
@@ -242,7 +272,7 @@ window.IPEParts.mine = function (A) {
         var res = addMine(minePreview.items.map(function (it) { return fixPage(it, false); }), $('#mToWrong').checked);
         if (!res) return;
         mineLast.set = minePreview.items.length ? minePreview.items[0].set : mineLast.set;
-        minePreview = null;
+        minePreview = null; dropPart(mineTab);
         toast(res.added + '문제를 추가했습니다.' + (res.dup ? ' 이미 있는 ' + res.dup + '문제는 건너뛰었습니다.' : ''));
         renderMine('');
       };
@@ -275,6 +305,11 @@ window.IPEParts.mine = function (A) {
       var first = form.querySelector('input[name=a]:checked');
       form.querySelectorAll('input[name=a]').forEach(function (x) { x.type = form.multi.checked ? 'checkbox' : 'radio'; x.checked = x === first; });
     };
+    function keep() { if (!edit) writeDraft({ tab: mineTab, set: setIn.value, subj: subjIn.value, text: $('#mText').value, json: $('#mJson').value, form: formValues(form) }); }
+    if (!edit) {
+      $('#mText').value = draft.text || ''; $('#mJson').value = draft.json || ''; fillForm(form, draft.form);
+      $('.mine-add', main).addEventListener('input', keep); $('.mine-add', main).addEventListener('change', keep);
+    }
     form.onsubmit = function (e) {
       e.preventDefault();
       var short = form.type.value === 'short', pgSel = form.pg.value, raw = { subject: form.sub.value, q: form.q.value, code: form.code.value, e: form.e.value, page: pgSel === '*' ? '' : pgSel };
@@ -300,7 +335,7 @@ window.IPEParts.mine = function (A) {
       if (!res) return;
       toast(res.added ? '1문제를 추가했습니다.' : '이미 있는 문제입니다.');
       var keepSub = form.sub.value;
-      mineLast.set = r.item.set;
+      mineLast.set = r.item.set; dropPart('form');
       renderMine('');
       $('#mForm').sub.value = keepSub;   // 같은 회차·과목을 이어서 입력하기 쉽게
       $('#mForm').q.focus();
@@ -322,7 +357,7 @@ window.IPEParts.mine = function (A) {
     var ea = $('#mExportAll');
     if (ea) ea.onclick = function () {
       // 회차가 여럿이면 문제마다 set을 넣어 한 파일로
-      download('내문제-전체-' + new Date().toISOString().slice(0, 10), JSON.stringify({ title: '', items: sets.reduce(function (a, x) { return a.concat(x.ids.map(function (id) { var o = exportItem(A.state.custom[id]); o.set = x.name; return o; })); }, []) }, null, 2));
+      download('내문제-전체-' + ymd(), JSON.stringify({ title: '', items: sets.reduce(function (a, x) { return a.concat(x.ids.map(function (id) { var o = exportItem(A.state.custom[id]); o.set = x.name; return o; })); }, []) }, null, 2));
     };
     if (edit) form.q.focus();
     if (carry) {

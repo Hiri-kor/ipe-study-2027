@@ -365,6 +365,30 @@ const TEXT = `2024년 2회 필기
   }
   ok(orders.mix.size > 1, '그 밖의 올린 문제는 보기를 섞음 ' + orders.mix.size + '가지');
 
+  // 쓰던 글: 휴대폰에서 CBT 앱에 다녀오면 화면이 새로 열릴 수 있다. 추가하기 전까지는 붙여 넣은 글과 입력하던 내용이 남아 있어야 한다
+  {
+    const v = s => page.$eval(s, e => e.value), again = async () => { await page.reload({ waitUntil: 'load' }); await sleep(200); };
+    await go('#/'); await go('#/mine'); await page.click('#mtab-text');
+    await page.$eval('#mSet', e => { e.value = ''; }); await page.type('#mSet', '쓰던 회차'); await page.type('#mText', '1. 쓰던 문제');
+    await again();
+    ok(await v('#mText') === '1. 쓰던 문제' && await v('#mSet') === '쓰던 회차', '새로고침해도 붙여 넣은 글과 회차가 남음');
+    await page.click('#mtab-form'); await page.type('#mForm [name=q]', '직접 쓰던 문제'); await page.type('#mForm [name=o1]', '가'); await page.type('#mForm [name=o2]', '나'); await page.select('#mForm [name=sub]', 's2');
+    await page.click('#mForm input[name=multi]'); await page.click('#mForm input[name=a][value="1"]'); await page.click('#mForm input[name=a][value="2"]');
+    await go('#/wrong'); await again(); await go('#/mine');
+    const f = await page.$eval('#mForm', f => [f.q.value, f.o1.value, f.o2.value, f.sub.value, f.multi.checked, [...f.querySelectorAll('input[name=a]:checked')].map(x => x.value).join(), !f.closest('[hidden]')]);
+    ok(JSON.stringify(f) === JSON.stringify(['직접 쓰던 문제', '가', '나', 's2', true, '1,2', true]), '다른 화면에 다녀오고 새로고침해도 직접 입력하던 내용과 탭이 남음 ' + JSON.stringify(f));
+    await page.click('#mForm button[type=submit]'); await sleep(100); await again();
+    ok(await v('#mForm [name=q]') === '' && await v('#mText') === '1. 쓰던 문제', '추가한 뒤에는 입력칸이 비고, 붙여넣기 칸에 쓰던 글은 남음');
+    await page.click('#mtab-form'); await page.click('#mForm input[name=type][value=short]'); await page.type('#mForm [name=ans]', '답'); await again();
+    ok(await page.$eval('#mForm', f => f.ans.value === '답' && !f.querySelector('.mf-short').hidden && f.querySelector('.mf-mc').hidden), '단답형으로 쓰던 것도 그대로');
+    await page.click('#mtab-text'); await page.$eval('#mText', (e, t) => { e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, '1. 쓰던 문제\n① 가\n② 나\n정답: ①');
+    await page.click('#mParseText'); await sleep(60); await page.click('#mAdd'); await sleep(80); await again();
+    ok(await v('#mText') === '', '붙여 넣은 문제를 추가하면 칸이 비고 다시 나타나지 않음');
+    // 로그인해 쓰던 글은 로그아웃한 화면에 보이지 않는다
+    await page.type('#mText', '남의 글'); await page.evaluate(() => { document.activeElement.blur(); const k = 'mine-draft-' + EXAM.id; if (sessionStorage.getItem(k)) { const d = JSON.parse(sessionStorage.getItem(k)); d.owner = 'uidA'; sessionStorage.setItem(k, JSON.stringify(d)); } }); await again();
+    ok(await v('#mText') === '', '다른 계정으로 쓰던 글은 보이지 않음');
+  }
+
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();
   fs.rmSync(dl, { recursive: true, force: true });

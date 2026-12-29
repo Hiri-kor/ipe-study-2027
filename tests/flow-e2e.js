@@ -117,6 +117,14 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
+  // ---- 평균이 60점을 넘어도 과락이 있으면 합격선 위라고 하지 않는다
+  const failSubject = async () => {
+    const t = Date.now(), m = (i, s) => ({ t: t - i * DAY, avg: Math.round(s.reduce((a, b) => a + b) / 4), pass: s.every(x => x >= 40), s, used: 60 }), dday = async mocks => { const p = await open(EXAMS[0], { state: { mocks, prefs: { examDate: { v: '2027-04-10', kind: '필기', t } } } }), v = await text(p, '#dday'); await p.ctx.close(); return v; };
+    const a = await dday([m(2, [80, 80, 80, 80]), m(1, [90, 90, 90, 35])]), b = await dday([m(1, [80, 80, 80, 80])]), c = await dday([m(1, [50, 50, 50, 30])]);
+    ok(/평균은 합격선 위지만 과락\(40점 미만\)이 1회 있었습니다: 4과목/.test(a), '과락이 있으면 과목과 함께 알림 ' + a);
+    ok(/합격선 위/.test(b) && !/과락/.test(b) && /합격선\(60점\)까지 15점/.test(c), '과락이 없거나 평균이 모자라면 그대로 ' + c);
+  };
+
   // ---- 켜 둔 처음 화면으로 다음 날 돌아오면 D-day와 오늘 복습을 다시 센다
   const nextDay = async () => {
     const ex = EXAMS[0], now = Date.now(), pad = n => (n < 10 ? '0' : '') + n, d = new Date(now + 10 * DAY), v = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -555,7 +563,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
-  const jobs = [fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
