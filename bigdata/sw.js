@@ -3,7 +3,7 @@
 importScripts('../assets/sw-common.js');
 startSW({
   prefix: 'bigdata2027-',
-  version: 'v4',
+  version: 'v5',
   core: [
     './',
     'index.html',
@@ -15,6 +15,7 @@ startSW({
     'data/s3.js',
     'data/s4.js',
     'data/practical.js',
+    'data/easy.js',
     'icons/icon.svg',
     'icons/icon-192.png',
     'icons/icon-512.png',

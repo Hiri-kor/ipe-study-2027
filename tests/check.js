@@ -168,6 +168,19 @@ for (const p of pages) {
 }
 for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < EXAM.minMc) err(`모의고사용 객관식이 ${EXAM.minMc}개 미만`, s.id, stats[s.id].mc);
 
+// 쉬운 설명(data/easy.js): 있는 페이지여야 하고, 한 줄 요약으로 시작하고, 태그가 맞아야 한다
+function checkEasy(IPE) {
+  const ids = new Set(IPE.subjects.flatMap(s => s.majors.flatMap(m => m.subs.map(u => `${s.id}-${m.no}-${u.no}`))));
+  for (const [id, h] of Object.entries(IPE.easy || {})) {
+    if (!ids.has(id)) err('쉬운 설명: 없는 페이지', id);
+    if (!/^\s*<p class="gist">/.test(h)) err('쉬운 설명: 한 줄 요약(gist)으로 시작하지 않음', id);
+    if (/<h2|<script|\son\w+=/i.test(h)) err('쉬운 설명: 쓸 수 없는 태그', id);
+    const open = [];
+    for (const [, close, tag] of h.matchAll(/<(\/?)([a-z0-9]+)[^>]*>/g)) { if (tag === 'br') continue; if (!close) open.push(tag); else if (open.pop() !== tag) { err('쉬운 설명: 태그가 맞지 않음', id, tag); break; } }
+    if (open.length) err('쉬운 설명: 닫지 않은 태그', id, open.join());
+  }
+}
+checkEasy(IPE);
 // 4) 서비스 워커가 미리 저장하는 파일 = index.html이 쓰는 파일 + 아이콘·매니페스트, 그리고 모두 실제로 있어야 함
 const sw = loadSW(site.dir + '/sw.js'), core = sw.core;
 if (sw.prefix !== site.prefix || !/^v\d+$/.test(sw.version)) err('sw.js 저장본 이름', sw.prefix, sw.version);

@@ -1039,6 +1039,23 @@
     pageMarks();
   }
 
+  // 쉬운 설명(IPE.easy)이 있는 페이지는 자세한 설명과 바꿔 볼 수 있다. 고른 쪽은 이 기기에 기억해 다음 페이지에도 쓴다.
+  // fullAt: 쉬운 설명을 골랐어도 자세한 설명으로 연 페이지(검색에서 왔거나 세세항목을 눌렀을 때). 다녀와도 같은 쪽이 보이게
+  var EASY_KEY = KEY + '-easy', fullAt = {}, easyPref = false;
+  try { easyPref = localStorage.getItem(EASY_KEY) === '1'; } catch (e) {}
+  function easyOn(id) { return easyPref && !!IPE.easy[id] && !fullAt[id]; }
+  function showVer(id) {
+    var on = easyOn(id), box = $('.content.easy', main); if (!box) return;
+    box.hidden = !on; $('.content:not(.easy)', main).hidden = on;
+    main.querySelectorAll('[data-ver]').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-ver') === 'easy') === on ? 'true' : 'false'); });
+    focusWide();
+  }
+  function setVer(id, easy) {
+    easyPref = easy; delete fullAt[id];
+    try { if (easy) localStorage.setItem(EASY_KEY, '1'); else localStorage.removeItem(EASY_KEY); } catch (e) {}
+    showVer(id);
+  }
+  function openFull(id) { if (easyOn(id)) { fullAt[id] = true; showVer(id); } }
   function renderPage(id) {
     var p = pageById[id];
     if (!p) { main.innerHTML = '<div class="empty">없는 페이지입니다. <a href="#/">처음 화면으로</a></div>'; renderSidebar(null); return; }
@@ -1048,7 +1065,9 @@
     var html = '<article class="page"><div class="crumb"><span class="code">' + esc(p.code) + '</span>' + crumb + '</div>' +
       '<h1>' + esc(p.sub.title) + '</h1>' + (p.sub.lead ? '<p class="lead">' + p.sub.lead + '</p>' : '') +
       ((p.sub.topics || []).length ? '<ul class="topics" aria-label="세세항목">' + p.sub.topics.map(function (t, i) { return '<li><a href="#" data-t="' + i + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>' : '') +
-      '<div class="content">' + prep(p.sub.html) + '</div>';
+      (IPE.easy[id] ? '<div class="ver" role="group" aria-label="설명 고르기"><button type="button" class="btn" data-ver="full">자세한 설명</button><button type="button" class="btn" data-ver="easy">쉬운 설명</button></div>' : '') +
+      '<div class="content">' + prep(p.sub.html) + '</div>' +
+      (IPE.easy[id] ? '<div class="content easy" hidden>' + prep(IPE.easy[id]) + '<p><button type="button" class="btn" id="toFull">자세한 설명으로 이어서 보기</button></p></div>' : '');
     if (entries.length) {
       html += '<section class="quiz"><h2>연습문제</h2><p>' + entries.length + '문제. ' + howTo(entries) + '</p>' +
         '<div class="q-filter" id="qFilter"><span id="qDone"></span><div class="chips" role="group" aria-label="보여 줄 문제"></div></div><div class="empty" id="qEmpty" hidden>해당하는 문제가 없습니다.</div>' +
@@ -1058,9 +1077,12 @@
       '<nav class="pager" aria-label="이전·다음 페이지">' + (prev ? '<a href="#/p/' + prev.id + '"><small>이전</small>' + esc(prev.code + ' ' + prev.sub.title) + '</a>' : '<span></span>') +
       (next ? '<a href="#/p/' + next.id + '" style="text-align:right"><small>다음</small>' + esc(next.code + ' ' + next.sub.title) + '</a>' : '') + '</nav></article>';
     main.innerHTML = html;
-    var heads = main.querySelectorAll('.content > h2');
+    var heads = main.querySelectorAll('.content:not(.easy) > h2');
+    main.querySelectorAll('[data-ver]').forEach(function (b) { b.onclick = function () { setVer(id, b.getAttribute('data-ver') === 'easy'); }; });
+    if ($('#toFull')) $('#toFull').onclick = function () { setVer(id, false); var b = $('[data-ver="full"]', main); window.scrollTo(0, Math.max(0, Math.round(b.getBoundingClientRect().top + window.pageYOffset - headBottom() - 12))); b.focus({ preventScroll: true }); };
+    showVer(id);
     main.querySelectorAll('.topics a').forEach(function (a) {
-      a.onclick = function (e) { e.preventDefault(); var h = heads[+a.getAttribute('data-t')]; if (h) h.scrollIntoView({ behavior: 'smooth' }); };
+      a.onclick = function (e) { e.preventDefault(); var h = heads[+a.getAttribute('data-t')]; openFull(id); if (h) h.scrollIntoView({ behavior: 'smooth' }); };
     });
     $('#doneBtn').onclick = function () {
       if (state.done[id]) unsetItem('done', id); else setItem('done', id, Date.now());
@@ -1384,8 +1406,9 @@
   // 검색 결과를 눌러 연 페이지는 찾은 말이 있는 자리로 가고, 본문의 찾은 말을 표시한다(route가 화면을 그린 뒤 부른다)
   var seek = null;
   function goFound(s) {
-    var p = s.hit.p, f = s.f, box = $('.content', main), quiz = $('.quiz', main), to = null, gap = 12;
+    var p = s.hit.p, f = s.f, box = $('.content:not(.easy)', main), quiz = $('.quiz', main), to = null, gap = 12;
     if (!box) return;
+    openFull(p.id);   // 찾은 자리는 자세한 설명에 있다
     var marks = markFound(box, f), full = function (el) { return !!el && matchOf(squash(el.textContent), f) > 0; };
     if (matchOf(p.idx.title, f)) return;   // 페이지 전체가 찾던 내용: 맨 위부터
     // 찾은 말이 든 제목 → 낱말이 한 문단에 모두 나오는 곳 → 처음 나오는 곳

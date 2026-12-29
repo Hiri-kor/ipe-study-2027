@@ -5,6 +5,7 @@ const { ROOT, loadIPE, allQuestions, serve, launch, reporter, sleep } = require(
 const T = reporter('study-e2e'), ok = T.ok;
 const DAY = 86400000;
 // 요약에 모이는 상자: 본문의 memo·trap. 공부 내용이 아닌 안내(class에 info)는 뺀다
+const plain0 = h => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].map(m => m[1]);
 
 (async () => {
@@ -90,6 +91,28 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       await open(s2.t, '#/p/' + s2.q.pid);
       ok(await page.evaluate(() => { const r = document.querySelector('.quiz h2').getBoundingClientRect(); return r.top > 0 && r.top < 200; }), say('보기·해설에만 나오면 답이 드러나지 않게 연습문제 맨 위로 ' + s2.t));
       await page.setViewport({ width: 1280, height: 900 }); await go('#/');
+    }
+
+    // ---- 쉬운 설명
+    {
+      const ids = Object.keys(IPE.easy), id = ids[0], p0 = pages.find(p => p.id === id), none = pages.find(p => !IPE.easy[p.id]);
+      const v = () => page.evaluate(() => ({ on: [...document.querySelectorAll('.ver [aria-pressed="true"]')].map(b => b.dataset.ver).join(), easy: !!document.querySelector('.content.easy:not([hidden])'), full: !!document.querySelector('.content:not(.easy):not([hidden])'), y: Math.round(scrollY) }));
+      const is = (x, w) => x.on === w && x.easy === (w === 'easy') && x.full === (w === 'full');
+      await go('#/p/' + id); ok(is(await v(), 'full'), say('쉬운 설명이 있는 페이지: 처음에는 자세한 설명'));
+      await click('[data-ver="easy"]'); ok(is(await v(), 'easy') && /\S/.test(await text('.content.easy .gist')), say('"쉬운 설명"을 누르면 바뀜'));
+      if (none) { await go('#/p/' + none.id); const x = await v(); ok(!x.on && !x.easy && x.full, say('쉬운 설명이 없는 페이지는 전처럼 자세한 설명만')); }
+      await go('#/p/' + id); ok(is(await v(), 'easy'), say('고른 쪽을 기억함'));
+      await page.reload({ waitUntil: 'load' }); await sleep(150); ok(is(await v(), 'easy'), say('새로고침해도 기억함'));
+      await page.setViewport({ width: 390, height: 800 }); await sleep(60); ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('쉬운 설명: 휴대폰 너비에서 넘치지 않음'));
+      const last = p0.u.topics.length - 1; await page.click('.topics a[data-t="' + last + '"]'); await sleep(900);
+      ok(is(await v(), 'full') && (await v()).y > 0, say('세세항목을 누르면 자세한 설명의 그 자리로'));
+      await go('#/privacy'); await page.goBack(); await sleep(250); ok(is(await v(), 'full'), say('다녀와도 보던 쪽 그대로'));
+      await click('[data-ver="easy"]'); await click('#toFull'); ok(is(await v(), 'full') && await page.evaluate(() => { const r = document.querySelector('.ver').getBoundingClientRect(); return r.top > 40 && r.top < 200; }), say('쉬운 설명 끝의 단추: 자세한 설명 처음으로'));
+      await click('[data-ver="easy"]'); const term = plain0(p0.u.html.match(/<h3>([^<]{3,20})<\/h3>/)[1]);
+      await go('#/search/' + encodeURIComponent(term)); await page.evaluate(h => { const a = document.querySelector('.search-hit[href="' + h + '"]'); if (a) a.click(); }, '#/p/' + id); await sleep(150);
+      ok(is(await v(), 'full') && !!(await page.$('.content:not(.easy) mark.found')), say('검색에서 오면 찾은 말이 있는 자세한 설명으로 ' + term));
+      ok((await page.evaluate(k => localStorage.getItem(k), ex.key + '-easy')) === '1', say('그래도 고른 쪽은 바뀌지 않음'));
+      await page.evaluate(k => localStorage.removeItem(k), ex.key + '-easy'); await page.setViewport({ width: 1280, height: 900 }); await page.reload({ waitUntil: 'load' }); await go('#/');
     }
 
     // ---- 채점한 문제 아래의 개념 페이지 링크

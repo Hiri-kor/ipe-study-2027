@@ -124,6 +124,12 @@ a { color: var(--blue); }
 .topics a .n { font-size: 11px; opacity: .7; margin-left: 2px; }
 .topics a.on .n { opacity: 1; }
 .drill-areas { margin-bottom: 16px; }
+.ver { display: flex; gap: 6px; margin: 0 0 18px; }
+.ver .btn { flex: 1 1 0; max-width: 200px; }
+.ver .btn[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+.content.easy { line-height: 1.85; }
+.content.easy .gist { background: var(--blue-soft); border-radius: 10px; padding: 14px 16px; font-size: 1.06em; }
+.content.easy li { margin-bottom: 7px; }
 .content h2 { font-size: 22px; margin: 48px 0 12px; padding-top: 18px; border-top: 2px solid var(--ink); letter-spacing: -0.01em; }
 .content h2:first-child { margin-top: 0; }
 .content h3 { font-size: 18px; margin: 28px 0 8px; }

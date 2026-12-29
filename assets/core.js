@@ -29,5 +29,6 @@ var MOVED_KEY = 'ipe2027-moved';   // 옛 주소에서 기록을 옮겼거나 �
 var R = String.raw;
 var IPE = {
   subjects: [],
+  easy: {},   // 쉬운 설명 { 페이지 id: html }(data/easy.js)
   add: function (subject) { this.subjects.push(subject); }
 };
