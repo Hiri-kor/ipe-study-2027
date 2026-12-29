@@ -65,6 +65,7 @@ window.EXAM = {
       '- 보기가 없는 문제는 type: "short", ans: 인정 답 배열'
   },
   synonyms: [
+    ['엑스지부스트', 'XGBoost'], ['디비스캔', 'DBSCAN'], ['엘에스티엠', 'LSTM'], ['크롤러', '크롤링'], ['아파치', 'Apache'], ['오픈 API', '오픈 에이피아이', 'Open API'], ['최소-최대', '민맥스', 'Min-Max'],
     ['파이썬', 'Python'],
     ['결측값', '결측치', 'Missing Value'], ['이상값', '이상치', 'Outlier'], ['과대적합', '과적합', '오버피팅', 'Overfitting'], ['과소적합', '언더피팅', 'Underfitting'],
     ['의사결정나무', '의사결정트리', 'Decision Tree'], ['랜덤 포레스트', 'Random Forest'], ['과대표집', '오버샘플링', 'Over-sampling'], ['과소표집', '언더샘플링', 'Under-sampling'],
@@ -86,7 +87,7 @@ window.EXAM = {
     ['오토인코더', '자기부호화기', 'Autoencoder'], ['합성곱', '컨볼루션'], ['단일 연결', '최단 연결'], ['완전 연결', '최장 연결'],
     ['렐루', 'ReLU'], ['소프트맥스', 'Softmax'], ['시그모이드', 'Sigmoid'], ['트랜스포머', 'Transformer'], ['라쏘', 'Lasso'], ['릿지', 'Ridge'], ['지니', 'Gini'],
     ['왜도', 'Skewness'], ['첨도', 'Kurtosis'], ['불용어', 'Stopword'], ['데이터 레이크', 'Data Lake'], ['데이터 웨어하우스', 'Data Warehouse'],
-    ['릿지 회귀', '능형 회귀'], ['Z-점수', 'Z-스코어', 'Z-score', '표준점수'], ['3σ', '3시그마', '3-sigma'], ['SMOTE', '스모트'], ['Adam', '아담'], ['Word2Vec', '워드투벡'], ['Pig', '피그'],
+    ['릿지 회귀', '능형 회귀'], ['Z-점수', 'Z-스코어', '제트 스코어', 'Z-score', '표준점수'], ['3σ', '3시그마', '3-sigma'], ['SMOTE', '스모트'], ['Adam', '아담'], ['Word2Vec', '워드투벡'], ['Pig', '피그'],
     ['k-겹', 'k-폴드', 'k-fold'], ['LOOCV', 'Leave-One-Out', '리브 원 아웃'], ['학습 데이터', '훈련 데이터', 'Training Data'], ['기계학습', '머신러닝', 'Machine Learning'],
     ['귀무가설', '영가설', 'Null Hypothesis'], ['기댓값', '기대값', 'Expected Value'], ['최대우도', '최대가능도', 'Maximum Likelihood'], ['최소제곱', '최소자승', 'Least Squares'],
     ['큰 수의 법칙', '대수의 법칙'], ['편의추출', '편의표본'], ['할당추출', '할당표본'], ['서열척도', '순서척도'], ['등간척도', '구간척도'],

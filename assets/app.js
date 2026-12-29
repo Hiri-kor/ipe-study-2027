@@ -1432,7 +1432,37 @@
       });
     return /[가-힣]/.test(t) && !/[a-z]/i.test(t) ? t : '';
   }
-  // 찾기: { hits: 페이지, mine: 내가 올린 문제 id, how: 그대로는 없어 바꿔 찾았으면 그 설명, some: 일부 낱말만 맞음 }
+  // 두 말의 자판 글자(자모) 차이 수. max를 넘으면 max + 1
+  function gapOf(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var row = [], i, j;
+    for (j = 0; j <= b.length; j++) row[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var diag = row[0], low = row[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        var up = row[j];
+        row[j] = Math.min(up + 1, row[j - 1] + 1, diag + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); diag = up;
+        if (row[j] < low) low = row[j];
+      }
+      if (low > max) return max + 1;
+    }
+    return row[b.length];
+  }
+  // 본문에 있는 가장 비슷한 한글 낱말(스케쥴링·메세지 같은 다른 표기와 오타). 없으면 ''. 처음 쓸 때 본문의 낱말을 모은다.
+  // 두 글자는 한 획만 달라도 다른 말이라(과락·과학) 바꾸지 않는다
+  var vocab = null;
+  function nearWord(w) {
+    if (!/^[가-힣]{3,}$/.test(w)) return '';
+    var k = swapKeys(w), max = k.length < 12 ? 1 : 2, best = '', gap = max + 1;
+    if (!vocab) {
+      var n = {};
+      pages.forEach(function (p) { ((p.sub.title + ' ' + (p.sub.topics || []).join(' ') + ' ' + p.text).match(/[가-힣]{2,}/g) || []).forEach(function (x) { n[x] = (n[x] || 0) + 1; }); });
+      vocab = Object.keys(n).filter(function (x) { return !(/[은는이가을를의에도로와과]$/.test(x) && n[x.slice(0, -1)]); }).map(function (x) { return { w: x, k: swapKeys(x), n: n[x] }; }).sort(function (a, b) { return b.n - a.n; });   // 차이가 같으면 자주 나오는 말
+    }
+    vocab.forEach(function (v) { var g = gap > 0 ? gapOf(k, v.k, gap - 1) : 1; if (g < gap) { gap = g; best = v.w; } });
+    return best;
+  }
+  // 찾기: { hits: 페이지, mine: 내가 올린 문제 id, how: 그대로는 없어 바꿔 찾았으면 그 설명, some: 일부 낱말만 맞거나 비슷한 말로 찾음 }
   function lookup(q) {
     var words = q.trim().split(/\s+/).map(function (w) { return squash(w).s; }).filter(Boolean);
     var f = queryOf(words), hits = words.length ? pagesWith(f) : [], mineHits = words.length ? mineWith(f) : [], how = '';
@@ -1441,6 +1471,14 @@
       if (plain.length && plain.join(' ') !== words.join(' ')) {
         f = queryOf(plain); hits = pagesWith(f); mineHits = mineWith(f);
         if (hits.length || mineHits.length) how = '그대로 나오는 곳이 없어 줄여서 찾았습니다: <b>' + esc(shown.join(' ')) + '</b>. ';
+      }
+      if (!how) {
+        // 어디에도 없는 낱말만 비슷한 말로 바꿔 본다
+        var near = plain.map(function (w) { var g = queryOf([w]); return pagesWith(g).length || mineWith(g).length ? w : nearWord(w) || w; });
+        if (near.join(' ') !== plain.join(' ')) {
+          f = queryOf(near); hits = pagesWith(f);
+          if (hits.length) return { hits: hits, mine: [], how: '비슷한 말로 찾았습니다: <b>' + esc(near.map(function (w, i) { return w === plain[i] ? shown[i] : w; }).join(' ')) + '</b>. ', some: true };
+        }
       }
       if (!how && plain.length > 1) {
         hits = pagesWithSome(plain);

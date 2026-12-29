@@ -135,6 +135,11 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       const K = ex.dir ? [['rufcmrrkqt', '결측값'], ['ㅔㅊㅁ', 'pca']] : [['wjdrbghk', '정규화'], ['WJDRBGHK', '정규화'], ['ㅅ체', 'tcp'], ['dmdwlqeh rufgkqeh', '응집도 결합도']], kr = [];
       for (const [typed, want] of K) { const a = await ask(typed), b = await ask(want); kr.push(a[0].includes('한/영 키가 바뀐 것으로 보고 찾았습니다: ' + want + '.') && a[1] === b[1]); }
       ok(kr.every(Boolean), say('한/영 키가 바뀐 검색어 ' + JSON.stringify(kr)));
+      // 다른 표기와 오타: 세 글자부터, 본문에 있는 가장 비슷한 말로
+      const N = ex.dir ? [['빅데이타', '빅데이터'], ['다중공산성', '다중공선성']] : [['어플리케이션', '애플리케이션'], ['프로토골', '프로토콜'], ['결합도와 웅집도', '결합도 응집도']], nr = [];
+      for (const [typed, want] of N) { const a = await ask(typed), b = await ask(want); nr.push(a[0].includes('비슷한 말로 찾았습니다: ' + want + '.') && a[1] === b[1]); }
+      const far = [await ask('안녕하세요'), await ask('과락')];
+      ok(nr.every(Boolean) && far.every(x => !x[1]), say('다른 표기와 오타로 검색 ' + JSON.stringify([nr, far])));
       await ask(S.forms[0]); await page.click('.search-hit'); await sleep(200);
       ok(await page.evaluate(w => [...document.querySelectorAll('mark.found')].some(m => m.textContent.includes(w)), S.base), say('줄여서 찾은 결과를 누르면 찾은 말을 표시'));
       // 고대비 화면(검은 바탕): 강조한 말이 보이고, 누른 단추와 고른 보기가 구별된다
