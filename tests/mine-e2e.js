@@ -334,14 +334,16 @@ const TEXT = `2024년 2회 필기
     s.custom.mix = { t, set: '순서', sub: 's1', type: 'mc', q: '섞는 문제', o, a: 1, my: 0, e: '다는 이렇고 라는 저렇다' };
     s.custom.no = { t, set: '순서', sub: 's1', type: 'mc', q: '번호 해설', o, a: 1, my: 0, e: '②번은 이런 이유로 틀렸다' };
     s.custom.all = { t, set: '순서', sub: 's1', type: 'mc', q: '모두 보기', o: ['가', '나', '다', '라', '위의 것 모두'], a: 5, my: 0, e: '' };
+    ['1) 옳다 2) 그르다', 'A. 옳다\nB. 그르다', '보기 B는 그르다', '(2)는 옳지 않다', '가. 옳다\n나. 그르다'].forEach((e, i) => { s.custom['lab' + i] = { t, set: '순서', sub: 's1', type: 'mc', q: '표시 해설 ' + i, o, a: 1, my: 0, e }; });
     window.IPEStore.replace(s, s.owner);
   });
-  const orders = { mix: new Set(), no: new Set(), all: new Set() };
+  const orders = { mix: new Set(), no: new Set(), all: new Set(), lab0: new Set(), lab1: new Set(), lab2: new Set(), lab3: new Set(), lab4: new Set() };
   for (let i = 0; i < 8; i++) {
     await go('#/'); await go('#/mine/solve/' + encodeURIComponent('순서'));
     for (const id in orders) orders[id].add(await page.$$eval(`.q[data-qid="c:${id}"] .opts button`, a => a.map(b => b.dataset.i).join('')));
   }
   ok([...orders.no].join() === '01234' && [...orders.all].join() === '01234', '보기를 번호("②번은")나 자리("위의 것 모두")로 가리키면 적은 순서 그대로 ' + [...orders.no, ...orders.all]);
+  ok([0, 1, 2, 3, 4].every(i => [...orders['lab' + i]].join() === '01234'), '해설이 보기를 1)·A.·보기 B·(2)·가.로 가리켜도 적은 순서 그대로 ' + [0, 1, 2, 3, 4].map(i => orders['lab' + i].size));
   ok(orders.mix.size > 1, '그 밖의 올린 문제는 보기를 섞음 ' + orders.mix.size + '가지');
 
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

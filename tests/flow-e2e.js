@@ -483,6 +483,14 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     ok((await st()).c === 1 && /정답/.test(await verdict()) && await cur() === a.id, say('답을 바꾸면 다시 채점'));
     await click(p, inQ(a.id, '.reveal')); await click(p, inQ(a.id, 'button[type=submit]'));
     ok((await st()).c === 1 && /정답/.test(await verdict()), say('정답 보기를 눌렀다가 채점을 눌러도 결과만 다시 보임'));
+    // 풀기 전에 정답을 보고 베껴 쓴 답은 맞힌 것으로 기록하지 않고 직접 고르게 한다
+    const b = ex.QS.find(q => q.id !== a.id && q.type === type && !(q.code && /출력/.test(q.q)) && (type === 'short' || q.parts.length === 1)), bin = inQ(b.id, 'form input'), bst = async () => (await get(p, ex.key)).stats[b.id];
+    {
+      await p.evaluate(h => { location.hash = h; }, '#/p/' + b.pid); await sleep(150);
+      await click(p, inQ(b.id, '.reveal')); await p.focus(bin); await p.keyboard.type(type === 'short' ? b.ans[0] : b.parts[0].ans[0]); await click(p, inQ(b.id, 'button[type=submit]'));
+      ok(!(await bst()) && /정답/.test(await text(p, inQ(b.id, '.verdict'))) && /정답을 본 뒤에 쓴 답/.test(await text(p, inQ(b.id, '.self'))), say('정답을 먼저 보고 쓴 답은 기록하지 않고 직접 고르게 함'));
+      await click(p, inQ(b.id, '[data-self="0"]')); ok((await bst()).w === 1 && (await bst()).c === 0, say('정답을 본 뒤 "틀렸음"을 고르면 틀린 문제로 기록'));
+    }
     await p.ctx.close();
   };
   // ---- 학습 통계: 실기를 푼 뒤에는 영역마다 푼 문제와 정답률

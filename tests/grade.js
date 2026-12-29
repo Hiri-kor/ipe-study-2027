@@ -63,6 +63,8 @@ sh(out('5 2 [1, 2]'), '5 2 [1,2]', true); sh(out('[1, 16, 49]'), '[1,16,49]', tr
 sh(out('DCBA'), '"DCBA"', true); sh(out('３'), '3', true); sh(out('3.0 3.5 b98'), '30 35 b98', false);
 {
   const L = require('./lib.js'), Q = {}; L.allQuestions(L.loadIPE()).forEach(q => { Q[q.id] = q; });
+  // 질문에 이미 적힌 말을 베껴 쓴 답은 정답이 아니다
+  sh(Q['p-2-1#50'], '시간선 차트', false); sh(Q['p-2-2#55'], '서브 스키마', false); sh(Q['s4-3-1#12'], '지능형 지속 위협', false); sh(Q['p-2-1#50'], '간트차트', true);
   sh(Q['p-5-4#7'], '6.33초', true); sh(Q['p-5-4#45'], '6.67초', true); sh(Q['p-5-4#45'], '6.6초', false); sh(Q['p-5-4#44'], '7.25ms', true);
 }
 // 코드 출력은 대소문자도 같아야 한다. 대소문자만 달라 틀린 답은 caseOnly로 알아본다

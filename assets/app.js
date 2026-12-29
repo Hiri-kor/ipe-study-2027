@@ -235,7 +235,9 @@
   // CBT에서 옮긴 글이 보기를 번호나 자리로 가리키는지: "②번은", "정답 3", "①, ② 모두", "위의 것 모두" 등
   // (옛 Safari가 읽지 못해 app.js 전체가 멈추므로 뒤쪽 확인 (?<!) 은 쓰지 않는다)
   var POINTS = /[①-⑩]|(^|[^\d.])[1-5]\s*번(?![지호째])|위의?\s*(것|보기|내용)|보기\s*모두|모두\s*(옳|맞|틀|정답|해당)|정답\s*[:：은는]?\s*[1-5]($|[^\d.])/;
-  function pointsAt(c) { return [c.q, c.e].concat(c.o).some(function (t) { return POINTS.test(String(t || '')); }); }
+  // 해설에서만 보는 것: '1) … 2) …', 'A. …', '(2)는', '보기 B', '정답 B'처럼 보기의 표시로 설명한 글(문제에서는 '가. 나.' 조건일 수 있어 보지 않는다)
+  var LABELS = /(^|\s)\(?([1-5]|[A-E]|[가나다라마])[.)](\s|$|[은는이가의])|(보기|정답)\s*[:：은는]?\s*[A-E](?![A-Za-z])/;
+  function pointsAt(c) { return LABELS.test(String(c.e || '')) || [c.q, c.e].concat(c.o).some(function (t) { return POINTS.test(String(t || '')); }); }
   function mineItem(c) {
     if (c.type === 'short') {
       return { type: 'short', q: brText(c.q), ans: c.ans, code: c.code,
@@ -504,6 +506,11 @@
       // 스스로 채점 버튼: 이번에 이미 기록했으면(자동 채점이나 앞의 직접 채점) 되돌리고 다시 기록한다.
       // last: 이번 기록을 하기 전의 상태. '정답 보기'를 눌러도 남겨 두어 한 번 푼 것이 두 번 기록되지 않게 한다
       var last = null;
+      // 풀기 전에 정답을 보고 그대로 쓴 답은 맞힌 것으로 기록하지 않는다(오답노트의 연속 정답이 올라가지 않게). 직접 고르게 한다
+      var peeked = false, copied = function () { return peeked && !last; };
+      var selfText = function (verdict) {
+        return verdict === null ? '내 답과 비교해 직접 채점하세요.' : verdict && copied() ? '정답을 본 뒤에 쓴 답이라 기록하지 않았습니다. 스스로 풀 수 있었는지 직접 고르세요.' : '채점 결과가 실제와 다르면 직접 고르세요.';
+      };
       var selfButtons = function () {
         ex.querySelectorAll('[data-self]').forEach(function (b) {
           b.onclick = function () {
@@ -522,7 +529,7 @@
             (verdict === false ? caseNote(it, input.value) : '') +
             '<b>정답:</b> ' + esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '') +
             (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + (note || '') +
-            (verdict === true ? '' : '<div class="self">' + (verdict === null ? '내 답과 비교해 직접 채점하세요.' : '채점 결과가 실제와 다르면 직접 고르세요.') +
+            (verdict === true && !copied() ? '' : '<div class="self">' + selfText(verdict) +
               ' <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>');
         };
         var graded = null;   // 마지막으로 채점한 답
@@ -534,12 +541,13 @@
           if (input.value === graded) { if (!ex.querySelector('.verdict')) { show(ok); selfButtons(); } return; }   // 이미 채점한 답: 다시 기록하지 않는다
           graded = input.value;
           input.className = ok ? 'correct' : 'wrong';
+          if (ok && copied()) { show(ok); selfButtons(); return; }
           last = snapshot(qid);
           var how = record(qid, ok);
           show(ok, wrongNote(qid, ok, how));
           selfButtons();
         };
-        form.querySelector('.reveal').onclick = function () { show(null); selfButtons(); };
+        form.querySelector('.reveal').onclick = function () { peeked = true; show(null); selfButtons(); };
       } else if (it.type === 'essay') {
         // 약술형: 자동 채점은 하지 않고, 핵심 키워드 포함 여부를 보여준 뒤 스스로 채점한다.
         // keys 항목의 '|'는 같은 뜻의 다른 표기(예: '원자성|Atomicity').
@@ -580,7 +588,7 @@
             }).join('') + '</ul>' +
             modelHTML(it) +
             (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + (note || '') +
-            (verdict === true ? '' : '<div class="self">' + (verdict === null ? '내 답과 비교해 직접 채점하세요.' : '채점 결과가 실제와 다르면 직접 고르세요.') +
+            (verdict === true && !copied() ? '' : '<div class="self">' + selfText(verdict) +
               ' <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>');
         };
         var tgraded = null, written = function () { return JSON.stringify(Array.prototype.map.call(ins, function (inp) { return inp.value; })); };
@@ -594,12 +602,13 @@
           if (written() === tgraded) { if (!ex.querySelector('.verdict')) { tshow(results, ok); selfButtons(); } return; }
           tgraded = written();
           ins.forEach(function (inp, j) { inp.className = results[j] ? 'correct' : 'wrong'; });
+          if (ok && copied()) { tshow(results, ok); selfButtons(); return; }
           last = snapshot(qid);
           var how = record(qid, ok);
           tshow(results, ok, wrongNote(qid, ok, how));
           selfButtons();
         };
-        tform.querySelector('.reveal').onclick = function () { tshow(null, null); selfButtons(); };
+        tform.querySelector('.reveal').onclick = function () { peeked = true; tshow(null, null); selfButtons(); };
       } else if (it.type === 'project') {
         // 체크리스트에서 내 코드가 해낸 것을 골라 점수를 매긴다. 점수 기록을 다시 누르면 앞의 기록을 되돌리고 새로 기록한다.
         var pform = qEl.querySelector('form'), pbefore = null, pass = projPass(it);
