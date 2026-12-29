@@ -2322,7 +2322,7 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
 <tr><td><code>BETWEEN a AND b</code></td><td>a 이상 b 이하(<b>양 끝 포함</b>)</td><td>점수 BETWEEN 85 AND 95 → 김가, 이나, 정마</td></tr>
 <tr><td><code>LIKE</code></td><td><code>%</code>는 0글자 이상, <code>_</code>는 <b>정확히 한 글자</b></td><td>이름 LIKE '_나' → 이나</td></tr>
 <tr><td><code>IN</code> / <code>NOT IN</code></td><td>목록 안의 값 / 목록에 없는 값. NULL인 행은 어느 쪽에도 나오지 않음</td><td>점수 NOT IN (85, 90) → 박다, 정마(최라는 빠짐)</td></tr>
-<tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>NULL인지 확인. <code>= NULL</code>은 늘 거짓</td><td>점수 IS NULL → 최라</td></tr>
+<tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>NULL인지 확인. <code>= NULL</code>은 결과가 참도 거짓도 아닌 UNKNOWN이라 어떤 행도 나오지 않음</td><td>점수 IS NULL → 최라</td></tr>
 <tr><td><code>EXISTS</code> / <code>NOT EXISTS</code></td><td>서브쿼리 결과가 한 행이라도 있으면 참</td><td>수강 기록이 있는 학생 → 4명, NOT EXISTS → 최라</td></tr>
 <tr><td><code>&gt; ALL</code> / <code>&gt; ANY</code></td><td>서브쿼리의 <b>최댓값</b>보다 큼 / <b>최솟값</b>보다 큼</td><td>컴퓨터과 점수(85, 70, 95)에 대해 &gt; ALL → 0명, &gt; ANY → 김가, 이나, 정마</td></tr>
 <tr><td>집계 함수와 NULL</td><td>SUM·AVG·MAX·MIN·COUNT(열)은 NULL을 빼고 계산</td><td>SUM 340, AVG 340 / 4 = 85, COUNT(*) 5, COUNT(점수) 4</td></tr>

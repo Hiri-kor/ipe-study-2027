@@ -22,7 +22,7 @@ IPE.subjects.filter(function (s) { return s.id === 's4'; })[0].majors.push(
 <tr><td><mark>CLASP</mark></td><td>Comprehensive, Lightweight Application Security Process. SDLC 초기 단계에서 보안을 강화하기 위해 개발된 방법론. <b>활동 중심·역할 기반</b>의 프로세스로 구성, 현재 운용 중인 시스템에 적용하기 적합 (OWASP)</td></tr>
 <tr><td><mark>SDL</mark></td><td>Security Development Lifecycle. <b>마이크로소프트</b>에서 안전한 소프트웨어 개발을 위해 기존의 SDLC를 개선한 방법론. 전통적인 나선형 모델 기반, 교육 → 요구사항 → 설계 → 구현 → 검증 → 릴리즈 → 대응</td></tr>
 <tr><td><mark>Seven Touchpoints</mark></td><td>실무적으로 검증된 개발 보안 방법론 중 하나. SW 보안의 모범 사례를 SDLC에 통합. 코드 검토, 아키텍처 위험 분석, 침투 테스트, 위험 기반 보안 테스트, 악용 사례, 보안 요구, 보안 운영의 7가지</td></tr>
-<tr><td>OWASP CLASP, SAMM</td><td>OWASP(웹 보안 비영리 단체)의 소프트웨어 보증 성숙도 모델</td></tr>
+<tr><td>SAMM</td><td>Software Assurance Maturity Model. OWASP(웹 보안 비영리 단체)의 소프트웨어 보증 성숙도 모델. 조직의 보안 활동 수준을 진단하고 개선 계획을 세움</td></tr>
 </table>
 <h3>보안 요소</h3>
 <p>기밀성, 무결성, 가용성(3대 요소) + 인증, 부인 방지. (4.1.2 참고)</p>
@@ -96,7 +96,7 @@ ps.setString(2, pw);
 <li><b>인가</b>(Authorization): 인증된 사용자에게 권한 부여</li>
 <li><b>책임 추적성</b>(Accountability): 사용자 활동 기록·추적(로그)</li>
 </ul>
-<p>이 네 단계를 <b>AAA</b>(Authentication, Authorization, Accounting)로 묶기도 합니다.</p>
+<p>식별을 뺀 인증·인가·책임 추적성(계정 관리)을 <b>AAA</b>(Authentication, Authorization, Accounting)로 묶기도 합니다.</p>
 <div class="memo"><strong>접근 통제의 순서</strong><span class="mnemo">식별 → 인증 → 인가 → 책임 추적성</span> 누구라고 말하고(식별), 그것을 증명하고(인증), 권한을 받고(인가), 기록을 남깁니다(책임 추적성).</div>
 
 <h2>에러처리</h2>

@@ -1716,7 +1716,7 @@ pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`
 <tr><td>범주 비율이 기대와 같은지</td><td>카이제곱 적합도</td><td><code>chisquare(관측, 기대)</code></td></tr>
 <tr><td>정규분포인지</td><td>샤피로-윌크</td><td><code>shapiro(x)</code></td></tr>
 <tr><td>분산이 같은지</td><td>레빈</td><td><code>levene(a, b)</code></td></tr>
-<tr><td>정규성이 없을 때 두 집단</td><td>윌콕슨 순위합(맨-휘트니)</td><td><code>mannwhitneyu(a, b)</code></td></tr>
+<tr><td>정규성이 없을 때 두 집단</td><td>윌콕슨 순위합(만-위트니 U)</td><td><code>mannwhitneyu(a, b)</code></td></tr>
 <tr><td>정규성이 없을 때 같은 대상의 전후</td><td>윌콕슨 부호순위</td><td><code>wilcoxon(before, after)</code></td></tr>
 <tr><td>두 집단인데 분산이 다를 때</td><td>웰치 t</td><td><code>ttest_ind(a, b, equal_var=False)</code></td></tr>
 <tr><td>정규분포를 가정한 등분산</td><td>바틀렛</td><td><code>bartlett(a, b, c)</code></td></tr>
@@ -2124,7 +2124,7 @@ r = stats.ttest_ind(y, n, equal_var=lev.pvalue >= 0.05)
 print(round(r.statistic, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
           e: '레빈 검정의 귀무가설은 두 집단의 분산이 같다는 것이므로 p-value가 0.05보다 크면 등분산으로 봅니다. 등분산이 아니면 equal_var=False로 웰치(Welch) t검정을 합니다.' },
-        { type: 'task', q: "정규분포를 가정하지 않고, 여학생(<code>gender</code> F)과 남학생(M)의 <code>english</code> 점수 분포가 다른지 맨-휘트니 U 검정(양측)으로 확인하시오. 인자는 여학생, 남학생 순서로 넣으시오.", files: ["students.csv"],
+        { type: 'task', q: "정규분포를 가정하지 않고, 여학생(<code>gender</code> F)과 남학생(M)의 <code>english</code> 점수 분포가 다른지 만-위트니 U 검정(양측)으로 확인하시오. 인자는 여학생, 남학생 순서로 넣으시오.", files: ["students.csv"],
           parts: [
             { q: "U 통계량 (소수 첫째 자리까지)", kind: "num", ans: ["22612.5"], tol: 0.05 },
             { q: "p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["0.023"], tol: 0.001 },
@@ -2137,7 +2137,7 @@ r = stats.mannwhitneyu(f, m, alternative='two-sided')
 print(r.statistic)
 print(round(r.pvalue, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: "맨-휘트니 U 검정은 값 대신 순위로 두 집단을 비교하는 비모수 검정입니다. U는 인자 순서에 따라 달라져 남학생을 먼저 넣으면 195 × 205 − 22612.5 = 17362.5가 나오지만, p-value는 같습니다." },
+          e: "만-위트니 U 검정은 값 대신 순위로 두 집단을 비교하는 비모수 검정입니다. U는 인자 순서에 따라 달라져 남학생을 먼저 넣으면 195 × 205 − 22612.5 = 17362.5가 나오지만, p-value는 같습니다." },
         { type: 'task', q: "학생들의 <code>math</code> 평균이 70점보다 낮다고 할 수 있는지 단일표본 t검정으로 확인하시오.", files: ["students.csv"],
           parts: [
             { q: "t 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)", kind: "num", ans: ["-5.231"], tol: 0.001 },

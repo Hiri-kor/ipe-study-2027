@@ -12,7 +12,7 @@ IPE.add({
 <tr><td><mark>SDN</mark>(Software Defined Networking)</td><td>네트워크를 컴퓨터처럼 모델링해 여러 사용자가 각각의 소프트웨어로 네트워킹을 가상화해 제어·관리. 하드웨어에 의존하지 않고 소프트웨어로 네트워크 경로 설정·제어. 제어부(Control Plane)와 데이터 전달부(Data Plane) 분리, OpenFlow</td></tr>
 <tr><td><mark>NFV</mark>(Network Function Virtualization)</td><td>네트워크 장비(방화벽, 라우터 등)의 기능을 범용 서버에서 소프트웨어로 가상화</td></tr>
 <tr><td><mark>메시 네트워크</mark>(Mesh Network)</td><td>차세대 이동통신, 홈 네트워킹, 공공 안전 등 특수 목적을 위한 새로운 방식의 네트워크. 대규모 디바이스의 네트워크 생성에 최적화</td></tr>
-<tr><td><mark>Wi-SUN</mark></td><td>스마트 그리드와 같은 장거리 무선 통신을 필요로 하는 사물 인터넷(IoT) 서비스를 위한 저전력 장거리(LPWA) 통신 기술</td></tr>
+<tr><td><mark>Wi-SUN</mark>(와이선)</td><td>스마트 그리드와 같은 장거리 무선 통신을 필요로 하는 사물 인터넷(IoT) 서비스를 위한 저전력 장거리(LPWA) 통신 기술</td></tr>
 <tr><td><mark>NFC</mark></td><td>고주파(13.56MHz)를 이용한 근거리(10cm 이내) 무선 통신 기술. 결제, 교통카드</td></tr>
 <tr><td><mark>RFID</mark>(Radio Frequency IDentification)</td><td>전자 태그에 저장된 정보를 <b>무선 주파수</b>로 읽어, <b>접촉하지 않고</b> 사물을 식별하는 기술. 물류·재고 관리, 출입 관리. NFC는 RFID 기술을 바탕으로 한 근거리 양방향 통신</td></tr>
 <tr><td><mark>UWB</mark>(Ultra-WideBand)</td><td>짧은 거리에서 많은 양의 디지털 데이터를 낮은 전력으로 전송하기 위한 초광대역 무선 기술. 정밀 위치 측정</td></tr>
@@ -32,7 +32,7 @@ IPE.add({
 <tr><td><mark>엣지 컴퓨팅</mark>(Edge Computing)</td><td>데이터를 중앙 서버가 아닌 데이터가 발생한 <b>현장 가까이(엣지)</b>에서 처리해 지연 시간 감소</td></tr>
 <tr><td><mark>포그 컴퓨팅</mark>(Fog Computing)</td><td>클라우드와 IoT 장치 사이의 중간 계층에서 데이터를 처리</td></tr>
 <tr><td><mark>그리드 컴퓨팅</mark></td><td>지리적으로 분산된 컴퓨팅 자원을 초고속 네트워크로 연결해 하나의 고성능 컴퓨터처럼 활용</td></tr>
-<tr><td><mark>와이선</mark>(WSN, 무선 센서 네트워크)</td><td>각종 센서로 수집한 정보를 무선으로 수집할 수 있도록 구성한 네트워크</td></tr>
+<tr><td><mark>WSN</mark>(무선 센서 네트워크)</td><td>각종 센서로 수집한 정보를 무선으로 수집할 수 있도록 구성한 네트워크</td></tr>
 <tr><td><mark>USN</mark>(Ubiquitous Sensor Network)</td><td>각종 센서로 감지한 정보를 무선으로 수집할 수 있도록 구성한 네트워크</td></tr>
 <tr><td><mark>SON</mark>(Self Organizing Network)</td><td>주변 상황에 맞추어 스스로 망을 구성하는 네트워크</td></tr>
 <tr><td><mark>BcN</mark>(Broadband Convergence Network)</td><td>음성·데이터·유무선 등 통신·방송·인터넷이 융합된 품질 보장형 광대역 멀티미디어 서비스를 언제 어디서나 끊김 없이 이용할 수 있는 차세대 통합 네트워크</td></tr>
@@ -41,7 +41,7 @@ IPE.add({
 <tr><td><mark>Li-Fi</mark></td><td>스펙트럼의 빛 파장을 이용한 고속 데이터 통신 기술</td></tr>
 <tr><td><mark>MQTT</mark></td><td>IBM이 주도해 개발한 발행-구독(Publish-Subscribe) 기반 경량 메시지 프로토콜. TCP/IP 기반, 대역폭이 낮은 환경의 IoT</td></tr>
 <tr><td><mark>CoAP</mark></td><td>제약된 장치(저전력 IoT)를 위한 웹 전송 프로토콜, UDP 기반</td></tr>
-<tr><td><mark>NDN</mark>(Named Data Networking)</td><td>콘텐츠 자체의 정보와 라우터 기능만으로 데이터 전송을 수행하는 기술. 중심 네트워크 구조(CCN)</td></tr>
+<tr><td><mark>NDN</mark>(Named Data Networking)</td><td>콘텐츠 자체의 정보와 라우터 기능만으로 데이터 전송을 수행하는 기술. IP 주소 대신 콘텐츠 이름으로 찾으며, 콘텐츠 중심 네트워킹(CCN)과 같은 개념</td></tr>
 <tr><td><mark>저전력 블루투스, 비콘</mark></td><td>블루투스 4.0(BLE) 기반 근거리 위치 기반 서비스</td></tr>
 <tr><td><mark>스마트 그리드</mark></td><td>전력망에 IT를 접목해 전력 공급자와 소비자가 실시간 정보 교환, 에너지 효율 최적화</td></tr>
 <tr><td><mark>디지털 트윈</mark></td><td>물리적인 사물과 컴퓨터에 동일하게 표현되는 가상 모델. 실제 물리적 자산 대신 소프트웨어로 가상화해 시뮬레이션</td></tr>
@@ -315,7 +315,7 @@ IPE.add({
 <li>하트비트(Heartbeat): 서버 간 상태를 주기적으로 확인</li>
 <li>가용성 지표: <b>MTBF</b>(평균 고장 간격), <b>MTTR</b>(평균 수리 시간), <b>가용성 = MTBF / (MTBF + MTTR)</b></li>
 </ul>
-<div class="memo"><strong>가용성 계산</strong>MTBF 99시간, MTTR 1시간 → 99 / (99 + 1) = <b>99%</b>. MTTF(평균 고장 시간)와 혼동 주의: MTBF = MTTF + MTTR</div>
+<div class="memo"><strong>가용성 계산</strong>MTBF 99시간, MTTR 1시간 → 99 / (99 + 1) = <b>99%</b>. MTTF(고장 날 때까지의 평균 시간)와 혼동 주의: MTBF를 수리 시간까지 넣어 MTTF + MTTR로 정의하면 가용성은 MTTF / (MTTF + MTTR)로 계산합니다. 문제가 준 정의를 따르세요.</div>
 <h3>서버 장비 운영 관리</h3>
 <p>용량 계획(CPU·메모리·디스크 사용률 모니터링), 이중화 전원(UPS), 패치 관리, 백업, 로그 관리, 접근 통제, 장애 대응 절차.</p>
 <table>

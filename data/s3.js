@@ -670,7 +670,7 @@ print(list(range(1, 10, 3)))      # [1, 4, 7]
 <tr><th>분류</th><th>설명</th><th>언어</th></tr>
 <tr><td><mark>함수형 언어</mark></td><td>수학적 함수를 조합해 문제를 해결. 순수 함수, 불변성, 재귀, 고차 함수</td><td><b>LISP</b>(인공지능, 리스트 처리), Haskell, Erlang, Scala, Clojure</td></tr>
 <tr><td><mark>논리형 언어</mark></td><td>규칙(사실과 규칙)에 대한 논리적 추론으로 문제 해결</td><td><b>PROLOG</b>(인공지능, 전문가 시스템)</td></tr>
-<tr><td>마크업·질의 언어</td><td>문서 구조·데이터 질의를 선언</td><td><b>HTML</b>, <b>XML</b>, <b>SQL</b>, Haskell</td></tr>
+<tr><td>마크업·질의 언어</td><td>문서 구조·데이터 질의를 선언</td><td><b>HTML</b>, <b>XML</b>, <b>SQL</b></td></tr>
 </table>
 <div class="memo"><strong>명령형 vs 선언형</strong>명령형(절차적·객체지향) = 어떻게(How) / 선언형(함수형·논리형·SQL·HTML) = 무엇을(What)</div>
 `,
