@@ -112,6 +112,10 @@ a { color: var(--blue); }
 .tree-major li small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .code { font-variant-numeric: tabular-nums; color: var(--blue); font-weight: 600; margin-right: 4px; }
 
+/* 첫 화면을 기다리는 동안. 빨리 열리면 보이지 않게 조금 늦게 나타난다 */
+.boot { color: var(--muted); padding: 24px 0; opacity: 0; animation: boot 0s .6s forwards; }
+@keyframes boot { to { opacity: 1; } }
+
 /* article */
 .page { max-width: 780px; }
 .crumb { font-size: 13px; color: var(--muted); margin-bottom: 6px; }

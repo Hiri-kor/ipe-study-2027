@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  if (window.IPE_MISSING) return;   // 받지 못한 파일이 있음: index.html이 안내를 보인다
 
   // ---------- 저장소 ----------
   // state.done   : { 페이지id: 완료 시각 }

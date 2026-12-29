@@ -361,6 +361,21 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
 
   await Promise.all([run(EXAMS[0]), run(EXAMS[1]), account(), appMode(EXAMS[0]), appMode(EXAMS[1])]);
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
+  // 파일을 다 받지 못하고 열렸을 때: 앱을 시작하지 않고 알리며, 풀던 모의고사가 그대로 남는다
+  for (const ex of EXAMS) {
+    const p = await open(ex.dir + '#/mock'), n = errs.length; let block = '';
+    await p.evaluate(() => [...document.querySelectorAll('.q')].slice(0, 5).forEach(q => q.querySelector('.opts button').click())); await sleep(1200);
+    const picks = async () => { const d = (await get(p, ex.key)).drafts || {}; return Object.keys((d.mock || {}).picks || {}).length; }, before = await picks();
+    await p.setBypassServiceWorker(true); await p.setRequestInterception(true); p.on('request', r => { if (block && r.url().endsWith(block)) r.abort(); else r.continue(); });
+    const got = [];
+    for (block of ['data/s3.js', 'assets/app.js', 'assets/core.js']) { await reload(p); got.push(/다 받지 못했습니다.*기록은 그대로/.test(await text(p, '#main')) && !(await p.$('.q')) && await picks() === before); }
+    block = 'assets/sync.js'; await reload(p); const noSync = !!(await p.$('.q'));
+    block = 'data/s3.js'; await reload(p); block = ''; await reloaded(p, () => p.click('#main .btn')); await sleep(150);
+    ok(before === 5 && got.every(Boolean) && noSync && /^5 \//.test(await text(p, '#answered')), ex.name + ' 파일을 받지 못했을 때 ' + JSON.stringify([before, got, noSync, await text(p, '#answered')]));
+    errs.length = n;   // 빠진 파일을 찾는 오류는 일부러 낸 것
+    await p.ctx.close();
+  }
+
   await browser.close(); await srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

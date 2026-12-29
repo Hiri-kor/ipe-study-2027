@@ -25,6 +25,16 @@
   // 앱 설치 정보(manifest)는 웹에 게시됐을 때만 연결한다. 파일로 열면 브라우저가 읽지 못해 콘솔 오류가 나기 때문.
   if (/^https?:$/.test(location.protocol)) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }
   try { document.documentElement.setAttribute('data-theme', localStorage.getItem('ipe2027-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); } catch (e) {}
+  // 문제·앱 파일을 하나라도 받지 못하면(통신이 끊김) 앱을 시작하지 않고 알린다. 문제가 빠진 채 열리면 풀던 모의고사를 덮어쓰기 때문(app.js 맨 위에서 확인).
+  // 로그인·기록 옮기기 파일은 없어도 공부할 수 있으므로 막지 않는다.
+  window.IPE_MISSING = 0;
+  window.addEventListener('error', function (e) {
+    var s = e.target;
+    if (s && s.tagName === 'SCRIPT' && /(^|\/)(data\/[^\/]+|core|exam[^\/]*|import|grade|mock|mine|app)\.js$/.test(s.getAttribute('src') || '')) window.IPE_MISSING++;
+  }, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.IPE_MISSING) document.getElementById('main').innerHTML = '<div class="empty" role="alert"><p><b>화면을 여는 데 필요한 파일을 다 받지 못했습니다.</b></p><p>통신이 불안정할 때 생깁니다. 학습 기록은 그대로 있습니다.</p><p><button class="btn primary" type="button" onclick="location.reload()">다시 불러오기</button></p></div>';
+  });
 </script>
 <!-- 글꼴 CDN은 화면 표시를 막지 않게 늦게 적용한다. 응답이 없거나 오프라인이면 아래 style.css의 시스템 글꼴로 보인다. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous" media="print" onload="this.media='all'">
@@ -45,7 +55,7 @@
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar" aria-label="출제기준 목차"></aside>
-  <main class="main" id="main" tabindex="-1"></main>
+  <main class="main" id="main" tabindex="-1"><p class="boot">불러오는 중…</p></main>
   <footer class="site-foot" id="siteFoot"></footer>
 </div>
 <div class="backdrop" id="backdrop" hidden></div>
