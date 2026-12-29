@@ -808,7 +808,7 @@ IPE.add({
       quiz: [
         { q: '메시지 기반의 비동기형 메시지를 전달하는 미들웨어로, 이기종 분산 데이터 시스템의 동기화를 위해 사용되는 것은?', o: ['RPC', 'MOM', 'ORB', 'TP-Monitor'], a: 1, e: "MOM(Message Oriented Middleware)은 메시지를 큐에 넣어 비동기로 전달합니다. RPC는 원격 프로시저를 로컬처럼 호출하고, ORB는 분산 객체를 연결하며, TP-Monitor는 온라인 트랜잭션을 감시·제어합니다." },
         { q: '항공기나 은행 업무처럼 사용자 수가 많고 빠른 응답이 필요한 온라인 트랜잭션을 처리·감시하는 미들웨어는?', o: ['TP-Monitor', 'WAS', '데이터베이스 미들웨어', 'ORB'], a: 0, e: '온라인 트랜잭션을 처리·감시하면 TP-Monitor이며 Tuxedo, Tmax가 있습니다. WAS는 동적인 웹 요청을, ORB는 분산 객체 사이의 통신을, 데이터베이스 미들웨어는 원격 DB 연결을 맡습니다.' },
-        { q: 'EAI 구축 유형 중 단일 접점인 허브를 통해 데이터를 전송하는 중앙 집중 방식은?', o: ['Point-to-Point', 'Hub & Spoke', 'Message Bus', 'Hybrid'], a: 1, e: "Hub & Spoke는 모든 연계가 허브를 거쳐 관리하기 쉽지만 허브에 장애가 나면 전체가 멈춥니다. Point-to-Point는 1:1로 직접 연결하고, Message Bus는 버스에 연결하며, Hybrid는 두 방식을 섞은 것입니다." },
+        { q: 'EAI 구축 유형 중 단일 접점인 허브를 통해 데이터를 전송하는 중앙 집중 방식은?', o: ['Point-to-Point', 'Hub & Spoke', 'Message Bus', 'Hybrid'], a: 1, e: "Hub & Spoke는 모든 연계가 허브를 거쳐 관리하기 쉽지만 허브에 장애가 나면 전체가 멈춥니다. Point-to-Point는 1:1로 직접 연결하고, Message Bus는 버스에 연결하며, Hybrid는 Hub & Spoke와 Message Bus를 섞은 것입니다." },
         { q: '웹 서비스 명세를 XML로 기술한 것으로, 서비스 이름·위치·메시지 포맷 등을 담는 것은?', o: ['SOAP', 'UDDI', 'WSDL', 'JSON'], a: 2, e: 'WSDL(Web Services Description Language). SOAP은 XML 메시지를 주고받는 프로토콜, UDDI는 웹 서비스를 등록하고 찾는 저장소, JSON은 키와 값으로 적는 데이터 형식입니다.' },
         { q: '속성-값 쌍으로 이루어진 데이터 객체를 전달하기 위해 사람이 읽을 수 있는 텍스트를 사용하는 개방형 표준 포맷은?', o: ['XML', 'JSON', 'YAML', 'CSV'], a: 1, e: '속성-값 쌍을 { }로 표현하는 텍스트 형식은 JSON입니다. XML은 태그, YAML은 들여쓰기, CSV는 쉼표로 데이터를 구분합니다.' },
         { q: '다음 중 직접 연계 방식에 해당하지 않는 것은?', o: ['DB Link', 'DB Connection', 'JDBC', 'ESB'], a: 3, e: "ESB는 중간에 연계 솔루션을 두는 간접 연계이며 EAI, 웹 서비스, 소켓도 간접 연계입니다. DB Link, DB Connection, JDBC는 중계 없이 상대 DB에 바로 연결하는 직접 연계입니다." },
