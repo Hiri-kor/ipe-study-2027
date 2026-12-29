@@ -103,7 +103,9 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       if (none) { await go('#/p/' + none.id); const x = await v(); ok(!x.on && !x.easy && x.full, say('쉬운 설명이 없는 페이지는 전처럼 자세한 설명만')); }
       await go('#/p/' + id); ok(is(await v(), 'easy'), say('고른 쪽을 기억함'));
       await page.reload({ waitUntil: 'load' }); await sleep(150); ok(is(await v(), 'easy'), say('새로고침해도 기억함'));
-      await page.setViewport({ width: 390, height: 800 }); await sleep(60); ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('쉬운 설명: 휴대폰 너비에서 넘치지 않음'));
+      // 너비를 줄이면 옆 목차가 0.2초 동안 미끄러져 들어간다. 다 숨기 전에는 세세항목을 덮고 있어 누를 수 없다(2026-12-29 느린 서버에서 실패)
+      await page.setViewport({ width: 390, height: 800 }); await page.waitForFunction(() => getComputedStyle(document.getElementById('sidebar')).visibility === 'hidden');
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), say('쉬운 설명: 휴대폰 너비에서 넘치지 않음'));
       const last = p0.u.topics.length - 1; await page.click('.topics a[data-t="' + last + '"]'); await sleep(900);
       ok(is(await v(), 'full') && (await v()).y > 0, say('세세항목을 누르면 자세한 설명의 그 자리로'));
       await go('#/privacy'); await page.goBack(); await sleep(250); ok(is(await v(), 'full'), say('다녀와도 보던 쪽 그대로'));
