@@ -156,6 +156,43 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
+  // ---- 탭 두 개에서 쓰다가 한쪽에서 로그아웃하면 다른 탭의 화면과 쓰던 글도 비운다
+  const HOOK = FAKE + `(function(){var a=window.IPE_SYNC_TEST_ADAPTER,on=a.onAuth;a.onAuth=function(f){window.__auth=f;on(f);};})();`;
+  const loginAs = (u, more) => `if(!sessionStorage.getItem('fk')){sessionStorage.setItem('fk','1');localStorage.setItem('fake-user',${JSON.stringify(JSON.stringify(u))});}` + HOOK + (more || '');
+  const otherTab = async () => {
+    const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, ex = EXAMS[0];
+    const state = { owner: 'uidA', wrong: { 's1-1-1#0': { t: Date.now() } }, custom: { m1: { t: Date.now(), set: '내 회차', type: 'mc', q: '올린 문제', o: ['가', '나'], a: 1, e: '' } } };
+    const p = await open(ex, { init: loginAs(A), state, hash: '#/' }); await sleep(300);
+    const tab = async h => { const q = await p.ctx.newPage(); q.on('dialog', d => d.accept()); await q.evaluateOnNewDocument(`sessionStorage.setItem('fk','1');` + HOOK); await q.goto(p.url().split('#')[0] + h, { waitUntil: 'load' }); await sleep(300); return q; };
+    const w = await tab('#/wrong'), m = await tab('#/mine'), g = await tab('#/p/s1-1-1');
+    await g.evaluate(() => document.querySelector('.q .opts button').click()); await sleep(60); ok(await g.evaluate(() => !!document.querySelector('.q .opts button:disabled, .q .explain, .q.answered, .q .opts .ok, .q .opts .bad, .q .opts .right, .q .opts .wrong')), '문제 페이지에서 답을 고름');
+    const fresh = await (async () => { const n = await tab('#/p/s1-1-1'), h = await n.$eval('.q', e => e.className + '|' + e.querySelectorAll('button:disabled').length); await n.close(); return h; })();
+    ok((await qids(w)).length === 1 && /내 회차/.test(await text(m, '#main')), '다른 탭에 기록이 보임');
+    await m.evaluate(() => { const t = document.querySelector('#mText'); t.value = '다른 탭에서 쓰던 글'; t.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(500);
+    await p.bringToFront(); await click(p, '#accountBtn'); await click(p, '#logout'); await sleep(400);
+    for (const q of [w, m, g]) await q.evaluate(() => window.__auth(null)); await sleep(400);   // Firebase는 다른 탭에도 로그아웃을 알린다
+    ok(!(await qids(w)).length, '다른 탭의 오답노트도 비움');
+    ok(await g.$eval('.q', e => e.className + '|' + e.querySelectorAll('button:disabled').length) === fresh, '다른 탭의 문제 페이지에 고른 답이 남지 않음');
+    ok(!/내 회차/.test(await text(m, '#main')) && !await m.evaluate(() => document.querySelector('#mText').value + Object.keys(sessionStorage).filter(k => /^mine-/.test(k)).join()), '다른 탭의 내 문제와 쓰던 글도 비움');
+    await p.ctx.close();
+  };
+
+  // ---- 두 기기의 기록을 합쳐 계정 한도를 넘으면 까닭과 할 일을 알리고, 줄이면 다시 저장된다
+  const tooBig = async () => {
+    const A = { uid: 'uidA', email: 'a@example.com', name: '가' }, ex = EXAMS[0], big = (set, n) => ({ t: Date.now(), set, type: 'short', q: '가'.repeat(n), ans: ['x'], e: '' });
+    const limit = `(function(){var a=window.IPE_SYNC_TEST_ADAPTER,s=a.sync;a.sync=function(u,l,m,x){var all=JSON.parse(localStorage.getItem('fake-server')||'{}'),v=JSON.stringify(m(all[u]||null,l));
+      if(new Blob([v]).size>1048000)return Promise.reject({code:'invalid-argument'});if(v.length>=900000)return Promise.reject({code:'permission-denied'});return s.call(a,u,l,m,x);};})();`;
+    for (const [name, a, b] of [['바이트 한도', '가', 200000], ['글자 수 한도', 'a', 500000]]) {
+      const mk = (s) => { const c = big(s, b); c.q = a.repeat(b); return c; };
+      const p = await open(ex, { init: `if(!sessionStorage.getItem('fk'))localStorage.setItem('fake-server',${JSON.stringify(JSON.stringify({ uidA: { custom: { srv: mk('다른 기기 회차') } } }))});` + loginAs(A, limit), state: { owner: 'uidA', custom: { loc: mk('이 기기 회차') } }, hash: '#/' }); await sleep(600);
+      const say = await text(p, '#toast'), title = await p.$eval('#accountBtn', e => e.title);
+      ok(/한도/.test(say) && /내 문제/.test(say) && !/허용된 사용자/.test(say) && /한도/.test(title), name + '를 넘으면 까닭을 알림 "' + say + '" / ' + title);
+      await p.evaluate(() => { const s = IPEStore.get(); delete s.custom.loc; s.del['custom:loc'] = Date.now() + 1; IPEStore.syncNow(); }); await sleep(500);
+      ok(/저장됨/.test(await p.$eval('#accountBtn', e => e.title)) && Object.keys((await get(p, ex.key)).custom).join() === 'srv', name + ': 줄이면 다시 저장되고 다른 기기의 회차를 받음');
+      await p.ctx.close();
+    }
+  };
+
   // ---- 평균이 60점을 넘어도 과락이 있으면 합격선 위라고 하지 않는다
   const failSubject = async () => {
     const t = Date.now(), m = (i, s) => ({ t: t - i * DAY, avg: Math.round(s.reduce((a, b) => a + b) / 4), pass: s.every(x => x >= 40), s, used: 60 }), dday = async mocks => { const p = await open(EXAMS[0], { state: { mocks, prefs: { examDate: { v: '2027-04-10', kind: '필기', t } } } }), v = await text(p, '#dday'); await p.ctx.close(); return v; };
@@ -602,7 +639,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
-  const jobs = [leave, undo(EXAMS[0]), undo(EXAMS[1]), failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [otherTab, tooBig, leave, undo(EXAMS[0]), undo(EXAMS[1]), failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

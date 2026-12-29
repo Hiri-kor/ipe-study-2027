@@ -1481,9 +1481,12 @@
   // ---------- 기기 간 동기화용 연결부(assets/sync.js가 사용) ----------
   // 기록을 통째로 바꾼다(동기화·로그아웃, 다른 탭에서 바뀐 기록).
   // 주인이 바뀌면(로그아웃, 계정 전환, 이 기기 기록 버리기) 풀던 모의고사와 채점 결과 화면도 끝낸다. 그대로 두면 이전 계정의 답과 점수가 다시 저장된다.
+  // 앞 계정의 기록이 보이는 화면과 쓰던 글은 softRefresh가 비운다(다른 탭에서 로그아웃했을 때도 이 길을 지난다)
+  var ownerGone = false;
   function swapState(next) {
     var was = state.owner, stop = next.owner !== was &&
       (mock.kind() ? !next.drafts[mock.kind()] && (was || !mock.untouched()) : was && /^#\/p?mock$/.test(location.hash));
+    if (was && next.owner !== was) ownerGone = true;
     state = next;
     if (stop) { mock.leave(); history.replaceState(null, '', '#/'); }
   }
@@ -1496,12 +1499,7 @@
       swapState(s); saveLocal(); softRefresh();
     },
     onChange: function (fn) { listeners.push(fn); },
-    // 기록을 버릴 때(로그아웃, 계정이 바뀜) 부른다. 올린 문제와 오답이 화면에 그대로 남지 않게 그 화면은 다시 그린다
-    clearDraft: function () {
-      mock.clearDraft(); dropBroken(); mineView.clearNotes();
-      var h = location.hash.replace(/^#\/?/, '');
-      if (/^(mine|wrong)(\/|$)/.test(h)) render(h);
-    },
+    clearDraft: function () { mock.clearDraft(); dropBroken(); wipeView(); },   // 기록을 버릴 때(로그아웃, 계정이 바뀜, 이 기기 기록 버리기) 부른다
     dropBroken: dropBroken,
     toast: toast,
     isBusy: function () { return !!mock.kind(); }
@@ -1633,10 +1631,18 @@
   ['click', 'submit'].forEach(function (t) { main.addEventListener(t, function () { setTimeout(focusWide, 0); }); });   // 해설 속 코드
   window.addEventListener('resize', function () { clearTimeout(wideTimer); wideTimer = setTimeout(focusWide, 200); });
   var wideTimer = null;
+  // 앞사람이 쓰던 글을 지우고 화면을 지금 기록으로 다시 그린다(고른 답, 오답, 올린 문제가 남아 보이지 않게)
+  function wipeView() {
+    mineView.clearNotes();
+    if (mock.kind()) return;
+    var y = window.pageYOffset;
+    render(location.hash.replace(/^#\/?/, '')); window.scrollTo(0, y);
+  }
   // 다른 기기의 기록을 받아 왔을 때: 문제를 풀던 화면은 그대로 두고, 목록 화면만 다시 그린다.
   function softRefresh() {
     rebuildMine();
     updateWrongCount();
+    if (ownerGone) { ownerGone = false; wipeView(); return; }
     if (mock.kind()) {
       // 아직 손대지 않은 새 모의고사를 보고 있는데 다른 기기에서 풀던 것이 도착하면 그것을 이어서 푼다
       if (mock.untouched() && state.drafts[mock.kind()]) { if (mock.kind() === 'mock') mock.renderMock(false); else mock.renderPMock(false); toast('다른 기기에서 풀던 모의고사를 불러왔습니다.'); }

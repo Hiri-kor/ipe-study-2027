@@ -179,7 +179,7 @@
         if (store.isBusy() && !confirm('풀던 모의고사도 이 기기에서 지워집니다. 로그아웃할까요?')) return;
         d.close();
         flushAll().then(function (saved) {
-          if (!saved && !blocked && !confirm('마지막 기록을 계정에 저장하지 못했습니다(오프라인?). 로그아웃하면 저장되지 않은 기록은 사라집니다. 그래도 로그아웃할까요?')) return;
+          if (!saved && !blocked && !confirm((full ? '기록이 계정 저장 한도를 넘어 마지막 기록을 계정에 저장하지 못했습니다. ' : '마지막 기록을 계정에 저장하지 못했습니다(오프라인?). ') + '로그아웃하면 저장되지 않은 기록은 사라집니다. 그래도 로그아웃할까요?')) return;
           return adapter.signOut();
         });
       };
@@ -225,22 +225,30 @@
 
   // ---------- 동기화 ----------
   function owned(s) { var c = JSON.parse(JSON.stringify(s)); delete c.owner; return c; }
+  // 계정 문서의 한도: firestore.rules 900000자, Firestore 문서 1,048,576바이트(한글은 한 글자가 3바이트).
+  // 올릴 때는 mine.js의 SIZE_MAX가 막지만, 두 기기에서 따로 올린 것을 합치면 넘을 수 있다
+  var full = false;   // 한도를 넘었다고 이미 알렸는지
+  function tooBig(s) { var t = JSON.stringify(s); return t.length >= 900000 || new Blob([t]).size > 1040000; }
   function push(now) {
     clearTimeout(pushTimer);
     if (!user || blocked || waiting) return Promise.resolve(false);
     if (!now) { pushTimer = setTimeout(function () { push(true); }, DELAY); return Promise.resolve(false); }
     if (busy) return busy.then(function () { return push(true); });   // 진행 중인 동기화가 끝나면 한 번 더
     setStatus('동기화 중…');
-    var uid = user.uid, local = owned(store.get());
-    busy = adapter.sync(uid, local, merge, EXAM_ID).then(function (merged) {
-      busy = false;
+    var uid = user.uid, local = owned(store.get()), tried = [];
+    busy = adapter.sync(uid, local, function (a, b) { var m = merge(a, b); tried.push(m); return m; }, EXAM_ID).then(function (merged) {
+      busy = false; full = false;
       if (!user || user.uid !== uid) return false;
       if (!same(merged, owned(store.get()))) store.replace(merge(store.get(), merged), uid);   // 그사이 바뀐 것까지 합쳐 반영
       setStatus('저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }));
       return true;
     }, function (e) {
       busy = false;
-      if (e && e.code === 'permission-denied') {
+      if (tried.some(tooBig)) {   // 권한 문제가 아니므로 blocked로 두지 않는다: 줄이면 다음 저장 때 다시 보낸다
+        setStatus('계정 저장 한도를 넘어 이 기기에만 저장');
+        if (!full) store.toast('기록이 계정 저장 한도를 넘어 이 기기에만 저장합니다. 내 문제에서 오래된 회차를 지우면 계정에도 다시 저장됩니다.', 9000);
+        full = true;
+      } else if (e && e.code === 'permission-denied') {
         blocked = true;
         setStatus('기록 저장 권한 없음');
         store.toast('이 계정은 기록을 저장할 수 없습니다(허용된 사용자만 가능). 기록은 이 기기에만 저장됩니다.', 7000);
@@ -323,7 +331,7 @@
 
   function onAuth(u) {
     var st = store.get(), was = user;
-    blocked = false; waiting = false;
+    blocked = false; waiting = false; full = false;
     hold(u && u.uid);
     if (!u) {
       user = null; setStatus('');
