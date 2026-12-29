@@ -232,8 +232,17 @@ ok(/JSON 형식이 아닙니다/.test(I.parseJSON('{abc').errors[0].msg) && /ite
   const c = g({ o: null, choices: ['① 가', '② 나'], a: 2, my: 'A', explanation: '까닭' }); ok(!c.errors.length && eq(c.item.o, ['가', '나']) && c.item.my === 1 && c.item.e === '까닭', 'choices·explanation, 보기 앞 번호 떼기 ' + JSON.stringify(c));
   ok(eq(g({ o: ['A. 가', 'B. 나'], a: 1 }).item.o, ['가', '나']) && eq(g({ o: ['② 가', '① 나'], a: 1 }).item.o, ['② 가', '① 나']) && eq(g({ o: ['1.5', '2.5'], a: 1 }).item.o, ['1.5', '2.5']), '차례가 맞는 번호만 뗌');
 }
-r = I.parseJSON(JSON.stringify({ items: Array.from({ length: 301 }, () => ({ q: 'q', o: ['a', 'b'], a: 1 })) }));
-ok(r.items.length === 300 && /300문제까지/.test(r.errors[0].msg), '한 번에 300문제까지');
+// 빈 값은 ①이 아니다: 정답이 없으면 오류로 알리고, 내 답이 없으면 비워 둔다
+[{}, { a: '' }, { a: ' ' }, { a: null }, { answer: '' }, { a: [''] }].forEach(x => {
+  const c = I.check(Object.assign({ q: '문제', o: ['가', '나'] }, x)); ok(/정답 번호를 찾지 못함/.test(c.errors.join()), 'JSON에 정답이 비어 있으면 오류 ' + JSON.stringify(x) + ' → ' + c.item.a);
+});
+[{}, { my: '' }, { my: null }].forEach(x => ok(I.check(Object.assign({ q: '문제', o: ['가', '나'], a: 2 }, x)).item.my === 0, '내 답이 없으면 비워 둠 ' + JSON.stringify(x)));
+r = I.parseText('1. 문제\n① 가\n② 나\n정답: ②\n내 답: [ ]\n2. 문제\n① 가\n② 나\n정답: ( )\n해설: 없음');
+ok(r.items.length === 1 && r.items[0].my === 0 && /2|정답/.test(JSON.stringify(r.errors)), '글에서 괄호만 있는 정답·내 답은 읽지 않음 ' + JSON.stringify([r.items.map(x => [x.a, x.my]), r.errors]));
+r = I.parseText(Array.from({ length: 301 }, (_, i) => (i + 1) + '. 문제\n① 가\n② 나\n정답: ①').join('\n'));
+ok(r.items.length === 300 && /300문제까지/.test(r.errors[0].msg), '글은 한 번에 300문제까지');
+r = I.parseJSON(JSON.stringify({ items: Array.from({ length: 3001 }, () => ({ q: 'q', o: ['a', 'b'], a: 1 })) }));
+ok(r.items.length === 3000 && /3000문제까지/.test(r.errors[0].msg), 'JSON은 전체 백업을 읽도록 3000문제까지');
 ok(I.check({ q: 'x'.repeat(5000), o: ['a', 'b'], a: 1 }).errors.some(e => /너무 김/.test(e)), '너무 긴 글은 거부');
 ok(I.subjectOf(2) === 's2' && I.subjectOf('실기') === 'p' && I.subjectOf('4과목') === 's4' && I.subjectOf(7) === '' && I.subjectOf('???') === '', '과목 해석');
 ok(I.PROMPT.includes('"items"') && I.PROMPT.includes('JSON만'), 'AI 요청 문구에 양식 포함');

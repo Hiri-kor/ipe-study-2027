@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var CIRC = '①②③④⑤';
-  var LIMIT = { q: 4000, o: 600, e: 6000, code: 4000, set: 60, items: 300 };
+  var LIMIT = { q: 4000, o: 600, e: 6000, code: 4000, set: 60, items: 300, json: 3000 };   // items·json: 글·JSON에서 한 번에 읽는 문제 수. JSON은 300문제가 넘는 전체 백업도 한 번에 읽는다
 
   // 과목: 2027 기준 s1~s4(필기), p(실기), ''(기타)
   // 이름으로 찾고, 숫자만 있으면 2027 기준 1~4과목으로 본다(예전 5과목 시험은 이름으로 구분).
@@ -26,6 +26,7 @@
   function numOf(v) {
     if (typeof v === 'number') return v;
     v = String(v == null ? '' : v).trim();
+    if (!v) return NaN;   // 빈 글은 indexOf가 0을 돌려주어 ①로 읽힌다
     var c = CIRC.indexOf(v.charAt(0));
     if (c >= 0) return c + 1;
     var m = v.match(/^(\d)\s*번?$/);
@@ -112,9 +113,9 @@
     return { item: it, errors: errs };
   }
 
-  function finish(list, defaults) {
+  function finish(list, defaults, max) {
     var items = [], errors = [];
-    if (list.length > LIMIT.items) { errors.push({ n: 0, msg: '한 번에 ' + LIMIT.items + '문제까지 올릴 수 있습니다(' + list.length + '문제).' }); list = list.slice(0, LIMIT.items); }
+    if (list.length > max) { errors.push({ n: 0, msg: '한 번에 ' + max + '문제까지 올릴 수 있습니다(' + list.length + '문제).' }); list = list.slice(0, max); }
     list.forEach(function (raw, i) {
       var r = check(raw, defaults);
       var n = raw && raw.n ? raw.n : i + 1;
@@ -150,7 +151,7 @@
     catch (e) { return { set: '', items: [], errors: [{ n: 0, msg: 'JSON 형식이 아닙니다: ' + e.message }] }; }
     var list = Array.isArray(data) ? data : (data && (data.items || data.questions || ((data.q || data.question) && [data])));
     if (!Array.isArray(list)) return { set: '', items: [], errors: [{ n: 0, msg: 'items 배열을 찾지 못했습니다.' }] };
-    return finish(list, { set: data.title || data.set || '', subject: data.subject, foreign: !!(opts && opts.foreign) });
+    return finish(list, { set: data.title || data.set || '', subject: data.subject, foreign: !!(opts && opts.foreign) }, LIMIT.json);
   }
 
   // ---------- 붙여 넣은 글 해석 ----------
@@ -280,6 +281,7 @@
     function choice(v) {   // 정답·내 답 값이 번호면 숫자, 아니면 0
       var s = String(v).replace(/^[\[(【]\s*(?=[①②③④⑤1-5A-Ea-e가나다라마]\s*[\])】])/, '').replace(/[\])】]/g, '').trim();
       if (cur.kind === 'alpha' && /^[A-E](?:$|[.\s](?!\s*[,，·/]))/i.test(s) && !many(v)) return ALPHA.indexOf(s.charAt(0).toUpperCase()) + 1;
+      if (!s) return 0;
       var c = CIRC.indexOf(s.charAt(0));
       if (c >= 0) return c + 1;
       var m = s.match(/^([1-5])\s*번?(?:\s|$|[.)])/);
@@ -394,7 +396,7 @@
     });
     push();
     if (!list.length) return { set: str(defaults.set), items: [], errors: [{ n: 0, msg: '문제를 찾지 못했습니다. "1. 문제", "① 보기", "정답: ③" 같은 줄이 있는지 확인하세요.' }] };
-    return finish(list, defaults);
+    return finish(list, defaults, LIMIT.items);
   }
 
   // ---------- 세부항목 추천 ----------
@@ -449,8 +451,8 @@
   }
   // 가장 잘 맞는 페이지 id. 근거가 약하면 ''.
   var SUGGEST_MIN = 4;
-  function suggestPage(index, item) {
-    var r = rankPages(index, item);
+  function suggestPage(index, item, ranked) {   // ranked: 이미 매긴 순서가 있으면 다시 계산하지 않는다
+    var r = ranked || rankPages(index, item);
     return r.length && r[0].score >= SUGGEST_MIN ? r[0].id : '';
   }
 

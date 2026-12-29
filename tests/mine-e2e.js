@@ -397,6 +397,28 @@ const TEXT = `2024년 2회 필기
     ok(await v('#mText') === '', '다른 계정으로 쓰던 글은 보이지 않음');
   }
 
+  // 읽어 온 뒤에 적은 회차 이름과 기본 과목도 저장되고, 직접 고른 세부항목과 오답노트 표시는 그대로
+  await page.goto(fileUrl() + '#/', { waitUntil: 'load' }); await page.evaluate(k => { localStorage.removeItem(k); sessionStorage.clear(); }, KEY); await page.reload({ waitUntil: 'load' }); await sleep(200); await go('#/mine');
+  await page.click('#mtab-text');
+  await page.$eval('#mText', e => { e.value = '1. 정규화의 목적으로 알맞은 것은?\n① 중복 제거\n② 암호화\n정답: ①\n2. 이상 현상이 아닌 것은?\n① 삽입 이상\n② 조회 이상\n정답: ②\n1과목\n3. UML의 정적 다이어그램은?\n① 클래스\n② 시퀀스\n정답: ①'; });
+  await page.click('#mParseText'); await sleep(150);
+  await page.select('#mPreview .mine-pg[data-i="1"]', 's1-1-1'); await page.click('#mToWrong');
+  await page.type('#mSet', '늦게 적은 회차'); ok(/회차: 늦게 적은 회차/.test(await text('#mPreview')), '읽어 온 뒤에 적은 회차 이름이 미리 보기에 바로 나옴');
+  await page.select('#mSubj', 's3'); await sleep(100);
+  ok(!(await page.$eval('#mToWrong', e => e.checked)) && (await page.$eval('#mPreview .mine-pg[data-i="1"]', e => e.value)) === 's1-1-1', '과목을 바꿔도 고른 세부항목과 오답노트 표시는 그대로');
+  await page.click('#mAdd'); await sleep(150);
+  const late = Object.values((await st()).custom).sort((a, b) => a.q < b.q ? 1 : -1);
+  const by = w => late.find(c => c.q.includes(w));
+  ok(late.length === 3 && late.every(c => c.set === '늦게 적은 회차') && by('정규화').sub === 's3' && /^(s3-|$)/.test(by('정규화').pg || '') && by('이상 현상').sub === 's3' && by('이상 현상').pg === 's1-1-1' && by('UML').sub === 's1', '늦게 적은 회차·과목으로 저장, 글에 적힌 과목은 그대로 ' + JSON.stringify(late.map(c => [c.sub, c.pg])));
+  // 300문제가 넘는 전체 백업도 한 번에
+  await page.evaluate(() => {
+    document.querySelector('#mtab-json').click();
+    document.querySelector('#mJson').value = JSON.stringify({ title: '', items: Array.from({ length: 450 }, (_, i) => ({ exam: 'ipe', set: '백업 ' + i % 3, q: '백업 문제 ' + i, o: ['가', '나'], a: 1 })) });
+    document.querySelector('#mParseJson').click();
+  });
+  ok(/450문제를 읽었습니다/.test(await text('#mPreview')) && /회차: 백업 0 외 2개/.test(await text('#mPreview')), '전체 백업 450문제와 회차 수');
+  await page.evaluate(() => document.querySelector('#mAdd').click()); await sleep(200);
+  ok(Object.keys((await st()).custom).length === 453, '450문제를 모두 추가');
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
   await browser.close();
   fs.rmSync(dl, { recursive: true, force: true });

@@ -47,13 +47,15 @@ window.IPEParts.mine = function (A) {
     if (!pageIdx) pageIdx = IPEImport.pageIndex(pages.map(function (p) { return { id: p.id, sub: p.subject.id, head: p.sub.title + ' ' + (p.sub.topics || []).join(' '), body: p.text }; }));
     return pageIdx;
   }
-  function suggestFor(it) { return IPEImport.suggestPage(pageIndex(), it); }
-  // 점수가 높은 세부항목 3개(선택 목록 맨 위 "비슷한 세부항목"). 첫 추천이 틀려도 정답이 대개 이 안에 있다
-  function nearFor(it) { return IPEImport.rankPages(pageIndex(), it).slice(0, 3).map(function (r) { return r.id; }).filter(pageOf); }
+  // id: 추천(근거가 약하면 ''), near: 점수가 높은 세부항목 3개(선택 목록 맨 위 "비슷한 세부항목"). 첫 추천이 틀려도 정답이 대개 이 안에 있다
+  function suggestFor(it) {
+    var ranked = IPEImport.rankPages(pageIndex(), it);
+    return { id: IPEImport.suggestPage(pageIndex(), it, ranked), near: ranked.slice(0, 3).map(function (r) { return r.id; }).filter(pageOf) };
+  }
   // 없는 페이지는 지우고, auto면 비어 있을 때 추천한다
   function linkPage(it, auto) {
     if (it.pg && !pageOf(it.pg)) delete it.pg;
-    if (auto && !it.pg) { var g = suggestFor(it); if (g) it.pg = g; }
+    if (auto && !it.pg) { var g = suggestFor(it).id; if (g) it.pg = g; }
     return it;
   }
   // 저장할 때: 과목이 비어 있으면 연결한 페이지의 과목으로
@@ -186,7 +188,7 @@ window.IPEParts.mine = function (A) {
         '<fieldset class="mf-short"' + (c.type === 'short' ? '' : ' hidden') + '><legend>정답</legend><label>정답 (인정할 답이 여럿이면 | 로 구분)<input name="ans" value="' + ev((c.ans || []).join(' | ')) + '"></label>' +
         '<label>CBT에서 쓴 답<input name="myText" value="' + ev(c.myText) + '"></label></fieldset>' +
         '<label>해설·메모<textarea name="e" rows="3">' + ev(c.e) + '</textarea></label>' +
-        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (pageOf(c.pg) ? c.pg : '') : '*', true, edit ? nearFor(c) : null) + '</select></label>' +
+        '<label>세부항목 <select name="pg">' + pageOptions('', edit ? (pageOf(c.pg) ? c.pg : '') : '*', true, edit ? suggestFor(c).near : null) + '</select></label>' +
         (edit ? '' : '<label class="check"><input type="checkbox" name="wrong" checked> 오답노트에 넣기</label>') +
         '<div class="mf-err" role="alert"></div>' +
         '<div class="actions">' + (edit ? '<a class="btn" href="#/mine">취소</a><button class="btn primary" type="submit">고친 내용 저장</button>' : '<button class="btn primary" type="submit">추가</button>') + '</div></form></div>' +
@@ -216,7 +218,11 @@ window.IPEParts.mine = function (A) {
 
     var setIn = $('#mSet'), subjIn = $('#mSubj'), preview = $('#mPreview');
     var defaults = function () { return { set: setIn ? setIn.value.trim() : '', subject: subjIn ? subjIn.value : '' }; };
-    if (setIn) { setIn.oninput = function () { mineLast.set = setIn.value; }; subjIn.onchange = function () { mineLast.subj = subjIn.value; }; }
+    var refill = null;   // 미리 보기가 떠 있을 때 회차 이름·기본 과목을 바꾸면 미리 보기에도 반영한다
+    if (setIn) {
+      setIn.oninput = function () { mineLast.set = setIn.value; if (minePreview && refill) refill(false); };
+      subjIn.onchange = function () { mineLast.subj = subjIn.value; if (minePreview && refill) refill(true); };
+    }
     // 탭
     var tabs = Array.prototype.slice.call(main.querySelectorAll('.mine-tab'));
     var pick = function (b) {
@@ -236,13 +242,34 @@ window.IPEParts.mine = function (A) {
     });
     // 미리 보기 → 추가
     function showPreview(r, src) {
-      var d = defaults();
-      r.items.forEach(function (it) {
-        if (!it.set) it.set = d.set || r.set || (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
-        if (!it.sub) it.sub = d.subject;
-        linkPage(it, true);
-      });
-      minePreview = r;
+      // 글에 없어서 위 칸의 값으로 채운 것(set·sub)과 추천한 세부항목(pg). 직접 고른 세부항목은 과목을 바꿔도 그대로 둔다
+      var auto = r.items.map(function (it) { linkPage(it, false); return { set: !it.set, sub: !it.sub, pg: !it.pg, near: [] }; });
+      var fill = function (rank) {
+        var d = defaults();
+        r.items.forEach(function (it, i) {
+          var u = auto[i];
+          if (u.set) it.set = d.set || (new Date().toLocaleDateString('ko-KR') + ' 올린 문제');
+          if (!rank || u.ranked && !u.sub) return;
+          if (u.sub) it.sub = d.subject;
+          if (u.pg || u.ranked) { var g = suggestFor(it); u.near = g.near; if (u.pg) { if (g.id) it.pg = g.id; else delete it.pg; } }
+          u.ranked = true;
+        });
+      };
+      fill(true); minePreview = r; drawPreview(r, src, auto);
+      refill = function (rank) {
+        fill(rank);
+        if (!rank) { if ($('#mSetName')) $('#mSetName').textContent = setNames(r.items); return; }
+        var w = $('#mToWrong'), on = !w || w.checked;
+        drawPreview(r, src, auto);
+        if ($('#mToWrong')) $('#mToWrong').checked = on;
+      };
+      preview.scrollIntoView({ block: 'nearest' });
+    }
+    function setNames(items) {
+      var names = items.map(function (it) { return it.set; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
+      return names[0] + (names.length > 1 ? ' 외 ' + (names.length - 1) + '개' : '');
+    }
+    function drawPreview(r, src, auto) {
       var h = '<div class="mine-preview" aria-live="polite">';
       var o = EXAM.other;
       if (isOther(src)) h += '<div class="note mine-other"><b>' + esc(o.name) + ' 문제로 보입니다.</b> 여기서 추가하면 이 시험의 오답노트에 들어갑니다. ' + esc(o.name) + ' 오답노트에 넣으려면 아래 버튼을 누르세요. 붙여 넣은 내용을 그대로 가져갑니다.' +
@@ -253,15 +280,15 @@ window.IPEParts.mine = function (A) {
         h += '<ol class="mine-items">' + r.items.map(function (it, i) {
           var ans = it.type === 'short' ? it.ans.join(' / ') : [it.a].concat(it.also || []).map(function (n) { return '①②③④⑤'[n - 1] + ' ' + it.o[n - 1]; }).join(' / ');
           return '<li><span class="tag">' + previewSubj(it) + '</span><span class="qt">' + esc(it.q.split('\n')[0].slice(0, 70)) + '</span><span class="muted">정답 ' + esc(ans) + (it.my ? ' · 내 답 ' + '①②③④⑤'[it.my - 1] : '') + '</span>' +
-            '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false, nearFor(it)) + '</select></li>';
+            '<select class="mine-pg" data-i="' + i + '" aria-label="' + (i + 1) + '번 문제에 연결할 세부항목">' + pageOptions(it.sub, it.pg || '', false, auto[i].near) + '</select></li>';
         }).join('') + '</ol>';
         h += '<p class="muted">세부항목은 문제 글을 보고 추천했습니다. 다르면 바꾸세요. 연결하면 오답노트의 "개념 다시 보기"로 그 페이지에 가고, 학습 통계의 약한 세부항목에도 함께 셉니다.</p>';
-        h += '<p class="muted">회차: ' + esc(r.items[0].set) + ' · 추가하면 저장 공간 약 ' + Math.min(100, Math.round(stateSize(r.items) / SIZE_MAX * 100)) + '%</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +
+        h += '<p class="muted">회차: <span id="mSetName">' + esc(setNames(r.items)) + '</span> · 추가하면 저장 공간 약 ' + Math.min(100, Math.round(stateSize(r.items) / SIZE_MAX * 100)) + '%</p><label class="check"><input type="checkbox" id="mToWrong" checked> 오답노트에 넣기</label>' +
           '<div class="actions"><button class="btn primary" type="button" id="mAdd">' + r.items.length + '문제 추가</button></div>';
       }
       preview.innerHTML = h + '</div>';
       preview.querySelectorAll('.mine-pg').forEach(function (sel) {
-        sel.onchange = function () { var it = minePreview.items[+sel.getAttribute('data-i')]; if (sel.value) it.pg = sel.value; else delete it.pg; sel.parentNode.querySelector('.tag').textContent = previewSubj(it); };
+        sel.onchange = function () { var i = +sel.getAttribute('data-i'), it = r.items[i]; auto[i].pg = false; if (sel.value) it.pg = sel.value; else delete it.pg; sel.parentNode.querySelector('.tag').textContent = previewSubj(it); };
       });
       var mo = $('#mOther');
       if (mo) mo.onclick = function () {
@@ -277,11 +304,10 @@ window.IPEParts.mine = function (A) {
         toast(res.added + '문제를 추가했습니다.' + (res.dup ? ' 이미 있는 ' + res.dup + '문제는 건너뛰었습니다.' : ''));
         renderMine('');
       };
-      preview.scrollIntoView({ block: 'nearest' });
     }
     function readJSON(v) { showPreview(IPEImport.parseJSON(v, { foreign: isOther(v) }), v); }
     var pt = $('#mParseText');
-    if (pt) pt.onclick = function () { var v = $('#mText').value; showPreview(IPEImport.parseText(v, defaults()), v); };
+    if (pt) pt.onclick = function () { var v = $('#mText').value; showPreview(IPEImport.parseText(v), v); };
     var pj = $('#mParseJson');
     if (pj) pj.onclick = function () { var v = $('#mJson').value; readJSON(v); };
     var tp = $('#mTemplate');
