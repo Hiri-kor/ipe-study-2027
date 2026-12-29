@@ -61,6 +61,29 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       ok((await page.$$('#dday a[href="#/memo"]')).length === want, say(`시험까지 ${n}일: 요약 링크 ${want ? '보임' : '없음'}`));
     }
 
+    // ---- 채점한 문제 아래의 개념 페이지 링크
+    {
+      const bad = () => page.$$eval('#main .q', qs => qs.filter(q => { const a = [...q.querySelectorAll('.explain:not([hidden]) a.concept')], done = !q.querySelector('.explain').hidden; return a.length !== (done ? 1 : 0) || a.some(x => x.getAttribute('href') !== '#/p/' + q.dataset.qid.split('#')[0]); }).map(q => q.dataset.qid));
+      await go('#/practice'); ok(!(await page.$('.concept')), say('개념 링크: 풀기 전에는 없음(힌트가 되지 않게)'));
+      await page.$$eval('#main .q .opts', o => o.slice(0, 6).forEach(x => x.querySelector('button').click()));
+      ok((await page.$$('.concept')).length >= 6 && !(await bad()).length, say('개념 링크: 필기 랜덤에서 채점한 문제마다 그 문제의 페이지로 ' + await bad()));
+      const to = await page.$eval('.concept', a => a.getAttribute('href')).catch(() => '없음'); await click('.concept'); await sleep(80);
+      ok(await page.evaluate(() => location.hash) === to && !!(await page.$('.content')), say('개념 링크를 누르면 그 페이지가 열림'));
+      await go('#/p/' + QS.filter(q => q.o)[0].pid); await page.$eval('#main .q .opts button', b => b.click()); ok(!(await page.$('.concept')), say('개념 링크: 그 개념 페이지 안에서는 없음'));
+      await go('#/drill');
+      await page.$$eval('#main .q', qs => qs.forEach(q => { q.querySelectorAll('input[type=text], textarea').forEach(i => { i.value = 'zz'; }); const b = q.querySelector('form [type=submit]'); if (b) b.click(); })); await sleep(80);
+      await page.$$eval('#main .q', qs => qs.forEach(q => { const b = q.querySelector('[data-self="0"], .proj-rec'); if (b) b.click(); const o = q.querySelector('.opts button'); if (o) o.click(); })); await sleep(80);
+      ok((await page.$$('.concept')).length === (await page.$$('#main .q')).length && !(await bad()).length, say('개념 링크: 실기 랜덤에서 직접 채점해도 하나씩만 ' + await bad()));
+      for (const k of ['mock', 'pmock']) {
+        await go('#/' + k); ok(!(await page.$('.concept')), say('개념 링크: 모의고사는 채점 전에 없음 ' + k));
+        await click('#submitMock'); await sleep(200);
+        ok((await page.$$('.concept')).length === (await page.$$('#main .q')).length && !(await bad()).length, say('개념 링크: 채점한 모의고사의 모든 문제 ' + k + ' ' + await bad()));
+      }
+      await go('#/wrong'); await page.$$eval('#main .q .opts', o => o.slice(0, 3).forEach(x => x.querySelector('button').click())); await sleep(80);
+      ok((await page.$$('#main .explain:not([hidden])')).length > 0 && !(await page.$('.concept')) && !!(await page.$('.wrong-bar a[href^="#/p/"]')), say('개념 링크: 오답노트에는 이미 "개념 다시 보기"가 있어 겹쳐 넣지 않음'));
+      await page.evaluate(() => { const s = IPEStore.get(); s.stats = {}; s.wrong = {}; s.mocks = []; s.pmocks = []; s.del = {}; IPEStore.replace(s); }); await go('#/');
+    }
+
     // ---- "헷갈렸어요": 맞힌 문제를 오답노트에 넣는다
     const mc = QS.filter(q => q.o && q.sid === 's1');
     const pick = (q, right) => page.evaluate((id, a, r) => { [...document.querySelectorAll(`.q[data-qid="${id}"] .opts button`)].find(b => (+b.dataset.i === a) === r).click(); }, q.id, q.a, right);

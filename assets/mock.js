@@ -7,7 +7,7 @@ window.IPEParts.mock = function (A) {
     mmss = A.mmss, shuffle = A.shuffle, writtenSubjects = A.writtenSubjects, subjectPages = A.subjectPages, entriesOf = A.entriesOf,
     optionOrder = A.optionOrder, draftOk = A.draftOk, qById = A.qById, hourText = A.hourText, KBD_HINT = A.KBD_HINT, ENTER_HINT = A.ENTER_HINT, esc = A.esc, quizHTML = A.quizHTML,
     main = A.main, mockFilter = A.mockFilter, bindQuiz = A.bindQuiz, scrollToQ = A.scrollToQ, record = A.record, reveal = A.reveal,
-    guessHTML = A.guessHTML, updateWrongCount = A.updateWrongCount, renderSidebar = A.renderSidebar, weakWritten = A.weakWritten,
+    guessHTML = A.guessHTML, conceptHTML = A.conceptHTML, updateWrongCount = A.updateWrongCount, renderSidebar = A.renderSidebar, weakWritten = A.weakWritten,
     subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, caseNote = A.caseNote, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
     pmockAnswered = A.pmockAnswered, bindColab = A.bindColab, prep = A.prep, restore = A.restore, filled = A.filled,
     modelHTML = A.modelHTML, checksHTML = A.checksHTML, bindChecks = A.bindChecks, projPass = A.projPass, projTotal = A.projTotal, snapshot = A.snapshot;
@@ -197,7 +197,7 @@ window.IPEParts.mock = function (A) {
           var ok = pick === en.item.a;
           if (ok) right++; else wrongIds[en.qid] = true;
           if (!old) record(en.qid, ok, true);
-          reveal(qEl, en.item, pick, ok ? guessHTML(en.qid) : '');
+          reveal(qEl, en.item, pick, (ok ? guessHTML(en.qid) : '') + conceptHTML(en.qid));
           var g = $('#mockGrid [data-go="' + en.qid + '"]'); if (g) gridResult(g, ok);
         });
         var score = x.list.length ? Math.round(right / x.list.length * 100) : 0;
@@ -441,7 +441,7 @@ window.IPEParts.mock = function (A) {
       }
       h += (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') +
         '<div class="self">' + (r === null ? '모범 답안과 비교해 직접 채점하세요.' : it.type === 'essay' ? '채점을 바꾸려면 고르세요.' : '자동 채점이 실제와 다르면 고르세요.') +
-        ' <button type="button" class="btn" data-self="1" aria-pressed="' + (r === true) + '">맞혔음</button><button type="button" class="btn" data-self="0" aria-pressed="' + (r === false) + '">틀렸음</button></div>' + guess(en);
+        ' <button type="button" class="btn" data-self="1" aria-pressed="' + (r === true) + '">맞혔음</button><button type="button" class="btn" data-self="0" aria-pressed="' + (r === false) + '">틀렸음</button></div>' + guess(en) + conceptHTML(en.qid);
       ex.hidden = false; ex.innerHTML = h;
       ex.querySelectorAll('[data-self]').forEach(function (b) {
         b.onclick = function () {
@@ -471,7 +471,7 @@ window.IPEParts.mock = function (A) {
           return '<li class="' + (ps[j] ? 'hit' : 'miss') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(q.ans[0]) + (q.tol ? ' <span class="muted">(±' + q.tol + '까지 인정)</span>' : '') +
             ' · ' + (ps[j] ? '맞음' : '틀림') + ' · 내 답 ' + (filled(v[j]) ? esc(v[j].trim()) : '(빈칸)') +
             ' <button type="button" class="btn fix" data-fix="' + j + '" aria-label="(' + (j + 1) + ') ' + (ps[j] ? '틀림' : '맞음') + '으로 고치기">' + (ps[j] ? '틀림' : '맞음') + '으로 고치기</button></li>';
-        }).join('') + '</ul>' + modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + guess(en);
+        }).join('') + '</ul>' + modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + guess(en) + conceptHTML(en.qid);
       ex.querySelectorAll('[data-fix]').forEach(function (b) {
         b.onclick = function () {
           var j = +b.getAttribute('data-fix');
@@ -487,7 +487,7 @@ window.IPEParts.mock = function (A) {
       if (!ex.hidden) { ex.querySelector('.proj-head').innerHTML = head; return; }
       ex.hidden = false;
       ex.innerHTML = '<div class="proj-head">' + head + '</div><p>정답 파일 <a href="files/' + esc(it.answer) + '" download>' + esc(it.answer) + '</a>과 비교하도록 아래에서 내 result.csv를 고르면 점수를 계산합니다. 나머지는 체크리스트로 채점하세요.</p>' +
-        modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + checksHTML(it);
+        modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + checksHTML(it) + conceptHTML(en.qid);
       bindChecks(ex, it, function (got) {
         setRes(en, got >= projPass(it), Math.round(pmPts(en.qid) * got / projTotal(it)));
         paintQ(en); score(false);

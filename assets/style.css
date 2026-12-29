@@ -224,6 +224,9 @@ a.btn { display: inline-block; text-decoration: none; }
 .explain .ex-body { margin-top: 6px; }
 .note { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .guess { margin-top: 8px; font-size: 14px; }
+.concept-row { margin-top: 6px; font-size: 14px; }
+.concept { display: inline-block; padding: 4px 0; }
+.explain .self .concept-row, .explain .self .note { flex-basis: 100%; margin-top: 0; }
 .guess .btn { padding: 4px 10px; font-size: 13.5px; }
 .note.ok { color: var(--ok); font-weight: 600; }
 .note.resume { margin: 0 0 12px; padding: 10px 14px; background: var(--blue-soft); color: var(--ink); border-radius: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

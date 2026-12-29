@@ -297,7 +297,13 @@
   }
   // 기록 후 문제 아래에 보여 줄 오답노트 안내
   function wrongNote(qid, ok, how) {
-    return wrongNoteText(qid, ok, how) + (ok ? guessHTML(qid) : '');
+    return wrongNoteText(qid, ok, how) + (ok ? guessHTML(qid) : '') + conceptHTML(qid);
+  }
+  // 채점한 문제의 개념 페이지로 가는 링크(채점 전에는 힌트가 되므로 넣지 않는다). 내가 올린 문제는 세부항목을 정해 둔 것만.
+  // 그 페이지 안과, 이미 "개념 다시 보기"가 있는 오답노트에서는 넣지 않는다
+  function conceptHTML(qid) {
+    var x = qById[qid], p = x.mine ? pageOf(x.pg) : x.page;
+    return !p || location.hash === '#/p/' + p.id || /^#\/?wrong/.test(location.hash) ? '' : '<div class="concept-row"><a class="concept" href="#/p/' + p.id + '">개념 보기 · ' + esc(p.code + ' ' + p.sub.title) + '</a></div>';
   }
   function wrongNoteText(qid, ok, how) {
     if (how === 'out') return '<div class="note ok">서로 다른 날에 ' + STREAK_OUT + '번 연속 맞혀서 오답노트에서 뺐습니다.</div>';
@@ -545,6 +551,7 @@
             var self = b.getAttribute('data-self') === '1';
             if (last) restore(qid, last); else last = snapshot(qid);
             var how = record(qid, self); mark(self, how);
+            var link = ex.querySelector('.concept-row'); if (link) link.outerHTML = '';   // 바로 아래에서 다시 넣는다
             b.parentNode.innerHTML = (self ? '맞힌 문제로 기록했습니다.' : '틀린 문제로 기록했습니다.') + wrongNote(qid, self, how);
           };
         });
@@ -1254,7 +1261,7 @@
     EXAM: EXAM, setItem: setItem, save: save, saveLocal: saveLocal, unsetItem: unsetItem, dropLegacyDraft: dropLegacyDraft, $: $, mmss: mmss,
     shuffle: shuffle, writtenSubjects: writtenSubjects, subjectPages: subjectPages, entriesOf: entriesOf, optionOrder: optionOrder, draftOk: draftOk,
     qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, ENTER_HINT: ENTER_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
-    scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
+    scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, conceptHTML: conceptHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
     weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,

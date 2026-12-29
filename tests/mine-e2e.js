@@ -101,6 +101,8 @@ const TEXT = `2024년 2회 필기
   ex = await pick('c:' + umlId, true);
   ok(/오답노트에서 뺐습니다/.test(ex) && !(await st()).wrong['c:' + umlId] && (await text('#wrongCount')) === '1', '다른 날에 연속 3번 맞히면 오답노트에서 빠짐');
   ok(!!(await st()).custom[umlId], '오답노트에서 빠져도 문제는 남음');
+  await page.evaluate(() => [...document.querySelectorAll('#main .q')].forEach(q => { const b = q.querySelector('.opts button:not([disabled])'); if (b) b.click(); })); await sleep(80);
+  ok((await page.$$eval('#main .q', qs => qs.map(q => [q.dataset.qid, [...q.querySelectorAll('.concept')].map(a => a.getAttribute('href')).join()].join('=')))).sort().join() === ids.map(id => 'c:' + id + '=' + (id === umlId ? '#/p/s1-1-1' : '')).sort().join(), '회차 풀기: 세부항목을 연결한 문제에만 개념 링크');
 
   // 4) 직접 입력: 객관식·단답형
   await go('#/mine');
