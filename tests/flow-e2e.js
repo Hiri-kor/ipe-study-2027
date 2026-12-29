@@ -84,6 +84,39 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
+  // ---- 폴더블 등 특수한 크기: 아주 좁은 커버 화면, 세로가 짧은 화면, 접었다 펴기
+  const fold = ex => async () => {
+    const wrong = {}; ex.QS.slice(0, 235).forEach(x => { wrong[x.id] = { t: Date.now() }; });
+    const custom = { m1: { t: Date.now(), set: '아주 긴 회차 이름 2024년 2회 필기 CBT 복원 문제', sub: 's1', type: 'mc', q: '문제', o: ['가', 'VeryLongIdentifierNameWithoutBreaks_ABCDEFGHIJKLMN'], a: 1, e: '' } };
+    const p = await open(ex, { state: { wrong, custom } }), say = m => '[' + ex.name + '] ' + m;
+    const size = async (w, h) => { await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(80); };
+    // 앱으로 설치해 열면 뒤로 버튼이 하나 더 있다
+    const app = await open(ex, { state: { wrong }, noFont: true, init: "(function(){var m=window.matchMedia.bind(window);window.matchMedia=function(q){return /display-mode:\\s*standalone/.test(q)?{matches:true,media:q,addEventListener:function(){},addListener:function(){}}:m(q);};})()" });
+    await go(app, '#/mock');
+    for (const [w, h] of [[280, 653], [260, 280]]) for (const [v, back] of [[p, false], [app, true]]) {
+      await v.setViewport({ width: w, height: h, isMobile: true, hasTouch: true }); await sleep(80);
+      const r = await v.evaluate(() => { const e = document.querySelector('.back-btn'); const i = document.querySelector('#searchInput').getBoundingClientRect(), a = document.querySelector('.top-links a:last-child').getBoundingClientRect(); return [Math.round(i.width), Math.round(a.left - i.right), document.documentElement.scrollWidth, !!e && !e.hidden]; });
+      ok(r[0] >= 40 && r[1] >= 2 && r[2] <= w && r[3] === back, say(w + 'px' + (back ? ' 뒤로 버튼' : '') + ' 검색칸이 눌릴 만큼 남고 겹치지 않음 ' + r));
+    }
+    await app.ctx.close();
+    for (const h of ['#/mine/edit/m1', '#/p/p-3-1', '#/mock']) for (const w of [280, 260]) { await size(w, 653); await go(p, h); ok(await p.evaluate(w => document.documentElement.scrollWidth <= w, w), say(h + ' ' + w + 'px 옆으로 넘치지 않음')); }
+    for (const [w, h] of [[260, 280], [653, 280], [844, 390], [280, 653]]) {
+      await size(w, h); await go(p, '#/'); await go(p, '#/mock');
+      const r = await p.evaluate(() => { window.scrollTo(0, 3000); const m = document.querySelector('#mockHead'), a = Math.round(m.getBoundingClientRect().bottom), t = document.querySelector('#timer').getBoundingClientRect(), bar = document.querySelector('.topbar').getBoundingClientRect().bottom; document.querySelector('#gridBtn').click(); return [a, Math.round(document.querySelector('.mock-grid').getBoundingClientRect().bottom), t.top >= bar && document.querySelector('#submitMock, #mockHead .btn:not(#gridBtn)').getBoundingClientRect().top >= bar]; });
+      ok(r[0] <= h * .4 && r[1] <= h && r[2], say(w + 'x' + h + ' 모의고사의 고정 머리와 번호판이 화면을 다 가리지 않음 ' + r));
+    }
+    // 읽던 문제가 접기 전후에 같은 자리에 있다
+    for (const h of ['#/mock', '#/p/s1-1-1']) for (const [A, B] of [[[344, 882], [673, 841]], [[280, 653], [653, 512]], [[844, 390], [390, 844]], [[540, 720], [1114, 720]]]) {
+      await size(...A); await go(p, '#/'); await go(p, h);
+      const at = () => p.evaluate(() => { const m = document.querySelector('#mockHead') || document.querySelector('.topbar'); return Math.round(document.querySelectorAll('.q')[6].getBoundingClientRect().top - m.getBoundingClientRect().bottom); });
+      await p.evaluate(() => { const q = document.querySelectorAll('.q')[6]; q.scrollIntoView(); window.scrollBy(0, -170); }); await sleep(300);
+      const a = await at(); await size(...B); await sleep(250); const b = await at(); await size(...A); await sleep(250); const c = await at();
+      ok(Math.abs(b - a) < 120 && Math.abs(c - a) < 60, say(h + ' ' + A.join('x') + ' → ' + B.join('x') + ' 접었다 펴도 보던 문제가 그대로 ' + [a, b, c]));
+    }
+    await size(673, 841); await go(p, '#/'); await size(344, 882); ok(await p.evaluate(() => window.pageYOffset) === 0, say('맨 위에서는 움직이지 않음'));
+    await p.ctx.close();
+  };
+
   // ---- 켜 둔 처음 화면으로 다음 날 돌아오면 D-day와 오늘 복습을 다시 센다
   const nextDay = async () => {
     const ex = EXAMS[0], now = Date.now(), pad = n => (n < 10 ? '0' : '') + n, d = new Date(now + 10 * DAY), v = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -522,7 +555,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
-  const jobs = [nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

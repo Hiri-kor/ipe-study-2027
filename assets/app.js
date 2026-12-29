@@ -1499,11 +1499,34 @@
   window.addEventListener('scroll', function () {
     if (location.hash === shownHash) spotY = Math.round(window.pageYOffset);
     clearTimeout(spotTimer);
-    spotTimer = setTimeout(function () { spotAt = Date.now(); keepSpot(); }, Math.max(0, 200 - (Date.now() - spotAt)));
+    spotTimer = setTimeout(function () { spotAt = Date.now(); keepSpot(); markAnchor(); }, Math.max(0, 200 - (Date.now() - spotAt)));
   }, { passive: true });
   // 뒤로 가다가 취소했을 때: 브라우저가 이미 옮긴 자리를 되돌린다
   function backToSpot() { window.scrollTo(0, spotY); keepSpot(); }
   document.addEventListener('click', keepSpot, true);   // 스크롤하자마자 링크를 눌러도 적히게
+  // 폴더블을 접고 펴거나 화면을 돌리면 글의 높이가 달라져 읽던 곳이 밀려난다. 스크롤할 때마다 고정 머리 바로 아래의 글을 기억해 두었다가,
+  // 폭이 바뀌면 그 글을 다시 그 자리에 놓는다. { el, top: 머리 아래에서 떨어진 거리(px), part: 위로 지나간 부분의 비율 }
+  var anchor = null, wideWas = document.documentElement.clientWidth;
+  function markAnchor() {
+    if (document.documentElement.clientWidth !== wideWas) return;   // 폭이 바뀐 뒤의 자리는 아래에서 되돌린 다음에 기억한다
+    anchor = null;
+    if (window.pageYOffset < 1) return;
+    var head = headBottom(), x = main.getBoundingClientRect(), i, el, r;
+    for (i = 8; i < 160; i += 16) {
+      el = document.elementFromPoint(x.left + x.width / 2, head + i);
+      if (!el || el === main || !main.contains(el) || el.closest('#mockHead')) continue;
+      r = el.getBoundingClientRect();
+      if (anchor && r.height >= anchor.h) continue;   // 여러 글을 담은 상자보다 글 하나가 정확하다
+      anchor = { el: el, h: r.height, top: Math.max(0, r.top - head), part: r.top < head ? (head - r.top) / r.height : 0 };
+    }
+  }
+  window.addEventListener('resize', function () {
+    var w = document.documentElement.clientWidth;
+    if (w === wideWas) return;   // 주소 막대나 키보드로 높이만 바뀐 것
+    wideWas = w;
+    var r = anchor && document.contains(anchor.el) && anchor.el.getBoundingClientRect();
+    if (r && r.height) window.scrollTo(0, Math.max(0, Math.round(r.top + r.height * anchor.part + window.pageYOffset - headBottom() - anchor.top)));
+  });
   window.addEventListener('pagehide', keepSpot);
 
   // ---------- 라우팅 ----------

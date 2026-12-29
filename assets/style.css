@@ -207,6 +207,7 @@ a.btn { display: inline-block; text-decoration: none; }
 .checks { margin: 10px 0 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 6px; min-width: 0; }
 .checks legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
 .chk-item { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.6; }
+.chk-item > span:not(.pts) { min-width: 0; overflow-wrap: anywhere; }
 .chk-item .pts { margin-left: auto; flex: none; color: var(--muted); }
 .proj-file { margin: 10px 0 4px; font-size: 14px; }
 .proj-file label { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-weight: 600; }
@@ -328,7 +329,8 @@ a.btn { display: inline-block; text-decoration: none; }
 .mine-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 14px; }
 .mine-form > label, .mine-form fieldset label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .mine-form .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
-.mine-form .row > label { display: flex; align-items: center; gap: 6px; }
+.mine-form .row > label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mine-form select { min-width: 0; max-width: 100%; }
 .mine-form .radio-row { display: flex; gap: 12px; }
 .mine-form .radio-row label, .check { display: inline-flex !important; align-items: center; gap: 6px; font-size: 14px; }
 .mine-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 12px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
@@ -535,6 +537,36 @@ a.btn { display: inline-block; text-decoration: none; }
   .brand { font-size: 15px; }
   .menu-btn, .top-links { font-size: 13px; }
   .top-links b { min-width: 18px; padding: 0 4px; font-size: 11px; }
+}
+/* 폴더블의 커버 화면(280px 안팎) */
+@media (max-width: 300px) {
+  .topbar { gap: 4px; padding: 0 6px; }
+  .menu-btn { padding: 4px 5px; }
+  .top-links .tail, .back-btn:not([hidden]) ~ .theme-btn { display: none; }
+  .account-btn { padding: 0 2px; }
+  .theme-btn, .back-btn { width: 28px; }
+  .main { padding-left: 14px; padding-right: 14px; }
+  .mock-head { gap: 6px 5px; }
+  .mock-head .btn { padding: 5px 7px; font-size: 13px; }
+  .mock-head #answered { font-size: 13px; }
+  .timer { font-size: 16px; }
+}
+@media (max-width: 270px) {
+  .brand { font-size: 14px; }
+  .menu-btn, .top-links { font-size: 12px; }
+}
+/* 세로가 짧은 화면(가로로 든 휴대폰): 모의고사의 고정 머리를 한 줄로 */
+@media (max-height: 480px) and (min-width: 601px) {
+  .mock-head { gap: 6px 10px; padding: 6px 0; }
+  .mock-head .wide { display: none; }
+  .mock-head .btn { order: 1; padding: 5px 10px; font-size: 14px; }
+  .mock-head .mock-filter { flex: 0 1 auto; }
+  .mock-head .mock-grid { order: 2; }
+}
+/* 가로도 세로도 짧은 화면(플립 커버): 필터 줄을 위로 보내 스크롤하면 위 막대 뒤로 숨기고 시간·버튼만 남긴다 */
+@media (max-height: 360px) and (max-width: 600px) {
+  .mock-head { top: 18px; }
+  .mock-head .mock-filter { order: -1; }
 }
 /* 입력칸 글자가 16px보다 작으면 iPhone Safari가 칸을 누를 때 화면을 확대하고 되돌리지 않는다. 칸마다 정한 크기보다 먼저 적용한다 */
 @media (max-width: 900px), (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
