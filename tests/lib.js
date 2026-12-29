@@ -93,4 +93,10 @@ function reporter(name) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileUrl = (root = ROOT) => 'file:///' + root.replace(/\\/g, '/') + '/index.html';
 
-module.exports = { ROOT, dataScripts, loadIPE, loadExam, loadSW, subjectList, allQuestions, GRADE, chromePath, launch, serve, reporter, sleep, fileUrl };
+// act()가 화면을 새로고침한 뒤 새 화면이 다 뜰 때까지 기다린다. waitForNavigation은 history.replaceState로 주소만 바뀌어도 끝나서, 느린 기계에서는 뜨는 중인 화면을 보게 된다
+async function reloaded(page, act) {
+  await page.evaluate(() => { window.__before = true; });
+  await act();
+  await page.waitForFunction(() => !window.__before && document.readyState === 'complete', { timeout: 15000 });
+}
+module.exports = { ROOT, dataScripts, loadIPE, loadExam, loadSW, subjectList, allQuestions, GRADE, chromePath, launch, serve, reporter, reloaded, sleep, fileUrl };

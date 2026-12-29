@@ -56,9 +56,10 @@
     if (typeof v === 'number') return v;
     v = str(v);
     var at = keys.indexOf(v) >= 0 ? keys.indexOf(v) : opts.indexOf(v), letter = v.match(/^\(?([A-E])[.)]?$/i);
-    var many = at < 0 && (manyOf(v) || (/^[A-E](\s*[,\/·]\s*[A-E])+$/i.test(v) && circles(v.toUpperCase().match(/[A-E]/g).map(function (c) { return ALPHA.indexOf(c) + 1; }))));
+    var many = at < 0 && (manyOf(v, opts) || manyOf(v, opts, true));
     if (many) return many;
-    if (keys.indexOf(v) < 0 && !isNaN(numOf(v))) return numOf(v);   // '3'은 보기 글이 숫자여도 번호로 본다
+    if (at < 0 && withText(v, opts)) return withText(v, opts);
+    if (keys.indexOf(v) < 0 && !isNaN(numOf(v)) && !(at >= 0 && numOf(v) > opts.length)) return numOf(v);   // '3'은 보기 글이 숫자여도 번호로 본다(그런 번호의 보기가 없으면 보기 글)
     if (at >= 0) return keys.indexOf(v) >= 0 || opts.lastIndexOf(v) === at ? at + 1 : NaN;
     return letter ? ALPHA.indexOf(letter[1].toUpperCase()) + 1 : NaN;
   }
@@ -175,6 +176,7 @@
     head: /^\s*[\[【(<]?\s*(?:(?:문제|문항|문)\s*\.?\s*(\d{1,3})\s*번?\s*[\]】)>.:：]+|Q\s*\.?\s*(\d{1,3})\s*[\]】)>.:：]+(?=\s|$))\s*/,
     rate: /^\s*[\[(]?\s*(?:정답률|오답률)\s*[:：]?\s*[\d.]+\s*%\s*[\])]?\s*$/,
     says: /^\s*정\s*답은\s*([①②③④⑤]|[1-5](?=\s*번))\s*번?\s*(?:입니다|이다|임)?\s*\.?\s*$/,
+    saysMany: /^\s*정\s*답은\s*([①②③④⑤1-5][①②③④⑤1-5번,，·\/\s및와과또는]*)(?:입니다|이다|임)\s*\.?\s*$/,
     alone: /^\s*[\[【(<]?\s*정\s*답\s*(표|및\s*해\s*설)?\s*[\]】)>]?\s*[:：]?\s*$/,
     both: /\s+(?=[\[【(]\s*해\s*설\s*[\]】)]|해\s*설\s*[:：])/,
     table: /^\s*(?:\d{1,3}\s*(?:[.):번]\s*)?[①②③④⑤](?:[,·]?\s?[①②③④⑤])*\s*(?:[,\/|]\s*)?)+$/
@@ -185,7 +187,7 @@
     for (var i = 0; i < lines.length; i++) {
       var s = lines[i].replace(TIDY.bullet, ''), m, k;
       if (TIDY.rate.test(s)) continue;
-      if ((m = s.match(TIDY.says))) s = '정답: ' + m[1];
+      if ((m = s.match(TIDY.says)) || (m = s.match(TIDY.saysMany)) && manyOf(m[1])) s = '정답: ' + m[1];
       else if ((m = s.match(TIDY.head))) s = (m[1] || m[2]) + '. ' + s.slice(m[0].length);
       else if ((m = s.match(TIDY.alone)) && (k = next(i)) > 0) {
         if (m[1] || TIDY.table.test(lines[k]) || RE.explain.test(lines[k])) continue;
@@ -216,11 +218,27 @@
     });
     return out;
   }
-  // 정답을 번호 여러 개로 적은 글('①, ③', '1번, 3번') → '①, ③'. 하나뿐이면 ''
-  function manyOf(t) {
-    t = String(t || '').replace(/[()]/g, ' ').trim();
-    if (!/^\(?([①②③④⑤]|[1-5](\s*번)?)([\s,，·/및와과]+([①②③④⑤]|[1-5](\s*번)?)|[①②③④⑤])+\)?$/.test(t)) return '';
-    return circles(t.match(/[①②③④⑤1-5]/g).map(numOf));
+  // '② 나', '2번 나', 'B. 나'처럼 번호 뒤에 바로 그 보기의 글을 적은 것 → 2. 아니면 0
+  function withText(t, opts) {
+    var flat = function (x) { return String(x).replace(/[()\[\]【】\s]+/g, ' ').trim(); };
+    var m = flat(t).match(/^([①②③④⑤1-5A-E])\s?(?:번|[.)])?\s?(.+)$/i), n = m && (/[A-E]/i.test(m[1]) ? ALPHA.indexOf(m[1].toUpperCase()) + 1 : numOf(m[1]));
+    return n && opts[n - 1] != null && flat(opts[n - 1]) === m[2].trim() ? n : 0;
+  }
+  // 정답을 여러 개로 적은 글('①, ③', '1번 또는 3번', '①③ 복수 정답', '전항 정답') → '①, ③'. 하나뿐이면 ''
+  // alpha: A~E로 적은 보기. opts: 보기 글('② 1, 3'처럼 번호 뒤에 그 보기의 글을 함께 적은 것은 정답 하나)
+  var EVERY = /^(?:전항|전원|모두|전부|전체|모든\s*보기)\s*(?:정답|인정)(?:\s*(?:처리|인정))?$/;
+  var MANY_WORDS = /복수|중복|[둘셋]\s*다|모두|전부|정답|인정|처리/g;
+  var MANY_NUM = /^(?:[①②③④⑤](?:\s*번)?(?:(?:[\s,，·\/&+]|및|와|과|또는|혹은|or|and)*(?=[①②③④⑤]|$))){2,}$/i;
+  var MANY_DIGIT = /^[1-5](?:\s*번)?(?:(?:[\s,，·\/&+]|및|와|과|또는|혹은|or|and)+[1-5](?:\s*번)?)+$/i;
+  var MANY_ALPHA = /^[A-E](?:(?:[\s,，·\/&+]|및|와|과|또는|혹은|or|and)+[A-E])+$/i;
+  function manyOf(t, opts, alpha) {
+    t = String(t || '').replace(/[()\[\]【】]/g, ' ').replace(/\s+/g, ' ').trim();
+    opts = opts || [];
+    if (EVERY.test(t)) return circles(opts.map(function (_, i) { return i + 1; }));
+    if (withText(t, opts)) return '';
+    t = t.replace(MANY_WORDS, ' ').trim();
+    if (alpha) return MANY_ALPHA.test(t) ? circles(t.replace(/or|and/gi, ' ').toUpperCase().match(/[A-E]/g).map(function (c) { return ALPHA.indexOf(c) + 1; })) : '';
+    return MANY_NUM.test(t) || MANY_DIGIT.test(t) ? circles(t.match(/[①②③④⑤1-5]/g).map(numOf)) : '';
   }
   function circles(nos) {
     nos = nos.filter(function (n, i) { return nos.indexOf(n) === i; });
@@ -239,9 +257,9 @@
     function push() {
       if (!cur) return;
       // 'A. B.'로 적은 줄이 있는데 정답이 그 글자가 아니면 보기가 아니라 단답 문제의 조건이다
-      if (cur.kind === 'alpha' && cur.ansText && !cur.a && !optOf(cur.ansText) && !manyAlpha(cur.ansText)) toStem('');
+      if (cur.kind === 'alpha' && cur.ansText && !cur.a && !optOf(cur.ansText) && !many(cur.ansText)) toStem('');
       var raw = { n: cur.no, subject: cur.subject, q: cur.q.join('\n'), e: cur.e.join('\n') };
-      if (cur.o.length) { raw.many = optOf(cur.ansText) ? '' : cur.ansText ? (cur.kind === 'alpha' ? manyAlpha(cur.ansText) : manyOf(cur.ansText)) : circles(cur.marks); raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a; raw.my = optOf(cur.myText) || cur.my; }
+      if (cur.o.length) { raw.many = optOf(cur.ansText) ? '' : cur.ansText ? many(cur.ansText) : circles(cur.marks); raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a || withText(cur.ansText || '', cur.o); raw.my = optOf(cur.myText) || cur.my; }
       else if (cur.ansText) { raw.type = 'short'; raw.ans = answers(cur.ansText); raw.my = cur.myText; }
       else { raw.o = []; raw.a = 0; }
       list.push(raw);
@@ -249,7 +267,7 @@
     }
     // 정답을 번호가 아니라 보기 글로 적은 경우('정답: 3.5') 그 보기의 번호. 숫자 하나(A. B. 보기면 글자 하나)는 번호로 본다
     function optOf(t) {
-      return !t || /^[1-5]$/.test(t) || cur.kind === 'alpha' && /^[A-E]$/i.test(t) ? 0 : cur.o.map(function (o) { return o.replace(/\s+/g, ' '); }).indexOf(t.replace(/\s+/g, ' ')) + 1;
+      return !t || /^[1-5]$/.test(t) && +t <= cur.o.length || cur.kind === 'alpha' && /^[A-E]$/i.test(t) ? 0 : cur.o.map(function (o) { return o.replace(/\s+/g, ' '); }).indexOf(t.replace(/\s+/g, ' ')) + 1;
     }
     // 보기 없는 문제의 정답·내 답은 적힌 그대로 둔다('3.5', 'TCP/IP'). '③'·'5번'처럼 번호뿐이면 숫자만, 짝 없는 닫는 괄호는 뺀다
     function plain(v) {
@@ -258,10 +276,10 @@
       if (s.length === 1 && CIRC.indexOf(s) >= 0) return String(CIRC.indexOf(s) + 1);
       return (m = s.match(/^(\d+)\s*번$/)) ? m[1] : s;
     }
-    function manyAlpha(t) { return /^\(?[A-E]\)?(?:[\s,，·/]+\(?[A-E]\)?)+$/i.test(t) ? circles(t.toUpperCase().match(/[A-E]/g).map(function (c) { return ALPHA.indexOf(c) + 1; })) : ''; }
+    function many(t) { return manyOf(t, cur.o, cur.kind === 'alpha'); }
     function choice(v) {   // 정답·내 답 값이 번호면 숫자, 아니면 0
       var s = String(v).replace(/^[\[(【]\s*(?=[①②③④⑤1-5A-Ea-e가나다라마]\s*[\])】])/, '').replace(/[\])】]/g, '').trim();
-      if (cur.kind === 'alpha' && /^[A-E](?:$|[.\s](?!\s*[,，·/]))/i.test(s) && !manyAlpha(String(v))) return ALPHA.indexOf(s.charAt(0).toUpperCase()) + 1;
+      if (cur.kind === 'alpha' && /^[A-E](?:$|[.\s](?!\s*[,，·/]))/i.test(s) && !many(v)) return ALPHA.indexOf(s.charAt(0).toUpperCase()) + 1;
       var c = CIRC.indexOf(s.charAt(0));
       if (c >= 0) return c + 1;
       var m = s.match(/^([1-5])\s*번?(?:\s|$|[.)])/);

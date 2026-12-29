@@ -134,6 +134,9 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(await page.evaluate(() => document.querySelectorAll('.quiz .q')[1].classList.contains('cur')), 'J → 다음 문제로 이동');
   await page.keyboard.press('k'); await sleep(80);
   ok(await page.evaluate(() => document.querySelectorAll('.quiz .q')[0].classList.contains('cur')), 'K → 이전 문제로 이동');
+  // Mac은 한글 자판이면 J·K가 'ㅓ'·'ㅏ'로 들어온다
+  const ko = async k => { await page.evaluate(k => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), k); await sleep(80); return page.evaluate(() => [...document.querySelectorAll('.quiz .q')].findIndex(q => q.classList.contains('cur'))); };
+  ok(await ko('ㅓ') === 1 && await ko('ㅏ') === 0, '한글 자판의 J(ㅓ)·K(ㅏ)로도 이동');
   await go('#/p/' + sq.pid);
   await page.focus(ssel + ' input'); await page.keyboard.type('12');
   ok(await page.$eval(ssel + ' input', e => e.value) === '12' && await page.$eval(ssel + ' .explain', e => e.hidden), '입력칸에서는 숫자키가 그대로 입력됨');

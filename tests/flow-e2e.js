@@ -1,7 +1,7 @@
 // 풀이 흐름 테스트: 모의고사 저장 횟수·남은 시간, 이어 풀기 카드의 답한 수, 검색, 오답노트 빈 화면, 로그인한 기기의 백업 불러오기
 // 사용: node tests/flow-e2e.js
 const fs = require('fs'), os = require('os'), path = require('path');
-const { ROOT, loadIPE, allQuestions, serve, launch, reporter, sleep } = require('./lib');
+const { ROOT, loadIPE, allQuestions, serve, launch, reporter, reloaded, sleep } = require('./lib');
 const { FAKE } = require('./fake-sync');
 const T = reporter('flow-e2e'), ok = T.ok;
 const IPE_KEY = 'ipe2027-study-v1', BD_KEY = 'bigdata2027-study-v1', DAY = 86400000;
@@ -84,12 +84,25 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
+  // ---- 켜 둔 처음 화면으로 다음 날 돌아오면 D-day와 오늘 복습을 다시 센다
+  const nextDay = async () => {
+    const ex = EXAMS[0], now = Date.now(), pad = n => (n < 10 ? '0' : '') + n, d = new Date(now + 10 * DAY), v = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const p = await open(ex, { init: SHIFT.replace('window.shift=0;', 'window.shift=0;var D=Date;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(o()+window.shift);}};window.Date.now=function(){return o()+window.shift;};'), state: { prefs: { examDate: { v, kind: '필기', t: now } }, wrong: { 's1-1-1#0': { t: now } }, stats: { 's1-1-1#0': { c: 0, w: 1, s: 0, t: now } } } });
+    const see = async () => [await text(p, '.dday-n'), await text(p, '#review')].join(' / ');
+    const a = await see(); ok(/^D-10 /.test(a) && /오늘 복습할 오답이 없습니다/.test(a), '처음 화면: 오늘의 D-day와 복습 ' + a);
+    await p.evaluate(() => { window.keepMe = document.querySelector('#dday'); setVis('hidden'); setVis('visible'); });
+    ok(await p.evaluate(() => window.keepMe === document.querySelector('#dday')), '같은 날 돌아오면 화면을 다시 그리지 않음');
+    await p.evaluate(() => { setVis('hidden'); window.shift = 86400000; setVis('visible'); }); await sleep(60);
+    const b = await see(); ok(/^D-9 /.test(b) && /^D-9 \/ 1오늘 복습할 오답/.test(b), '다음 날 돌아오면 D-day와 오늘 복습이 바뀜 ' + b);
+    await p.ctx.close();
+  };
+
   // ---- 로그인한 기기에서 두 시험이 담긴 백업을 불러온다
   const backupOf = exams => { const f = path.join(tmp, Math.random().toString(36).slice(2) + '.json'); fs.writeFileSync(f, JSON.stringify({ kind: 'gisa-note-backup', v: 1, exams })); return f; };
   async function restore(p, exams) {
     await go(p, '#/backup');
     await (await p.$('#backupFile')).uploadFile(backupOf(exams)); await sleep(250);
-    await Promise.all([p.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), click(p, '#backupApply')]); await sleep(500);
+    await reloaded(p, () => click(p, '#backupApply')); await sleep(500);
   }
   async function owner() {
     const ex = EXAMS[0], A = { uid: 'uidA', email: 'a@example.com', name: '가' }, t = Date.now() - 2 * DAY;
@@ -509,7 +522,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
-  const jobs = [again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));

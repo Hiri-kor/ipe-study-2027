@@ -4,7 +4,7 @@
 // - 앱으로 설치해 열었을 때(display-mode: standalone를 흉내 냄): 뒤로 버튼, 목차와 뒤로 가기, 이어 보기, 바닥글 버튼, 상태 표시줄 색
 // 사용: node tests/keep-e2e.js
 const fs = require('fs'), os = require('os'), path = require('path');
-const { ROOT, loadIPE, allQuestions, serve, launch, reporter, sleep } = require('./lib');
+const { ROOT, loadIPE, allQuestions, serve, launch, reporter, reloaded, sleep } = require('./lib');
 const { FAKE } = require('./fake-sync');
 const T = reporter('keep-e2e'), ok = T.ok;
 const IPE_KEY = 'ipe2027-study-v1', BD_KEY = 'bigdata2027-study-v1', DAY = 86400000;
@@ -134,7 +134,7 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     await upload(p2, file.text);
     ok(/푼 문제 2/.test(await text(p2, '#backupBox')) && /정처기/.test(await text(p2, '#backupBox')) && /빅분기/.test(await text(p2, '#backupBox')), say('불러오기 전에 내용을 보여 줌'));
     ok(!(await get(p2, ex.key)).stats[q2.id] && !(await p2.$('#backupRevive')), say('누르기 전에는 바꾸지 않고, 지운 기록이 없으면 되살리기를 묻지 않음'));
-    await Promise.all([p2.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), click(p2, '#backupApply')]); await sleep(200);
+    await reloaded(p2, () => click(p2, '#backupApply')); await sleep(200);
     let s = await get(p2, ex.key);
     ok(s.stats[q1.id] && s.stats[q1.id].c === 5 && s.stats[q2.id] && s.done['s1-1-1'] && s.done['s1-1-2'] && s.mocks.length === 1 && s.custom.m1 && s.prefs.examDate.v === '2027-04-10', say('합치기: 더 최근 기록을 따르고 있던 기록은 남음'));
     ok((await get(p2, other.key)).done['s2-1-1'] === t, say('다른 시험 기록도 함께 불러옴'));
@@ -144,10 +144,10 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     ok(!Object.keys((await get(p2, ex.key)).stats).length, say('모두 지우기'));
     await go(p2, '#/backup'); await upload(p2, file.text);
     ok(await p2.$eval('#backupRevive', e => !e.checked).catch(() => false) && /지운 기록 \d+개/.test(await text(p2, '#backupBox')), say('백업 뒤에 지운 기록이 있으면 되살릴지 물음 ' + (await text(p2, '#backupBox')).slice(-160)));
-    await Promise.all([p2.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), click(p2, '#backupApply')]); await sleep(200);
+    await reloaded(p2, () => click(p2, '#backupApply')); await sleep(200);
     ok(!Object.keys((await get(p2, ex.key)).stats).length, say('고르지 않으면 지운 채로 둠'));
     await go(p2, '#/backup'); await upload(p2, file.text); await click(p2, '#backupRevive');
-    await Promise.all([p2.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), click(p2, '#backupApply')]); await sleep(200);
+    await reloaded(p2, () => click(p2, '#backupApply')); await sleep(200);
     s = await get(p2, ex.key);
     ok(s.stats[q1.id] && s.stats[q1.id].t === t && s.wrong[q1.id] && s.mocks.length === 1 && s.custom.m1 && !Object.keys(s.del).some(k => /^(stats|wrong|mocks)/.test(k)), say('고르면 되살아남'));
     // 잘못된 파일
@@ -175,7 +175,7 @@ const EXAMS = [{ name: '정처기', id: 'ipe', dir: '', key: IPE_KEY }, { name: 
     ok(f.text && !/uidA|example\.com/.test(f.text) && JSON.parse(f.text).exams.ipe.done['s1-1-2'], '로그인한 기록도 백업하고, 파일에 계정 정보는 넣지 않음');
     await upload(p, { kind: 'gisa-note-backup', v: 1, exams: { ipe: { stats: { [q.id]: { c: 1, w: 0, s: 1, t } } } } });
     await click(p, '#backupRevive');
-    await Promise.all([p.waitForNavigation({ waitUntil: 'load' }).catch(() => {}), click(p, '#backupApply')]); await sleep(600);
+    await reloaded(p, () => click(p, '#backupApply')); await sleep(600);
     const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('fake-server')).uidA);
     ok(sv.stats[q.id] && sv.stats[q.id].c === 1 && (await get(p, IPE_KEY)).stats[q.id] && (await get(p, IPE_KEY)).owner === 'uidA', '계정에서 지운 기록도 되살아나 동기화 뒤에 남음');
     // 읽지 못한 원본: 로그인해 쓰던 기기에서는 로그아웃하면 지운다

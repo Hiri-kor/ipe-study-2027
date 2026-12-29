@@ -124,6 +124,21 @@ const both = g => !g.errors.length && g.items.length === 1 && g.items[0].a === 1
   const g = I.parseText('1. 문제\n① a\n② b\n③ c\n정답: ' + v, {});
   ok(both(g), '복수 정답 ' + v + ' → 모두 정답 ' + JSON.stringify(g));
 });
+// 복수 정답을 알리는 말이나 '또는'이 붙은 것. 전에는 첫 번째만 정답으로 저장했다
+['① 또는 ③', '①,③ (복수정답)', '①, ③ 복수 정답', '①번과 ③번', '①번, ③번', '① or ③', '①③ 모두 정답', '①, ③번', '① & ③', '①, ③ 둘 다 정답', '[①, ③]', '①, ③ 모두 인정', '1번 또는 3번', '①, ③ (중복 정답 인정)'].forEach(v => {
+  const g = I.parseText('1. 문제\n① a\n② b\n③ c\n정답: ' + v + '\n해설: 까닭', {}), j = I.parseJSON(JSON.stringify([{ q: '문제', o: ['a', 'b', 'c'], a: v }]));
+  ok(both(g) && both(j), '복수 정답 표기 ' + v + ' ' + JSON.stringify([g.items[0] || g.errors, j.items[0] || j.errors]));
+});
+ok(both(I.parseText('1. 문제\n① a\n② b\n③ c\n정답은 ①, ③입니다.', {})) && both(I.parseText('1. 문제\nA. a\nB. b\nC. c\n정답: A 또는 C (복수 정답)', {})), '"정답은 ①, ③입니다", "A 또는 C"');
+['전항 정답', '모두 정답', '전부 정답', '전원 정답 처리', '모두 정답 처리'].forEach(v => {
+  const g = I.parseText('1. 문제\n① a\n② b\n③ c\n정답: ' + v, {}), j = I.parseJSON(JSON.stringify([{ q: '문제', o: ['a', 'b', 'c'], a: v }]));
+  ok([g, j].every(x => !x.errors.length && x.items[0].a === 1 && eq(x.items[0].also, [2, 3])), v + ' → 모든 보기가 정답 ' + JSON.stringify([g, j]));
+});
+// 정답 뒤에 보기 글을 함께 적은 것은 정답 하나다(보기 글이 숫자여도)
+{
+  const one = (o, a) => [I.parseText('1. 문제\n① ' + o[0] + '\n② ' + o[1] + '\n정답: ' + a, {}), I.parseJSON(JSON.stringify([{ q: '문제', o, a }]))].every(g => !g.errors.length && g.items[0].a === 2 && !g.items[0].also);
+  ok(one(['1, 2', '1, 3'], '② 1, 3') && one(['5', '3'], '② 3') && one(['5', '3'], '2번 3') && one(['가', '나 또는 다'], '② 나 또는 다') && one(['둘', '모두 정답'], '모두 정답') && one(['7', '6'], '6') && one(['7', '5'], '5') && one(['가', '나'], 'B. 나'), '정답 번호 뒤의 보기 글은 다른 정답으로 읽지 않음');
+}
 ok(both(I.parseText('1. 문제\n1) a (정답)\n2) b\n3) c (정답)', {})), '보기에 (정답) 표시가 둘이면 모두 정답');
 ok(!('also' in I.parseText('1. 문제\n① a\n② b\n정답: ②', {}).items[0]) && /정답 번호/.test(I.parseText('1. 문제\n① a\n② b\n정답: ①, ③', {}).errors[0].msg), '정답이 하나면 also 없음, 없는 보기가 섞인 복수 정답은 알림');
 {

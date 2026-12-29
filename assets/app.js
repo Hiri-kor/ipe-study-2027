@@ -1357,10 +1357,10 @@
     if (/^[1-5]$/.test(e.key) && cur) {
       var b = cur.querySelectorAll('.opts button')[+e.key - 1];
       if (b && !b.disabled) { e.preventDefault(); setCur(cur); b.click(); }
-    } else if (e.key === 'j' || e.key === 'J' || (e.key === 'Enter' && (t === document.body || t === main || t.classList.contains('q')))) {
+    } else if (/^[jJㅓ]$/.test(e.key) || (e.key === 'Enter' && (t === document.body || t === main || t.classList.contains('q')))) {
       e.preventDefault();
       goNext(cur);
-    } else if (e.key === 'k' || e.key === 'K') {
+    } else if (/^[kKㅏ]$/.test(e.key)) {   // Mac은 한글 자판이면 J·K가 'ㅓ'·'ㅏ'로 들어온다
       e.preventDefault(); scrollToQ(list[Math.max(0, i - 1)]);
     }
   });
@@ -1485,6 +1485,7 @@
   // ---------- 읽던 자리 ----------
   // 스크롤 위치를 방문 기록마다 history.state.y에 적어 두었다가, 뒤로·앞으로 가거나 새로고침하면 그 자리로 돌아간다.
   // 뒤로·앞으로는 브라우저도 되돌리지만 화면을 다시 그리기 전이라 자리가 어긋난다. 새로고침은 브라우저가 되돌린 자리를 그대로 쓴다.
+  var shownDay = 0;   // 화면을 그린 날(dayNo)
   var shownHash = null, spotTimer = null, spotY = 0, spotAt = 0;
   function keepSpot() {
     clearTimeout(spotTimer);
@@ -1540,7 +1541,7 @@
     if (!first) keepSpot();
   }
   function render(h) {
-    shownHash = location.hash;
+    shownHash = location.hash; shownDay = dayNo(Date.now());
     // 검색 결과가 아닌 화면으로 옮기면 지난 검색어를 지운다(휴대폰에서는 검색칸이 눌려 있어 다른 화면에서도 남은 검색어가 보였다). 쓰는 중이면 그대로
     var si = $('#searchInput');
     if (si && h.indexOf('search/') !== 0 && document.activeElement !== si) si.value = '';
@@ -1621,7 +1622,11 @@
   // 다른 앱으로 가거나 화면을 끄면 풀던 모의고사를 저장한다(로그인했으면 assets/sync.js가 곧바로 계정에 보냄 — 이 리스너가 먼저 등록되어 먼저 실행됨)
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { mock.save(true); saveLast(); }   // 앱은 숨긴 뒤 그대로 닫히기도 한다
-    else mock.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
+    else {
+      mock.tick();   // 돌아오면 바로 남은 시간을 고치고, 떠난 사이 끝났으면 제출한다
+      // 켜 둔 처음 화면으로 다음 날 돌아오면 D-day와 오늘 복습을 다시 센다(시험 날짜를 고르는 중이면 그대로)
+      if (shownDay !== dayNo(Date.now()) && location.hash.replace(/^#\/?/, '') === '' && $('#ddayForm', main) && $('#ddayForm', main).hidden) softRefresh();
+    }
   });
   $('#searchForm').onsubmit = function (e) {
     e.preventDefault();
