@@ -8,7 +8,7 @@ window.IPEParts.mock = function (A) {
     optionOrder = A.optionOrder, draftOk = A.draftOk, qById = A.qById, hourText = A.hourText, KBD_HINT = A.KBD_HINT, ENTER_HINT = A.ENTER_HINT, esc = A.esc, quizHTML = A.quizHTML,
     main = A.main, mockFilter = A.mockFilter, bindQuiz = A.bindQuiz, scrollToQ = A.scrollToQ, record = A.record, reveal = A.reveal,
     guessHTML = A.guessHTML, updateWrongCount = A.updateWrongCount, renderSidebar = A.renderSidebar, weakWritten = A.weakWritten,
-    subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
+    subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, caseNote = A.caseNote, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
     pmockAnswered = A.pmockAnswered, bindColab = A.bindColab, prep = A.prep, restore = A.restore, filled = A.filled,
     modelHTML = A.modelHTML, checksHTML = A.checksHTML, bindChecks = A.bindChecks, projPass = A.projPass, projTotal = A.projTotal, snapshot = A.snapshot;
 
@@ -406,7 +406,7 @@ window.IPEParts.mock = function (A) {
         h += (keys.length ? '<div><b>핵심 키워드</b> ' + hit + ' / ' + keys.length + '개 포함</div><ul class="keys">' + keys.join('') + '</ul>' : '') +
           '<div class="model"><b>모범 답안</b><p>' + prep(it.model) + '</p></div>';
       } else {
-        h += '<b>정답:</b> ' + esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '') +
+        h += (r === false ? caseNote(it, mine) : '') + '<b>정답:</b> ' + esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '') +
           (mine ? '<div class="muted">내 답: ' + esc(mine) + '</div>' : '');
       }
       h += (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') +

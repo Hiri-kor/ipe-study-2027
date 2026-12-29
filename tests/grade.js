@@ -54,13 +54,20 @@ function sh(item, input, want) {
 const out = (...ans) => ({ q: '다음 코드의 출력 결과는?', code: 'x', ans });
 // 코드 출력: 소수점·부호·띄어쓰기가 다르면 다른 답
 sh(out('19.0'), '19.0', true); sh(out('19.0'), '190', false); sh(out('19.0'), '19', false);
-sh(out('10 2 -6 odd'), '10 2 -6 odd', true); sh(out('10 2 -6 odd'), '10 2 6 odd', false); sh(out('10 2 -6 odd'), '10  2 −6  ODD ', true);
+sh(out('10 2 -6 odd'), '10 2 -6 odd', true); sh(out('10 2 -6 odd'), '10 2 6 odd', false); sh(out('10 2 -6 odd'), '10  2 −6  odd ', true);
 sh(out('21 40 50'), '214050', false); sh(out('21 40 50'), '21, 40, 50', true);
-sh(out('F2EF-1'), 'F2EF1', false); sh(out('F2EF-1'), 'f2ef-1', true);
+sh(out('F2EF-1'), 'F2EF1', false); sh(out('F2EF-1'), 'f2ef-1', false);
 sh(out('4 A-B--C'), '4 A-B-C', false); sh(out('4 A-B--C'), '4 A-B--C', true);
 sh(out('E M TER'), 'EMTER', false); sh(out('true false true'), 'truefalsetrue', false);
 sh(out('5 2 [1, 2]'), '5 2 [1,2]', true); sh(out('[1, 16, 49]'), '[1,16,49]', true); sh(out('[1, 16, 49]'), '[11649]', false);
 sh(out('DCBA'), '"DCBA"', true); sh(out('３'), '3', true); sh(out('3.0 3.5 b98'), '30 35 b98', false);
+// 코드 출력은 대소문자도 같아야 한다. 대소문자만 달라 틀린 답은 caseOnly로 알아본다
+sh(out('gISA2027 nOTE 4'), 'gISA2027 nOTE 4', true); sh(out('gISA2027 nOTE 4'), 'gisa2027 note 4', false); sh(out('55 f5 FF 31'), '55 F5 ff 31', false); sh(out('True False'), 'true false', false);
+sh({ q: '빈칸을 쓰시오.', code: 'x', ans: ['Override'] }, 'override', true);   // 출력을 묻지 않는 코드 문제는 전처럼
+{
+  const c = (it, input, want) => { n++; if (G.caseOnly(it, input) !== want) { fail++; console.log('FAIL caseOnly', JSON.stringify(it), input, want); } };
+  c(out('DCBA'), 'dcba', true); c(out('DCBA'), 'DCBA', false); c(out('DCBA'), 'abcd', false); c(out('A B'), 'ab', false); c({ q: '', ans: ['SET'] }, 'x', false);
+}
 // 용어·계산: 띄어쓰기·대소문자·기호는 봐주고, 숫자는 값이 같아야 한다
 sh('4.5', '45', false); sh('4.5', '4.5', true); sh('4.5', '4.50', true); sh('4.5초', '4.5 초', true); sh('0.5', '.5', true); sh('90', '90.0', true);
 sh('-3', '3', false); sh('-3', '- 3', false); sh('-3', '−3', true); sh('3', '-3', false);

@@ -50,6 +50,7 @@
     var pg = str(raw.page || raw.pg);   // 연결한 세부항목 페이지 id(있을 때만 저장). 실제 있는 페이지인지는 화면에서 확인
     if (!other && (raw.exam || !defaults.foreign) && /^[a-z0-9][a-z0-9-]{0,29}$/.test(pg)) it.pg = pg;
     if (!it.q) errs.push('문제가 비어 있음');
+    if (raw.many) errs.push('정답이 여러 개임(' + raw.many + '). 정답이 하나인 문제만 올릴 수 있음');
     if (it.q.length > LIMIT.q) errs.push('문제가 너무 김(' + LIMIT.q + '자까지)');
     if (it.e.length > LIMIT.e) errs.push('해설이 너무 김(' + LIMIT.e + '자까지)');
     if (it.code.length > LIMIT.code) errs.push('코드가 너무 김(' + LIMIT.code + '자까지)');
@@ -131,6 +132,15 @@
     });
     return out;
   }
+  // 정답을 번호 여러 개로 적은 글('①, ③', '1번, 3번') → '①, ③'. 하나뿐이면 ''
+  function manyOf(t) {
+    if (!/^\(?([①②③④⑤]|[1-5](\s*번)?)([\s,，·/및와과]+([①②③④⑤]|[1-5](\s*번)?)|[①②③④⑤])+\)?$/.test(t || '')) return '';
+    return circles(t.match(/[①②③④⑤1-5]/g).map(numOf));
+  }
+  function circles(nos) {
+    nos = nos.filter(function (n, i) { return nos.indexOf(n) === i; });
+    return nos.length > 1 ? nos.map(function (n) { return CIRC.charAt(n - 1); }).join(', ') : '';
+  }
   function parseText(text, defaults) {
     defaults = defaults || {};
     var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n');
@@ -142,7 +152,7 @@
     function push() {
       if (!cur) return;
       var raw = { n: cur.no, subject: cur.subject, q: cur.q.join('\n'), e: cur.e.join('\n') };
-      if (cur.o.length) { raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a; raw.my = optOf(cur.myText) || cur.my; }
+      if (cur.o.length) { raw.many = optOf(cur.ansText) ? '' : cur.ansText ? manyOf(cur.ansText) : circles(cur.marks); raw.o = cur.o; raw.a = optOf(cur.ansText) || cur.a; raw.my = optOf(cur.myText) || cur.my; }
       else if (cur.ansText) { raw.type = 'short'; raw.ans = answers(cur.ansText); raw.my = cur.myText; }
       else { raw.o = []; raw.a = 0; }
       list.push(raw);
@@ -169,13 +179,37 @@
       if (k >= 0 && (s.length === 1 || /^.[.)\s]/.test(s))) return k + 1;
       return 0;
     }
-    function addOpt(t) {
-      if (RE.mark.test(t) || RE.markHead.test(t)) { t = t.replace(RE.mark, '').replace(RE.markHead, ''); cur.a = cur.o.length + 1; }
-      cur.o.push(t.trim());
+    // kind: 보기 표기('circ' ①, 'paren' 1), 'kor' 가., 'num' 1.), line: 원래 줄
+    function addOpt(t, kind, line) {
+      if (RE.mark.test(t) || RE.markHead.test(t)) { t = t.replace(RE.mark, '').replace(RE.markHead, ''); cur.a = cur.o.length + 1; cur.marks.push(cur.a); }
+      cur.o.push(t.trim()); cur.kind = kind; cur.lines.push(line);
       mode = 'o';
     }
+    // '가. 나. 다.'나 '1) 2) 3)' 뒤에 다른 표기의 보기가 처음부터 다시 나오면, 앞의 것은 보기가 아니라 문제의 조건이다("모두 고른 것은?")
+    function toStem(kind) {
+      if (!cur.o.length || cur.kind === kind || cur.kind === 'circ' || cur.marks.length) return false;
+      cur.q = cur.q.concat(cur.lines); cur.o = []; cur.lines = [];
+      return true;
+    }
+    // 해설 중에 나온 다음 번호가 새 문제인지: 그다음 번호가 나오기 전에 보기나 정답이 있어야 한다. 없으면 해설 속 번호 목록이다.
+    // 아직 이 문제의 정답을 못 찾았으면(해설이 정답보다 먼저) 뒤의 정답은 이 문제의 것일 수 있어 보기만 본다
+    function startsQuestion(i) {
+      for (var j = i + 1; j < lines.length; j++) {
+        var s = lines[j].trim(), m = s.match(RE.q);
+        if (RE.optCirc.test(s) || RE.optParen.test(s) || RE.optKor.test(s)) return true;
+        if (RE.ans.test(s)) return !!(cur.a || cur.ansText);
+        if (m) return +m[1] === 1;   // '1. 2. 3.'으로 적은 보기
+        if (RE.subject.test(s) && s.length < 50) return false;
+      }
+      return false;
+    }
+    function addExplain(t) {
+      var m = t.match(RE.q);
+      if (m && (+m[1] === 1 || +m[1] === cur.listNo + 1)) cur.listNo = +m[1];
+      cur.e.push(t);
+    }
 
-    lines.forEach(function (line) {
+    lines.forEach(function (line, at) {
       var t = line.trim(), m;
       if (!t) return;
       // 과목 머리글
@@ -188,34 +222,37 @@
       }
       if (cur) {
         if ((m = t.match(RE.my))) { cur.my = choice(m[1]); cur.myText = plain(m[1]); mode = 'x'; return; }
-        if ((m = t.match(RE.ans)) && mode !== 'e') { cur.a = choice(m[1]) || cur.a; cur.ansText = plain(m[1]); mode = 'x'; return; }
-        if ((m = t.match(RE.explain))) { if (m[1]) cur.e.push(m[1]); mode = 'e'; return; }
+        if ((m = t.match(RE.ans)) && (mode !== 'e' || !(cur.a || cur.ansText))) { cur.a = choice(m[1]) || cur.a; cur.ansText = plain(m[1]); mode = 'x'; return; }
+        if ((m = t.match(RE.explain))) { if (m[1]) addExplain(m[1]); mode = 'e'; return; }
         if (mode === 'e') {
-          // 해설 중에도 다음 문제 번호가 나오면 새 문제
-          if ((m = t.match(RE.q)) && +m[1] === lastNo + 1) { /* 아래에서 처리 */ }
-          else { cur.e.push(t); return; }
+          // 해설 중에도 다음 문제 번호가 나오면 새 문제. 해설 속 번호 목록이 이어지는 중이면 뒤를 보고 정한다
+          if ((m = t.match(RE.q)) && +m[1] === lastNo + 1 && (cur.listNo !== lastNo || startsQuestion(at))) mode = 'x';   // 앞 문제의 보기로 읽지 않고 아래에서 새 문제로
+          else { addExplain(t); return; }
         }
         // 한 줄에 보기가 여러 개(① a ② b ③ c ④ d)
         if (mode !== 'x' && (t.match(/[①②③④⑤]/g) || []).length >= 2 && RE.optCirc.test(t)) {
-          t.split(/(?=[①②③④⑤])/).forEach(function (part) { var mm = part.match(RE.optCirc); if (mm) addOpt(mm[2]); });
+          if (t.charAt(0) === '①') toStem('circ');
+          t.split(/(?=[①②③④⑤])/).forEach(function (part) { var mm = part.match(RE.optCirc); if (mm) addOpt(mm[2], 'circ', part.trim()); });
           return;
         }
-        if (mode !== 'x' && (m = t.match(RE.optCirc))) { addOpt(m[2]); return; }
+        if (mode !== 'x' && (m = t.match(RE.optCirc))) { if (m[1] === '①') toStem('circ'); addOpt(m[2], 'circ', t); return; }
+        if (mode === 'o' && (m = t.match(RE.optParen)) && m[1] === '1' && toStem('paren')) { addOpt(m[2], 'paren', t); return; }
+        if (mode === 'o' && (m = t.match(RE.optKor)) && m[1] === '가' && toStem('kor')) { addOpt(m[2], 'kor', t); return; }
         var n = cur.o.length + 1;
-        if (mode !== 'x' && (m = t.match(RE.optParen)) && +m[1] === n) { addOpt(m[2]); return; }
-        if (mode !== 'x' && (m = t.match(RE.optKor)) && KOR.indexOf(m[1]) === n - 1) { addOpt(m[2]); return; }
-        if (mode !== 'x' && (m = t.match(RE.optNum)) && +m[1] === n && !(cur.o.length >= 4 && +m[1] === lastNo + 1) && cur.q.length) { addOpt(m[2]); return; }
+        if (mode !== 'x' && (m = t.match(RE.optParen)) && +m[1] === n) { addOpt(m[2], 'paren', t); return; }
+        if (mode !== 'x' && (m = t.match(RE.optKor)) && KOR.indexOf(m[1]) === n - 1) { addOpt(m[2], 'kor', t); return; }
+        if (mode !== 'x' && (m = t.match(RE.optNum)) && +m[1] === n && !(cur.o.length >= 4 && +m[1] === lastNo + 1) && cur.q.length) { addOpt(m[2], 'num', t); return; }
       }
       if ((m = t.match(RE.q))) {
         push();
         lastNo = +m[1];
-        cur = { no: lastNo, subject: subj, q: m[2] ? [m[2]] : [], o: [], a: 0, my: 0, e: [] };
+        cur = { no: lastNo, subject: subj, q: m[2] ? [m[2]] : [], o: [], a: 0, my: 0, e: [], kind: '', lines: [], marks: [], listNo: 0 };
         mode = 'q';
         return;
       }
       if (!cur) return;   // 첫 문제 전의 머리말은 버림
       if (mode === 'q') cur.q.push(line.replace(/\s+$/, ''));
-      else if (mode === 'o' && cur.o.length) cur.o[cur.o.length - 1] += ' ' + t;   // 보기가 두 줄로 나뉜 경우
+      else if (mode === 'o' && cur.o.length) { cur.o[cur.o.length - 1] += ' ' + t; cur.lines.push(t); }   // 보기가 두 줄로 나뉜 경우
     });
     push();
     if (!list.length) return { set: str(defaults.set), items: [], errors: [{ n: 0, msg: '문제를 찾지 못했습니다. "1. 문제", "① 보기", "정답: ③" 같은 줄이 있는지 확인하세요.' }] };

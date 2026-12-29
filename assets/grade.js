@@ -35,14 +35,15 @@
 
   // ---------- 단답 ----------
   // 전각 글자와 여러 가지 빼기 기호를 하나로 맞춘다
-  function basic(s) {
+  function plain(s) {
     s = String(s == null ? '' : s);
     if (s.normalize) s = s.normalize('NFKC');
-    return s.toLowerCase().replace(/[‐‑‒–—−]/g, '-').trim();
+    return s.replace(/[‐‑‒–—−]/g, '-').trim();
   }
-  // 코드 출력: 띄어쓰기·소수점·빼기 기호까지 같아야 한다. 따옴표·괄호·쉼표의 차이와 대소문자만 봐준다
+  function basic(s) { return plain(s).toLowerCase(); }
+  // 코드 출력: 대소문자·띄어쓰기·소수점·빼기 기호까지 같아야 한다. 따옴표·괄호·쉼표의 차이만 봐준다
   function outKey(s) {
-    return basic(s).replace(/['"`·]/g, '').replace(/[\s,()\[\]{}\/;:→]+/g, ' ').replace(/\.(?!\d)/g, '').trim();
+    return plain(s).replace(/['"`·]/g, '').replace(/[\s,()\[\]{}\/;:→]+/g, ' ').replace(/\.(?!\d)/g, '').trim();
   }
   // 그 밖의 단답: 띄어쓰기와 기호는 무시하되, 숫자는 하나씩 떼어 값으로 비교한다('4.5'와 '45', '-3'과 '3', '21 40'과 '2140'은 다름)
   // comma: '1,234'의 쉼표를 자릿수 쉼표로 볼지('1234'), 구분하는 쉼표로 볼지('1 234')
@@ -107,7 +108,14 @@
     keys.forEach(function (k) { mine.push(k(input)); ans.forEach(function (a) { right.push(k(a)); }); });
     if (keys.length > 1) mine.slice().forEach(function (m) { var c = m.replace(KIND, ''); if (c !== m && c.length >= 2) mine.push(c); });
     if (mine.some(function (m) { return m && right.indexOf(m) >= 0; })) return true;
-    return ans.some(function (a) { return basic(a) === raw; });   // 기호만 있는 답
+    var same = isOutput(it) ? plain : basic;
+    return ans.some(function (a) { return same(a) === same(input); });   // 기호만 있는 답
+  }
+
+  // 코드 출력 문제에서 대소문자만 달라 틀린 답인지(화면에서 틀린 이유를 알려 준다)
+  function caseOnly(it, input) {
+    if (!isOutput(it) || short(it, input)) return false;
+    return short({ q: it.q, code: it.code, ans: (it.ans || []).map(basic) }, basic(input));
   }
 
   // 약술형: 답안에 핵심 키워드가 있는지. '|'는 같은 뜻의 다른 표기
@@ -211,5 +219,5 @@
     out.pass = !isNaN(out.score) && (goal.min == null || out.score >= goal.min) && (goal.max == null || out.score <= goal.max);
     return out;
   }
-  root.IPEGrade = { part: part, num: num, norm: norm, short: short, hasKey: hasKey, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
+  root.IPEGrade = { part: part, num: num, norm: norm, short: short, caseOnly: caseOnly, hasKey: hasKey, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
 })(typeof window !== 'undefined' ? window : this);

@@ -174,7 +174,9 @@
     var b = root.querySelector('.colab');
     if (b) b.onclick = function () { copyText(colabCode(it.files), '복사했습니다. Colab의 코드 칸에 붙여 넣고 실행하세요.'); };
   }
-  function shortHint(it) { return IPEGrade.isOutput(it) ? '출력된 그대로, 띄어쓰기까지 입력' : '답을 입력하세요'; }
+  function shortHint(it) { return IPEGrade.isOutput(it) ? '출력된 그대로, 대소문자·띄어쓰기까지 입력' : '답을 입력하세요'; }
+  // 코드 출력을 대소문자만 다르게 써서 틀렸을 때의 안내
+  function caseNote(it, input) { return IPEGrade.caseOnly(it, input) ? '<div class="note">대소문자가 다릅니다. 출력 결과는 대소문자까지 같아야 정답입니다.</div>' : ''; }
   function shuffle(a) {
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -517,6 +519,7 @@
         var show = function (verdict, note) {
           ex.hidden = false;
           ex.innerHTML = (verdict === null ? '' : '<span class="verdict ' + (verdict ? 'ok">정답' : 'bad">오답') + '</span>') +
+            (verdict === false ? caseNote(it, input.value) : '') +
             '<b>정답:</b> ' + esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '') +
             (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + (note || '') +
             (verdict === true ? '' : '<div class="self">' + (verdict === null ? '내 답과 비교해 직접 채점하세요.' : '채점 결과가 실제와 다르면 직접 고르세요.') +
@@ -1190,7 +1193,7 @@
     shuffle: shuffle, writtenSubjects: writtenSubjects, subjectPages: subjectPages, entriesOf: entriesOf, optionOrder: optionOrder, draftOk: draftOk,
     qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, ENTER_HINT: ENTER_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
     scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
-    weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, codeBlock: codeBlock, filesHTML: filesHTML,
+    weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
     pageOf: pageOf, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText

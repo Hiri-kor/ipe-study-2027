@@ -33,7 +33,7 @@
 - 테스트 24종(`tests/README.md`). GitHub Actions 15개 작업
 
 **브랜치**
-- 작업은 `bigdata` 브랜치에서 하고, 게시 허락을 받으면 `origin/main`으로 fast-forward 푸시한다(`git push origin bigdata:main`). 로컬 `main`은 오래전 상태(`origin/main`보다 83커밋 뒤)라 쓰지 않는다
+- 작업은 `bigdata` 브랜치에서 하고, 게시 허락을 받으면 `origin/main`으로 fast-forward 푸시한다(`git push origin bigdata:main`). 로컬 `main`은 오래전 상태(`origin/main`보다 한참 뒤)라 쓰지 않는다
 - **`main`에 푸시하면 `.github/workflows/ci.yml`이 전체 테스트 뒤 두 사이트에 자동 게시한다.** `TODO.md`, `README.md`, `docs/**`만 바꾼 커밋은 CI를 건너뛴다
 - 게시 확인: `https://api.github.com/repos/Hiri-kor/ipe-study-2027/actions/runs?branch=main&per_page=1`로 실행 상태를 보고, 두 주소의 `/assets/changelog.js`·`/bigdata/changelog.js` 버전을 curl로 확인한 뒤 `TODO.md`에 적는다
 - CI가 실패하면: 작업 로그는 로그인이 필요하지만, 브라우저 테스트의 실패한 검사 이름은 `…/actions/runs/<실행 id>/jobs`에서 실패한 작업의 `id`를 찾아 `https://api.github.com/repos/Hiri-kor/ipe-study-2027/check-runs/<작업 id>/annotations`로 볼 수 있다(`tests/lib.js`의 `reporter`가 `::error`로 출력)
@@ -62,6 +62,7 @@
   - 문제의 `code` 칸은 화면에서 이스케이프되므로 `<`를 그대로 쓴다(`&lt;`로 쓰면 글자 그대로 보임). 해설 `e`와 문제 글 `q`는 HTML이라 `&lt;`
   - 순위 함수에 NULL이 끼면 DBMS마다 정렬 위치가 달라(Oracle은 DESC에서 NULL이 먼저) 문제에서는 NULL을 빼고 낸다
   - `tests/flow-e2e.js`의 빅분기 실기 모의고사 필터 검사가 제1유형 첫 문제의 답칸을 하나만 채워, -7에서 소문항 2개짜리 제1유형이 생긴 뒤로 약 12% 확률로 실패하던 것을 고침(답칸을 모두 채우고, Enter는 마지막 답칸에서). 검사만 24번 돌려 2개짜리가 뽑힌 6번 모두 통과 확인. 같은 원인으로 `tests/keep-e2e.js`의 "풀던 실기 모의고사도 보임"도 474670f의 CI에서 실패해 게시가 건너뛰어졌음 → 첫 문항의 답칸을 모두 채우게 고침
+- 2026-12-29(버전 2026.12.29-3, 두 시험): 붙여넣기 해석기(조건이 있는 문제, 복수 정답 알림, 해설 먼저, 해설 속 번호 목록), 코드 출력 채점이 대소문자를 구분(`caseOnly`로 이유 안내)
 - 2026-12-29(버전 2026.12.29-2, 두 시험): 붙여 넣은 단답의 정답을 적힌 그대로 저장(`import.js`의 `plain`·`answers`), 보기 5개 문제 고치기, 빈칸 번호를 붙인 답(`grade.js`의 `unmark`), 기각/채택을 문장으로 쓴 답(`verdict`), 약술형 키워드 비교 `hasKey`
 - 2026-12-29(버전 2026.12.29, 두 시험): 단답 채점이 `한글(영문)` 표기와 섞어 쓰는 말(모형·모델 등)을 인정(`grade.js`의 `PAIR`·`SAME`), 채점한 답에서 Enter → 다음 문제(`enterNext`), 학습 통계의 실기 영역별 줄
   - 채점 규칙을 바꿀 때는 모든 단답 × 다른 문제의 정답·보기를 고치기 전후로 대조해, 새로 인정되는 답을 눈으로 확인한다

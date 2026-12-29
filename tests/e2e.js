@@ -482,6 +482,8 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(await short('p-3-2#5', '190') === '오답' && await short('p-3-2#5', '19.0') === '정답', '단답: 19.0의 소수점을 빼면 오답');
   ok(await short('p-3-2#23', '10 2 6 odd') === '오답' && await short('p-3-2#23', '10 2 -6 odd') === '정답', '단답: 음수 부호를 빼면 오답');
   ok(/띄어쓰기까지/.test(await page.$eval('.q[data-qid="p-3-2#5"] input', e => e.placeholder)), '코드 출력 문제는 띄어쓰기까지 쓰라고 안내');
+  await go('#/p/p-3-1');
+  ok(await short('p-3-1#37', 'gisa2027 note 4') === '오답' && /대소문자가 다릅니다/.test(await page.$eval('.q[data-qid="p-3-1#37"] .explain', e => e.textContent)) && await short('p-3-1#37', 'gISA2027 nOTE 4') === '정답', '단답: 출력의 대소문자가 다르면 오답이고 이유를 알림');
   await go('#/p/p-5-1');
   ok(!/띄어쓰기/.test(await page.$eval('.q[data-qid="p-5-1#1"] input', e => e.placeholder)), '용어 문제의 안내는 그대로');
   for (const [qid, vs] of [['p-5-1#1', ['싱글톤 패턴', '싱글턴']], ['p-5-1#0', ['옵저버 패턴', '옵서버']], ['p-5-1#5', ['경곗값 분석']]]) for (const v of vs) ok(await short(qid, v) === '정답', `단답: "${v}" 인정`);
