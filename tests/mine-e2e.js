@@ -384,6 +384,14 @@ const TEXT = `2024년 2회 필기
     await page.click('#mtab-text'); await page.$eval('#mText', (e, t) => { e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, '1. 쓰던 문제\n① 가\n② 나\n정답: ①');
     await page.click('#mParseText'); await sleep(60); await page.click('#mAdd'); await sleep(80); await again();
     ok(await v('#mText') === '', '붙여 넣은 문제를 추가하면 칸이 비고 다시 나타나지 않음');
+    // 고치던 내용도 저장하거나 취소하기 전까지 남는다
+    const eid = await page.evaluate(() => Object.keys(IPEStore.get().custom)[0]), was = await page.evaluate(k => IPEStore.get().custom[k].q, eid);
+    await go('#/mine/edit/' + eid); await page.type('#mForm [name=e]', '고치던 해설'); await again();
+    ok(/고치던 해설/.test(await v('#mForm [name=e]')) && /저장하지 않은/.test(await text('#toast')), '고치던 내용이 새로고침해도 남고 알려 줌 ' + await text('#toast'));
+    await page.evaluate(() => [...document.querySelectorAll('#mForm .actions a')].find(a => a.textContent === '취소').click()); await sleep(150); await go('#/mine/edit/' + eid);
+    ok(!/고치던 해설/.test(await v('#mForm [name=e]')) && await page.evaluate(k => IPEStore.get().custom[k].q, eid) === was, '취소하면 버림');
+    await page.type('#mForm [name=e]', '저장할 해설'); await page.click('#mForm button[type=submit]'); await sleep(120); await go('#/mine/edit/' + eid); await again();
+    ok(/저장할 해설/.test(await v('#mForm [name=e]')) && !/저장하지 않은/.test(await text('#toast')), '저장한 뒤에는 되살리지 않음'); await go('#/mine'); await page.click('#mtab-text');
     // 로그인해 쓰던 글은 로그아웃한 화면에 보이지 않는다
     await page.type('#mText', '남의 글'); await page.evaluate(() => { document.activeElement.blur(); const k = 'mine-draft-' + EXAM.id; if (sessionStorage.getItem(k)) { const d = JSON.parse(sessionStorage.getItem(k)); d.owner = 'uidA'; sessionStorage.setItem(k, JSON.stringify(d)); } }); await again();
     ok(await v('#mText') === '', '다른 계정으로 쓰던 글은 보이지 않음');

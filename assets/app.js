@@ -553,7 +553,7 @@
       } else if (it.type === 'essay') {
         // 약술형: 자동 채점은 하지 않고, 핵심 키워드 포함 여부를 보여준 뒤 스스로 채점한다.
         // keys 항목의 '|'는 같은 뜻의 다른 표기(예: '원자성|Atomicity').
-        var eform = qEl.querySelector('form'), ta = eform.querySelector('textarea');
+        var eform = qEl.querySelector('form'), ta = eform.querySelector('textarea'), compared = null;
         eform.onsubmit = function (e) {
           e.preventDefault();
           var mine = norm(ta.value), hit = 0;
@@ -567,7 +567,8 @@
             '<div class="model"><b>모범 답안</b><p>' + prep(it.model) + '</p></div>' +
             (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') +
             '<div class="self">키워드와 문장을 비교해 직접 채점하세요. <button type="button" class="btn" data-self="1">맞혔음</button><button type="button" class="btn" data-self="0">틀렸음</button></div>';
-          last = null; selfButtons();   // 답안을 다시 비교하면 새로 푼 것으로 본다
+          if (ta.value !== compared) last = null;   // 답안을 고쳐 다시 비교하면 새로 푼 것으로, 같은 답안이면 채점을 고치는 것으로 본다
+          compared = ta.value; selfButtons();
         };
       } else if (it.type === 'task') {
         // 소문항을 모두 맞혀야 맞힌 문제로 기록한다. 답칸에서 Enter를 누르면 다음 답칸으로, 마지막 칸이면 채점한다.
@@ -1111,10 +1112,22 @@
       bar.className = 'wrong-bar';
       bar.innerHTML = '<span class="muted">' + wrongTimes(qid).replace(/\d$/, '$&회') + ' · ' + streakText(qid) + '</span><button class="btn ok" type="button">오답노트에서 빼기</button>' + (x.mine ? '<a class="btn" href="#/mine/edit/' + x.mine + '">문제 고치기</a>' + (x.pg ? '<a class="btn" href="#/p/' + x.pg + '">개념 다시 보기</a>' : '') : '<a class="btn" href="#/p/' + page.id + '">개념 다시 보기</a>');
       bar.querySelector('.btn.ok').onclick = function () {
+        var was = state.wrong[qid], list = qEl.parentNode, after = qEl.nextSibling;
         unsetItem('wrong', qid); save(); updateWrongCount(); qEl.remove();
         // 보이던 문제를 다 뺐으면 남은 문제나 빈 안내를 다시 그린다
         if (!main.querySelector('.q')) { renderWrong(filter); main.focus({ preventScroll: true }); }
         else $('.drill-areas', main).parentNode.outerHTML = wrongChips(filter);
+        toast('오답노트에서 뺐습니다.', 6000, { label: '되돌리기', fn: function () {
+          if (!was || state.wrong[qid] || !qById[qid]) return;
+          // 뺀 표시가 이미 다른 기기에 갔을 수 있으므로 그보다 늦은 시각으로 넣는다. 복습 날은 풀이 기록(stats)으로 세므로 바뀌지 않는다
+          setItem('wrong', qid, Object.assign({}, was, { t: Math.max(Date.now(), (state.del['wrong:' + qid] || 0) + 1) }));
+          save(); updateWrongCount();
+          if (document.contains(list)) {   // 보던 목록이면 제자리에
+            list.insertBefore(qEl, after && after.parentNode === list ? after : $('#moreWrong', list));
+            $('.drill-areas', main).parentNode.outerHTML = wrongChips(filter);
+            qEl.focus({ preventScroll: true });
+          } else if (/^#\/?wrong(?!\/print)/.test(location.hash)) route();
+        } });
       };
       qEl.appendChild(bar);
     });

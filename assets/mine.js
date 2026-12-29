@@ -86,13 +86,14 @@ window.IPEParts.mine = function (A) {
   function otherPath() { return EXAM.other.path + (/^https?:$/.test(location.protocol) ? '' : 'index.html') + '#/mine'; }
   // 쓰던 글: 휴대폰에서 CBT 앱에 다녀오면 브라우저가 화면을 새로 열어 붙여 넣은 글이 사라질 수 있다. 추가하기 전까지 이 탭(sessionStorage)에 둔다.
   // { owner: 쓴 계정, tab, set, subj, text, json, form: 직접 입력 칸들의 값 }. 다른 계정으로 쓰던 글은 보이지 않는다
-  var DRAFT = 'mine-draft-' + EXAM.id, draftSeen = false;
-  function readDraft() {
+  // 고치던 내용은 EDITING에 하나만 둔다: { owner, id, t: 고치기 시작한 문제의 시각, form }. 그 사이 다른 기기에서 고친 문제면 되살리지 않는다
+  var DRAFT = 'mine-draft-' + EXAM.id, EDITING = 'mine-edit-' + EXAM.id, draftSeen = false;
+  function readDraft(key) {
     var d = null;
-    try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (e) {}
+    try { d = JSON.parse(sessionStorage.getItem(key || DRAFT) || 'null'); } catch (e) {}
     return d && typeof d === 'object' && (!d.owner || d.owner === A.state.owner) ? d : {};
   }
-  function writeDraft(d) { d.owner = A.state.owner || ''; try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (e) {} }
+  function writeDraft(d, key) { d.owner = A.state.owner || ''; try { sessionStorage.setItem(key || DRAFT, JSON.stringify(d)); } catch (e) {} }
   function dropPart(part) { var d = readDraft(); delete d[part]; writeDraft(d); }
   function formValues(form) {
     var els = Array.prototype.slice.call(form.elements);
@@ -305,8 +306,16 @@ window.IPEParts.mine = function (A) {
       var first = form.querySelector('input[name=a]:checked');
       form.querySelectorAll('input[name=a]').forEach(function (x) { x.type = form.multi.checked ? 'checkbox' : 'radio'; x.checked = x === first; });
     };
-    function keep() { if (!edit) writeDraft({ tab: mineTab, set: setIn.value, subj: subjIn.value, text: $('#mText').value, json: $('#mJson').value, form: formValues(form) }); }
-    if (!edit) {
+    function keep() {
+      if (edit) writeDraft({ id: editId, t: edit.t, form: formValues(form) }, EDITING);
+      else writeDraft({ tab: mineTab, set: setIn.value, subj: subjIn.value, text: $('#mText').value, json: $('#mJson').value, form: formValues(form) });
+    }
+    if (edit) {
+      var ed = readDraft(EDITING), was = JSON.stringify(formValues(form));
+      if (ed.id === editId && ed.t === edit.t && ed.form && JSON.stringify(ed.form) !== was) { fillForm(form, ed.form); toast('저장하지 않은 내용을 되살렸습니다. 버리려면 취소를 누르세요.'); }
+      form.addEventListener('input', keep); form.addEventListener('change', keep);
+      form.querySelector('.actions a').addEventListener('click', function () { writeDraft({}, EDITING); });
+    } else {
       $('#mText').value = draft.text || ''; $('#mJson').value = draft.json || ''; fillForm(form, draft.form);
       $('.mine-add', main).addEventListener('input', keep); $('.mine-add', main).addEventListener('change', keep);
     }
@@ -326,7 +335,7 @@ window.IPEParts.mine = function (A) {
       fixPage(r.item, pgSel === '*');
       if (edit) {
         r.item.t = Date.now();
-        setItem('custom', editId, r.item); save(); rebuildMine();
+        setItem('custom', editId, r.item); save(); rebuildMine(); writeDraft({}, EDITING);
         toast('고친 내용을 저장했습니다.');
         location.hash = '#/mine';
         return;

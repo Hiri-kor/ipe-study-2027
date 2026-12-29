@@ -117,6 +117,29 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
+  // ---- 오답노트에서 뺀 문제 되돌리기, 같은 약술형 답을 두 번 비교해도 한 번만 기록
+  const undo = ex => async () => {
+    const say = m => '[' + ex.name + '] ' + m, t = Date.now() - 3 * DAY, ids = ex.QS.slice(0, 3).map(q => q.id), wrong = {}, stats = {};
+    ids.forEach(id => { wrong[id] = { t }; stats[id] = { c: 1, w: 2, s: 1, t }; });
+    const p = await open(ex, { state: { wrong, stats }, hash: '#/wrong' }), order = () => p.$$eval('.q', a => a.map(q => q.dataset.qid)), cut = i => p.evaluate(i => document.querySelectorAll('.wrong-bar .btn.ok')[i].click(), i), back = () => p.evaluate(() => [...document.querySelectorAll('#toast button')].find(b => b.textContent === '되돌리기').click());
+    const first = await order(); await cut(1); await sleep(40);
+    const gone = await get(p, ex.key), seen = await order();
+    ok(!gone.wrong[first[1]] && seen.length === 2 && /오답노트에서 뺐습니다/.test(await text(p, '#toast')), say('빼면 되돌리기를 보여 줌'));
+    await back(); await sleep(40); const s = await get(p, ex.key);
+    ok(s.wrong[first[1]] && s.wrong[first[1]].t > gone.del['wrong:' + first[1]] && !s.del['wrong:' + first[1]] && JSON.stringify(s.stats[first[1]]) === JSON.stringify(stats[first[1]]) && (await order()).join() === first.join() && await text(p, '#wrongCount') === '3', say('되돌리면 제자리에 다시 나오고 풀이 기록은 그대로, 다른 기기와 합쳐도 남는 시각 ' + JSON.stringify(s.wrong[first[1]])));
+    for (let i = 0; i < 3; i++) { await cut(0); await sleep(30); }
+    ok((await order()).length === 0, say('모두 뺌')); await back(); await sleep(60); ok((await order()).join() === first[2] && /전체 1/.test(await text(p, '.drill-areas')), say('마지막 문제를 되돌리면 목록을 다시 그림'));
+    await cut(0); await sleep(30); await go(p, '#/'); await back(); await sleep(40);
+    ok((await get(p, ex.key)).wrong[first[2]] && await p.evaluate(() => !!document.querySelector('.hero')) && await text(p, '#wrongCount') === '1', say('다른 화면에 간 뒤에 눌러도 되돌리고 화면은 그대로'));
+    await p.ctx.close();
+    const es = ex.QS.find(q => q.type === 'essay'); if (!es) return;
+    const v = await open(ex, { hash: '#/p/' + es.pid }), q = `.q[data-qid="${es.id}"]`, send = () => v.evaluate(q => document.querySelector(q + ' [type=submit]').click(), q), self = n => v.evaluate((q, n) => document.querySelector(q + ' [data-self="' + n + '"]').click(), q, n), st = async () => (await get(v, ex.key)).stats[es.id];
+    await v.type(q + ' textarea', '답안'); await send(); await self(1); await send(); await self(0); const a = await st();
+    ok(a.c === 0 && a.w === 1, say('같은 약술형 답을 다시 비교해 채점을 바꾸면 앞의 기록을 고침 ' + JSON.stringify(a)));
+    await v.type(q + ' textarea', ' 새로'); await send(); await self(1); const b = await st(); ok(b.c === 1 && b.w === 1, say('답안을 고쳐 다시 비교하면 새로 푼 것 ' + JSON.stringify(b)));
+    await v.ctx.close();
+  };
+
   // ---- 평균이 60점을 넘어도 과락이 있으면 합격선 위라고 하지 않는다
   const failSubject = async () => {
     const t = Date.now(), m = (i, s) => ({ t: t - i * DAY, avg: Math.round(s.reduce((a, b) => a + b) / 4), pass: s.every(x => x >= 40), s, used: 60 }), dday = async mocks => { const p = await open(EXAMS[0], { state: { mocks, prefs: { examDate: { v: '2027-04-10', kind: '필기', t } } } }), v = await text(p, '#dday'); await p.ctx.close(); return v; };
@@ -563,7 +586,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await p.ctx.close();
   };
 
-  const jobs = [failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
+  const jobs = [undo(EXAMS[0]), undo(EXAMS[1]), failSubject, fold(EXAMS[0]), fold(EXAMS[1]), nextDay, again(EXAMS[0]), again(EXAMS[1]), areas(EXAMS[0]), areas(EXAMS[1]), back(EXAMS[0]), back(EXAMS[1]), narrow(EXAMS[0]), narrow(EXAMS[1]), narrow(EXAMS[0], true), narrow(EXAMS[1], true), figures(0), figures(1), mixed, synonyms, pageFilter(EXAMS[0]), pageFilter(EXAMS[1]), home(EXAMS[0]), home(EXAMS[1]), rounds, copy, pmockGuess, trend, printSort, mockFilter, pmockFilter, batch(EXAMS[0]), batch(EXAMS[1]), answered, timer('mock', 120), timer('pmock', 180), owner, search, remove, guess, update];
   // 한꺼번에 4개씩. 하나가 멈춰도 나머지는 끝까지 확인한다
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok(false, '테스트 중단: ' + e.stack)); }));
   ok(!errs.length, 'JS 오류 없음 ' + JSON.stringify(errs));
