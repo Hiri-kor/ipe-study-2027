@@ -84,11 +84,11 @@ window.EXAM = {
     ['크로스사이트 스크립팅', 'XSS'], ['싱글톤', '싱글턴', 'Singleton'], ['옵저버', '옵서버', 'Observer'], ['어댑터', 'Adapter'], ['브리지', '브릿지', 'Bridge'],
     ['팩토리', 'Factory'], ['데브옵스', 'DevOps'], ['부채널', '사이드 채널', 'Side Channel'], ['i-node', '아이노드'], ['순환 중복 검사', 'CRC'],
     ['세마포어', '세마포', 'Semaphore'], ['교착상태', '데드락', 'Deadlock'], ['라운드 로빈', 'Round Robin'], ['스래싱', '스레싱', '쓰레싱', 'Thrashing'],
-    ['외래키', '외부키', 'Foreign Key'], ['기본키', 'Primary Key'], ['정규화', 'Normalization'], ['반정규화', '비정규화', '역정규화'], ['트랜잭션', 'Transaction'],
+    ['외래키', '외부키', 'Foreign Key'], ['기본키', 'Primary Key'], ['정규화', 'Normalization'], ['반정규화', '비정규화', '역정규화'], ['트랜잭션', '트랜젝션', 'Transaction'],
     ['경계값', '경곗값'], ['스니핑', 'Sniffing'], ['스푸핑', 'Spoofing'], ['랜섬웨어', 'Ransomware'], ['워터링 홀', 'Watering Hole'], ['제로데이', 'Zero Day'],
     ['애니캐스트', 'Anycast'], ['커버로스', '케르베로스', 'Kerberos'], ['도커', 'Docker'], ['쿠버네티스', 'Kubernetes'], ['쉘', '셸', 'Shell'],
     // IPS처럼 다른 영어 낱말(Relationships) 속에 들어 있는 짧은 약어는 엉뚱한 쪽이 나오므로 넣지 않는다
-    ['애자일', 'Agile'], ['스크럼', 'Scrum'], ['유스케이스', 'Use Case'], ['캡슐화', 'Encapsulation'], ['다형성', 'Polymorphism'],
+    ['애자일', '에자일', 'Agile'], ['스크럼', 'Scrum'], ['유스케이스', 'Use Case'], ['캡슐화', '인캡슐레이션', 'Encapsulation'], ['다형성', 'Polymorphism'],
     ['화이트박스', 'White-box'], ['블랙박스', 'Black-box'], ['결합도', 'Coupling'], ['응집도', 'Cohesion'], ['오버로딩', 'Overloading'],
     ['오버라이딩', 'Overriding'], ['프록시', 'Proxy'], ['퍼사드', '파사드', 'Facade'], ['데코레이터', 'Decorator'], ['파티셔닝', 'Partitioning'],
     ['트리거', 'Trigger'], ['커밋', 'Commit'], ['롤백', 'Rollback'], ['무결성', 'Integrity'], ['방화벽', 'Firewall'],
@@ -99,7 +99,16 @@ window.EXAM = {
     ['디피-헬먼', '디피-헬만', 'Diffie-Hellman'], ['티어드롭', 'Teardrop'], ['이블 트윈', 'Evil Twin'], ['느린 시작', '슬로우 스타트', 'Slow Start'],
     ['선택적 재전송', '선택적 반복', 'Selective Repeat'], ['크론', 'cron'], ['지그비', 'Zigbee'], ['스마트 계약', '스마트 컨트랙트', 'Smart Contract'],
     ['윈도우 함수', '윈도 함수', 'Window Function'], ['목록 분할', '리스트 분할'], ['결정 커버리지', '분기 커버리지', 'Branch Coverage'], ['기수 정렬', 'Radix'],
-    ['요든', '요던', 'Yourdon'], ['버퍼 오버플로', '버퍼 오버플로우', 'Buffer Overflow'], ['하이퍼바이저', 'Hypervisor']
+    ['요든', '요던', 'Yourdon'], ['버퍼 오버플로', '버퍼 오버플로우', 'Buffer Overflow'], ['하이퍼바이저', 'Hypervisor'],
+    ['분산 서비스 거부', 'DDoS', '디도스'], ['상호 배제', '뮤텍스', 'Mutex', 'Mutual Exclusion'], ['로킹', '락킹', 'Locking'], ['페이지 부재', '페이지 폴트', 'Page Fault'],
+    ['문맥 교환', '컨텍스트 스위칭', '콘텍스트 스위칭', 'Context Switching'], ['가비지 컬렉션', '가비지 컬렉터', '쓰레기 수집', 'Garbage Collection'],
+    ['정렬', '소트'], ['병합 정렬', '합병 정렬'], ['이진 탐색', '이분 탐색', 'Binary Search'], ['연결 리스트', '링크드 리스트', 'Linked List'], ['최소 비용 신장 트리', '최소 신장 트리'],
+    ['Big-O', '빅오'], ['동적 계획법', '다이나믹 프로그래밍', 'Dynamic Programming'], ['탐욕', '그리디', 'Greedy'],
+    ['순환 복잡도', '사이클로매틱', 'Cyclomatic'], ['소단위 명세서', '미니 명세서', 'Mini-Spec'], ['라이선스', '라이센스', 'License'], ['SOLID', '솔리드'],
+    ['속성', '애트리뷰트', 'Attribute'], ['카티션', '카테시안', 'Cartesian'], ['셀렉트', '셀렉션'], ['REST', 'RESTful'], ['Open API', '오픈 API'],
+    ['공개키', '공용키'], ['ElGamal', '엘가말'], ['Rabin', '라빈'], ['생체', '바이오 인증'], ['RADIUS', '라디우스'], ['IP 스푸핑', '아이피 스푸핑'],
+    ['무차별', '브루트 포스', 'Brute Force'], ['중간자', 'MITM'], ['재전송 공격', '리플레이', 'Replay Attack'],
+    ['JavaScript', '자바스크립트'], ['Node.js', 'NodeJS', '노드js'], ['Django', '장고'], ['Hibernate', '하이버네이트'], ['SonarQube', '소나큐브'], ['crontab', '크론탭']
   ],
   searchHint: '예: ERD, OSPF',
   // 다른 시험으로 가는 버튼 { name, path, detect }. detect는 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지 알아보는 정규식(과목 이름·시험 이름)

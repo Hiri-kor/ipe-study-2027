@@ -398,7 +398,7 @@ a.btn { display: inline-block; text-decoration: none; }
 .account-btn .avatar { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: var(--on-strong); font-size: 12px; line-height: 22px; text-align: center; }
 .account-btn .login-ico { display: none; }
 .account-btn .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sync-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.sync-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100% - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .sync-dialog::backdrop { background: rgba(10,14,20,.45); }
 .sync-dialog h2 { font-size: 18px; margin: 0 0 12px; }
 .sync-dialog p { margin: 0 0 10px; font-size: 14.5px; overflow-wrap: anywhere; }
@@ -496,8 +496,9 @@ a.btn { display: inline-block; text-decoration: none; }
   .menu-btn { display: inline-block; }
   .topbar .exam-switch { display: none; }
   .sidebar .exam-switch { display: flex; }
-  .sidebar { position: fixed; left: 0; top: 56px; width: min(320px, 86vw); z-index: 30; transform: translateX(-100%); transition: transform .2s; }
-  .sidebar.open { transform: none; }
+  /* 높이를 100vh로 잡으면 휴대폰의 주소창 뒤로 맨 아래 줄이 숨어 위·아래를 붙인다. 닫혀 있을 때는 Tab이 들어가지 않게 visibility로 감춘다 */
+  .sidebar { position: fixed; left: 0; top: 56px; bottom: 0; height: auto; width: min(320px, 86vw); z-index: 30; transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+  .sidebar.open { transform: none; visibility: visible; transition: transform .2s; }
   .topbar { gap: 10px; padding: 0 12px; }
   .main { padding: 24px 18px 100px; }
   .top-links a:first-child, .brand span { display: none; }

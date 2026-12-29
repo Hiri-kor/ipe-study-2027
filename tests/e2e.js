@@ -596,6 +596,12 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await go('#/p/s2-1-1'); await sleep(300);
   const vis = () => page.$eval('#sidebar', e => { const r = e.getBoundingClientRect(); return r.right > 10 && r.left < 380; });
   ok(!(await vis()), '모바일: 목차 기본 숨김');
+  // 닫힌 목차의 링크에는 Tab이 들어가지 않는다(화면 밖이라 초점이 사라진 것처럼 보임). 열면 들어간다
+  const tabIn = async n => { let c = 0; for (; n > 0; n--) { await page.keyboard.press('Tab'); if (await page.evaluate(() => !!document.activeElement.closest('#sidebar'))) c++; } return c; };
+  await page.focus('#themeBtn'); ok(await tabIn(5) === 0 && await page.evaluate(() => !!document.activeElement.closest('#main')), '모바일: 닫힌 목차에는 Tab이 들어가지 않고 본문으로 감');
+  await page.click('#menuBtn'); await sleep(350); await page.focus('#themeBtn'); ok(await tabIn(5) >= 4, '모바일: 열린 목차에는 Tab이 들어감');
+  ok(await page.$eval('#sidebar', e => { const r = e.getBoundingClientRect(); return r.top === 56 && r.bottom === innerHeight; }), '모바일: 목차가 화면 아래 끝까지');
+  await page.keyboard.press('Escape'); await sleep(350);
   await page.click('#menuBtn'); await sleep(350);
   ok(await vis() && await page.$eval('#menuBtn', b => b.getAttribute('aria-expanded')) === 'true' && await page.$eval('#backdrop', b => !b.hidden), '모바일: 목차 열기');
   await shot('09-mobile-drawer');

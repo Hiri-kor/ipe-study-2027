@@ -52,15 +52,25 @@ jobs:
           node-version: 24
           cache: npm   # 받은 패키지를 package-lock.json 기준으로 저장해 두고 다음 실행에 쓴다
       - run: npm ci
-      # 이 단계가 멈출 때가 있어(2026-12-29에 10분 동안 멈춰 게시가 취소됨) 2분이 지나면 끊고 세 번까지 다시 한다
+      # 글꼴(60MB)을 작업마다 새로 받다가 한 곳만 멈춰도 게시가 취소되어(2026-12-29에 두 번), 한 번 받은 패키지를 저장해 두고 쓴다
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/font-deb
+          key: fonts-noto-cjk-1
+      # 저장해 둔 것이 없으면 받는다. 2분이 지나면 끊고 세 번까지, 두 번째부터는 GitHub이 먼저 쓰는 서버(azure) 대신 우분투 서버에서
       - name: 한글 글꼴 설치
         run: |
+          mkdir -p ~/font-deb
           for i in 1 2 3; do
-            if sudo timeout -k 10 120 sh -c 'apt-get update -qq && apt-get install -y -qq fonts-noto-cjk'; then exit 0; fi
-            echo "::warning::한글 글꼴 설치 실패(${i}번째)"
-            sudo timeout -k 10 30 dpkg --configure -a || true   # 설치 도중에 끊겼으면 정리
+            if ls ~/font-deb/*.deb 2>/dev/null; then break; fi
+            if [ $i = 2 ]; then sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt || true; fi
+            if ! sudo timeout -k 10 120 sh -c "apt-get update && cd $HOME/font-deb && apt-get download fonts-noto-cjk" > ~/font.log 2>&1; then
+              sudo rm -f ~/font-deb/*
+              echo "::warning::한글 글꼴 받기 실패(${i}번째): $(tail -n 4 ~/font.log | tr '\n' ' ')"
+            fi
           done
-          exit 1
+          sudo dpkg -i ~/font-deb/*.deb
+          fc-cache -f
       - run: node tests/${{ matrix.test }}.js
 
   rules:

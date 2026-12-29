@@ -67,15 +67,15 @@ window.EXAM = {
   synonyms: [
     ['결측값', '결측치', 'Missing Value'], ['이상값', '이상치', 'Outlier'], ['과대적합', '과적합', '오버피팅', 'Overfitting'], ['과소적합', '언더피팅', 'Underfitting'],
     ['의사결정나무', '의사결정트리', 'Decision Tree'], ['랜덤 포레스트', 'Random Forest'], ['과대표집', '오버샘플링', 'Over-sampling'], ['과소표집', '언더샘플링', 'Under-sampling'],
-    ['k-평균', 'k-means'], ['주성분분석', 'PCA'], ['F1 점수', 'F1 스코어', 'F1-score'], ['t-검정', 't-test'], ['분산분석', 'ANOVA'], ['카이제곱', 'chi-square'],
+    ['k-평균', 'k-means'], ['주성분분석', 'PCA'], ['F1 점수', 'F1 스코어', 'F1-score'], ['t-검정', 't-test'], ['분산분석', 'ANOVA', '아노바'], ['카이제곱', '카이스퀘어', 'chi-square'],
     ['교차 검증', 'Cross Validation'], ['앙상블', 'Ensemble'], ['배깅', 'Bagging'], ['부스팅', 'Boosting'], ['원-핫', 'One-Hot'], ['정규화', 'Normalization'], ['표준화', 'Standardization'],
     ['유의확률', 'p-value', 'p값'], ['맵리듀스', 'MapReduce'], ['하둡', 'Hadoop'], ['스파크', 'Spark'], ['경사하강법', 'Gradient Descent'], ['혼동행렬', 'Confusion Matrix'],
-    ['재현율', 'Recall', '민감도'], ['정밀도', 'Precision'], ['정확도', 'Accuracy'], ['다중공선성', 'Multicollinearity'], ['로지스틱 회귀', 'Logistic Regression'], ['군집', '클러스터링', 'Clustering'],
+    ['재현율', 'Recall', '민감도'], ['정밀도', 'Precision'], ['정확도', '정분류율', 'Accuracy'], ['다중공선성', 'Multicollinearity'], ['로지스틱 회귀', 'Logistic Regression'], ['군집', '클러스터링', 'Clustering'],
     // ANN처럼 다른 영어 낱말(channel) 속에 들어 있는 짧은 약어는 엉뚱한 쪽이 나오므로 넣지 않는다
     ['특이도', 'Specificity'], ['피어슨', 'Pearson'], ['스피어만', '스피어먼', 'Spearman'], ['차원축소', '차원 감소', 'Dimension Reduction', 'Dimensionality Reduction'], ['서포트벡터 머신', '서포트벡터', 'SVM'],
     ['인공신경망', 'Artificial Neural Network'], ['연관규칙', '연관성 분석', '연관분석', '장바구니 분석', 'Association Rule'], ['Apriori', '아프리오리'], ['시계열', 'Time Series'], ['ARIMA', '자기회귀누적이동평균'],
     ['비모수', 'Non-parametric'], ['샤피로', 'Shapiro'], ['레빈', '르빈', 'Levene'], ['오즈비', '승산비', 'Odds Ratio'], ['윌콕슨', 'Wilcoxon'],
-    ['크루스칼', 'Kruskal'], ['드롭아웃', 'Dropout'], ['조기 종료', 'Early Stopping'], ['실루엣', 'Silhouette'], ['엘보', '팔꿈치', 'Elbow'],
+    ['크루스칼', 'Kruskal'], ['드롭아웃', 'Dropout'], ['조기 종료', 'Early Stopping'], ['실루엣', 'Silhouette'], ['엘보', '엘보우', '팔꿈치', 'Elbow'],
     ['향상도', 'Lift'], ['포아송', '푸아송', 'Poisson'], ['중심극한정리', 'Central Limit Theorem'], ['상자그림', '박스플롯', 'Box Plot'], ['히트맵', 'Heatmap'],
     ['산점도', 'Scatter Plot'], ['데이터 마트', 'Data Mart'],
     ['카프카', 'Kafka'], ['스쿱', 'Sqoop'], ['플룸', 'Flume'], ['척와', 'Chukwa'], ['하이브', 'Hive'], ['몽고DB', 'MongoDB'], ['카산드라', 'Cassandra'], ['주키퍼', 'ZooKeeper'],
@@ -84,7 +84,17 @@ window.EXAM = {
     ['혼합 분포', '가우시안 혼합', 'GMM'], ['연결정도 중심성', '연결 중심성'], ['층화 k-겹', '계층별 k-겹'], ['필터 방법', '필터 기법'],
     ['오토인코더', '자기부호화기', 'Autoencoder'], ['합성곱', '컨볼루션'], ['단일 연결', '최단 연결'], ['완전 연결', '최장 연결'],
     ['렐루', 'ReLU'], ['소프트맥스', 'Softmax'], ['시그모이드', 'Sigmoid'], ['트랜스포머', 'Transformer'], ['라쏘', 'Lasso'], ['릿지', 'Ridge'], ['지니', 'Gini'],
-    ['왜도', 'Skewness'], ['첨도', 'Kurtosis'], ['불용어', 'Stopword'], ['데이터 레이크', 'Data Lake'], ['데이터 웨어하우스', 'Data Warehouse']
+    ['왜도', 'Skewness'], ['첨도', 'Kurtosis'], ['불용어', 'Stopword'], ['데이터 레이크', 'Data Lake'], ['데이터 웨어하우스', 'Data Warehouse'],
+    ['릿지 회귀', '능형 회귀'], ['Z-점수', 'Z-스코어', 'Z-score', '표준점수'], ['3σ', '3시그마', '3-sigma'], ['SMOTE', '스모트'], ['Adam', '아담'], ['Word2Vec', '워드투벡'], ['Pig', '피그'],
+    ['k-겹', 'k-폴드', 'k-fold'], ['LOOCV', 'Leave-One-Out', '리브 원 아웃'], ['학습 데이터', '훈련 데이터', 'Training Data'], ['기계학습', '머신러닝', 'Machine Learning'],
+    ['귀무가설', '영가설', 'Null Hypothesis'], ['기댓값', '기대값', 'Expected Value'], ['최대우도', '최대가능도', 'Maximum Likelihood'], ['최소제곱', '최소자승', 'Least Squares'],
+    ['큰 수의 법칙', '대수의 법칙'], ['편의추출', '편의표본'], ['할당추출', '할당표본'], ['서열척도', '순서척도'], ['등간척도', '구간척도'],
+    ['수정된 결정계수', '조정된 결정계수', 'Adjusted R²'], ['거짓 양성', '위양성', 'False Positive'], ['거짓 음성', '위음성', 'False Negative'], ['임계값', '임곗값', '컷오프'],
+    ['후진 제거', '후진 소거'], ['맨해튼', '맨하탄', 'Manhattan'], ['향상도 곡선', '리프트 차트', 'Lift Chart'], ['완전 사례', '완전 제거', '리스트와이즈', 'Listwise'],
+    ['학습률', '러닝 레이트', 'Learning Rate'], ['에포크', '에폭', 'Epoch'], ['특성 맵', '특징 맵', '피처맵', 'Feature Map'], ['교차 엔트로피', '크로스 엔트로피', 'Cross Entropy'], ['가중치 감쇠', 'Weight Decay'],
+    ['그래디언트', '그레이디언트', '그라디언트'], ['라벨 인코딩', '레이블 인코딩', 'Label Encoding'], ['차분 프라이버시', '차등 프라이버시', 'Differential Privacy'], ['익명처리', '익명화'],
+    ['하향식', '탑다운', 'Top-Down'], ['상향식', '바텀업', 'Bottom-Up'], ['디자인 사고', '디자인 싱킹', '디자인 씽킹', 'Design Thinking'], ['폭포', '워터폴', 'Waterfall'],
+    ['A/B 테스트', 'AB 테스트'], ['키-값', 'Key-Value'], ['칼럼', '컬럼'], ['체르노프 얼굴', '체르노프 페이스'], ['단계구분도', '등치지역도', '코로플레스', 'Choropleth']
   ],
   searchHint: '예: PCA, SVM',
   // detect: 내 문제 올리기에 붙여 넣은 글이 다른 시험 문제로 보이는지(과목 이름·시험 이름). 맞으면 그 시험에서 올리라고 안내한다
