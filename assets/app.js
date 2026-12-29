@@ -1315,17 +1315,21 @@
   }
   // 2 전체가 붙어서 나옴 · 1 낱말이 모두 나옴 · 0 없음
   function matchOf(sq, f) { return anyIn(sq, f.whole) ? 2 : f.words.every(function (w) { return anyIn(sq, w); }) ? 1 : 0; }
-  // 찾은 말을 <mark>로 감싼 앞뒤 글
-  function snippet(sq, f) {
+  // 찾은 말이 원래 글의 어디인지: { 글자 번호: true }, first는 맨 앞(없으면 -1)
+  function hitsIn(sq, f) {
     var terms = anyIn(sq, f.whole) ? f.whole : [].concat.apply([], f.words), first = -1, on = {};
     terms.forEach(function (w) {
       for (var i = sq.s.indexOf(w); i >= 0; i = sq.s.indexOf(w, i + w.length)) {
         if (!okAt(sq, i, w)) continue;
-        if (first < 0 || i < first) first = i;
+        if (first < 0 || sq.at[i] < first) first = sq.at[i];
         for (var k = sq.at[i]; k <= sq.at[i + w.length - 1]; k++) on[k] = true;
       }
     });
-    var from = Math.max(0, (first < 0 ? 0 : sq.at[first]) - 50), to = Math.min(sq.t.length, from + 140), html = '', open = false;
+    return { on: on, first: first };
+  }
+  // 찾은 말을 <mark>로 감싼 앞뒤 글
+  function snippet(sq, f) {
+    var x = hitsIn(sq, f), on = x.on, from = Math.max(0, Math.max(0, x.first) - 50), to = Math.min(sq.t.length, from + 140), html = '', open = false;
     for (var j = from; j < to; j++) {
       if (!!on[j] !== open) { html += open ? '</mark>' : '<mark class="hl">'; open = !open; }
       html += esc(sq.t.charAt(j));
@@ -1372,7 +1376,49 @@
         (c.e ? '<p>' + esc(c.e.slice(0, 120)) + '</p>' : '') + '</a>';
     });
     main.innerHTML = html + '</article>';
+    main.querySelectorAll('.search-hit[href^="#/p/"]').forEach(function (a, i) {
+      a.addEventListener('click', function (e) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) seek = { hash: a.getAttribute('href'), hit: hits[i], f: f }; });
+    });
     renderSidebar(null);
+  }
+  // 검색 결과를 눌러 연 페이지는 찾은 말이 있는 자리로 가고, 본문의 찾은 말을 표시한다(route가 화면을 그린 뒤 부른다)
+  var seek = null;
+  function goFound(s) {
+    var p = s.hit.p, f = s.f, box = $('.content', main), quiz = $('.quiz', main), to = null, gap = 12;
+    if (!box) return;
+    var marks = markFound(box, f), full = function (el) { return !!el && matchOf(squash(el.textContent), f) > 0; };
+    if (matchOf(p.idx.title, f)) return;   // 페이지 전체가 찾던 내용: 맨 위부터
+    // 찾은 말이 든 제목 → 낱말이 한 문단에 모두 나오는 곳 → 처음 나오는 곳
+    to = marks.map(function (m) { return m.closest('h2, h3, h4'); }).filter(full)[0];
+    if (!to && marks.length) { to = marks.filter(function (m) { return full(m.closest('p, li, tr, pre, h2, h3, h4, figure')); })[0] || marks[0]; gap = 90; }
+    if (!to && s.hit.qs.length && quiz) {
+      // 연습문제에만 있는 말. 보기·해설에만 있으면 어느 문제의 답인지 드러나지 않게 연습문제 맨 위로
+      var z = s.hit.qs.filter(function (x) { return matchOf(x.q, f); })[0];
+      to = z ? quiz.querySelector('.q[data-qid="' + p.id + '#' + p.idx.quiz.indexOf(z) + '"]') : quiz;
+    }
+    if (!to) return;
+    var wrap = to.closest('.table-wrap, pre'), r = to.getBoundingClientRect(), w = wrap && wrap.getBoundingClientRect();
+    if (w && r.right > w.right) wrap.scrollLeft += r.right - w.right + 24;   // 옆으로 넘치는 표·코드 속이면 그만큼 민다
+    window.scrollTo(0, Math.max(0, Math.round(r.top + window.pageYOffset - headBottom() - gap)));
+  }
+  // 본문의 찾은 말을 <mark class="found">로 감싼다. 굵은 글씨 등으로 글이 나뉘어 있어도 이어서 찾는다(그림 속 글은 빼고)
+  function markFound(box, f) {
+    var tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null, false), list = [], t = '', n, out = [];
+    while ((n = tw.nextNode())) if (!n.parentNode.closest('svg')) { list.push({ n: n, from: t.length }); t += n.data + ' '; }
+    var on = hitsIn(squash(t), f).on;
+    list.forEach(function (x) {
+      var node = x.n, len = node.data.length, j = 0, k;
+      while (j < len) {
+        if (!on[x.from + j]) { j++; continue; }
+        for (k = j; k < len && on[x.from + k]; k++);
+        var hit = j ? node.splitText(j) : node, m = document.createElement('mark');
+        node = hit.data.length > k - j ? hit.splitText(k - j) : null;
+        m.className = 'found'; hit.parentNode.insertBefore(m, hit); m.appendChild(hit); out.push(m);
+        x.from += k; len -= k; j = 0;
+        if (!node) break;
+      }
+    });
+    return out;
   }
 
   // ---------- 키보드로 풀기 ----------
@@ -1677,6 +1723,8 @@
     var goY = resumeY, inSet = !!((history.state || {}).set || (history.state || {}).done); resumeY = null;
     if (history.scrollRestoration) history.scrollRestoration = inSet ? 'manual' : 'auto';   // 랜덤 풀기와 모의고사 결과는 새로고침해도 브라우저 대신 spotOf가 자리를 찾는다(방문 기록마다 따로 정해짐)
     window.scrollTo(0, goY !== null ? goY : first && !inSet ? 0 : spotOf(history.state || {}));
+    if (seek && seek.hash === location.hash) goFound(seek);
+    seek = null;
     main.focus({ preventScroll: true });
     if (!first) keepSpot();
   }

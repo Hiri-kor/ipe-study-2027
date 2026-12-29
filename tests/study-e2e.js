@@ -61,6 +61,37 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       ok((await page.$$('#dday a[href="#/memo"]')).length === want, say(`시험까지 ${n}일: 요약 링크 ${want ? '보임' : '없음'}`));
     }
 
+    // ---- 검색 결과를 누르면 찾은 자리로
+    {
+      await page.setViewport({ width: 390, height: 800 });
+      const hrefs = async w => { await go('#/search/' + encodeURIComponent(w)); return page.$$eval('.search-hit', a => a.map(x => x.getAttribute('href'))); };
+      const open = async (w, href) => { await hrefs(w); await page.evaluate(h => document.querySelector('.search-hit' + (h ? '[href="' + h + '"]' : '')).click(), href || ''); await sleep(150); };
+      const at = () => page.evaluate(() => { const m = [...document.querySelectorAll('mark.found')], r = m.map(x => x.getBoundingClientRect()), head = document.querySelector('.topbar').getBoundingClientRect().bottom, v = r.findIndex(b => b.top >= head && b.bottom <= innerHeight * 0.6 && b.left >= 0 && b.right <= innerWidth);
+        return { y: Math.round(scrollY), n: m.length, seen: v < 0 ? '' : m[v].textContent, svg: document.querySelectorAll('svg mark').length }; });
+      const plain = t => t.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, '');
+      // [찾을 말, 화면에 보여야 할 말]
+      for (const [w, want] of ex.name === '정처기' ? [['커버로스', /커버로스/], ['LRU', /LRU/], ['낙관적 검증', /낙관적|검증/], ['델파이', /델파이/]] : [['가명처리', /가명\s?처리/], ['왜도', /왜도/], ['주성분', /주성분/], ['ROC', /ROC/]]) {
+        await open(w); const a = await at(); ok(a.y > 0 && a.n > 0 && want.test(a.seen) && !a.svg, say('검색 "' + w + '": 누르면 찾은 말이 보이는 자리로 가고 표시함 ' + JSON.stringify(a)));
+      }
+      const pid = await page.evaluate(() => location.hash.slice(4)), u = pages.find(p => p.id === pid).u;
+      ok(plain(await page.$eval('#main .content', e => e.innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, ''))) === plain(await page.evaluate(h => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, ''); }, u.html)), say('표시해도 본문 글은 그대로'));
+      const y = (await at()).y; await go('#/privacy'); await page.goBack(); await sleep(300);
+      ok(Math.abs((await at()).y - y) <= 2 && (await at()).n === 0, say('다녀오면 보던 자리, 표시는 없음 ' + [(await at()).y, y]));
+      const T = pages.find(p => p.u.title.length >= 5 && p.id !== pid); await open(T.u.title, '#/p/' + T.id); ok((await at()).y === 0, say('제목이 찾은 말이면 맨 위부터 ' + T.u.title));
+      await go('#/p/' + pid); ok((await at()).y === 0 && (await at()).n === 0, say('링크로 연 페이지는 전처럼 맨 위, 표시 없음'));
+      // 본문에는 없고 연습문제 글에만 있는 말, 보기·해설에만 있는 말
+      const sq = t => plain(t).toLowerCase().replace(/[\-‐–·]/g, ''), body = Object.fromEntries(pages.map(p => [p.id, sq(p.u.html + p.u.title + (p.u.topics || []).join(''))]));
+      const only = (inStem) => { for (const q of QS) { if (!q.o) continue; const stem = sq(q.q), e = sq(q.e || '') + q.o.map(sq).join(' '); for (const t of plain((inStem ? q.q : q.e || '').replace(/\s+/g, '|')).match(/[가-힣]{4,8}/g) || []) if (!body[q.pid].includes(t) && (inStem ? stem.includes(t) : e.includes(t) && !QS.some(z => z.pid === q.pid && sq(z.q).includes(t)))) return { t, q }; } };
+      const s1 = only(true), s2 = only(false);
+      const has = async s => (await hrefs(s.t)).includes('#/p/' + s.q.pid);
+      ok(await has(s1) && await has(s2), say('본문에 없는 말의 검색 결과 ' + [s1.t, s2.t]));
+      await open(s1.t, '#/p/' + s1.q.pid);
+      ok(await page.evaluate((t, id) => { const q = [...document.querySelectorAll('.q')].find(x => { const r = x.getBoundingClientRect(); return r.top > 0 && r.top < 200; }); return !!q && q.dataset.qid.startsWith(id) && q.querySelector('.q-head').textContent.replace(/[\s\-‐–·]+/g, '').includes(t) && q.querySelector('.explain').hidden; }, s1.t, s1.q.pid + '#'), say('연습문제에만 나오면 그 문제로 ' + s1.t));
+      await open(s2.t, '#/p/' + s2.q.pid);
+      ok(await page.evaluate(() => { const r = document.querySelector('.quiz h2').getBoundingClientRect(); return r.top > 0 && r.top < 200; }), say('보기·해설에만 나오면 답이 드러나지 않게 연습문제 맨 위로 ' + s2.t));
+      await page.setViewport({ width: 1280, height: 900 }); await go('#/');
+    }
+
     // ---- 채점한 문제 아래의 개념 페이지 링크
     {
       const bad = () => page.$$eval('#main .q', qs => qs.filter(q => { const a = [...q.querySelectorAll('.explain:not([hidden]) a.concept')], done = !q.querySelector('.explain').hidden; return a.length !== (done ? 1 : 0) || a.some(x => x.getAttribute('href') !== '#/p/' + q.dataset.qid.split('#')[0]); }).map(q => q.dataset.qid));

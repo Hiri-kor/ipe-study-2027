@@ -132,6 +132,7 @@ a { color: var(--blue); }
 .content ul, .content ol { margin: 0 0 14px; padding-left: 22px; }
 .content li { margin-bottom: 4px; }
 .content mark, .hl { background: linear-gradient(transparent 52%, var(--hl) 52%); color: inherit; padding: 0 1px; font-weight: 600; }
+.content mark.found { background: var(--hl); box-shadow: 0 0 0 2px var(--hl); border-radius: 2px; padding: 0; font-weight: inherit; }   /* 검색에서 온 말. 본문의 강조(아래 절반만 칠함)와 구별되게 */
 .content table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; font-size: 14.5px; background: var(--surface); }
 .content th, .content td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; line-height: 1.6; }
 .content th { background: var(--paper); font-weight: 700; white-space: nowrap; }
