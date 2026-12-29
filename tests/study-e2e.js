@@ -125,6 +125,14 @@ const boxesOf = u => [...u.html.matchAll(/<div class="(memo|trap)"><strong>/g)].
       const key = async k => { await page.keyboard.press(k); await sleep(100); return page.evaluate(() => { const q = [...document.querySelectorAll('.q')], c = document.querySelector('.q.cur'); return [q.filter(x => x.querySelector('.opts button:disabled')).length, c ? q.indexOf(c) + 1 : 0, Math.round(scrollY)]; }); };
       const k1 = await key('1'), kj = await key('j'), k2 = await key('1');
       ok(k1[0] === 0 && k1[2] === 0 && kj[0] === 0 && kj[1] === 1 && kj[2] > 300 && k2[0] === 1, say('본문을 읽는 중의 숫자 키와 J ' + JSON.stringify([k1, kj, k2])));
+      // 말투가 붙은 검색어: 그대로는 없을 때만 조사·묻는 말을 떼거나 일부 낱말로 찾고, 누르면 그 자리로 간다
+      const ask = async w => { await page.evaluate(h => { location.hash = h; }, '#/search/' + encodeURIComponent(w)); await sleep(100); return page.evaluate(() => [document.querySelector('.lead').textContent, [...document.querySelectorAll('.search-hit')].map(a => a.getAttribute('href')).join()]); };
+      const S = ex.dir ? { base: '하둡', forms: ['하둡이란?', '하둡이 뭐야', '하둡의 개념'], some: '향상도 공식', head: '향상도' } : { base: '정규화', forms: ['정규화란', '정규화의 종류', '정규화가 뭐야'], some: '포인터 없는말xyz', head: '포인터' };
+      const base = await ask(S.base), forms = []; for (const w of S.forms) forms.push(await ask(w));
+      const head = await ask(S.head), some = await ask(S.some), zero = await ask('없는말xyz');
+      ok(!/줄여서|일부/.test(base[0]) && base[1] && forms.every(x => x[0].includes('줄여서 찾았습니다: ' + S.base + '.') && x[1] === base[1]) && /일부 낱말/.test(some[0]) && some[1].split(',')[0] === head[1].split(',')[0] && !zero[1], say('말투가 붙은 검색어 ' + JSON.stringify([forms.map(x => x[0]), some[0], zero])));
+      await ask(S.forms[0]); await page.click('.search-hit'); await sleep(200);
+      ok(await page.evaluate(w => [...document.querySelectorAll('mark.found')].some(m => m.textContent.includes(w)), S.base), say('줄여서 찾은 결과를 누르면 찾은 말을 표시'));
       // 고대비 화면(검은 바탕): 강조한 말이 보이고, 누른 단추와 고른 보기가 구별된다
       const hc = await page.createCDPSession(); await hc.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: 'dark' }] });
       await click('[data-ver="full"]'); await page.evaluate(() => document.querySelector('.q .opts button').click()); await sleep(100);

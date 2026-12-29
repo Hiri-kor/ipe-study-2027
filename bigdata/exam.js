@@ -65,6 +65,7 @@ window.EXAM = {
       '- 보기가 없는 문제는 type: "short", ans: 인정 답 배열'
   },
   synonyms: [
+    ['파이썬', 'Python'],
     ['결측값', '결측치', 'Missing Value'], ['이상값', '이상치', 'Outlier'], ['과대적합', '과적합', '오버피팅', 'Overfitting'], ['과소적합', '언더피팅', 'Underfitting'],
     ['의사결정나무', '의사결정트리', 'Decision Tree'], ['랜덤 포레스트', 'Random Forest'], ['과대표집', '오버샘플링', 'Over-sampling'], ['과소표집', '언더샘플링', 'Under-sampling'],
     ['k-평균', 'k-means'], ['주성분분석', 'PCA'], ['F1 점수', 'F1 스코어', 'F1-score'], ['t-검정', 't-test'], ['분산분석', 'ANOVA', '아노바'], ['카이제곱', '카이스퀘어', 'chi-square'],

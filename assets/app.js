@@ -1372,27 +1372,73 @@
     };
     return p.idx;
   }
-  function renderSearch(q) {
-    $('#searchInput').value = q;   // 새로고침하거나 뒤로 가도 지금 검색어가 보이게
-    var words = q.trim().split(/\s+/).map(function (w) { return squash(w).s; }).filter(Boolean);
-    var f = { words: words.map(sameWords), whole: sameWords(squash(q).s) }, hits = [];
-    if (words.length) pages.forEach(function (p, i) {
+  function queryOf(words) { return { words: words.map(sameWords), whole: sameWords(words.join('')) }; }
+  // f로 찾은 페이지(제목 → 세세항목 → 본문 → 문제, 같으면 출제기준 순서)
+  function pagesWith(f) {
+    var hits = [];
+    pages.forEach(function (p, i) {
       var x = searchIndex(p), body = matchOf(x.body, f), qs = x.quiz.filter(function (z) { return matchOf(z.all, f); });
       if (!body && !qs.length) return;
-      hits.push({ p: p, i: i, body: body, qs: qs, score: matchOf(x.title, f) * 100 + matchOf(x.topics, f) * 10 + body * 2 + (qs.length ? 1 : 0) });
+      hits.push({ p: p, i: i, f: f, body: body, qs: qs, score: matchOf(x.title, f) * 100 + matchOf(x.topics, f) * 10 + body * 2 + (qs.length ? 1 : 0) });
     });
-    hits.sort(function (a, b) { return b.score - a.score || a.i - b.i; });   // 제목 → 세세항목 → 본문 → 문제, 같으면 출제기준 순서
-    var mineHits = !words.length ? [] : Object.keys(state.custom).filter(function (id) {
+    return hits.sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+  }
+  function mineWith(f) {
+    return Object.keys(state.custom).filter(function (id) {
       var c = state.custom[id];
       return c && c.q && matchOf(squash([c.q, c.code, c.e].concat(c.o || [], c.ans || []).join(' ')), f);
     });
-    var html = '<article class="page"><h1>검색: ' + esc(q) + '</h1><p class="lead">' + hits.length + '개 페이지' + (mineHits.length ? ', 내가 올린 문제 ' + mineHits.length + '개' : '') + '에서 찾았습니다.</p>';
+  }
+  // 그대로는 하나도 없을 때만: '정규화란?'·'응집도와 결합도'·'다형성이란 무엇인가'처럼 말투가 붙은 검색어에서 조사와 묻는 말을 뗀다
+  var ASKING = /^(이란|란|뜻|의미|정의|개념|설명|정리|종류|유형|차이|차이점|비교|특징|특성|장점|단점|장단점|이유|방법|예시|예제|뭐|뭐야|뭔가요|뭔지|무엇|무엇인가|무엇인가요|왜|어떻게|및|와|과|대해|대한|대하여|관한|하는|쓰는)$/;
+  function plainWords(q, shown) {   // shown에는 친 글자 그대로(화면에 보일 말)
+    var out = [];
+    q.replace(/[?!.,~:;'"‘’“”「」()\[\]]/g, ' ').trim().split(/\s+/).forEach(function (raw) {
+      var sq = squash(raw), w = sq.s, cut = function (re) { var x = w.replace(re, ''); return x.length > 1 ? x : w; };
+      if (!w || ASKING.test(w)) return;
+      w = cut(/(이|가)?(뭐야|뭐임|뭐지|뭔가요|무엇인가요?)$/);
+      w = cut(/(이란|란|은|는|이|가|을|를|의|와|과)$/);
+      var known = function (x) { var f = queryOf([x]); return pagesWith(f).length + mineWith(f).length; };
+      if (!known(w)) { var y = cut(/(에서|으로|이나|하고|이랑|랑|에|로|도|나)$/); if (y !== w && known(y)) w = y; }
+      if (out.indexOf(w) < 0) { out.push(w); shown.push(raw.slice(0, sq.at[w.length - 1] + 1)); }
+    });
+    return out;
+  }
+  // 낱말이 함께 나오는 곳이 없으면 가장 많은 낱말이 나오는 페이지. 하나씩만 나오면 앞말('과적합 해결'의 과적합)이 주제이므로 그것이 나오는 페이지
+  function pagesWithSome(words) {
+    var by = {};
+    words.forEach(function (w, k) {
+      pagesWith(queryOf([w])).forEach(function (h) {
+        var o = by[h.i] || (by[h.i] = { i: h.i, words: [], first: k, score: 0 }); o.words.push(w); o.score += h.score;
+      });
+    });
+    var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.words.length - a.words.length || a.first - b.first || b.score - a.score || a.i - b.i; }), top = list[0];
+    return list.filter(function (o) { return o.words.length === top.words.length && (top.words.length > 1 || o.first === top.first); }).map(function (o) {
+      return pagesWith(queryOf(o.words)).filter(function (h) { return h.i === o.i; })[0];
+    }).filter(Boolean);
+  }
+  function renderSearch(q) {
+    $('#searchInput').value = q;   // 새로고침하거나 뒤로 가도 지금 검색어가 보이게
+    var words = q.trim().split(/\s+/).map(function (w) { return squash(w).s; }).filter(Boolean);
+    var f = queryOf(words), hits = words.length ? pagesWith(f) : [], mineHits = words.length ? mineWith(f) : [], how = '';
+    if (!hits.length && !mineHits.length && words.length) {
+      var shown = [], plain = plainWords(q, shown);
+      if (plain.length && plain.join(' ') !== words.join(' ')) {
+        f = queryOf(plain); hits = pagesWith(f); mineHits = mineWith(f);
+        if (hits.length || mineHits.length) how = '그대로 나오는 곳이 없어 줄여서 찾았습니다: <b>' + esc(shown.join(' ')) + '</b>. ';
+      }
+      if (!how && plain.length > 1) {
+        hits = pagesWithSome(plain);
+        if (hits.length) how = '모두 나오는 곳이 없어 일부 낱말로 찾았습니다. ';
+      }
+    }
+    var html = '<article class="page"><h1>검색: ' + esc(q) + '</h1><p class="lead">' + how + hits.length + '개 페이지' + (mineHits.length ? ', 내가 올린 문제 ' + mineHits.length + '개' : '') + '에서 찾았습니다.</p>';
     if (!hits.length && !mineHits.length) html += '<div class="empty">찾는 용어가 없습니다. 더 짧게, 또는 영문 약어(' + EXAM.searchHint + ')로 찾아보세요.</div>';
     hits.forEach(function (h) {
       // 문제에만 나오면 문제 글을 보여 준다. 정답이 드러나지 않게 보기·해설은 보여 주지 않는다
-      var p = h.p, inQ = h.qs.filter(function (z) { return matchOf(z.q, f); })[0];
+      var p = h.p, inQ = h.qs.filter(function (z) { return matchOf(z.q, h.f); })[0];
       html += '<a class="search-hit" href="#/p/' + p.id + '"><small>' + esc(p.code + ' · ' + p.subject.title + ' › ' + p.major.title) + '</small><b>' + esc(p.sub.title) + '</b>' +
-        '<p>' + (h.body ? snippet(p.idx.body, f) : '연습문제 ' + h.qs.length + '개에 나옵니다' + (inQ ? ': ' + snippet(inQ.q, f) : '(보기·해설·모범 답안)')) + '</p></a>';
+        '<p>' + (h.body ? snippet(p.idx.body, h.f) : '연습문제 ' + h.qs.length + '개에 나옵니다' + (inQ ? ': ' + snippet(inQ.q, h.f) : '(보기·해설·모범 답안)')) + '</p></a>';
     });
     if (mineHits.length) html += '<h2 class="search-sub">내가 올린 문제</h2>';
     mineHits.slice(0, 50).forEach(function (id) {
@@ -1402,7 +1448,7 @@
     });
     main.innerHTML = html + '</article>';
     main.querySelectorAll('.search-hit[href^="#/p/"]').forEach(function (a, i) {
-      a.addEventListener('click', function (e) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) seek = { hash: a.getAttribute('href'), hit: hits[i], f: f }; });
+      a.addEventListener('click', function (e) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) seek = { hash: a.getAttribute('href'), hit: hits[i], f: hits[i].f }; });
     });
     renderSidebar(null);
   }
