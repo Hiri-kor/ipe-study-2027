@@ -103,6 +103,7 @@ pd.concat([a, b])                                    # 같은 열의 표를 아�
 <tr><td>값으로 채우기</td><td><code>df['rating'].fillna(df['rating'].median())</code></td></tr>
 <tr><td>그룹 평균으로 채우기</td><td><code>df['science'].fillna(df.groupby('class')['science'].transform('mean'))</code></td></tr>
 <tr><td>앞의 값으로 채우기</td><td><code>s.ffill()</code> (예전 <code>fillna(method='ffill')</code>)</td></tr>
+<tr><td>앞뒤 값 사이로 채우기</td><td><code>s.interpolate()</code> (선형 보간: 20, 결측, 30이면 25. 먼저 날짜 순으로 정렬)</td></tr>
 <tr><td>IQR 이상값</td><td>Q1 = <code>quantile(0.25)</code>, Q3 = <code>quantile(0.75)</code>, IQR = Q3 − Q1, 범위 밖이면 이상값</td></tr>
 <tr><td>표준화 점수</td><td>z = (x − 평균) / 표준편차, |z|가 크면(예: 3 이상) 이상값으로 봄</td></tr>
 <tr><td>경계값으로 바꾸기</td><td><code>s.clip(s.quantile(0.05), s.quantile(0.95))</code></td></tr>
@@ -126,12 +127,14 @@ np.log1p(df['price']).skew()     # 로그 변환 뒤 왜도(import numpy as np �
 df.drop_duplicates(subset=['member_id', 'title'])          # 지정한 열이 같은 행은 처음 것만
 df['title'].str.split().str.len()                          # 단어 수(str.len()만 쓰면 글자 수)
 df['address'].str.split('-').str[0]                        # 'Seoul-Mapo' → 'Seoul'
+df['title'].str.split().str[-1]                            # 마지막 단어
 df['points'].str.replace(',', '').str.replace('P', '').astype(float)   # '1,250P' → 1250.0
 
 pd.to_datetime(df['order_date']).dt.quarter                # 분기(dt.month, dt.dayofweek도 같은 방식)
 pd.qcut(df['math'], 4, labels=False)                       # 개수가 비슷한 4구간(pd.cut은 경계로 나눔)
 df.groupby('class')['math'].rank(method='min', ascending=False)   # 반 안의 순위, 동점은 같은 순위
 df.pivot_table(index='region', columns='category', values='price', aggfunc='mean')
+df.melt(id_vars=['student_id'], value_vars=['math', 'english'], var_name='subject', value_name='score')   # 옆으로 펼친 열을 아래로 내리기
 [[/code]]
 <p>scikit-learn의 <code>MinMaxScaler</code>·<code>StandardScaler</code>도 같은 일을 합니다. 다만 <code>StandardScaler</code>는 모표준편차(n으로 나눔)를 쓰므로 pandas <code>std()</code>로 구한 값과 조금 다릅니다.</p>
 
@@ -143,7 +146,12 @@ df.groupby('class')['math'].agg(['mean', 'std', 'count'])  # 여러 통계
 df.sort_values('price', ascending=False).head(10)          # 큰 순서로 10개
 df.nlargest(10, 'total')                                   # 같은 일
 s.idxmax()   # 가장 큰 값의 인덱스(그룹 이름)
+df.iloc[:int(len(df) * 0.7)]                               # 행 순서대로 앞 70%
+# 상위 10개를 10번째로 큰 값으로 바꾸기
+d = df.sort_values('price', ascending=False).reset_index(drop=True)
+d.loc[:9, 'price'] = d.loc[9, 'price']
 [[/code]]
+<p><code>loc[:9]</code>는 끝 번호를 포함해 10개, <code>iloc[:9]</code>는 끝을 빼고 9개입니다. 정렬한 뒤 <code>reset_index(drop=True)</code>를 해야 번호가 0부터 새로 매겨집니다.</p>
 <p><code>sort_values</code>는 같은 값이 있을 때 순서가 문제의 기준과 다를 수 있으므로, 순위가 경계에서 겹치지 않는지 한 번 확인합니다.</p>
 
 <div class="memo"><strong>외우기</strong><code>.std()</code>·<code>.var()</code>는 pandas가 n − 1, numpy가 n으로 나눔 · 위에서 k개 <code>nlargest(k, 열)</code> · 범주별 수 <code>value_counts()</code> · 집단별 평균 <code>groupby(열)[값].mean()</code> · 집단 평균을 행마다 <code>transform('mean')</code></div>
@@ -158,6 +166,7 @@ d.day_name()             # 'Monday' ...
 df.set_index('order_date').resample('MS')['qty'].sum()   # 월별 합계
 s.rolling(7).mean()      # 7개씩 이동평균(처음 6개는 결측)
 (df['end'] - df['start']).dt.days                       # 날짜 차이(일)
+df.sort_values(['id', 'date']).groupby('id')['date'].diff().dt.days   # 묶음 안에서 바로 앞 날짜와의 간격(첫 행은 결측)
 [[/code]]
 `,
       quiz: [
@@ -1792,6 +1801,19 @@ stats.ttest_ind(a, b, equal_var=True)            # 등분산 가정(아니면 Fa
 stats.ttest_1samp(x, 150, alternative='two-sided')   # 'less', 'greater'는 단측
 [[/code]]
 <p>대응표본 t검정은 차이(after − before)에 대한 단일표본 t검정과 같습니다. 인자 순서를 바꾸면 통계량의 부호가 바뀝니다.</p>
+[[code]]
+# 평균의 95% 신뢰구간: 표본평균 ± t값 × 표준오차
+stats.t.interval(0.95, len(x) - 1, loc=x.mean(), scale=stats.sem(x))
+# 두 집단 평균 차이(a − b)의 95% 신뢰구간
+stats.ttest_ind(a, b).confidence_interval(0.95)
+# 합동분산: 두 표본분산을 자유도로 가중평균
+n, m = len(a), len(b)
+sp2 = ((n - 1) * a.var() + (m - 1) * b.var()) / (n + m - 2)
+# 두 분산의 F검정(양측): 큰 분산이 분자. a의 분산이 더 클 때
+f = a.var() / b.var()
+p = 2 * stats.f.sf(f, n - 1, m - 1)
+[[/code]]
+<p>평균 차이의 95% 신뢰구간에 0이 들어 있지 않으면 유의수준 0.05의 양측 검정에서 기각하는 것과 같습니다. 합동분산은 등분산을 가정한 독립표본 t검정이 쓰는 분산입니다.</p>
 
 <h2>카이제곱 검정</h2>
 [[code]]
@@ -1811,6 +1833,7 @@ model = ols('harvest ~ C(fertilizer) * C(soil)', data=df).fit()          # 이�
 print(anova_lm(model, typ=2))    # 행: 요인, 열: sum_sq, df, F, PR(>F)
 [[/code]]
 <p><code>C()</code>는 범주형으로 다루라는 뜻이고, <code>*</code>는 두 요인과 상호작용(<code>:</code>)을 모두 넣습니다. 결과 표에서 값은 <code>anova_lm(...).loc['C(soil)', 'F']</code>처럼 꺼냅니다.</p>
+<p><code>sum_sq</code>는 제곱합이고, 이를 자유도로 나눈 것이 평균제곱(<code>mean_sq</code>, 기본인 <code>typ=1</code> 표에 나옴)입니다. F는 요인의 평균제곱 ÷ 잔차(<code>Residual</code>)의 평균제곱이고, 기각값은 <code>stats.f.ppf(0.95, 요인 자유도, 잔차 자유도)</code>입니다. F가 기각값보다 크면 기각합니다.</p>
 
 <h2>상관과 회귀</h2>
 [[code]]
@@ -1824,6 +1847,17 @@ model.conf_int(0.05)                     # 95% 신뢰구간
 model.predict(pd.DataFrame({'area': [84.5], 'rooms': [3], 'age': [12], 'dist_station': [0.6]}))
 [[/code]]
 <p>설명변수끼리 상관이 크면(다중공선성) 하나의 계수가 유의하지 않게 나올 수 있습니다. <code>model.summary()</code>로 표 전체를 볼 수 있습니다.</p>
+[[code]]
+s = model.get_prediction(new).summary_frame(alpha=0.05)   # new: 위 predict에 넣은 것과 같은 표
+s[['mean_ci_lower', 'mean_ci_upper']]    # 평균에 대한 신뢰구간
+s[['obs_ci_lower', 'obs_ci_upper']]      # 새 관측값 하나에 대한 예측구간(언제나 더 넓음)
+model.get_influence().resid_studentized_internal   # 표준화 잔차: 절댓값이 2~3을 넘으면 이상값 의심
+model.mse_resid ** 0.5                   # 잔차의 표준오차
+# 앞 150행으로 학습하고 나머지로 평가
+train, test = df.iloc[:150], df.iloc[150:]
+m = ols('price ~ area + age', data=train).fit()
+((test['price'] - m.predict(test)) ** 2).mean() ** 0.5     # 평가용 RMSE
+[[/code]]
 [[code]]
 from statsmodels.stats.stattools import durbin_watson
 durbin_watson(model.resid)     # 잔차의 자기상관: 2 근처면 없음, 0 쪽은 양, 4 쪽은 음의 자기상관
@@ -1848,6 +1882,7 @@ g = smf.glm(
 g.deviance, g.null_deviance    # 잔차 이탈도, 영(절편만) 이탈도
 [[/code]]
 <p>영 이탈도 − 잔차 이탈도는 설명변수를 넣어 줄어든 이탈도로, 자유도가 설명변수 개수인 카이제곱 분포를 따릅니다(<code>stats.chi2.sf(차이, 자유도)</code>). p-value가 작으면 모형이 절편만 있는 모형보다 낫다고 봅니다. <code>glm</code>에 이항 분포(<code>Binomial</code>)를 주면 <code>logit</code>과 계수가 같습니다.</p>
+<p>등급처럼 숫자로 적힌 범주는 <code>C(rank)</code>로 넣습니다. 첫 등급을 기준으로 등급마다 계수(<code>C(rank)[T.4]</code>)가 생기고, <code>np.exp</code>를 씌우면 기준 등급에 대한 오즈비입니다. 숫자 그대로 넣으면 한 등급마다 오즈가 같은 비율로 변한다고 가정합니다.</p>
 <p>scikit-learn의 <code>LogisticRegression</code>은 기본으로 규제(penalty)가 들어가 계수가 statsmodels와 다르게 나옵니다. 계수·p-value를 묻는 제3유형은 statsmodels를 씁니다.</p>
 `,
       quiz: [

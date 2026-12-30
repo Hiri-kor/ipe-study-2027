@@ -920,14 +920,19 @@ IPE.easy = {
 <li><code>fillna(중앙값)</code>: 빈칸 채우기</li>
 <li><b>IQR</b>: <code>quantile(0.25)</code>와 <code>quantile(0.75)</code>로 가운데 50%의 폭을 재고, 그 양 끝에서 폭의 1.5배 넘게 벗어난 값을 찾기</li>
 <li><code>clip</code>: 너무 크거나 작은 값을 경계값으로 바꾸기</li>
+<li><code>interpolate()</code>: 빈칸을 앞뒤 값 사이로 채우기. 어제 20도, 내일 30도면 오늘은 25도</li>
 </ul>
 <p>문제에 "채운 뒤", "지운 뒤"라는 말이 있으면 <b>그 순서대로</b> 해야 답이 맞아요.</p>
 <h3>새 칸 만들기</h3>
 <p><code>df['sales'] = df['price'] * df['qty']</code>처럼 칸끼리 계산하면 새 칸이 생겨요. 나이를 20대, 30대로 나눌 때는 <code>pd.cut</code>을 써요.</p>
 <h3>묶어서 계산하기</h3>
 <p><code>df.groupby('region')['price'].mean()</code>은 "지역별로 모아서, 가격의, 평균"이에요. 왼쪽부터 그대로 읽으면 돼요. 큰 순서대로 줄 세우기는 <code>sort_values('price', ascending=False)</code>, 위에서 10개는 <code>head(10)</code>이에요.</p>
+<p>앞에서 70%만 쓰라고 하면 <code>df.iloc[:int(len(df) * 0.7)]</code>이에요. <code>iloc[:9]</code>는 9줄, <code>loc[:9]</code>는 <b>9번까지 10줄</b>이라 헷갈리기 쉬워요.</p>
+<h3>옆으로 긴 표를 아래로</h3>
+<p>수학·영어가 옆으로 나란히 있는 성적표를 <code>melt</code>로 내리면 "학생, 과목, 점수"가 한 줄씩 되는 긴 표가 돼요.</p>
 <h3>날짜</h3>
 <p>글자로 된 날짜는 먼저 <code>pd.to_datetime</code>으로 진짜 날짜로 바꿔요. 그러면 <code>.dt.year</code>, <code>.dt.month</code>처럼 꺼낼 수 있어요. 요일은 <b>월요일이 0, 일요일이 6</b>이에요.</p>
+<p>회원마다 "지난번에 빌린 뒤 며칠 만인지"는 날짜 순으로 줄 세우고 <code>groupby('member_id')['loan_date'].diff()</code>로 구해요. 첫 대출은 앞이 없어서 빈칸이에요.</p>
 <h3>표 두 개 잇기</h3>
 <p>회원 표와 대출 표를 이어 <b>회원마다</b> 평균을 구한다면, 회원 표를 왼쪽에 두고 left로 이어요. 그래야 한 번도 안 빌린 회원도 빠지지 않아요.</p>
 <div class="memo"><strong>이것만은 기억하기</strong>표준편차는 <b>pandas가 n − 1, numpy가 n</b>으로 나눠요. 마지막에 반올림이나 정수로 답하라는 말이 있는지 꼭 확인해요.</div>`,
@@ -992,12 +997,19 @@ IPE.easy = {
 <p><code>ttest_rel(after, before)</code>는 '후 − 전'이에요. 순서를 바꾸면 통계량의 <b>부호가 바뀌어요</b>. "늘었는가"처럼 한쪽만 물으면 <code>alternative</code>에 'greater'나 'less'를 넣어요.</p>
 <h3>거꾸로 읽어야 하는 검정</h3>
 <p><code>shapiro</code>의 귀무가설은 "정규분포이다", <code>levene</code>은 "분산이 같다"예요. 그래서 p-value가 작으면 <b>가정이 깨졌다</b>는 뜻이에요.</p>
+<h3>구간으로 답하기</h3>
+<ul>
+<li><b>신뢰구간</b>: "평균은 아마 이 사이에 있어요". <code>stats.t.interval</code>로 구해요</li>
+<li>두 집단 차이의 95% 신뢰구간에 <b>0이 없으면</b> 차이가 있다고 봐요. 0.05에서 기각하는 것과 같아요</li>
+<li><b>예측구간</b>: "새로 볼 <b>한 채</b>의 가격은 이 사이". 하나하나는 평균보다 들쭉날쭉해서 신뢰구간보다 <b>언제나 넓어요</b></li>
+</ul>
 <h3>회귀 결과 읽기</h3>
 <ul>
 <li><b>선형회귀</b> <code>ols('price ~ area + rooms', data=df).fit()</code>: <code>price</code>를 <code>area</code>와 <code>rooms</code>로 설명한다는 뜻이에요</li>
 <li><code>params</code>는 계수, <code>pvalues</code>는 계수마다의 p-value, <code>rsquared</code>는 결정계수</li>
 <li><b>로지스틱 회귀</b> <code>logit(...)</code>: <code>np.exp(계수)</code>가 <b>오즈비</b>예요. 1 늘 때 오즈가 몇 배가 되는지 알려 줘요</li>
-<li>종류로 된 변수는 <code>C(이름)</code>으로 감싸요</li>
+<li>종류로 된 변수는 <code>C(이름)</code>으로 감싸요. 첫 종류와 견준 결과가 나와요</li>
+<li><b>표준화 잔차</b>: 모형이 얼마나 빗나갔는지를 같은 자로 잰 값이에요. 2나 3보다 크게 벗어나면 튀는 값인지 의심해요</li>
 </ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b>p-value &lt; 0.05면 기각</b>. 전후는 <code>ttest_rel</code>, 두 집단은 <code>ttest_ind</code>, 세 집단은 <code>f_oneway</code>. 계수와 p-value를 물으면 scikit-learn이 아니라 <b>statsmodels</b>를 써요.</div>`
 };
