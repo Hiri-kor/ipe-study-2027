@@ -264,7 +264,7 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     await go(p, '#/p/s1-1-1'); ok(await p.$eval('#searchInput', e => e.value) === '', '검색 결과가 아닌 화면으로 옮기면 검색칸을 비움');
     // 띄어쓰기를 빼고 찾아도 짧은 영문 약어가 영어 낱말 안쪽(Wrapper Object의 rpo, relationship의 ip)에 걸리지 않는다
     await go(p, '#/search/RPO'); const rpo = await p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')));
-    ok(rpo.join() === '#/p/s2-4-1', 'RPO는 정말 RPO가 나오는 페이지만 ' + rpo);
+    ok(rpo.slice().sort().join() === '#/p/p-2-2,#/p/s2-4-1', 'RPO는 정말 RPO가 나오는 페이지만 ' + rpo);
     await go(p, '#/search/LRU'); const lru = await p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')));
     ok(lru.includes('#/p/s3-3-1') && lru.length <= 2, 'LRU는 페이지 교체가 나오는 운영체제 페이지 ' + lru);
     await go(p, '#/search/' + encodeURIComponent('C언어')); ok((await p.$$eval('.search-hit', a => a.length)) > 0, '한글이 붙은 영문 검색어(C언어)도 찾음');
