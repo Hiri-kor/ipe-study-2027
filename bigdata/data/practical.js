@@ -503,7 +503,59 @@ print((c != df['price']).sum())`,
           model: R`r = df.isna().mean()
 print(r.idxmax())
 print(len(df.dropna()))`,
-          e: "isna()는 칸마다 결측이면 참이고, mean()을 하면 열마다 결측 비율이 됩니다(rating 0.119, discount 0.094, age 0.047). dropna()는 결측이 하나라도 있는 행을 지우므로 여러 열의 결측이 겹치지 않는 만큼 행이 많이 줄어 1,000행이 755행이 됩니다. 특정 열만 보려면 dropna(subset=['age']), 결측 비율이 큰 열을 지우려면 df.loc[:, r < 0.1]처럼 고릅니다." }
+          e: "isna()는 칸마다 결측이면 참이고, mean()을 하면 열마다 결측 비율이 됩니다(rating 0.119, discount 0.094, age 0.047). dropna()는 결측이 하나라도 있는 행을 지우므로 여러 열의 결측이 겹치지 않는 만큼 행이 많이 줄어 1,000행이 755행이 됩니다. 특정 열만 보려면 dropna(subset=['age']), 결측 비율이 큰 열을 지우려면 df.loc[:, r < 0.1]처럼 고릅니다." },
+        { type: 'task', q: '쇼핑몰 주문 자료에서 <code>price</code>가 큰 순서로 10번째인 값을 찾아, 상위 10개 주문의 price를 모두 그 값으로 바꾸시오. 바꾼 뒤 <code>region</code>이 Seoul인 주문의 price 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
+          parts: [
+            { q: 'Seoul 주문의 price 평균 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['54916.94'], tol: 0.01 }
+          ],
+          model: R`d = df.sort_values('price', ascending=False).reset_index(drop=True)
+d.loc[:9, 'price'] = d.loc[9, 'price']
+print(round(d.loc[d['region'] == 'Seoul', 'price'].mean(), 2))`,
+          e: "큰 순서로 정렬하고 번호를 새로 매기면 10번째 값은 9번 행(286,000)입니다. loc은 끝 번호를 포함하므로 .loc[:9]가 상위 10개 행입니다. iloc[:9]로 쓰면 9개만 잡힙니다. reset_index를 빠뜨리면 정렬 전 번호가 남아 loc[9]가 엉뚱한 주문을 가리킵니다." },
+        { type: 'task', q: '쇼핑몰 주문 자료에서 행 순서대로 앞 70%의 주문만 고르시오. 그 안에서 <code>rating</code>의 결측값을 (앞 70%의) 중앙값으로 채울 때, 채우기 전 표본표준편차 − 채운 뒤 표본표준편차는? (소수 넷째 자리에서 반올림해 셋째 자리까지)', files: ['shop.csv'],
+          parts: [
+            { q: '표본표준편차의 차이 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.052'], tol: 0.001 }
+          ],
+          model: R`d = df.iloc[:int(len(df) * 0.7)]
+r = d['rating']
+print(round(r.std() - r.fillna(r.median()).std(), 3))`,
+          e: "1,000행의 70%는 앞 700행이고 그 안의 rating 결측은 80개, 중앙값은 4입니다. 가운데 값으로 채우면 흩어진 정도가 줄어 0.880 − 0.828 = 0.052입니다. 중앙값도 전체가 아니라 고른 700행에서 구해야 하고, pandas의 std()는 표본표준편차(ddof=1)입니다." },
+        { type: 'task', q: '대기 자료에서 North 측정소만 골라 날짜 순으로 놓고 <code>pm25</code>의 결측값을 선형 보간(interpolate)으로 채우시오. 채운 뒤 pm25의 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['air.csv'],
+          parts: [
+            { q: '보간한 뒤 pm25 평균 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['27.92'], tol: 0.01 }
+          ],
+          model: R`d = df[df['station'] == 'North'].sort_values('date')
+print(round(d['pm25'].interpolate().mean(), 2))`,
+          e: "선형 보간은 결측값을 앞뒤 값을 잇는 직선 위의 값으로 채웁니다. 앞이 20, 뒤가 30이고 하나가 비었으면 25입니다. 앞 날짜의 값을 그대로 쓰는 ffill과 다릅니다. 측정소를 먼저 고르지 않으면 같은 날짜의 South 값과 섞여 보간됩니다." },
+        { type: 'task', q: '도서관 대출 자료에서 회원(<code>member_id</code>)마다 대출일(<code>loan_date</code>) 순으로 놓고, 바로 앞 대출과의 간격(일)을 구하시오. 이 간격의 전체 평균은? (회원의 첫 대출은 간격이 없으므로 빼고, 소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['library.csv'],
+          parts: [
+            { q: '대출 간격의 평균(일) (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['43.81'], tol: 0.01 }
+          ],
+          model: R`df['loan_date'] = pd.to_datetime(df['loan_date'])
+d = df.sort_values(['member_id', 'loan_date'])
+gap = d.groupby('member_id')['loan_date'].diff().dt.days
+print(round(gap.mean(), 2))`,
+          e: "groupby 뒤의 diff()는 묶음 안에서 바로 앞 행과의 차이를 구하고, 묶음의 첫 행은 비워 둡니다. mean()은 빈 값을 빼고 계산하므로 간격 963개의 평균인 43.81일이 나옵니다. groupby 없이 diff()를 쓰면 서로 다른 회원의 대출일끼리 빼게 됩니다." },
+        { type: 'task', q: '학생 자료의 <code>math</code>·<code>english</code>·<code>science</code> 세 열을 과목 이름과 점수의 두 열로 내려, 학생마다 세 행이 되는 긴 형식으로 바꾸시오(melt).', files: ['students.csv'],
+          parts: [
+            { q: '점수가 결측이 아닌 행의 수', kind: 'num', ans: ['1175'] },
+            { q: '반(class)과 과목의 조합별 점수 평균 가운데 가장 큰 값 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['69.96'], tol: 0.01 }
+          ],
+          model: R`d = df.melt(id_vars=['student_id', 'class'], value_vars=['math', 'english', 'science'],
+            var_name='subject', value_name='score')
+print(d['score'].notna().sum())
+print(round(d.groupby(['class', 'subject'])['score'].mean().max(), 2))`,
+          e: "melt는 옆으로 펼친 열을 아래로 내립니다(pivot_table의 반대). 400명 × 3과목 = 1,200행에서 결측 25개를 빼면 1,175행입니다. 조합별 평균은 A반 math가 69.96으로 가장 큽니다. id_vars는 그대로 둘 열, value_vars는 내릴 열입니다." },
+        { type: 'task', q: '도서관 대출 자료에서 책 제목(<code>title</code>)을 공백으로 나눴을 때 마지막 단어를 뽑아 대출 건수를 세시오.', files: ['library.csv'],
+          parts: [
+            { q: '대출이 가장 많은 마지막 단어 (영어 그대로)', kind: 'text', ans: ['Notes'] },
+            { q: '그 단어로 끝나는 책의 대출 건수', kind: 'num', ans: ['260'] }
+          ],
+          model: R`w = df['title'].str.split().str[-1]
+c = w.value_counts()
+print(c.index[0])
+print(c.iloc[0])`,
+          e: "str.split()은 제목마다 단어 리스트를 만들고, 이어 쓴 .str[-1]은 각 리스트의 마지막 단어를 꺼냅니다(첫 단어는 .str[0]). value_counts()는 많은 순서로 정렬하므로 첫 항목이 답입니다. Notes 260건 다음은 World 255건입니다." }
       ] }
   ]},
   // ============================================================ 3. 제2유형
@@ -2391,7 +2443,140 @@ print(round(g.deviance, 2))
 print(round(g.null_deviance, 2))
 p = stats.chi2.sf(g.null_deviance - g.deviance, 3)
 print(round(p, 3))`,
-          e: "영 이탈도는 절편만 있는 모형, 잔차 이탈도는 설명변수를 넣은 모형의 이탈도(−2 × 로그우도)입니다. 차이 337.40 − 298.09 = 39.31은 넣은 설명변수 수(3)를 자유도로 하는 카이제곱 분포를 따르고 p-value가 0.000이라 \"세 설명변수의 계수가 모두 0이다\"를 기각하고 모형이 유의하다고 봅니다(우도비 검정). logit으로 적합해도 −2 × model.llf가 같은 298.09이고, model.llr과 model.llr_pvalue가 이 차이와 p-value입니다. AIC = 잔차 이탈도 + 2 × 4(절편 포함) = 306.09입니다." }
+          e: "영 이탈도는 절편만 있는 모형, 잔차 이탈도는 설명변수를 넣은 모형의 이탈도(−2 × 로그우도)입니다. 차이 337.40 − 298.09 = 39.31은 넣은 설명변수 수(3)를 자유도로 하는 카이제곱 분포를 따르고 p-value가 0.000이라 \"세 설명변수의 계수가 모두 0이다\"를 기각하고 모형이 유의하다고 봅니다(우도비 검정). logit으로 적합해도 −2 × model.llf가 같은 298.09이고, model.llr과 model.llr_pvalue가 이 차이와 p-value입니다. AIC = 잔차 이탈도 + 2 × 4(절편 포함) = 306.09입니다." },
+        { type: 'task', q: '아파트 가격 다중선형회귀(statsmodels <code>ols</code>, price ~ area + rooms + age + dist_station)를 적합하고, area 84.5, rooms 3, age 12, dist_station 0.6인 아파트의 95% 구간을 <code>get_prediction</code>으로 구하시오.', files: ['house.csv'],
+          parts: [
+            { q: '평균 가격에 대한 신뢰구간의 하한 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['432.13'], tol: 0.01 },
+            { q: '새 아파트 한 채의 가격에 대한 예측구간의 상한 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['481.46'], tol: 0.01 },
+            { q: '두 구간 가운데 더 넓은 구간의 이름 (신뢰구간 / 예측구간)', kind: 'text', ans: ['예측구간', '예측 구간'] }
+          ],
+          model: R`import statsmodels.formula.api as smf
+model = smf.ols('price ~ area + rooms + age + dist_station', data=df).fit()
+new = pd.DataFrame({'area': [84.5], 'rooms': [3], 'age': [12], 'dist_station': [0.6]})
+s = model.get_prediction(new).summary_frame(alpha=0.05)
+print(round(s['mean_ci_lower'].iloc[0], 2))
+print(round(s['obs_ci_upper'].iloc[0], 2))
+ci = (s['mean_ci_upper'] - s['mean_ci_lower']).iloc[0]
+pi = (s['obs_ci_upper'] - s['obs_ci_lower']).iloc[0]
+print('예측구간' if pi > ci else '신뢰구간')`,
+          e: "summary_frame의 mean_ci는 같은 조건인 아파트들의 평균 가격에 대한 신뢰구간(432.13~440.24), obs_ci는 새로 볼 한 채의 가격에 대한 예측구간(390.91~481.46)입니다. 예측구간에는 회귀선의 불확실성에 관측값 하나의 오차까지 들어가므로 언제나 더 넓습니다." },
+        { type: 'task', q: '복용 전 혈압(<code>before</code>)의 분산이 남성(sex M)과 여성(F)에서 같은지 F검정(양측)으로 확인하시오. F 통계량은 큰 표본분산을 작은 표본분산으로 나누어 구한다.', files: ['bp.csv'],
+          parts: [
+            { q: 'F 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['1.052'], tol: 0.001 },
+            { q: 'p-value(양측) (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.854'], tol: 0.001 },
+            { q: '유의수준 0.05에서 귀무가설을 기각하는가, 채택하는가? (기각 / 채택)', kind: 'text', ans: ['채택', '귀무가설 채택', '기각하지 않는다', '기각하지 못한다'] }
+          ],
+          model: R`from scipy import stats
+a = df.loc[df['sex'] == 'M', 'before']
+b = df.loc[df['sex'] == 'F', 'before']
+if a.var() < b.var():
+    a, b = b, a
+f = a.var() / b.var()
+p = 2 * stats.f.sf(f, len(a) - 1, len(b) - 1)
+print(round(f, 3))
+print(round(p, 3))
+print('기각' if p < 0.05 else '채택')`,
+          e: "표본분산은 남성 158.77, 여성 150.91이라 F = 1.052입니다. scipy에는 두 분산을 바로 비교하는 F검정 함수가 없어 F분포의 오른쪽 넓이(stats.f.sf)를 구해 2배 합니다. 자유도는 분자와 분모의 표본 수에서 각각 1을 뺀 65와 53입니다. p-value가 0.05보다 커서 분산이 같다는 귀무가설을 기각하지 못합니다." },
+        { type: 'task', q: '복용 전 혈압(<code>before</code>)의 평균이 drug 그룹과 placebo 그룹에서 다른지, 등분산을 가정한 독립표본 t검정(양측)의 계산 과정을 따라 확인하시오. 통계량은 drug − placebo 순서로 구한다.', files: ['bp.csv'],
+          parts: [
+            { q: '두 그룹의 합동분산(pooled variance) (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['155.57'], tol: 0.01 },
+            { q: '합동분산으로 구한 검정 통계량 t (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['-0.615'], tol: 0.001 },
+            { q: 'p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.540'], tol: 0.001 }
+          ],
+          model: R`from scipy import stats
+a = df.loc[df['group'] == 'drug', 'before']
+b = df.loc[df['group'] == 'placebo', 'before']
+n, m = len(a), len(b)
+sp2 = ((n - 1) * a.var() + (m - 1) * b.var()) / (n + m - 2)
+t = (a.mean() - b.mean()) / (sp2 * (1 / n + 1 / m)) ** 0.5
+print(round(sp2, 2))
+print(round(t, 3))
+print(round(2 * stats.t.sf(abs(t), n + m - 2), 3))`,
+          e: "합동분산은 두 표본분산을 자유도(n − 1)로 가중평균한 값입니다. 두 그룹이 60명씩으로 같아 143.87과 167.26의 평균인 155.57이 됩니다. 이 값으로 구한 t와 p-value는 ttest_ind(a, b)의 결과와 같습니다. p-value가 0.05보다 커서 복용 전 혈압에 차이가 있다고 볼 수 없습니다." },
+        { type: 'task', q: '학생 자료에서 <code>math</code>의 모평균에 대한 95% 신뢰구간을 t분포로 구하시오.', files: ['students.csv'],
+          parts: [
+            { q: '표본평균의 표준오차 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.665'], tol: 0.001 },
+            { q: '신뢰구간의 하한 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['65.22'], tol: 0.01 },
+            { q: '신뢰구간의 상한 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['67.83'], tol: 0.01 }
+          ],
+          model: R`from scipy import stats
+x = df['math']
+se = stats.sem(x)
+lo, hi = stats.t.interval(0.95, len(x) - 1, loc=x.mean(), scale=se)
+print(round(se, 3))
+print(round(lo, 2))
+print(round(hi, 2))`,
+          e: "표준오차는 표본표준편차 ÷ √n이고 stats.sem이 구해 줍니다. 신뢰구간은 표본평균 66.52 ± t값 × 표준오차이고, 자유도는 400 − 1 = 399입니다. scale에 표준편차를 그대로 넣으면 구간이 √400 = 20배 넓어집니다." },
+        { type: 'task', q: '아파트 자료를 행 순서대로 앞 150채는 학습용, 나머지는 평가용으로 나누시오. 학습용으로 다중선형회귀(statsmodels <code>ols</code>, price ~ area + age + dist_station)를 적합하시오.', files: ['house.csv'],
+          parts: [
+            { q: '학습용 모형의 결정계수 R² (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.947'], tol: 0.001 },
+            { q: '평가용의 RMSE (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['25.01'], tol: 0.01 },
+            { q: '평가용의 실제 가격과 예측 가격의 피어슨 상관계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.970'], tol: 0.001 }
+          ],
+          model: R`import statsmodels.formula.api as smf
+train, test = df.iloc[:150], df.iloc[150:]
+model = smf.ols('price ~ area + age + dist_station', data=train).fit()
+pred = model.predict(test)
+print(round(model.rsquared, 3))
+print(round(((test['price'] - pred) ** 2).mean() ** 0.5, 2))
+print(round(test['price'].corr(pred), 3))`,
+          e: "적합은 학습용으로만 하고, 평가용은 predict에 넣어 예측만 합니다. RMSE는 오차 제곱의 평균에 제곱근을 씌운 값이라 가격과 단위가 같습니다. iloc[:150]은 0~149번, iloc[150:]은 150번부터 끝까지라 겹치지 않습니다. RMSE를 묻는데 MSE를 적지 않도록 주의합니다." },
+        { type: 'task', q: '아파트 가격 다중선형회귀(statsmodels <code>ols</code>, price ~ area + rooms + age + dist_station)를 적합하고, 내적 표준화 잔차(<code>get_influence().resid_studentized_internal</code>)로 이상값을 찾으시오.', files: ['house.csv'],
+          parts: [
+            { q: '표준화 잔차의 절댓값이 2보다 큰 아파트 수', kind: 'num', ans: ['7'] },
+            { q: '표준화 잔차의 절댓값이 가장 큰 아파트의 house_id', kind: 'num', ans: ['92'] },
+            { q: '잔차의 표준오차(√MSE) (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['22.87'], tol: 0.01 }
+          ],
+          model: R`import numpy as np
+import statsmodels.formula.api as smf
+model = smf.ols('price ~ area + rooms + age + dist_station', data=df).fit()
+r = np.abs(model.get_influence().resid_studentized_internal)
+print((r > 2).sum())
+print(df['house_id'].iloc[r.argmax()])
+print(round(model.mse_resid ** 0.5, 2))`,
+          e: "표준화 잔차는 잔차를 그 표준오차로 나눈 값으로, 절댓값이 2나 3을 넘으면 모형에서 벗어난 관측값으로 의심합니다. 200채 가운데 7채가 2를 넘고 92번이 약 3.30으로 가장 큽니다. 잔차의 표준오차는 잔차제곱합을 자유도(200 − 5 = 195)로 나눈 mse_resid의 제곱근입니다." },
+        { type: 'task', q: '혈압 변화량(after − before)의 평균이 drug 그룹과 placebo 그룹에서 얼마나 다른지, 등분산을 가정하고 평균 차이(drug − placebo)의 95% 신뢰구간을 구하시오.', files: ['bp.csv'],
+          parts: [
+            { q: '두 그룹 평균의 차이 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['-6.32'], tol: 0.01 },
+            { q: '신뢰구간의 하한 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['-8.75'], tol: 0.01 },
+            { q: '신뢰구간의 상한 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['-3.88'], tol: 0.01 }
+          ],
+          model: R`from scipy import stats
+c = df['after'] - df['before']
+a, b = c[df['group'] == 'drug'], c[df['group'] == 'placebo']
+ci = stats.ttest_ind(a, b).confidence_interval(0.95)
+print(round(a.mean() - b.mean(), 2))
+print(round(ci.low, 2))
+print(round(ci.high, 2))`,
+          e: "ttest_ind의 결과에 confidence_interval()을 붙이면 평균 차이의 신뢰구간이 나옵니다. 구간 −8.75~−3.88에 0이 들어 있지 않으므로 유의수준 0.05의 양측 검정에서도 귀무가설을 기각합니다. drug 그룹의 혈압이 placebo 그룹보다 평균 6.32 더 내려갔다는 뜻입니다." },
+        { type: 'task', q: '대학원 지원 자료에서 출신 대학 등급(<code>rank</code>: 1~4)을 범주형으로 다루어 로지스틱 회귀(statsmodels <code>logit</code>, <code>admit ~ gre + gpa + C(rank)</code>)를 적합하시오. 기준 범주는 1등급이다.', files: ['admit.csv'],
+          parts: [
+            { q: '1등급에 대한 4등급의 오즈비 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.140'], tol: 0.001 },
+            { q: 'gpa의 오즈비 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['2.759'], tol: 0.001 },
+            { q: '모형의 AIC (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['301.95'], tol: 0.01 }
+          ],
+          model: R`import numpy as np
+import statsmodels.formula.api as smf
+model = smf.logit('admit ~ gre + gpa + C(rank)', data=df).fit(disp=0)
+odds = np.exp(model.params)
+print(round(odds['C(rank)[T.4]'], 3))
+print(round(odds['gpa'], 3))
+print(round(model.aic, 2))`,
+          e: "C(rank)는 숫자를 범주로 보아 1등급을 기준으로 2·3·4등급의 더미변수를 만듭니다. 4등급의 합격 오즈는 gre와 gpa가 같은 1등급의 0.140배입니다. rank를 숫자 그대로 넣으면 등급이 하나 바뀔 때마다 오즈가 같은 비율로 변한다고 가정하게 됩니다." },
+        { type: 'task', q: '비료(<code>fertilizer</code>: A·B·C)에 따른 수확량(<code>harvest</code>)의 일원분산분석표를 만드시오(<code>ols(\'harvest ~ C(fertilizer)\')</code>, <code>anova_lm</code>).', files: ['crop.csv'],
+          parts: [
+            { q: '집단 간 제곱합(SSB) (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['455.90'], tol: 0.01 },
+            { q: '집단 내 평균제곱(MSW) (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['20.13'], tol: 0.01 },
+            { q: '유의수준 0.05에서 F분포의 기각값(임계값) (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['3.101'], tol: 0.001 }
+          ],
+          model: R`from scipy import stats
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+table = sm.stats.anova_lm(smf.ols('harvest ~ C(fertilizer)', data=df).fit())
+print(round(table.loc['C(fertilizer)', 'sum_sq'], 2))
+print(round(table.loc['Residual', 'mean_sq'], 2))
+print(round(stats.f.ppf(0.95, 2, 87), 3))`,
+          e: "집단 간 자유도는 3 − 1 = 2, 집단 내 자유도는 90 − 3 = 87입니다. F = (455.90 ÷ 2) ÷ 20.13 = 11.326이고 기각값 3.101보다 커서 귀무가설을 기각합니다. 기각값은 오른쪽 넓이가 0.05인 자리이므로 ppf에 0.95를 넣습니다. p-value로 판단해도 결론은 같습니다." }
       ]
 
     }
