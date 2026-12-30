@@ -393,6 +393,13 @@ rs.close(); ps.close(); conn.close();
 <tr><td>서식·열거형</td><td><code>%o</code> 8진수, <code>%x</code>·<code>%X</code> 16진수(소문자·대문자), <code>%.2f</code> 소수 둘째 자리. <code>enum</code>은 0부터 시작하고, 값을 정한 다음 이름은 거기서 1씩 커짐</td></tr>
 <tr><td>형 변환</td><td><code>double d = 7 / 2;</code>는 정수 나눗셈 3이 먼저 계산되어 3.0, <code>(double)7 / 2</code>는 3.5. 숫자 문자는 <code>c - '0'</code>으로 정수가 됨</td></tr>
 <tr><td>정렬</td><td>선택 정렬(남은 것 중 최솟값을 찾아 맨 앞과 교환), 버블 정렬(인접한 두 값 비교), 삽입 정렬(앞쪽 정렬된 부분에 끼워 넣기)</td></tr>
+<tr><td>포인터와 ++</td><td><code>*p++</code>는 지금 값을 쓰고 p를 다음 칸으로, <code>*++p</code>는 p를 먼저 옮긴 뒤 읽음. <code>++*p</code>와 <code>(*p)++</code>는 p는 그대로 두고 가리키는 값을 1 올림. 포인터끼리 빼면 떨어진 칸 수</td></tr>
+<tr><td>공용체(union)</td><td>모든 멤버가 같은 메모리를 함께 써서 하나를 바꾸면 다른 멤버도 바뀜. 크기는 가장 큰 멤버에 맞춤(구조체는 멤버마다 자리가 따로 있음)</td></tr>
+<tr><td>8진수·대입·넘침</td><td><code>010</code>은 8진수 8, <code>0x10</code>은 16진수 16. <code>if (a = b)</code>는 비교가 아니라 대입이고 넣은 값이 0이 아니면 참. <code>unsigned char</code>는 0~255라 250 + 10은 4</td></tr>
+<tr><td>비트 대입</td><td><code>a ^= 3</code>, <code>a |= 8</code>, <code>a &lt;&lt;= 1</code>은 계산한 값을 a에 다시 넣음. <code>a &amp;= ~1</code>은 맨 끝 비트를 0으로 만듦</td></tr>
+<tr><td>calloc·atoi</td><td><code>calloc(n, 크기)</code>는 잡은 메모리를 0으로 채움(<code>malloc</code>은 채우지 않음). <code>atoi("12ab")</code>는 숫자로 읽을 수 있는 데까지만 바꿔 12</td></tr>
+<tr><td>매크로 인자</td><td><code>#define</code>은 글자를 그대로 바꿔 넣으므로 <code>MAX(x++, y)</code>처럼 쓰면 <code>x++</code>가 두 번 실행될 수 있음</td></tr>
+<tr><td>콤마·goto</td><td><code>for (i = 0, j = 9; i &lt; j; i++, j--)</code>는 두 변수를 함께 움직임. <code>goto 이름표;</code>는 이름표가 붙은 줄로 건너뜀</td></tr>
 </table>
 [[code]]
 /* 2진수 변환 (자주 나오는 형태) */
@@ -1104,7 +1111,134 @@ int main() {
     for (int i = 0; i < 2; i++) r += apply(ops[i], 3, 4);
     printf("%d %d", r, ops[1](ops[0](1, 2), 5));
     return 0;
-}`, ans: ["19 15"], e: "ops는 함수 포인터 배열로 ops[0]은 add, ops[1]은 mul입니다. apply(add, 3, 4) = 7, apply(mul, 3, 4) = 12라 r = 19이고, ops[1](ops[0](1, 2), 5) = mul(3, 5) = 15입니다. int (*f)(int, int)는 int 두 개를 받아 int를 돌려주는 함수를 가리키는 포인터입니다." }
+}`, ans: ["19 15"], e: "ops는 함수 포인터 배열로 ops[0]은 add, ops[1]은 mul입니다. apply(add, 3, 4) = 7, apply(mul, 3, 4) = 12라 r = 19이고, ops[1](ops[0](1, 2), 5) = mul(3, 5) = 15입니다. int (*f)(int, int)는 int 두 개를 받아 int를 돌려주는 함수를 가리키는 포인터입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+union U { int a; int b; char s[8]; };
+struct S { int a; int b; char s[8]; };
+int main() {
+    union U u;
+    u.a = 5;
+    u.b = 9;
+    printf("%d %d %d", u.a, (int)sizeof(union U), (int)sizeof(struct S));
+    return 0;
+}`, ans: ["9 8 16"], e: "공용체(union)는 모든 멤버가 같은 메모리를 함께 쓰므로 u.b에 9를 넣으면 u.a도 9입니다. 크기는 가장 큰 멤버인 char s[8]의 8바이트이고, 멤버마다 자리가 따로 있는 구조체는 4 + 4 + 8 = 16바이트입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 6;
+    a ^= 3;
+    a |= 8;
+    a &= ~1;
+    a <<= 1;
+    printf("%d %d", a, ~a);
+    return 0;
+}`, ans: ["24 -25"], e: "6 ^ 3 = 5, 5 | 8 = 13입니다. ~1은 맨 끝 비트만 0이라 13 &amp; ~1 = 12가 되고, 왼쪽으로 한 칸 밀면 24입니다. ~a는 −(a + 1)이므로 −25입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[4] = {10, 20, 30, 40};
+    int *p = a;
+    int x = *p++;
+    int y = ++*p;
+    int z = *++p;
+    (*p)++;
+    printf("%d %d %d %d %d", x, y, z, a[2], (int)(p - a));
+    return 0;
+}`, ans: ["10 21 30 31 2"], e: "*p++는 지금 값 10을 쓰고 p를 다음 칸으로 옮깁니다. ++*p는 p가 가리키는 값 20을 21로 올립니다. *++p는 p를 먼저 옮긴 뒤 30을 읽고, (*p)++는 그 칸의 값을 31로 올립니다. 포인터끼리 빼면 떨어진 칸 수인 2가 나옵니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#include <stdlib.h>
+int main() {
+    int *p = (int *)calloc(3, sizeof(int));
+    p[1] = atoi("12ab");
+    p[2] += atoi("7") + p[1];
+    printf("%d %d %d", p[0], p[1], p[2]);
+    free(p);
+    return 0;
+}`, ans: ["0 12 19"], e: "calloc은 malloc과 달리 잡은 메모리를 모두 0으로 채우므로 p[0]은 0입니다. atoi는 앞에서부터 숫자로 읽을 수 있는 데까지만 바꾸므로 \"12ab\"는 12이고, p[2]는 0 + 7 + 12 = 19입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    unsigned char a = 250, b = 3;
+    a += 10;
+    b -= 5;
+    printf("%d %d", a, b);
+    return 0;
+}`, ans: ["4 254"], e: "unsigned char는 0~255만 담으므로 256으로 나눈 나머지가 남습니다. 250 + 10 = 260은 260 − 256 = 4가 되고, 3 − 5 = −2는 −2 + 256 = 254가 됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 010, b = 0x10, c = 10;
+    printf("%d %d %d", a, b, a + b + c);
+    return 0;
+}`, ans: ["8 16 34"], e: "0으로 시작하는 정수는 8진수라 010은 8이고, 0x로 시작하면 16진수라 0x10은 16입니다. 합은 8 + 16 + 10 = 34입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 0, b = 3, r = 0;
+    if (a = b) r += 1;
+    if (a == 0) r += 10;
+    if (b = 0) r += 100;
+    printf("%d %d %d", a, b, r);
+    return 0;
+}`, ans: ["3 0 1"], e: "=는 비교가 아니라 대입이고, 대입식의 값은 넣은 값입니다. a = b는 a가 3이 되면서 참이라 r은 1이 됩니다. a는 이제 3이라 둘째 조건은 거짓이고, b = 0은 b를 0으로 바꾸면서 거짓이라 100은 더해지지 않습니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int i, j, s = 0;
+    for (i = 0, j = 9; i < j; i++, j -= 2)
+        s += j - i;
+    printf("%d %d %d", s, i, j);
+    return 0;
+}`, ans: ["18 3 3"], e: "콤마로 두 변수를 함께 움직이는 반복문입니다. (i, j)가 (0, 9), (1, 7), (2, 5)일 때 차이 9, 6, 3을 더해 18이 되고, (3, 3)에서 i &lt; j가 거짓이라 끝납니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int *next(void) {
+    static int a[2] = {0, 0};
+    a[0]++;
+    a[1] += a[0];
+    return a;
+}
+int main() {
+    int *p = next();
+    int *q = next();
+    printf("%d %d %d", p[0], q[1], p == q);
+    return 0;
+}`, ans: ["2 3 1"], e: "static 배열은 하나뿐이고 함수가 끝나도 남으므로 p와 q는 같은 배열을 가리킵니다. 첫 호출 뒤 {1, 1}, 두 번째 호출 뒤 {2, 3}이라 p[0]도 2로 보입니다. 주소가 같으니 p == q는 1입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int cnt = 0, total = 0;
+    for (int n = 2; n <= 30; n++) {
+        int s = 0;
+        for (int d = 1; d <= n / 2; d++)
+            if (n % d == 0) s += d;
+        if (s == n) { cnt++; total += n; }
+    }
+    printf("%d %d", cnt, total);
+    return 0;
+}`, ans: ["2 34"], e: "자기 자신을 뺀 약수의 합이 자신과 같은 완전수를 찾는 코드입니다. 30 이하에는 6(1 + 2 + 3)과 28(1 + 2 + 4 + 7 + 14)이 있어 개수는 2, 합은 34입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+int main() {
+    int x = 5, y = 3;
+    int m = MAX(x++, y);
+    printf("%d %d", m, x);
+    return 0;
+}`, ans: ["6 7"], e: "매크로는 글자를 그대로 바꿔 넣어 ((x++) &gt; (y) ? (x++) : (y))가 됩니다. 비교할 때 5를 쓰고 x가 6이 되며, 참이라 x++를 한 번 더 실행해 m은 6, x는 7이 됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int i = 1, s = 0;
+again:
+    s += i;
+    i += 2;
+    if (i <= 7) goto again;
+    printf("%d %d", i, s);
+    return 0;
+}`, ans: ["9 16"], e: "goto는 이름표(again:)가 붙은 곳으로 바로 건너뜁니다. i가 1, 3, 5, 7일 때 더해 s는 16이고, i가 9가 되면 조건이 거짓이라 반복이 끝납니다." }
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -1132,6 +1266,15 @@ int main() {
 <tr><td>String 불변</td><td><code>concat</code>, <code>replace</code>, <code>toUpperCase</code>는 새 문자열을 돌려줄 뿐 원래 문자열은 그대로라 다시 대입해야 바뀜. 향상된 for의 변수에 대입해도 배열은 그대로</td></tr>
 <tr><td>비트 이동·반복 제어</td><td><code>&gt;&gt;</code>는 부호를 유지, <code>&gt;&gt;&gt;</code>는 왼쪽을 0으로 채움. <code>break 이름</code>·<code>continue 이름</code>은 이름표를 붙인 바깥 반복문을 끝내거나 그 다음 회차로 감</td></tr>
 <tr><td>컬렉션·2차원 배열</td><td><code>HashSet</code>은 중복 없음·순서 없음, <code>TreeSet</code>은 정렬됨, <code>add</code>는 이미 있으면 false. <code>a.length</code>는 행 수, <code>a[i].length</code>는 그 행의 열 수, 숫자 배열의 기본값은 0</td></tr>
+<tr><td>스택·큐·우선순위 큐</td><td><code>Stack</code>은 나중에 넣은 것부터(push·pop), <code>Queue</code>는 먼저 넣은 것부터(offer·poll), <code>PriorityQueue</code>는 작은 값부터 꺼냄. <code>peek</code>은 꺼내지 않고 보기만 함</td></tr>
+<tr><td>오버로딩과 오버라이딩</td><td>오버로딩은 변수의 <b>선언 타입</b>으로 고르고, 오버라이딩한 메소드는 <b>실제 객체</b>의 것이 실행됨</td></tr>
+<tr><td>toString·instanceof</td><td>객체를 출력하거나 문자열에 붙이면 <code>toString()</code>이 불림. <code>o instanceof A</code>는 실제 객체가 A이거나 A의 자식이면 true</td></tr>
+<tr><td>익명 클래스·제네릭</td><td><code>new A() { … }</code>는 A를 상속한 이름 없는 클래스의 객체를 바로 만듦. <code>class Box&lt;T&gt;</code>의 T는 객체를 만들 때 정하는 타입</td></tr>
+<tr><td>enum·가변 인자</td><td><code>ordinal()</code>은 0부터 센 순서, <code>values()</code>는 모든 상수의 배열. <code>int... n</code>은 인자를 몇 개든 받아 배열로 만듦</td></tr>
+<tr><td>스레드</td><td><code>start()</code>는 새 스레드에서 <code>run()</code>의 내용을 실행하고, <code>join()</code>은 그 스레드가 끝날 때까지 기다림</td></tr>
+<tr><td>스트림·서식</td><td><code>filter</code>로 거르고 <code>map</code>으로 바꾼 뒤 <code>sum</code>·<code>count</code>로 모음. <code>%05d</code>는 다섯 자리로 맞추고 앞을 0으로 채움</td></tr>
+<tr><td>try-with-resources</td><td><code>try (자원 선언)</code>은 블록을 벗어날 때 자원을 연 순서의 반대로 <code>close()</code>하고, 그다음 catch와 finally를 실행</td></tr>
+<tr><td>char 계산·참조 넘기기</td><td><code>'A' + 1</code>은 정수 66, <code>(char)('A' + 1)</code>은 B. 메소드에 넘긴 <code>StringBuilder</code>는 <code>append</code>하면 원본도 바뀌지만, 매개변수에 새 객체를 대입하는 것은 밖에 영향이 없음</td></tr>
 </table>
 <div class="trap"><strong>== vs equals, 필드 vs 메소드</strong><code>==</code>는 같은 <b>객체</b>인지, <code>equals</code>는 <b>내용</b>이 같은지 봅니다. 부모 타입 변수에 자식 객체를 넣으면 <b>메소드는 자식 것</b>, <b>필드는 부모 것</b>이 쓰입니다.</div>
 `,
@@ -1816,6 +1959,165 @@ public class Main {
         System.out.println(a.length + " " + a[0].length + " " + b[1].length + " " + sum + " " + a[2][3]);
     }
 }`, ans: ['3 4 3 21 0'], e: '2차원 배열에서 a.length는 행의 수 3, a[0].length는 0행의 열 수 4입니다. b는 행마다 길이가 달라 b[1].length = 3이고, 모든 값의 합은 1 + 2 + 3 + 4 + 5 + 6 = 21입니다. new로 만든 int 배열은 0으로 채워져 a[2][3]은 0입니다.' },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class Point {
+    int x, y;
+    Point(int x, int y) { this.x = x; this.y = y; }
+    public String toString() { return "(" + x + "," + y + ")"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Point p = new Point(1, 2);
+        Point q = p;
+        q.x = 5;
+        System.out.print(p + "/" + q);
+    }
+}`, ans: ["(5,2)/(5,2)"], e: "객체를 문자열에 붙이거나 출력하면 toString()이 자동으로 호출됩니다. q = p는 같은 객체를 가리키므로 q.x를 바꾸면 p로 봐도 5입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class A { }
+class B extends A { }
+class C extends B { }
+public class Main {
+    public static void main(String[] args) {
+        A o = new B();
+        System.out.print((o instanceof A) + " " + (o instanceof B) + " " + (o instanceof C));
+    }
+}`, ans: ["true true false"], e: "instanceof는 실제 객체가 그 클래스이거나 그 자식이면 true입니다. 실제 객체는 B라서 A와 B에는 true이고, 자식인 C는 아니므로 false입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+enum Level { LOW, MID, HIGH }
+public class Main {
+    public static void main(String[] args) {
+        Level v = Level.valueOf("HIGH");
+        System.out.print(v + " " + v.ordinal() + " " + Level.values().length + " " + Level.LOW.compareTo(v));
+    }
+}`, ans: ["HIGH 2 3 -2"], e: "ordinal()은 0부터 센 순서라 HIGH는 2, values()는 모든 상수의 배열이라 길이가 3입니다. compareTo는 순서의 차이를 돌려주므로 0 − 2 = −2입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Thread t = new Thread(() -> System.out.print("T"));
+        System.out.print("A");
+        t.start();
+        t.join();
+        System.out.print("B");
+    }
+}`, ans: ["ATB"], e: "start()는 새 스레드에서 run()의 내용을 실행합니다. join()은 그 스레드가 끝날 때까지 기다리므로 T가 반드시 B보다 먼저 나옵니다. join()이 없으면 T와 B의 순서를 보장할 수 없습니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {4, 7, 2, 9, 6};
+        int s = Arrays.stream(a).filter(x -> x % 2 == 0).map(x -> x * 10).sum();
+        long c = Arrays.stream(a).filter(x -> x > 5).count();
+        System.out.print(s + " " + c);
+    }
+}`, ans: ["120 3"], e: "filter는 조건에 맞는 것만 남기고 map은 하나씩 바꿉니다. 짝수 4, 2, 6이 40, 20, 60이 되어 합은 120이고, 5보다 큰 값은 7, 9, 6의 3개입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static int sum(int... n) {
+        int s = n.length * 100;
+        for (int v : n) s += v;
+        return s;
+    }
+    public static void main(String[] args) {
+        System.out.print(sum() + " " + sum(5) + " " + sum(1, 2, 3));
+    }
+}`, ans: ["0 105 306"], e: "int... n은 인자를 몇 개든 받아 배열로 만드는 가변 인자입니다. 인자가 없으면 길이 0인 배열이라 0, 하나면 100 + 5, 셋이면 300 + 6입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+abstract class Animal {
+    abstract String sound();
+    String twice() { return sound() + sound(); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Animal() {
+            String sound() { return "Z"; }
+        };
+        System.out.print(a.twice() + a.sound());
+    }
+}`, ans: ["ZZZ"], e: "new Animal() { … }는 추상 클래스를 상속한 이름 없는 클래스(익명 클래스)를 그 자리에서 만들어 객체를 생성합니다. twice() 안에서도 재정의한 sound()가 불려 ZZ, 뒤에 Z가 하나 더 붙습니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        System.out.printf("%05d %.2f %x %s", 42, 3.14159, 255, "ok");
+    }
+}`, ans: ["00042 3.14 ff ok"], e: "%05d는 다섯 자리로 맞추고 빈 앞자리를 0으로 채웁니다. %.2f는 소수 둘째 자리까지 반올림하고, %x는 16진수라 255가 ff로 나옵니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        Stack<Integer> s = new Stack<>();
+        Queue<Integer> q = new LinkedList<>();
+        PriorityQueue<Integer> h = new PriorityQueue<>();
+        for (int v : new int[]{5, 1, 8, 3}) { s.push(v); q.offer(v); h.offer(v); }
+        s.pop(); q.poll(); h.poll();
+        System.out.print(s.peek() + " " + q.peek() + " " + h.peek());
+    }
+}`, ans: ["8 1 3"], e: "스택은 나중에 넣은 3을 꺼내 위에 8이 남고, 큐는 먼저 넣은 5를 꺼내 맨 앞이 1이 됩니다. PriorityQueue는 넣은 순서와 관계없이 가장 작은 값부터 나오므로 1을 꺼낸 뒤 3이 맨 앞입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class Res implements AutoCloseable {
+    String n;
+    Res(String n) { this.n = n; System.out.print("O" + n); }
+    public void close() { System.out.print("C" + n); }
+}
+public class Main {
+    public static void main(String[] args) {
+        try (Res a = new Res("1"); Res b = new Res("2")) {
+            System.out.print("T");
+            throw new RuntimeException();
+        } catch (RuntimeException e) {
+            System.out.print("E");
+        } finally {
+            System.out.print("F");
+        }
+    }
+}`, ans: ["O1O2TC2C1EF"], e: "try ( ) 안에서 연 자원은 블록을 벗어날 때 자동으로 close()가 불리며, 연 순서의 반대로 닫힙니다. 예외가 나도 자원을 먼저 닫고(C2, C1) 나서 catch와 finally가 실행됩니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        char c = 'A';
+        System.out.print((c + 1) + " " + (char) (c + 1) + " " + "" + c + 1);
+    }
+}`, ans: ["66 B A1"], e: "char에 정수를 더하면 int가 되어 c + 1은 66이고, (char)로 바꾸면 B입니다. 마지막은 앞에 문자열이 있어 더하지 않고 A와 1을 차례로 이어 붙입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class Box<T> {
+    private T v;
+    Box(T v) { this.v = v; }
+    T get() { return v; }
+    <R> Box<R> to(R r) { return new Box<>(r); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Box<Integer> a = new Box<>(7);
+        Box<String> b = a.to("7");
+        System.out.print((a.get() + 1) + b.get() + 1);
+    }
+}`, ans: ["871"], e: "제네릭 클래스 Box&lt;T&gt;는 객체를 만들 때 정한 타입으로 값을 다룹니다. a.get()은 Integer라 7 + 1 = 8이고, b.get()은 String이라 뒤의 1은 더해지지 않고 이어 붙어 871이 됩니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static void change(String s, StringBuilder sb) {
+        s += "X";
+        sb.append("X");
+        sb = new StringBuilder("new");
+        sb.append("Y");
+    }
+    public static void main(String[] args) {
+        String s = "a";
+        StringBuilder sb = new StringBuilder("b");
+        change(s, sb);
+        System.out.print(s + " " + sb);
+    }
+}`, ans: ["a bX"], e: "String은 바뀌지 않으므로 s += \"X\"는 새 문자열을 메소드 안의 s에만 넣습니다. StringBuilder는 append로 원본 객체가 바뀌어 bX가 되지만, 그 뒤 sb에 새 객체를 대입한 것은 메소드 안의 변수만 바꾸므로 밖에는 영향이 없습니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class A { String name() { return "a"; } }
+class B extends A { String name() { return "b"; } }
+public class Main {
+    static String f(A x) { return "A" + x.name(); }
+    static String f(B x) { return "B" + x.name(); }
+    public static void main(String[] args) {
+        A o = new B();
+        System.out.print(f(o) + " " + f((B) o));
+    }
+}`, ans: ["Ab Bb"], e: "오버로딩은 컴파일할 때 변수의 선언 타입으로 고르므로 f(o)는 f(A)입니다. 그 안의 x.name()은 오버라이딩된 메소드라 실제 객체 B의 것이 실행되어 b입니다. (B)로 형 변환하면 f(B)가 선택됩니다." }
       ] },
     { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
       lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',
@@ -1845,6 +2147,14 @@ public class Main {
 <tr><td>복사와 비교</td><td><code>==</code>는 값이 같은지, <code>is</code>는 같은 객체인지. <code>a[:]</code>는 얕은 복사라 안쪽 리스트는 함께 쓰고, <code>copy.deepcopy</code>는 안쪽까지 새로 만듦</td></tr>
 <tr><td>리스트 고치기</td><td><code>sort()</code>는 제자리 정렬 후 <code>None</code>을 돌려주고 <code>sorted()</code>는 새 리스트. <code>append(x)</code>는 x 하나를, <code>extend(x)</code>·<code>+=</code>는 x의 원소를 하나씩 붙임. <code>a[1:3] = [9]</code>처럼 슬라이스에 대입하면 그 구간을 바꾸고, <code>del a[i]</code>는 지움</td></tr>
 <tr><td>and·or·진법</td><td><code>A or B</code>는 A가 참이면 A, 아니면 B를, <code>A and B</code>는 A가 거짓이면 A, 아니면 B를 돌려줌(0·빈 문자열·빈 리스트·None은 거짓). <code>bin</code>·<code>oct</code>·<code>hex</code>는 0b·0o·0x가 붙은 문자열, <code>int("ff", 16)</code>은 16진수를 정수로</td></tr>
+<tr><td>가변 인자</td><td><code>*args</code>는 남는 위치 인자를 튜플로, <code>**kwargs</code>는 이름을 붙인 인자를 딕셔너리로 받음</td></tr>
+<tr><td>클래스 메소드·정적 메소드</td><td><code>@classmethod</code>의 첫 인자 cls는 호출한 클래스라 <code>cls.n</code>으로 클래스 변수를 다룸. <code>@staticmethod</code>는 self도 cls도 받지 않음</td></tr>
+<tr><td>데코레이터·클로저</td><td><code>@deco</code>는 <code>f = deco(f)</code>와 같아 원래 함수의 앞뒤에 일을 덧붙임. 안쪽 함수나 lambda는 바깥 변수의 값이 아니라 변수 자체를 기억하므로 부를 때의 값을 씀</td></tr>
+<tr><td>any·all·비교 잇기</td><td><code>any</code>는 하나라도 참이면, <code>all</code>은 모두 참이면 True(빈 목록은 any가 False, all이 True). <code>1 &lt; x &lt; 10</code>은 두 비교를 and로 묶은 것</td></tr>
+<tr><td>출력 서식</td><td><code>sep</code>은 값 사이, <code>end</code>는 맨 끝에 넣을 글자. <code>"%03d" % 7</code>은 007, <code>"{1}-{0}".format("a", "b")</code>는 b-a</td></tr>
+<tr><td>세고 묶기</td><td><code>d.setdefault(k, [])</code>는 k가 없으면 기본값을 넣고 그 값을 돌려줌. <code>Counter</code>는 개수를 세고 <code>most_common(1)</code>은 가장 많은 것을 돌려줌</td></tr>
+<tr><td>예외의 종류</td><td>없는 번호 IndexError, 없는 키 KeyError, 잘못된 값(<code>int("x")</code>) ValueError, 맞지 않는 형 TypeError. except는 위에서부터 처음 맞는 하나만 실행</td></tr>
+<tr><td>특수 메소드</td><td><code>len(a)</code>는 <code>__len__</code>, <code>a[i]</code>는 <code>__getitem__</code>, <code>a == b</code>는 <code>__eq__</code>, <code>a + b</code>는 <code>__add__</code>를 부름</td></tr>
 </table>
 `,
       quiz: [
@@ -2250,7 +2560,115 @@ evens = list(filter(lambda x: x % 2 == 0, nums))
 sq = list(map(lambda x: x * x, evens))
 total = reduce(lambda acc, x: acc + x, nums, 10)
 d = {k: v for k, v in zip("abc", nums) if v > 2}
-print(evens, sq, total, d)`, ans: ["[8, 6] [64, 36] 33 {'a': 3, 'b': 8}"], e: "filter는 조건이 참인 것만 남겨 [8, 6], map은 하나씩 제곱해 [64, 36]입니다. reduce는 초깃값 10에 3, 8, 1, 6, 5를 차례로 더해 33입니다. zip('abc', nums)는 짧은 쪽에 맞춰 (a, 3), (b, 8), (c, 1)만 만들고, 딕셔너리 컴프리헨션의 조건 v > 2로 c가 빠집니다." }
+print(evens, sq, total, d)`, ans: ["[8, 6] [64, 36] 33 {'a': 3, 'b': 8}"], e: "filter는 조건이 참인 것만 남겨 [8, 6], map은 하나씩 제곱해 [64, 36]입니다. reduce는 초깃값 10에 3, 8, 1, 6, 5를 차례로 더해 33입니다. zip('abc', nums)는 짧은 쪽에 맞춰 (a, 3), (b, 8), (c, 1)만 만들고, 딕셔너리 컴프리헨션의 조건 v > 2로 c가 빠집니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def f(a, *args, **kw):
+    return a + len(args) * 10 + sum(kw.values())
+
+print(f(1), f(1, 2, 3), f(1, 2, x=5, y=6))`, ans: ["1 21 22"], e: "*args는 남는 위치 인자를 튜플로, **kw는 이름을 붙인 인자를 딕셔너리로 받습니다. f(1, 2, 3)은 1 + 2 × 10 = 21, f(1, 2, x=5, y=6)은 1 + 10 + 11 = 22입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+class T:
+    n = 1
+    @classmethod
+    def up(cls, k):
+        cls.n += k
+        return cls.n
+    @staticmethod
+    def add(a, b):
+        return a + b
+
+class U(T):
+    pass
+
+print(T.up(2), U.up(5), T.n, T.add(3, 4))`, ans: ["3 8 3 7"], e: "클래스 메소드의 cls는 호출한 클래스입니다. T.up(2)는 T.n을 3으로 만들고, U.up(5)는 물려받은 3에 5를 더한 8을 U에 새로 만들므로 T.n은 3 그대로입니다. 정적 메소드는 self나 cls 없이 쓰는 함수입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def deco(f):
+    def wrap(x):
+        print("[", end="")
+        r = f(x) * 2
+        print("]", end="")
+        return r
+    return wrap
+
+@deco
+def inc(x):
+    print(x, end="")
+    return x + 1
+
+print(inc(3))`, ans: ["[3]8"], e: "@deco는 inc = deco(inc)와 같아, inc(3)을 부르면 wrap(3)이 실행됩니다. [를 찍고, 원래 함수가 3을 찍으며 4를 돌려주고, ]를 찍은 뒤 4 × 2 = 8을 돌려줘 마지막에 출력됩니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+fs = [lambda: i for i in range(3)]
+gs = [lambda x=i: x for i in range(3)]
+print([f() for f in fs], [g() for g in gs])`, ans: ["[2, 2, 2] [0, 1, 2]"], e: "fs의 함수들은 i의 값이 아니라 변수 i를 기억하므로, 부를 때는 모두 반복이 끝난 뒤의 2를 봅니다. gs는 기본값 x=i를 함수를 만드는 순간에 정해 두어 0, 1, 2가 그대로 남습니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [3, 0, 5]
+print(any(a), all(a), any([]), all([]), sum(x > 2 for x in a))`, ans: ["True False False True 2"], e: "any는 참인 것이 하나라도 있으면, all은 모두 참이면 True입니다. 0은 거짓이라 all(a)는 False입니다. 빈 목록은 any가 False, all이 True입니다. True는 1로 더해지므로 2보다 큰 값의 개수 2가 나옵니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+x = 5
+print(1 < x < 10, 10 > x > 7, 3 > 2 == True, (3 > 2) == True)`, ans: ["True False False True"], e: "비교를 이어 쓰면 and로 묶은 것과 같습니다. 3 &gt; 2 == True는 (3 &gt; 2) and (2 == True)인데 2 == True가 거짓이라 False입니다. 괄호로 먼저 계산하면 True == True라 True입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+print("a", "b", "c", sep="-", end="!")
+print(1, 2, sep="", end="")
+print(3)`, ans: ["a-b-c!123"], e: "sep은 값과 값 사이에, end는 맨 끝에 넣을 글자입니다. end를 바꾸면 줄이 바뀌지 않으므로 세 번의 출력이 한 줄로 이어집니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+print("%03d|%.1f|%s" % (7, 2.46, "ok"), "{1}-{0}-{1}".format("a", "b"))`, ans: ["007|2.5|ok b-a-b"], e: "%03d는 세 자리로 맞추며 앞을 0으로 채우고, %.1f는 소수 첫째 자리까지 반올림합니다. format의 {0}, {1}은 괄호 안 값의 번호라 순서를 바꾸거나 여러 번 쓸 수 있습니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+g = {}
+for w in ["db", "os", "dns", "oop", "ip"]:
+    g.setdefault(w[0], []).append(w)
+print(len(g), g["d"], g["o"][-1])`, ans: ["3 ['db', 'dns'] oop"], e: "setdefault(k, 기본값)은 k가 없으면 기본값을 넣고, 있으면 원래 값을 돌려줍니다. 첫 글자별로 모으면 d, o, i의 3묶음이고 d에는 db와 dns, o의 마지막은 oop입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+r = []
+for f in (lambda: [1][3], lambda: {}["k"], lambda: int("x"), lambda: (1, 2) + [3], lambda: 7):
+    try:
+        r.append(f())
+    except (IndexError, KeyError):
+        r.append("L")
+    except ValueError:
+        r.append("V")
+    except Exception:
+        r.append("E")
+print(r)`, ans: ["['L', 'L', 'V', 'E', 7]"], e: "없는 번호는 IndexError, 없는 키는 KeyError라 둘 다 L입니다. int(\"x\")는 ValueError라 V, 튜플과 리스트를 더하면 TypeError라 앞의 except에 맞지 않아 Exception에서 E가 됩니다. 마지막은 예외가 없어 7이 들어갑니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+class Bag:
+    def __init__(self, *v):
+        self.v = list(v)
+    def __len__(self):
+        return len(self.v)
+    def __getitem__(self, i):
+        return self.v[i] * 10
+    def __eq__(self, o):
+        return len(self) == len(o)
+
+a = Bag(1, 2, 3)
+b = Bag(7, 8, 9)
+print(len(a), a[1], a == b, a is b)`, ans: ["3 20 True False"], e: "len(a)는 __len__, a[1]은 __getitem__, ==는 __eq__를 부릅니다. 여기서 __eq__는 개수만 비교하므로 True이고, is는 같은 객체인지 보므로 False입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+s = "ABCDEFGH"
+print(s[6:1:-2], s[-3:-1], len(s[5:2]), len(s[2:100]))`, ans: ["GEC FG 0 6"], e: "s[6:1:-2]는 6번 G부터 뒤로 두 칸씩 가며 1번은 넣지 않아 GEC입니다. s[5:2]는 앞으로 갈 수 없어 빈 문자열이라 길이가 0입니다. 끝 번호가 길이를 넘어도 오류가 아니라 있는 데까지만 잘라 6글자입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [(x, y) for x in range(1, 4) for y in range(x, 4) if (x + y) % 2 == 0]
+print(len(a), a[1], sum(x * y for x, y in a))`, ans: ["4 (1, 3) 17"], e: "앞의 for가 바깥 반복입니다. 합이 짝수인 짝은 (1, 1), (1, 3), (2, 2), (3, 3)의 4개이고, 곱을 더하면 1 + 3 + 4 + 9 = 17입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+from collections import Counter
+c = Counter("banana")
+c.update("nnn")
+print(c["n"], c["z"], c.most_common(1), len(c), sum(c.values()))`, ans: ["5 0 [('n', 5)] 3 9"], e: "Counter는 원소마다 나온 횟수를 셉니다. banana는 a 3, n 2, b 1이고 update로 n을 3번 더 세어 5가 됩니다. 없는 원소는 오류 없이 0이며, most_common(1)은 가장 많은 것을 (값, 횟수) 튜플의 리스트로 돌려줍니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def flat(a):
+    r = []
+    for x in a:
+        if isinstance(x, list):
+            r += flat(x)
+        else:
+            r.append(x)
+    return r
+
+def depth(a):
+    return 1 + max([depth(x) for x in a if isinstance(x, list)], default=0)
+
+v = [1, [2, [3, 4]], [5]]
+print(flat(v), depth(v), len(v))`, ans: ["[1, 2, 3, 4, 5] 3 3"], e: "flat은 원소가 리스트면 자기 자신을 다시 불러 풀어냅니다. depth는 안쪽 리스트의 깊이 중 가장 큰 값에 1을 더하므로 [3, 4]까지 세 겹이라 3입니다. len(v)는 바깥 원소만 세어 3입니다." }
       ] }
   ] },
   // ============================================================ 4. SQL 작성
@@ -2305,6 +2723,14 @@ print(evens, sq, total, d)`, ans: ["[8, 6] [64, 36] 33 {'a': 3, 'b': 8}"], e: "f
 <tr><td>지우기</td><td><code>DELETE</code>(DML, 행 단위, 롤백 가능) / <code>TRUNCATE</code>(DDL, 모든 행, 구조는 남음) / <code>DROP</code>(테이블 자체를 없앰)</td></tr>
 <tr><td>제약조건</td><td><code>PRIMARY KEY</code>, <code>UNIQUE</code>(중복 불가, NULL 허용), <code>NOT NULL</code>, <code>DEFAULT 'B'</code>(값을 안 넣으면 기본값), <code>CHECK (점수 BETWEEN 0 AND 100)</code>, <code>FOREIGN KEY (학과) REFERENCES 학과(학과) ON DELETE CASCADE</code>(함께 삭제)·<code>SET NULL</code>(NULL로)</td></tr>
 <tr><td>순위 함수</td><td><code>RANK() OVER (ORDER BY 학점 DESC)</code>는 동점 뒤 순위를 건너뜀(1, 1, 3), <code>DENSE_RANK()</code>는 건너뛰지 않음(1, 1, 2), <code>ROW_NUMBER()</code>는 동점도 1, 2, 3. <code>PARTITION BY 학과</code>를 넣으면 학과마다 따로 매김</td></tr>
+<tr><td>누적·앞뒤 행</td><td><code>SUM(점수) OVER (ORDER BY 학번)</code>은 그 행까지의 누적 합. <code>LAG(점수)</code>는 앞 행, <code>LEAD(점수)</code>는 다음 행의 값</td></tr>
+<tr><td>소계</td><td><code>GROUP BY ROLLUP(학과, 학년)</code>은 학과별 소계와 총계를 더함. <code>CUBE</code>는 학년별 소계까지 모든 조합. <code>GROUPING SETS</code>는 원하는 묶음만</td></tr>
+<tr><td>MERGE</td><td><code>MERGE INTO 표 USING 원본 ON (조건) WHEN MATCHED THEN UPDATE … WHEN NOT MATCHED THEN INSERT …</code>. 있으면 고치고 없으면 넣음</td></tr>
+<tr><td>뷰 제한</td><td><code>WITH CHECK OPTION</code>은 뷰의 조건에 맞지 않는 값을 넣거나 고치지 못하게 하고, <code>WITH READ ONLY</code>(Oracle)는 조회만 되게 함</td></tr>
+<tr><td>열 이름 바꾸기</td><td><code>ALTER TABLE 학생 RENAME COLUMN 점수 TO 성적</code></td></tr>
+<tr><td>일부 행만</td><td><code>LIMIT 2 OFFSET 1</code>은 1행을 건너뛰고 2행(MySQL·PostgreSQL). 표준은 <code>FETCH FIRST 2 ROWS ONLY</code></td></tr>
+<tr><td>함수</td><td><code>SUBSTR(문자열, 시작, 개수)</code>는 1부터 셈, <code>LENGTH</code>는 글자 수, <code>ROUND(값, 1)</code>은 소수 첫째 자리까지. <code>||</code>는 문자열 잇기(MySQL은 <code>CONCAT</code>)</td></tr>
+<tr><td>재귀 쿼리</td><td><code>WITH RECURSIVE T(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM T WHERE n &lt; 5)</code>는 1부터 5까지 만듦</td></tr>
 </table>
 
 [[code]]
@@ -2331,6 +2757,9 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
 <tr><td>CROSS JOIN</td><td>왼쪽 행 수 × 오른쪽 행 수</td><td>학생 × 학과 = 5 × 3 = <b>15</b></td></tr>
 <tr><td>INNER JOIN</td><td>조건이 맞는 짝만. 한 행이 여러 행과 맞으면 그 수만큼 늘어남</td><td>학생 JOIN 수강 ON 학번 = <b>6</b>(김가·정마는 2번씩, 최라는 빠짐)</td></tr>
 <tr><td>LEFT OUTER JOIN</td><td>INNER JOIN 결과 + 왼쪽에서 짝이 없는 행(오른쪽 열은 NULL)</td><td>학생 LEFT JOIN 수강 = 6 + 최라 1 = <b>7</b>, 학과 LEFT JOIN 학생 = 5 + 기계 1 = <b>6</b></td></tr>
+<tr><td>RIGHT / FULL OUTER JOIN</td><td>RIGHT는 오른쪽 행을 모두, FULL은 양쪽 행을 모두 남김</td><td>학생 RIGHT JOIN 학과 = 5 + 기계 1 = <b>6</b></td></tr>
+<tr><td>NATURAL JOIN</td><td>이름이 같은 열로 자동으로 이음. <code>USING (학과)</code>는 그 열을 직접 정함</td><td>학생 NATURAL JOIN 학과 = <b>5</b></td></tr>
+<tr><td>셀프 조인</td><td>같은 표에 별칭을 둘 붙여 이음</td><td>학과가 같고 a.학번 &lt; b.학번 = 3 + 1 = <b>4</b></td></tr>
 <tr><td>GROUP BY</td><td>묶는 열의 서로 다른 값의 수(HAVING이 있으면 그중 조건을 만족하는 그룹만)</td><td>GROUP BY 학과 = <b>2</b>, GROUP BY 학년 = <b>3</b></td></tr>
 <tr><td>DISTINCT</td><td>중복을 뺀 서로 다른 값(조합)의 수</td><td>DISTINCT 학과 = <b>2</b></td></tr>
 <tr><td>UNION / UNION ALL</td><td>UNION은 합친 뒤 중복 제거, UNION ALL은 두 행 수의 합</td><td>학생.학과 UNION 학과.학과 = <b>3</b>, UNION ALL = 5 + 3 = <b>8</b></td></tr>
@@ -2346,6 +2775,8 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
 <tr><td><code>LIKE</code></td><td><code>%</code>는 0글자 이상, <code>_</code>는 <b>정확히 한 글자</b></td><td>이름 LIKE '_나' → 이나</td></tr>
 <tr><td><code>IN</code> / <code>NOT IN</code></td><td>목록 안의 값 / 목록에 없는 값. NULL인 행은 어느 쪽에도 나오지 않음</td><td>점수 NOT IN (85, 90) → 박다, 정마(최라는 빠짐)</td></tr>
 <tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>NULL인지 확인. <code>= NULL</code>은 결과가 참도 거짓도 아닌 UNKNOWN이라 어떤 행도 나오지 않음</td><td>점수 IS NULL → 최라</td></tr>
+<tr><td>NOT IN과 NULL</td><td>서브쿼리 결과에 NULL이 하나라도 있으면 NOT IN은 한 행도 나오지 않음</td><td>점수 NOT IN (전자과 점수 90, NULL) → 0명</td></tr>
+<tr><td>LIKE … ESCAPE</td><td>ESCAPE로 정한 글자 바로 뒤의 %·_는 글자 그대로 비교</td><td>LIKE '%#%%' ESCAPE '#' → % 글자가 들어 있는 값</td></tr>
 <tr><td><code>EXISTS</code> / <code>NOT EXISTS</code></td><td>서브쿼리 결과가 한 행이라도 있으면 참</td><td>수강 기록이 있는 학생 → 4명, NOT EXISTS → 최라</td></tr>
 <tr><td><code>&gt; ALL</code> / <code>&gt; ANY</code></td><td>서브쿼리의 <b>최댓값</b>보다 큼 / <b>최솟값</b>보다 큼</td><td>컴퓨터과 점수(85, 70, 95)에 대해 &gt; ALL → 0명, &gt; ANY → 김가, 이나, 정마</td></tr>
 <tr><td>집계 함수와 NULL</td><td>SUM·AVG·MAX·MIN·COUNT(열)은 NULL을 빼고 계산</td><td>SUM 340, AVG 340 / 4 = 85, COUNT(*) 5, COUNT(점수) 4</td></tr>
@@ -2467,7 +2898,24 @@ ORDER BY 이름;`, ans: ["이나, 정마", "이나 정마"], e: "PARTITION BY �
         { type: 'short', q: "사용자 김에게 학생 테이블의 SELECT 권한을 주면서, 김이 이 권한을 다른 사용자에게 다시 줄 수 있게 하려고 한다. 빈칸에 들어갈 말을 쓰시오.<br><code>GRANT SELECT ON 학생 TO 김 ( ① );</code>", ans: ["WITH GRANT OPTION"], e: "WITH GRANT OPTION을 붙이면 받은 사용자가 그 권한을 남에게 다시 줄 수 있습니다. 회수할 때 REVOKE SELECT ON 학생 FROM 김 CASCADE로 하면 김이 남에게 준 권한까지 함께 회수됩니다. 역할(ROLE)을 줄 때는 WITH ADMIN OPTION을 씁니다." },
         { type: 'short', q: "회원 테이블을 만들 때 이메일은 중복될 수 없고, 등급은 값을 넣지 않으면 B가 들어가게 하려고 한다. 빈칸 ①, ②에 들어갈 제약조건 키워드를 순서대로 쓰시오.<br><code>CREATE TABLE 회원 (아이디 VARCHAR(20) PRIMARY KEY, 이메일 VARCHAR(50) ( ① ), 등급 CHAR(1) ( ② ) 'B');</code>", ans: ["UNIQUE, DEFAULT", "UNIQUE DEFAULT", "① UNIQUE ② DEFAULT"], e: "중복을 막는 것은 UNIQUE(NULL은 허용), 기본값은 DEFAULT입니다. 기본키(PRIMARY KEY)는 UNIQUE에 NOT NULL까지 더한 것이고, 값의 범위를 제한하려면 CHECK (등급 IN ('A', 'B', 'C'))처럼 씁니다." },
         { type: 'short', q: "학생 테이블의 학과가 학과 테이블을 참조할 때, 참조하던 학과 행이 삭제되면 학생의 학과 값을 NULL로 바꾸려고 한다. 빈칸에 들어갈 말을 쓰시오.<br><code>FOREIGN KEY (학과) REFERENCES 학과(학과) ON DELETE ( ① )</code>", ans: ["SET NULL"], e: "ON DELETE SET NULL은 부모 행이 지워지면 자식의 외래키를 NULL로, ON DELETE CASCADE는 자식 행도 함께 지웁니다. 아무것도 쓰지 않으면(NO ACTION·RESTRICT) 참조하는 자식이 있는 부모 행은 지울 수 없습니다." },
-        { type: 'short', q: "테이블의 구조는 남기고 모든 행을 한 번에 지우는 DDL 명령으로, DELETE와 달리 행마다 로그를 남기지 않아 빠르지만 ROLLBACK으로 되돌릴 수 없는(Oracle 기준) 것은?", ans: ["TRUNCATE", "TRUNCATE TABLE"], e: "TRUNCATE TABLE 학생은 모든 행을 지우고 저장 공간을 비우지만 테이블 구조는 남깁니다. DELETE FROM 학생은 DML이라 조건을 걸 수 있고 롤백할 수 있으며, DROP TABLE 학생은 구조까지 없앱니다." }
+        { type: 'short', q: "테이블의 구조는 남기고 모든 행을 한 번에 지우는 DDL 명령으로, DELETE와 달리 행마다 로그를 남기지 않아 빠르지만 ROLLBACK으로 되돌릴 수 없는(Oracle 기준) 것은?", ans: ["TRUNCATE", "TRUNCATE TABLE"], e: "TRUNCATE TABLE 학생은 모든 행을 지우고 저장 공간을 비우지만 테이블 구조는 남깁니다. DELETE FROM 학생은 DML이라 조건을 걸 수 있고 롤백할 수 있으며, DROP TABLE 학생은 구조까지 없앱니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오.<br><code>SELECT d.학과 FROM 학생 s RIGHT JOIN 학과 d ON s.학과 = d.학과 WHERE s.학번 IS NULL;</code>", ans: ["기계"], e: "RIGHT JOIN은 오른쪽 표(학과)의 행을 모두 남기고, 짝이 없으면 왼쪽 열을 NULL로 채웁니다. 학생이 없는 학과는 기계뿐입니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 행 수는?<br><code>SELECT * FROM (SELECT * FROM 학생 WHERE 학년 = 3) s FULL OUTER JOIN (SELECT * FROM 수강 WHERE 과목 = 'DB') c ON s.학번 = c.학번;</code>", ans: ["4"], e: "왼쪽은 3학년인 2번·3번, 오른쪽은 DB를 듣는 1번·2번·5번입니다. 짝이 맞는 행은 2번의 1개이고, 왼쪽에만 있는 3번과 오른쪽에만 있는 1번·5번도 NULL로 채워 남기므로 1 + 1 + 2 = 4행입니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 NATURAL JOIN 학과 WHERE 건물 = 'IT관' ORDER BY 학번;</code>", ans: ["이나, 최라"], e: "NATURAL JOIN은 두 표에서 이름이 같은 열(여기서는 학과)을 자동으로 조인 조건으로 씁니다. 건물이 IT관인 학과는 전자이므로 이나와 최라가 나옵니다. JOIN 학과 USING (학과)로 써도 같습니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 a JOIN 학생 b ON a.학과 = b.학과 AND a.학번 &lt; b.학번;</code>", ans: ["4"], e: "같은 표에 별칭을 두 개 붙여 잇는 셀프 조인입니다. 학번이 작은 쪽을 앞에 두어 같은 학과의 두 사람을 한 번씩만 짝지으므로 컴퓨터 3명에서 3쌍, 전자 2명에서 1쌍으로 4입니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL이 출력하는 행은 모두 몇 개인가?<br><code>SELECT 학과, 학년, COUNT(*) FROM 학생 GROUP BY ROLLUP(학과, 학년);</code>", ans: ["7", "7개", "7행"], e: "ROLLUP(학과, 학년)은 (학과, 학년)별 집계에 학과별 소계와 전체 총계를 더합니다. (컴퓨터, 2), (컴퓨터, 3), (전자, 1), (전자, 3)의 4행 + 학과 소계 2행 + 총계 1행 = 7행입니다." },
+        { type: 'short', q: "GROUP BY에서 ( ① )(학과, 학년)은 (학과, 학년)별 집계와 학과별 소계, 전체 총계를 구하고, ( ② )(학과, 학년)은 여기에 학년별 소계까지 더해 가능한 모든 조합을 집계한다. 빈칸 ①, ②에 들어갈 함수를 순서대로 쓰시오.", ans: ["ROLLUP, CUBE", "ROLLUP CUBE"], e: "ROLLUP은 오른쪽 열부터 하나씩 빼며 소계를 만들고, CUBE는 모든 조합의 소계를 만듭니다. 원하는 묶음만 골라 집계하려면 GROUPING SETS를 씁니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 쓰시오. (여러 행이면 쉼표로 구분)<br><code>SELECT 이름 FROM 학생 WHERE 점수 IS NOT NULL ORDER BY 점수 DESC LIMIT 2 OFFSET 1;</code>", ans: ["이나, 김가"], e: "점수가 높은 순은 정마 95, 이나 90, 김가 85, 박다 70입니다. OFFSET 1로 첫 행을 건너뛰고 LIMIT 2로 두 행을 가져옵니다. LIMIT은 MySQL·PostgreSQL의 문법이고, 표준 SQL은 FETCH FIRST 2 ROWS ONLY를 씁니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT 차이 FROM (SELECT 이름, 점수 - LAG(점수) OVER (ORDER BY 점수) AS 차이 FROM 학생 WHERE 점수 IS NOT NULL) T WHERE 이름 = '김가';</code>", ans: ["15"], e: "LAG는 정해 둔 순서에서 바로 앞 행의 값을 가져옵니다. 점수 순은 박다 70, 김가 85, 이나 90, 정마 95이므로 김가의 차이는 85 − 70 = 15입니다. 다음 행의 값은 LEAD로 가져옵니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT 누적 FROM (SELECT 학번, SUM(점수) OVER (ORDER BY 학번) AS 누적 FROM 학생) T WHERE 학번 = 3;</code>", ans: ["245"], e: "집계 함수에 OVER (ORDER BY …)를 붙이면 행을 묶지 않고 처음부터 그 행까지 더한 누적 합이 나옵니다. 학번 3까지는 85 + 90 + 70 = 245입니다." },
+        { type: 'short', q: "다음 SQL의 결과 값은?<br><code>WITH RECURSIVE T(n) AS (SELECT 1 UNION ALL SELECT n + 2 FROM T WHERE n &lt; 9) SELECT SUM(n) FROM T;</code>", ans: ["25"], e: "WITH RECURSIVE는 자기 자신을 다시 읽으며 행을 늘리는 재귀 쿼리입니다. 1에서 시작해 n &lt; 9인 동안 2씩 커지므로 1, 3, 5, 7, 9가 만들어지고 합은 25입니다." },
+        { type: 'short', q: "같은 학번이 이미 있으면 점수를 고치고, 없으면 새로 넣는 작업을 한 문장으로 처리하려고 한다. 빈칸 ①, ②에 알맞은 말을 순서대로 쓰시오.<br><code>( ① ) INTO 학생 s USING 새점수 n ON (s.학번 = n.학번) WHEN MATCHED THEN UPDATE SET s.점수 = n.점수 WHEN ( ② ) THEN INSERT (학번, 점수) VALUES (n.학번, n.점수);</code>", ans: ["MERGE, NOT MATCHED", "MERGE NOT MATCHED"], e: "MERGE는 조건에 맞는 행이 있으면(WHEN MATCHED) UPDATE, 없으면(WHEN NOT MATCHED) INSERT를 실행합니다. INSERT·UPDATE·DELETE와 함께 DML에 속합니다." },
+        { type: 'short', q: "뷰를 통해 데이터를 넣거나 고칠 때, 뷰를 정의한 WHERE 조건에 맞지 않는 값은 거부하도록 하려고 한다. 빈칸에 들어갈 말을 쓰시오.<br><code>CREATE VIEW V3 AS SELECT * FROM 학생 WHERE 학년 = 3 ( ① );</code>", ans: ["WITH CHECK OPTION"], e: "WITH CHECK OPTION을 붙이면 V3에 학년이 2인 행을 넣거나 학년을 2로 고치는 일이 거부됩니다. 조회만 되게 하려면 WITH READ ONLY(Oracle)를 붙입니다." },
+        { type: 'short', q: "다음 SQL의 결과 값은? (SUBSTR의 위치는 1부터 세고, ||는 문자열을 잇는 연산자)<br><code>SELECT SUBSTR('정보처리기사', 3, 2) || LENGTH('정보처리기사');</code>", ans: ["처리6"], e: "SUBSTR('정보처리기사', 3, 2)는 3번째 글자부터 2글자라 처리이고, LENGTH는 글자 수 6입니다. 둘을 ||로 이으면 처리6입니다. MySQL에서는 ||가 OR로 쓰이므로 CONCAT 함수로 잇습니다." },
+        { type: 'short', q: "할인율 열에서 % 기호가 들어 있는 값을 찾으려고 한다. %가 와일드카드가 아니라 글자 그대로 쓰이게 하도록 빈칸에 들어갈 말을 쓰시오.<br><code>SELECT * FROM 상품 WHERE 할인율 LIKE '%#%%' ( ① ) '#';</code>", ans: ["ESCAPE"], e: "ESCAPE로 정한 글자(#) 바로 뒤의 %나 _는 와일드카드가 아니라 글자 그대로 비교합니다. 그래서 #%는 % 글자이고, 앞뒤의 %는 여전히 0글자 이상을 뜻합니다." },
+        { type: 'short', q: "학생 테이블의 열 이름 \"점수\"를 \"성적\"으로 바꾸는 SQL을 쓰시오.", ans: ["ALTER TABLE 학생 RENAME COLUMN 점수 TO 성적;"], e: "열 이름은 ALTER TABLE 테이블 RENAME COLUMN 옛이름 TO 새이름으로 바꿉니다. 열의 자료형을 바꾸는 것은 MODIFY(Oracle·MySQL) 또는 ALTER COLUMN입니다." },
+        { type: 'short', q: "예제 수강 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT ROUND(AVG(학점), 1) FROM 수강;</code>", ans: ["3.7"], e: "학점의 합은 4.0 + 3.5 + 3.0 + 4.5 + 4.5 + 2.5 = 22이고, 6으로 나누면 3.666…입니다. ROUND(값, 1)은 소수 첫째 자리까지 반올림하므로 3.7입니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 점수 NOT IN (SELECT 점수 FROM 학생 WHERE 학과 = '전자');</code>", ans: ["0"], e: "서브쿼리의 결과는 90과 NULL입니다. NOT IN은 목록의 모든 값과 다른지 확인하는데, NULL과의 비교는 참도 거짓도 아닌 UNKNOWN이라 어떤 행도 조건을 만족하지 못해 0입니다. 서브쿼리에 점수 IS NOT NULL을 넣거나 NOT EXISTS를 쓰면 피할 수 있습니다." }
       ] },
     { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술', '키와 무결성', '관계대수·정규화 계산'],
       lead: '관계대수 기호, 정규화 단계, 이상 현상을 실기 단답형으로 연습합니다. 조인 결과·후보키·정규형을 직접 구하는 계산 문제도 여기서 풉니다.',

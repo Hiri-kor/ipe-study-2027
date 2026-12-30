@@ -1834,6 +1834,7 @@ IPE.easy = {
 <ul>
 <li><code>*(p + 1)</code>: <b>한 칸 옆집</b>의 값. 20이에요</li>
 <li><code>*p + 1</code>: 지금 집의 값에 <b>1을 더한 것</b>. 11이에요</li>
+<li><code>*p++</code>: 지금 집의 값을 읽고 <b>옆집으로 이사</b>. <code>(*p)++</code>: 이사하지 않고 지금 집의 값만 1 올리기</li>
 </ul>
 <h3>값 전달과 주소 전달</h3>
 <p>시험지를 <b>복사해서</b> 주면 친구가 낙서해도 내 것은 그대로예요(값 전달). <b>원본이 있는 곳</b>을 알려 주면 내 시험지가 바뀌어요(주소 전달). 함수에 <code>&amp;a</code>를 넘기면 원본이 바뀔 수 있어요.</p>
@@ -1844,6 +1845,10 @@ IPE.easy = {
 <li><b>switch</b>: <code>break</code>가 없으면 아래 칸까지 계속 실행돼요</li>
 <li><b>구조체 포인터</b>: <code>p-&gt;이름</code>처럼 화살표로 꺼내요</li>
 <li><code>sizeof</code>는 바이트 수, <code>strlen</code>은 글자 수예요. <code>"hello"</code>는 strlen이 5이지만, 배열에 담으면 끝 표시 <code>\0</code>까지 6칸이에요</li>
+<li><b>공용체(union)</b>: 방 하나를 여럿이 같이 쓰는 집이에요. 한 사람이 방을 바꾸면 모두의 방이 바뀌어요. 구조체는 각자 방이 있어요</li>
+<li><code>if (a = b)</code>: 등호가 하나면 비교가 아니라 <b>넣기</b>예요. b가 0이 아니면 참이 돼요</li>
+<li><code>010</code>: 앞에 0이 붙으면 8진수라 10이 아니라 <b>8</b>이에요</li>
+<li><b>unsigned char</b>: 255 다음은 다시 0이 되는 계기판이에요. 250에서 10을 더 가면 4예요</li>
 </ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b><code>*p + 1</code>은 값에 1, <code>*(p + 1)</code>은 다음 칸의 값</b>. 줄바꿈과 띄어쓰기도 답이니 출력 모양 그대로 써야 해요.</div>`,
   'p-3-2': R`
@@ -1873,6 +1878,11 @@ IPE.easy = {
 <li><code>print</code>는 줄을 안 바꾸고 <code>println</code>은 바꿔요</li>
 <li><b>HashSet</b>은 겹치는 것을 안 받아요. 이미 있으면 <code>add</code>가 false예요</li>
 <li>정수끼리 나누면 double에 담아도 소수점은 이미 사라졌어요</li>
+<li><b>스택</b>은 쌓은 접시라 나중 것부터, <b>큐</b>는 줄 서기라 먼저 온 것부터, <b>PriorityQueue</b>는 작은 값부터 나와요</li>
+<li><b>오버로딩</b>은 이름표(선언 타입)를 보고 고르고, <b>오버라이딩</b>은 진짜 들어 있는 것이 실행돼요</li>
+<li><code>o instanceof A</code>는 "진짜로 A의 가족(A이거나 자식)이야?"라고 묻는 거예요</li>
+<li><code>join()</code>은 친구가 일을 끝낼 때까지 기다리는 거예요. 그래서 그 뒤의 출력은 항상 나중에 나와요</li>
+<li><code>'A' + 1</code>은 글자 B가 아니라 숫자 66이에요. B로 보려면 <code>(char)</code>를 붙여요</li>
 </ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b>메소드는 실제 객체 것, 필드는 선언한 타입 것</b>. 생성자는 부모 → 자식. <b>==는 같은 객체인지, equals는 내용이 같은지</b>예요.</div>`,
   'p-3-3': R`
@@ -1904,6 +1914,14 @@ IPE.easy = {
 <p><code>lambda x: x * 2</code>는 이름 없는 작은 함수예요. <code>map</code>은 모두에게 적용하기, <code>filter</code>는 맞는 것만 남기기예요.</p>
 <h3>클래스</h3>
 <p><code>__init__</code>은 태어날 때 실행되는 것, <code>self</code>는 '나 자신'이에요. <code>self.total = 100</code>이라고 하면 모두가 함께 쓰는 값이 바뀌는 것이 아니라 <b>내 것이 새로 생겨요</b>.</p>
+<h3>조금 더 어려운 모양</h3>
+<ul>
+<li><code>*args</code>는 남은 것을 모두 담는 바구니, <code>**kwargs</code>는 이름표가 붙은 것을 담는 바구니예요</li>
+<li><b>데코레이터</b>(<code>@이름</code>)는 선물 포장이에요. 원래 함수는 그대로 두고 앞뒤에 할 일을 덧붙여요</li>
+<li><code>any</code>는 한 명이라도 손들면 참, <code>all</code>은 모두 손들어야 참이에요</li>
+<li><code>sep</code>은 값 사이에, <code>end</code>는 맨 끝에 넣는 글자예요. <code>end=""</code>이면 줄이 안 바뀌어요</li>
+<li><b>except</b>는 위에서부터 보고 처음 맞는 하나만 실행해요. 없는 번호는 IndexError, 없는 키는 KeyError예요</li>
+</ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b><code>a[1:4]</code>에 4번은 안 들어가요</b>. <code>b = a</code>는 같은 것을 가리켜요. <code>-7 // 2</code>는 -4. <code>print(a, b)</code>는 사이에 빈칸이 들어가요.</div>`,
   'p-4-1': R`
 <p class="gist">SQL을 <b>직접 쓰고</b>, 결과가 <b>몇 줄인지, 값이 얼마인지</b> 계산하는 연습이에요. 아래 이야기는 자세한 설명에 있는 학생·학과·수강 표로 해요.</p>
@@ -1924,6 +1942,9 @@ IPE.easy = {
 <li><b>LEFT JOIN</b>: 위의 6줄 + 수강이 없는 학생 1명 = 7줄. 짝이 없는 칸은 NULL이에요</li>
 <li><b>GROUP BY 학과</b>: 학과 종류만큼. 2줄</li>
 <li><b>UNION</b>은 겹치면 한 번만, <b>UNION ALL</b>은 그대로 다</li>
+<li><b>RIGHT JOIN</b>은 오른쪽 표를 모두, <b>FULL JOIN</b>은 양쪽을 모두 남겨요</li>
+<li><b>셀프 조인</b>: 같은 표를 두 장 복사해 짝짓기. 같은 반 친구끼리 짝을 지을 때 써요</li>
+<li><b>ROLLUP</b>: 영수증처럼 묶음마다 소계를 넣고 맨 끝에 총계를 넣어요. <b>CUBE</b>는 가능한 소계를 모두 넣어요</li>
 </ul>
 <h3>NULL은 '0'이 아니라 '모름'</h3>
 <p>시험을 안 본 학생의 점수는 0점이 아니라 <b>모르는 것</b>이에요. 그래서 평균에서 빼요. 5명 중 1명이 NULL이면 340 ÷ <b>4</b> = 85예요. 5로 나누면 틀려요.</p>
@@ -1931,6 +1952,7 @@ IPE.easy = {
 <li><code>COUNT(*)</code>는 줄을 세니까 5</li>
 <li><code>COUNT(점수)</code>는 점수가 있는 줄만 세니까 4</li>
 <li><code>= NULL</code>로 비교하면 한 줄도 안 나와요</li>
+<li><code>NOT IN</code> 목록에 NULL이 끼면 한 줄도 안 나와요. "모르는 값과 다르다"고 장담할 수 없어서예요</li>
 </ul>
 <h3>자주 나오는 조건</h3>
 <ul>
@@ -1941,6 +1963,13 @@ IPE.easy = {
 </ul>
 <h3>권한과 되돌리기</h3>
 <p><code>GRANT</code>는 권한 주기, <code>REVOKE</code>는 빼앗기예요. <code>ROLLBACK TO A</code>는 게임을 A 저장 지점부터 다시 하는 것과 같아서, A 이전에 한 일은 남아요.</p>
+<h3>앞줄 보기와 한 번에 처리하기</h3>
+<ul>
+<li><code>SUM(점수) OVER (ORDER BY 학번)</code>: 통장 잔액처럼 그 줄까지 더한 값</li>
+<li><code>LAG</code>는 바로 앞줄, <code>LEAD</code>는 바로 다음 줄의 값</li>
+<li><code>MERGE</code>: 출석부에 이름이 있으면 고치고, 없으면 새로 적기</li>
+<li><code>LIMIT 2 OFFSET 1</code>: 한 줄 건너뛰고 두 줄만 보기</li>
+</ul>
 <div class="memo"><strong>이것만은 기억하기</strong>실행 순서는 <b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</b>. <b>AVG와 COUNT(열)는 NULL을 빼고, COUNT(*)만 다 세요</b>.</div>`,
   'p-4-2': R`
 <p class="gist">표에서 원하는 것을 뽑는 <b>수학 기호</b>를 쓰고, 표가 <b>어디까지 잘 나뉘었는지</b> 판단하는 연습이에요.</p>
