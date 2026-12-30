@@ -258,7 +258,7 @@ IPE.add({ id: 'x', no: 9, kind: 'practical', title: '실기 시험용', desc: ''
     ok(marks.some(m => mark.test(m)), `검색 "${w}" ` + JSON.stringify(marks.slice(0, 3)));
   }
   ok(/검색.*빅데이터분석기사 2027 학습노트$/.test(await page.title()), '빅분기 화면 제목');
-  await page.setViewport({ width: 390, height: 800 }); await go(page, '#/p/p-2-1', 80);
+  await page.setViewport({ width: 390, height: 800 }); await go(page, '#/p/s2-1-2', 80);
   const wraps = await page.$$eval('.table-wrap', ts => ts.filter(t => t.offsetParent).map(t => [t.scrollWidth > t.clientWidth, t.tabIndex === 0 && t.getAttribute('role') === 'group' && !!t.getAttribute('aria-label')]));
   ok(wraps.some(t => t[0]) && wraps.every(t => t[0] === t[1]), '넘치는 표만 초점을 받음 ' + wraps.filter(t => t[0]).length + '/' + wraps.length);
   await page.close();

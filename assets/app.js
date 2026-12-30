@@ -99,6 +99,17 @@
       return '<pre class="code"><code>' + esc(body) + '</code></pre>';
     }).replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table-wrap"><table>$1</table></div>');
   }
+  // 개념 본문의 표에서, 띄어쓰기 없이 길게 이어진 말(SELECT·INSERT·UPDATE)은 기호 자리에서 줄을 바꿀 수 있게 한다.
+  // 좁은 화면에서 표가 옆으로 넘치지 않게 하는 것이라 화면에 그릴 때만 쓴다(검색에 쓰는 글에는 넣지 않는다)
+  function soft(html) {
+    return html.replace(/<table>[\s\S]*?<\/table>/g, function (t) {
+      return t.replace(/>[^<]+/g, function (s) {
+        return s.replace(/[^\s>]{12,}/g, function (w) {
+          return w.replace(/[·\/,_=](?=.)|\.(?=[a-z])|[^(](?=\((?!\)))/g, '$&<wbr>').replace(/[A-Za-z]{14,}/g, function (x) { return x.replace(/[a-z](?=[A-Z])/g, '$&<wbr>'); });
+        });
+      });
+    });
+  }
   function trimCode(code) { return code.replace(/^\n/, '').replace(/\n\s*$/, ''); }
   function codeBlock(code) { return code ? '<pre class="code"><code>' + esc(trimCode(code)) + '</code></pre>' : ''; }
   // 실기 작업형(type 'task'·'project')의 데이터 파일. 받기 링크와, 공개 주소에서 읽는 Colab용 코드(EXAM.files)
@@ -1069,8 +1080,8 @@
       '<h1>' + esc(p.sub.title) + '</h1>' + (p.sub.lead ? '<p class="lead">' + p.sub.lead + '</p>' : '') +
       ((p.sub.topics || []).length ? '<ul class="topics" aria-label="세세항목">' + p.sub.topics.map(function (t, i) { return '<li><a href="#" data-t="' + i + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>' : '') +
       (IPE.easy[id] ? '<div class="ver" role="group" aria-label="설명 고르기"><button type="button" class="btn" data-ver="full">자세한 설명</button><button type="button" class="btn" data-ver="easy">쉬운 설명</button></div>' : '') +
-      '<div class="content">' + prep(p.sub.html) + '</div>' +
-      (IPE.easy[id] ? '<div class="content easy" hidden>' + prep(IPE.easy[id]) + '<p><button type="button" class="btn" id="toFull">자세한 설명으로 이어서 보기</button></p></div>' : '');
+      '<div class="content">' + soft(prep(p.sub.html)) + '</div>' +
+      (IPE.easy[id] ? '<div class="content easy" hidden>' + soft(prep(IPE.easy[id])) + '<p><button type="button" class="btn" id="toFull">자세한 설명으로 이어서 보기</button></p></div>' : '');
     if (entries.length) {
       html += '<section class="quiz"><h2>연습문제</h2><p>' + entries.length + '문제. ' + howTo(entries) + '</p>' +
         '<div class="q-filter" id="qFilter"><span id="qDone"></span><div class="chips" role="group" aria-label="보여 줄 문제"></div></div><div class="empty" id="qEmpty" hidden>해당하는 문제가 없습니다.</div>' +

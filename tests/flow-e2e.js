@@ -265,6 +265,13 @@ EXAMS.forEach(ex => { ex.IPE = loadIPE(path.join(ROOT, ex.dir)); ex.QS = allQues
     // 띄어쓰기를 빼고 찾아도 짧은 영문 약어가 영어 낱말 안쪽(Wrapper Object의 rpo, relationship의 ip)에 걸리지 않는다
     await go(p, '#/search/RPO'); const rpo = await p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')));
     ok(rpo.slice().sort().join() === '#/p/p-2-2,#/p/s2-4-1', 'RPO는 정말 RPO가 나오는 페이지만 ' + rpo);
+    // 표 안의 긴 말(SELECT·INSERT·UPDATE·DELETE)은 기호 자리에서 줄을 바꿔 휴대전화에서 옆으로 넘치지 않고, 검색 색인과 찾은 말 표시는 그대로다
+    const vp = p.viewport(); await p.setViewport({ width: 390, height: 844 }); await go(p, '#/p/p-2-2');
+    const wide = await p.$$eval('.content:not(.easy) .table-wrap', ts => ts.filter(t => t.scrollWidth > t.clientWidth + 1).length);
+    ok(wide === 0, '390 폭에서 옆으로 넘치는 표가 없음 ' + wide);
+    await go(p, '#/search/' + encodeURIComponent('INSERT·UPDATE')); await p.click('.search-hit[href="#/p/p-2-2"]'); await sleep(200);
+    ok((await p.$$eval('mark.found', m => m.map(x => x.textContent).join(''))).includes('INSERT·UPDATE'), '줄바꿈 자리가 낀 말도 찾은 말로 표시');
+    await p.setViewport(vp);
     await go(p, '#/search/LRU'); const lru = await p.$$eval('.search-hit', a => a.map(x => x.getAttribute('href')));
     ok(lru.includes('#/p/s3-3-1') && lru.length <= 2, 'LRU는 페이지 교체가 나오는 운영체제 페이지 ' + lru);
     await go(p, '#/search/' + encodeURIComponent('C언어')); ok((await p.$$eval('.search-hit', a => a.length)) > 0, '한글이 붙은 영문 검색어(C언어)도 찾음');
