@@ -879,6 +879,96 @@ def milk(rng):
     return train, test, ans
 
 
+def campaign(rng):
+    """정기예금 전화 권유(이진 분류, 평가는 F1). 가입이 10% 남짓이라 0.5로 자르면 거의 0으로만 예측한다. 임계값을 검증으로 정해야 한다."""
+    n = 3000
+    age = rng.integers(20, 76, n)
+    job = rng.choice(['office', 'service', 'student', 'retired', 'self'], n, p=[.4, .25, .08, .12, .15])
+    balance = np.round(rng.lognormal(6.2, 0.9, n)).astype(int)
+    calls = 1 + rng.poisson(1.6, n)
+    prev = rng.choice(['none', 'fail', 'success'], n, p=[.72, .18, .10])
+    z = (-3.9 + pd.Series(prev).map({'none': 0, 'fail': 0.3, 'success': 3.4}).to_numpy()
+         + pd.Series(job).map({'office': 0, 'service': -0.6, 'student': 1.4, 'retired': 1.5, 'self': 0}).to_numpy()
+         + 1.3 * (np.log(balance) - 6.2) - 0.4 * (calls - 2.6))
+    df = pd.DataFrame({
+        'client_id': ['B%04d' % (i + 1) for i in range(n)],
+        'age': age, 'job': job, 'balance': balance, 'calls': calls, 'prev_result': prev,
+        'loan': rng.choice(['yes', 'no'], n, p=[.3, .7]),
+        'days_since': na(rng, rng.integers(1, 365, n), .05),
+        'signup': (rng.random(n) < sigmoid(z)).astype(int),
+    })
+    return split(df, 'signup', 1000, rng, 'client_id')
+
+
+def water(rng):
+    """우물물 수질(이진 분류, 평가는 ROC-AUC). 숫자 열 셋에 빈칸 대신 '?'와 '-'가 적혀 있어 글자로 읽힌다."""
+    n = 2600
+    ph = np.round(rng.normal(7.1, 0.8, n), 2)
+    nitrate = np.round(rng.gamma(2.2, 3.2, n), 2)
+    turbidity = np.round(rng.gamma(2, 0.45, n), 2)
+    depth = rng.integers(8, 160, n)
+    z = 2.6 - 1.7 * np.abs(ph - 7.1) - 0.32 * (nitrate - 5) - 1.6 * (turbidity - 0.6) + 0.006 * (depth - 80)
+
+    def mark(x, frac):
+        s = pd.Series(x).map(lambda v: '%.2f' % v)
+        r = rng.random(n)
+        return s.mask(r < frac, '?').mask(r < frac / 2, '-')
+    df = pd.DataFrame({
+        'sample_id': ['Q%04d' % (i + 1) for i in range(n)],
+        'ph': mark(ph, .05), 'nitrate': mark(nitrate, .07), 'turbidity': mark(turbidity, .04),
+        'depth_m': depth, 'temp_c': np.round(rng.normal(14, 2.5, n), 1),
+        'land_use': rng.choice(['farm', 'forest', 'town'], n, p=[.45, .3, .25]),
+        'safe': (rng.random(n) < sigmoid(z)).astype(int),
+    })
+    return split(df, 'safe', 800, rng, 'sample_id')
+
+
+def phone(rng):
+    """중고 휴대전화 가격(회귀, 평가는 MAE). 모델 코드가 240가지라 원-핫보다 모델별 평균 가격(타깃 인코딩)이 낫다."""
+    n, k = 2600, 240
+    codes = np.array(['P%03d' % v for v in rng.choice(1000, k, replace=False)])
+    base = rng.uniform(12, 110, k)
+    m = rng.integers(0, k, n)
+    battery = rng.integers(70, 101, n)
+    months = rng.integers(1, 49, n)
+    grade = rng.choice(['A', 'B', 'C'], n, p=[.35, .45, .2])
+    price = (base[m] * (1 - 0.009 * months) * (1 + 0.006 * (battery - 85))
+             * pd.Series(grade).map({'A': 1.08, 'B': 1.0, 'C': 0.82}).to_numpy() * rng.lognormal(0, 0.05, n))
+    df = pd.DataFrame({
+        'item_id': ['N%04d' % (i + 1) for i in range(n)],
+        'model_code': codes[m], 'months_used': months, 'battery_pct': battery, 'grade': grade,
+        'color': rng.choice(['black', 'white', 'blue'], n, p=[.5, .3, .2]),
+        'box': na(rng, rng.integers(0, 2, n), .04),
+        'price': np.round(price, 1),   # 만 원
+    })
+    return split(df, 'price', 800, rng, 'item_id')
+
+
+def motion(rng):
+    """손목 센서로 동작 맞히기(다중 분류, 평가는 macro F1). 사람마다 여러 행이 있고 평가 데이터는 처음 보는 사람들이다.
+    사람마다 기준값이 달라, 그 사람의 평균을 뺀 열이 필요하고 검증도 사람 단위로 나눠야 한다."""
+    p, per = 80, 32
+    who = np.repeat(np.arange(p), per)
+    n = p * per
+    act = rng.choice(['sit', 'walk', 'run'], n, p=[.4, .35, .25])
+    lv = pd.Series(act).map({'sit': 0, 'walk': 1, 'run': 2}).to_numpy()
+    off = rng.normal(0, 1, (p, 3))
+    codes = np.array(['U%03d' % v for v in rng.choice(np.arange(100, 1000), p, replace=False)])
+    df = pd.DataFrame({
+        'person': codes[who],
+        'heart_rate': np.round(92 + 14 * off[who, 0] + 9 * lv + rng.normal(0, 7, n)).astype(int),
+        'accel': np.round(5 + 1.6 * off[who, 1] + 0.95 * lv + rng.normal(0, 0.7, n), 2),
+        'skin_temp': np.round(33 + 0.8 * off[who, 2] - 0.25 * lv + rng.normal(0, 0.4, n), 1),
+        'hand': np.where(off[who, 0] > 0.8, 'left', 'right'),
+        'action': act,
+    })
+    df = df.iloc[rng.permutation(n)].reset_index(drop=True)
+    df.insert(0, 'row_id', ['G%04d' % (i + 1) for i in range(n)])
+    is_test = df['person'].isin(rng.choice(codes, 24, replace=False))
+    train, test = df[~is_test].reset_index(drop=True), df[is_test].reset_index(drop=True)
+    return train, test.drop(columns=['action']), test[['row_id', 'action']]
+
+
 SINGLE = [('shop', shop), ('students', students), ('air', air), ('bp', bp), ('survey', survey),
           ('crop', crop), ('house', house), ('admit', admit), ('library', library), ('members', members)]
 
@@ -888,7 +978,8 @@ TRIPLE = [('churn', churn), ('loan', loan), ('tier', tier), ('usedcar', usedcar)
           ('rent', rent), ('fraud', fraud), ('defect', defect), ('course', course), ('flight', flight),
           ('plant', plant), ('hotel', hotel), ('taxi', taxi), ('machine', machine), ('store', store),
           ('gym', gym), ('apart', apart), ('solar', solar), ('subscribe', subscribe), ('employee', employee),
-          ('review', review), ('cafe', cafe), ('rentcar', rentcar), ('medcost', medcost), ('milk', milk)]
+          ('review', review), ('cafe', cafe), ('rentcar', rentcar), ('medcost', medcost), ('milk', milk),
+          ('campaign', campaign), ('water', water), ('phone', phone), ('motion', motion)]
 
 
 def build():

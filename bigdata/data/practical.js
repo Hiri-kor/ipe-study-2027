@@ -601,12 +601,15 @@ X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
 <tr><td>두 데이터의 열이 다름</td><td><code>set(train.columns) - set(test.columns)</code></td><td>평가 데이터에 없는 열은 목표 변수가 아니면 특성에서 뺀다</td></tr>
 <tr><td>쓸모없는 열</td><td><code>nunique()</code></td><td>값이 하나뿐인 열, 행마다 다른 일련번호는 뺀다</td></tr>
 <tr><td>숫자여야 할 글자</td><td><code>dtypes</code>, <code>head()</code></td><td>'1,250'·'45,000원'은 쉼표와 단위를 지우고, '3/15'는 <code>str.split('/', expand=True)</code>로 나눈다</td></tr>
+<tr><td>'?'·'-'로 적힌 빈칸</td><td><code>dtypes</code>, <code>value_counts()</code></td><td><code>isna()</code>로는 안 보인다. <code>pd.to_numeric(열, errors='coerce')</code>로 숫자로 바꾸면 결측이 되므로 그 뒤에 채운다</td></tr>
 <tr><td>단위가 섞인 숫자</td><td><code>str[-1].value_counts()</code></td><td>'84㎡'와 '25평'처럼 섞이면 <code>str.extract(r'(\d+)')</code>로 숫자만 뽑고 한 단위로 바꾼다</td></tr>
 <tr><td>id 안에 든 정보</td><td><code>head()</code></td><td>'JJ-00207'의 앞 두 글자(지점)처럼 의미가 있으면 <code>str[:2]</code>로 열을 만든 뒤 id는 뺀다</td></tr>
 <tr><td>글(문장) 열</td><td><code>str.split().explode().value_counts()</code></td><td>단어마다 들어 있는지(0·1)를 열로 만든다</td></tr>
 <tr><td>순서가 있는 범주</td><td><code>unique()</code></td><td>low &lt; medium &lt; high처럼 순서가 있으면 <code>map</code>으로 0, 1, 2</td></tr>
 <tr><td>표기가 섞인 범주</td><td><code>value_counts()</code></td><td><code>str.strip().str.lower()</code>, <code>replace({'yes': 'y'})</code></td></tr>
 <tr><td>드문 범주·처음 보는 범주</td><td><code>value_counts()</code></td><td>적은 값은 etc로 묶고, 두 데이터를 합쳐서 인코딩한다</td></tr>
+<tr><td>종류가 아주 많은 범주</td><td><code>nunique()</code></td><td>수백 가지면 원-핫 대신 범주마다 학습 데이터의 목표 평균으로 바꾼다(타깃 인코딩). 검증할 때는 학습용으로 나눈 부분에서만 평균을 구한다</td></tr>
+<tr><td>같은 사람·기계가 여러 행</td><td><code>nunique()</code>, 두 데이터에 겹치는지</td><td>그 대상의 평균과의 차이를 열로 만든다. 평가 데이터가 처음 보는 대상이면 검증도 대상 단위로 나눈다(<code>GroupShuffleSplit</code>)</td></tr>
 <tr><td>결측이 많은 열</td><td><code>isna().mean()</code></td><td>빼거나, 결측 여부 열(<code>notna()</code>)을 만든 뒤 채운다</td></tr>
 <tr><td>있을 수 없는 값</td><td><code>describe()</code></td><td>bmi 0 같은 입력 오류는 결측으로 보고 채운다</td></tr>
 <tr><td>날짜·시각</td><td><code>head()</code></td><td>요일·월·시를 뽑는다. 1435 같은 숫자 시각은 <code>// 100</code>이 시, <code>% 100</code>이 분. 날짜가 둘이면 빼서 <code>.dt.days</code>로 일수를 만든다</td></tr>
@@ -614,6 +617,7 @@ X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
 <tr><td>목표 변수의 문제</td><td><code>describe()</code>, <code>isna().sum()</code>, <code>skew()</code></td><td>있을 수 없이 큰 값·빈 값이 있는 행은 학습에서 뺀다. 오른쪽으로 길게 치우치면 <code>np.log1p</code>로 학습하고 <code>np.expm1</code>로 되돌린다</td></tr>
 <tr><td>중복 행</td><td><code>duplicated().sum()</code></td><td><code>drop_duplicates()</code>. 남겨 두면 검증 점수가 실제보다 좋게 나온다</td></tr>
 <tr><td>제출 값의 형식</td><td>문제 글, <code>value_counts()</code></td><td>목표가 Yes·No여도 1·0으로 내라고 하면 바꿔서 낸다. 확률을 내라고 하면 <code>predict_proba(X)[:, 1]</code></td></tr>
+<tr><td>양성이 적은데 F1로 채점</td><td><code>y.mean()</code></td><td>검증 데이터에서 F1이 가장 높은 임계값을 찾아 <code>(확률 &gt;= 임계값).astype(int)</code>로 내거나 <code>class_weight='balanced'</code>를 쓴다</td></tr>
 </table>
 
 <h2>모형과 검증</h2>
@@ -1752,7 +1756,160 @@ print('검증 RMSE:', round(np.sqrt(mean_squared_error(y_val, model.predict(X_va
 
 model.fit(X, y)
 pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
-          e: '목표 변수가 빈 행이 있으면 fit에서 "Input y contains NaN" 오류가 납니다. 목표 값은 채워 넣을 수 없으므로 그 행을 뺍니다. 똑같은 행이 중복되면 검증할 때 학습에 쓴 행이 검증 데이터에도 들어가 점수가 실제보다 좋게 나오므로 먼저 지웁니다. 두 가지를 정리하면 RMSE가 2.17입니다.' }
+          e: '목표 변수가 빈 행이 있으면 fit에서 "Input y contains NaN" 오류가 납니다. 목표 값은 채워 넣을 수 없으므로 그 행을 뺍니다. 똑같은 행이 중복되면 검증할 때 학습에 쓴 행이 검증 데이터에도 들어가 점수가 실제보다 좋게 나오므로 먼저 지웁니다. 두 가지를 정리하면 RMSE가 2.17입니다.' },
+        { type: 'project', q: '은행의 정기예금 전화 권유 자료다. <code>campaign_train.csv</code>(2,000명)로 가입 여부(<code>signup</code>, 1이 가입)를 예측하는 모형을 만들고, <code>campaign_test.csv</code>(1,000명)의 가입 여부(0 또는 1)를 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 F1(양성 1)이다. 가입한 사람은 10명 가운데 1명꼴이다.',
+          files: ['campaign_train.csv', 'campaign_test.csv'], answer: 'campaign_answer.csv', goal: { metric: 'f1', min: 0.45 },
+          checks: [
+            { t: '검증(또는 교차검증)으로 구한 확률에 임계값을 바꿔 가며 F1을 비교해, 0.5가 아닌 알맞은 임계값을 정했다', pts: 10 },
+            { t: 'id 열(client_id)을 빼고, 결측값(days_since)을 학습 데이터로 구한 값으로 채웠다', pts: 5 },
+            { t: '범주형 열(job, prev_result, loan)을 인코딩했고 학습·평가 데이터의 열이 같다', pts: 5 },
+            { t: '임계값을 평가 데이터의 정답이 아니라 학습 데이터만으로 정했다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 1,000행, 값은 0 또는 1(확률이 아님), 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 F1이 0.45 이상', pts: 10 }
+          ],
+          model: R`import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import cross_val_predict
+from sklearn.metrics import f1_score
+
+print(campaign_train['signup'].mean())   # 약 0.10: 가입이 적다
+y = campaign_train['signup']
+X = campaign_train.drop(columns=['client_id', 'signup'])
+X_test = campaign_test.drop(columns=['client_id'])
+med = X['days_since'].median()
+X['days_since'] = X['days_since'].fillna(med)
+X_test['days_since'] = X_test['days_since'].fillna(med)
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['job', 'prev_result', 'loan'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+model = RandomForestClassifier(n_estimators=300, min_samples_leaf=5, random_state=42)
+# 5겹 교차검증: 행마다 그 행을 빼고 학습한 모형의 확률을 얻는다
+p = cross_val_predict(model, X, y, cv=5, method='predict_proba')[:, 1]
+cuts = np.arange(0.05, 0.6, 0.01)
+scores = [f1_score(y, (p >= c).astype(int)) for c in cuts]
+best = cuts[int(np.argmax(scores))]
+print('임계값:', round(best, 2), '교차검증 F1:', round(max(scores), 4))
+
+model.fit(X, y)
+pred = (model.predict_proba(X_test)[:, 1] >= best).astype(int)
+pd.DataFrame({'pred': pred}).to_csv('result.csv', index=False)`,
+          e: "predict()는 확률이 0.5 이상일 때만 1로 봅니다. 가입이 10%뿐이면 확률이 0.5를 넘는 사람이 드물어 가입자를 대부분 놓치고 F1이 0.296에 그칩니다. 교차검증으로 F1이 가장 높은 임계값(0.25)을 찾아 적용하면 0.494로 오릅니다. class_weight='balanced'로 학습하는 방법도 있습니다(0.483). 임계값을 바꾸는 것은 0·1을 내는 지표에서만 뜻이 있고, 확률의 순서를 보는 ROC-AUC에는 영향이 없습니다." },
+        { type: 'project', q: '우물물 수질 자료다. <code>water_train.csv</code>(1,800개)로 마실 수 있는지(<code>safe</code>, 1이 마실 수 있음)를 예측하는 모형을 만들고, <code>water_test.csv</code>(800개)의 마실 수 있을 확률을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 ROC-AUC다.',
+          files: ['water_train.csv', 'water_test.csv'], answer: 'water_answer.csv', goal: { metric: 'roc_auc', min: 0.8 },
+          checks: [
+            { t: 'dtypes로 ph·nitrate·turbidity가 글자로 읽힌 것을 보고 \'?\'와 \'-\'를 찾아, 결측으로 바꾸고 숫자 열로 만들었다', pts: 10 },
+            { t: '그렇게 생긴 결측값을 학습 데이터로 구한 값으로 채웠다(평가 데이터도 같은 값)', pts: 5 },
+            { t: 'id 열(sample_id)을 빼고 범주형 열(land_use)을 인코딩했다', pts: 5 },
+            { t: '검증 데이터를 떼어 ROC-AUC를 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 0~1의 확률, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 ROC-AUC가 0.8 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score
+
+print(water_train.dtypes)   # ph, nitrate, turbidity가 숫자가 아니다
+print(water_train['ph'].value_counts().head(3))
+y = water_train['safe']
+X = water_train.drop(columns=['sample_id', 'safe'])
+X_test = water_test.drop(columns=['sample_id'])
+
+for c in ['ph', 'nitrate', 'turbidity']:
+    X[c] = pd.to_numeric(X[c], errors='coerce')   # 숫자로 바꿀 수 없는 '?', '-'는 결측이 된다
+    X_test[c] = pd.to_numeric(X_test[c], errors='coerce')
+    med = X[c].median()
+    X[c] = X[c].fillna(med)
+    X_test[c] = X_test[c].fillna(med)
+allx = pd.get_dummies(pd.concat([X, X_test]), columns=['land_use'], dtype=int)
+X, X_test = allx.iloc[:len(X)], allx.iloc[len(X):]
+
+X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+model = RandomForestClassifier(n_estimators=300, random_state=42)
+model.fit(X_tr, y_tr)
+print('검증 ROC-AUC:', round(roc_auc_score(y_val, model.predict_proba(X_val)[:, 1]), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict_proba(X_test)[:, 1]}).to_csv('result.csv', index=False)`,
+          e: "빈칸 대신 '?'나 '-'가 적혀 있으면 isna()로는 결측이 0개로 나오고, 열 전체가 글자로 읽힙니다. to_numeric(errors='coerce')는 숫자로 바꿀 수 없는 값을 결측으로 만들어 줍니다. 읽을 때 pd.read_csv(..., na_values=['?', '-'])로 해도 됩니다. 숫자로 고치면 ROC-AUC가 0.826이고, 글자 그대로 원-핫 인코딩하면 열이 1,891개로 늘고 0.555, 세 열을 빼 버리면 0.537입니다." },
+        { type: 'project', q: '중고 휴대전화 자료다. <code>phone_train.csv</code>(1,800대)로 거래 가격(<code>price</code>, 만 원)을 예측하는 모형을 만들고, <code>phone_test.csv</code>(800대)의 가격을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>)로 저장하시오. 평가지표는 MAE다. 모델 코드(<code>model_code</code>)는 200가지가 넘는다.',
+          files: ['phone_train.csv', 'phone_test.csv'], answer: 'phone_answer.csv', goal: { metric: 'mae', max: 5 },
+          checks: [
+            { t: 'nunique()로 model_code의 종류가 많은 것을 보고, 모델마다 학습 데이터의 평균 가격을 구해 숫자 열로 바꿨다(타깃 인코딩)', pts: 10 },
+            { t: '학습 데이터에 없는 모델 코드는 전체 평균 가격으로 채웠다', pts: 5 },
+            { t: 'id 열(item_id)을 빼고, 결측값(box)을 채우고, grade·color를 인코딩했다', pts: 5 },
+            { t: '검증할 때 모델별 평균을 학습용으로 나눈 부분에서만 구했다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 800행, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 MAE가 5 이하', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+
+print(phone_train['model_code'].nunique())   # 200가지가 넘는다
+
+
+def prepare(train, other):
+    # 모델별 평균 가격은 train에서만 구해 두 표에 붙인다
+    mean = train.groupby('model_code')['price'].mean()
+    out = []
+    for d in (train, other):
+        x = d.drop(columns=['item_id', 'price'], errors='ignore').copy()
+        x['model_mean'] = x['model_code'].map(mean).fillna(train['price'].mean())
+        x['box'] = x['box'].fillna(train['box'].mode()[0])
+        x['grade'] = x['grade'].map({'C': 0, 'B': 1, 'A': 2})
+        out.append(x.drop(columns=['model_code']))
+    both = pd.get_dummies(pd.concat(out), columns=['color'], dtype=int)
+    return both.iloc[:len(train)], both.iloc[len(train):]
+
+
+tr, val = train_test_split(phone_train, test_size=0.2, random_state=42)
+X_tr, X_val = prepare(tr, val)
+model = RandomForestRegressor(n_estimators=300, random_state=42)
+model.fit(X_tr, tr['price'])
+print('검증 MAE:', round(mean_absolute_error(val['price'], model.predict(X_val)), 4))
+
+X, X_test = prepare(phone_train, phone_test)
+model.fit(X, phone_train['price'])
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: "종류가 수백 가지인 범주를 원-핫 인코딩하면 열이 그만큼 늘고 열마다 1이 몇 개뿐이라 배우기 어렵습니다(MAE 14.2). 모델 코드를 빼 버리면 20.3으로 더 나빠집니다. 모델마다 평균 가격 하나로 바꾸면 3.9로 줄어듭니다. 다만 정답(가격)을 써서 만든 열이므로, 검증할 때 검증 데이터의 가격까지 넣어 평균을 구하면 점수가 실제보다 좋게 나옵니다. 처음 보는 모델은 평균이 없으므로 전체 평균으로 채웁니다." },
+        { type: 'project', q: '손목 센서 자료다. 한 사람(<code>person</code>)이 여러 행에 나온다. <code>motion_train.csv</code>(56명, 1,792행)로 동작(<code>action</code>: sit·walk·run)을 예측하는 모형을 만들고, 학습 데이터에 없는 사람들의 자료인 <code>motion_test.csv</code>(24명, 768행)의 동작을 예측해 <code>result.csv</code>(열 이름 <code>pred</code>, 값은 동작 이름)로 저장하시오. 평가지표는 macro F1이다.',
+          files: ['motion_train.csv', 'motion_test.csv'], answer: 'motion_answer.csv', goal: { metric: 'f1_macro', min: 0.7 },
+          checks: [
+            { t: '사람마다 센서의 기준값이 다른 것을 보고, 각 값에서 그 사람의 평균을 뺀 열을 만들었다(학습·평가 데이터 모두)', pts: 10 },
+            { t: '검증 데이터를 행이 아니라 사람 단위로 나눴다(GroupShuffleSplit, GroupKFold 등)', pts: 5 },
+            { t: 'row_id와 person을 특성에서 빼고, hand를 인코딩했다', pts: 5 },
+            { t: '검증 데이터로 macro F1을 계산해 봤다', pts: 5 },
+            { t: 'result.csv: pred 열 하나, 768행, sit·walk·run 중 하나, 인덱스 없이 저장', pts: 5 },
+            { t: '정답 파일과 비교한 macro F1이 0.7 이상', pts: 10 }
+          ],
+          model: R`from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.metrics import f1_score
+
+print(set(motion_train['person']) & set(motion_test['person']))   # 겹치는 사람이 없다
+sensors = ['heart_rate', 'accel', 'skin_temp']
+
+
+def prepare(d):
+    x = d[sensors].copy()
+    for c in sensors:
+        x[c + '_diff'] = d[c] - d.groupby('person')[c].transform('mean')   # 그 사람의 평균과의 차이
+    x['left'] = (d['hand'] == 'left').astype(int)
+    return x
+
+
+X, y, X_test = prepare(motion_train), motion_train['action'], prepare(motion_test)
+
+# 같은 사람이 학습과 검증에 함께 들어가지 않게 사람 단위로 나눈다
+split = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+i, j = next(split.split(X, y, groups=motion_train['person']))
+model = RandomForestClassifier(n_estimators=300, random_state=42)
+model.fit(X.iloc[i], y.iloc[i])
+print('검증 macro F1:', round(f1_score(y.iloc[j], model.predict(X.iloc[j]), average='macro'), 4))
+
+model.fit(X, y)
+pd.DataFrame({'pred': model.predict(X_test)}).to_csv('result.csv', index=False)`,
+          e: "평소 심박수가 높은 사람은 앉아 있어도 다른 사람이 걸을 때만큼 높을 수 있습니다. 그래서 값 자체보다 그 사람의 평균과의 차이가 동작을 잘 알려 줍니다. 차이 열을 만들면 macro F1이 0.747이고, 센서 값만 쓰면 0.533입니다. 또 행을 무작위로 나누면 같은 사람이 학습과 검증에 함께 들어가 점수가 부풀려집니다(센서 값만 썼을 때 무작위 검증 0.635, 사람 단위 검증 0.537). 평균은 목표 변수가 아닌 센서 값으로 구하므로 평가 데이터에서도 계산할 수 있습니다." }
       ]
     }
   ]},
