@@ -187,18 +187,18 @@ print(s.index[1])`,
 q1, q3 = a.quantile(0.25), a.quantile(0.75)
 iqr = q3 - q1
 print(((a < q1 - 1.5 * iqr) | (a > q3 + 1.5 * iqr)).sum())`,
-          e: '입력 오류로 들어간 999 같은 값이 이상값으로 잡힙니다. 사분위수는 quantile의 기본(선형 보간)을 씁니다.' },
+          e: '입력 오류로 들어간 999 같은 값이 이상값으로 잡힙니다. 사분위수는 quantile의 기본(선형 보간)을 씁니다. 여기서는 Q1이 31, Q3이 46이라 8.5보다 작거나 68.5보다 큰 값이 해당하며, 71~75세 4건과 999로 적힌 4건을 합쳐 8개입니다.' },
         { type: 'task', q: '<code>rating</code>의 결측값을 rating의 중앙값으로 채웠다. 채우기 전 표본표준편차 − 채운 뒤 표본표준편차는? (소수 넷째 자리에서 반올림해 셋째 자리까지)', files: ['shop.csv'],
           parts: [{ q: '표준편차의 차이', kind: 'num', ans: ['0.054'], tol: 0.001 }],
           model: R`before = df['rating'].std()
 after = df['rating'].fillna(df['rating'].median()).std()
 print(round(before - after, 3))`,
-          e: '같은 값(중앙값)을 여러 개 채우면 값이 가운데로 몰려 표준편차가 줄어듭니다. 채우기 전 값은 결측을 뺀 표준편차이고, 중앙값은 채우기 전 데이터로 구합니다.' },
+          e: '같은 값(중앙값)을 여러 개 채우면 값이 가운데로 몰려 표준편차가 줄어듭니다. 채우기 전 값은 결측을 뺀 표준편차이고, 중앙값은 채우기 전 데이터로 구합니다. 결측 119개를 중앙값 4로 채우면 표준편차가 0.885에서 0.831로 줄어듭니다.' },
         { type: 'task', q: '<code>order_date</code>로 월을 뽑았을 때 주문 건수가 가장 많은 월은? (1~12의 숫자)', files: ['shop.csv'],
           parts: [{ q: '월', kind: 'num', ans: ['10'] }],
           model: R`d = pd.to_datetime(df['order_date'])
 print(d.dt.month.value_counts().idxmax())`,
-          e: 'to_datetime으로 바꾼 뒤 dt.month로 월을 뽑고, value_counts의 idxmax로 가장 많은 값을 찾습니다.' },
+          e: 'to_datetime으로 바꾼 뒤 dt.month로 월을 뽑고, value_counts의 idxmax로 가장 많은 값을 찾습니다. 10월이 93건으로 가장 많고 3월이 92건으로 그다음입니다. max()를 쓰면 월이 아니라 건수가 나옵니다.' },
         { type: 'task', q: '주말(토요일·일요일)에 들어온 주문의 <code>qty</code> 합계는?', files: ['shop.csv'],
           parts: [{ q: 'qty 합계', kind: 'num', ans: ['561'] }],
           model: R`d = pd.to_datetime(df['order_date'])
@@ -228,7 +228,7 @@ print(round(late['rating'].mean(), 2))`,
           parts: [{ q: '학생 수', kind: 'num', ans: ['29'] }],
           model: R`z = (df['math'] - df['math'].mean()) / df['math'].std()
 print((z >= 1.5).sum())`,
-          e: 'StandardScaler는 모표준편차를 써서 경계 근처 값의 판단이 달라질 수 있습니다. 문제의 정의대로 계산합니다.' },
+          e: 'StandardScaler는 모표준편차를 써서 경계 근처 값의 판단이 달라질 수 있습니다. 문제의 정의대로 계산합니다. 평균 66.52에 표준편차 13.30의 1.5배를 더한 약 86.47점 이상인 학생을 세는 것과 같습니다.' },
         { type: 'task', q: '반(<code>class</code>)별 <code>math</code> 평균 중 가장 높은 반의 평균과 가장 낮은 반의 평균의 차이는? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
           parts: [{ q: '평균의 차이', kind: 'num', ans: ['6.94'], tol: 0.01 }],
           model: R`m = df.groupby('class')['math'].mean()
@@ -245,7 +245,7 @@ print(round(df['science'].mean(), 2))`,
 q1, q3 = a.quantile(0.25), a.quantile(0.75)
 iqr = q3 - q1
 print(((a < q1 - 1.5 * iqr) | (a > q3 + 1.5 * iqr)).sum())`,
-          e: 'IQR = Q3 − Q1이고, Q1 − 1.5 × IQR보다 작거나 Q3 + 1.5 × IQR보다 큰 값을 이상값으로 봅니다. 결석 일수처럼 오른쪽으로 치우친 데이터는 위쪽 이상값이 주로 나옵니다.' },
+          e: 'IQR = Q3 − Q1이고, Q1 − 1.5 × IQR보다 작거나 Q3 + 1.5 × IQR보다 큰 값을 이상값으로 봅니다. 결석 일수처럼 오른쪽으로 치우친 데이터는 위쪽 이상값이 주로 나옵니다. 여기서는 Q1이 1, Q3이 3이라 6일을 넘으면 이상값이고, 15일 이상 결석한 8명이 해당합니다.' },
         { type: 'task', q: '<code>science</code>가 결측인 학생을 뺀 뒤 math + english + science 합계가 큰 순서로 5명을 고르시오. 이 5명의 <code>study_hours</code> 평균은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['students.csv'],
           parts: [{ q: 'study_hours 평균', kind: 'num', ans: ['5.14'], tol: 0.01 }],
           model: R`d = df.dropna(subset=['science']).copy()
@@ -265,7 +265,7 @@ df = df.sort_values(['station', 'date'])
 df['pm10'] = df.groupby('station')['pm10'].ffill()
 n = df[df['station'] == 'North']
 print(round(n.groupby(n['date'].dt.month)['pm10'].mean().max(), 2))`,
-          e: '두 측정소가 섞여 있으므로 측정소별로 ffill해야 다른 측정소의 값이 들어오지 않습니다.' },
+          e: '두 측정소가 섞여 있으므로 측정소별로 ffill해야 다른 측정소의 값이 들어오지 않습니다. ffill은 위의 값을 아래로 채우므로 먼저 날짜 순으로 정렬하고, 채운 뒤에 North만 골라 월별 평균을 냅니다.' },
         { type: 'task', q: '<code>pm25</code>가 35를 넘은 날(결측 제외)의 수를 측정소별로 셀 때, North의 날 수 − South의 날 수는?', files: ['air.csv'],
           parts: [{ q: '날 수의 차이', kind: 'num', ans: ['25'] }],
           model: R`c = df[df['pm25'] > 35].groupby('station').size()
@@ -282,7 +282,7 @@ print(round(df.groupby(season)['pm10'].mean().max(), 2))`,
           parts: [{ q: '이동평균 최댓값', kind: 'num', ans: ['28.87'], tol: 0.01 }],
           model: R`n = df[df['station'] == 'North'].sort_values('date')
 print(round(n['temp'].rolling(7).mean().max(), 2))`,
-          e: 'rolling(7)은 처음 6개가 결측이고, max()는 결측을 빼고 계산합니다.' },
+          e: 'rolling(7)은 처음 6개가 결측이고, max()는 결측을 빼고 계산합니다. 측정소를 먼저 고르고 날짜로 정렬해야 이어지는 7일의 평균이 됩니다.' },
         { type: 'task', q: '<code>discount</code>(할인율, %)가 결측인 주문을 빼고, 카테고리(<code>category</code>)별로 할인을 받은(<code>discount</code>가 0보다 큰) 주문의 비율을 구하시오. 가장 높은 비율은? (소수 셋째 자리에서 반올림해 둘째 자리까지)', files: ['shop.csv'],
           parts: [{ q: '가장 높은 비율', kind: 'num', ans: ['0.63'], tol: 0.01 }],
           model: R`d = df.dropna(subset=['discount'])
@@ -2055,7 +2055,7 @@ print(round((d['after'] - d['before']).mean(), 2))
 r = stats.ttest_rel(d['after'], d['before'])
 print(round(r.statistic, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: '대응표본 t검정은 같은 환자의 전후 차이를 봅니다. ttest_rel(after, before)의 통계량은 차이(after − before)의 평균을 표준오차로 나눈 값이라, 혈압이 내려갔으면 음수입니다.' },
+          e: '대응표본 t검정은 같은 환자의 전후 차이를 봅니다. ttest_rel(after, before)의 통계량은 차이(after − before)의 평균을 표준오차로 나눈 값이라, 혈압이 내려갔으면 음수입니다. 혈압이 평균 7.27 내려갔고 p-value가 0.05보다 작으므로, 전후 차이가 없다는 귀무가설을 기각합니다.' },
         { type: 'task', q: '혈압 변화량(<code>after</code> − <code>before</code>)이 drug 그룹과 placebo 그룹에서 다른지 등분산을 가정한 독립표본 t검정(양측)으로 확인하시오. 통계량은 drug − placebo 순서로 구한다.', files: ['bp.csv'],
           parts: [
             { q: '검정 통계량 t (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['-5.14'], tol: 0.001 },
@@ -2070,7 +2070,7 @@ r = stats.ttest_ind(a, b, equal_var=True)
 print(round(r.statistic, 3))
 print(round(r.pvalue, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: '서로 다른 환자 집단을 비교하므로 독립표본 t검정입니다. 등분산이 아니면 equal_var=False(웰치 t검정)를 씁니다.' },
+          e: '서로 다른 환자 집단을 비교하므로 독립표본 t검정입니다. 등분산이 아니면 equal_var=False(웰치 t검정)를 씁니다. 평균 변화량은 drug가 −7.27, placebo가 −0.95이고 p-value가 0.05보다 작아 두 그룹의 변화량이 다르다고 봅니다.' },
         { type: 'task', q: 'placebo 그룹의 복용 전 혈압(<code>before</code>) 평균이 150과 다른지 단일표본 t검정(양측)으로 확인하시오.', files: ['bp.csv'],
           parts: [
             { q: '표본 평균 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['149.7'], tol: 0.01 },
@@ -2097,7 +2097,7 @@ print(round(r.pvalue, 3))
 m = df[df['gender'] == 'M']['math']
 f = df[df['gender'] == 'F']['math']
 print(round(stats.levene(m, f).pvalue, 3))`,
-          e: '두 검정 모두 귀무가설이 "정규분포를 따른다", "분산이 같다"입니다. p-value가 크면 가정을 받아들이고 t검정·분산분석을 씁니다.' },
+          e: '두 검정 모두 귀무가설이 "정규분포를 따른다", "분산이 같다"입니다. p-value가 크면 가정을 받아들이고 t검정·분산분석을 씁니다. 여기서는 p-value가 0.349와 0.658로 모두 0.05보다 커서 정규성과 등분산을 가정할 수 있습니다.' },
         { type: 'task', q: '설문 자료에서 이용 경로(<code>channel</code>)와 만족 여부(<code>satisfied</code>)가 서로 관련이 있는지 카이제곱 독립성 검정으로 확인하시오.', files: ['survey.csv'],
           parts: [
             { q: '카이제곱 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['8.085'], tol: 0.001 },
@@ -2110,7 +2110,7 @@ chi2, p, dof, expected = stats.chi2_contingency(ct)
 print(round(chi2, 3))
 print(dof)
 print(round(p, 3))`,
-          e: '교차표가 3×2이므로 자유도는 (3 − 1) × (2 − 1) = 2입니다. 2×2가 아니므로 연속성 수정은 적용되지 않습니다.' },
+          e: '교차표가 3×2이므로 자유도는 (3 − 1) × (2 − 1) = 2입니다. 2×2가 아니므로 연속성 수정은 적용되지 않습니다. p-value 0.018이 0.05보다 작아 이용 경로와 만족 여부는 관련이 있다고 봅니다. 만족한 비율은 app 66.4%, web 57.4%, store 45.3%입니다.' },
         { type: 'task', q: '설문 응답자의 연령대(<code>age_group</code>: 20s·30s·40s·50s) 비율이 모두 25%라고 할 수 있는지 카이제곱 적합도 검정으로 확인하시오.', files: ['survey.csv'],
           parts: [
             { q: '카이제곱 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['3.44'], tol: 0.001 },
@@ -2124,7 +2124,7 @@ r = stats.chisquare(obs, f_exp=exp)
 print(round(r.statistic, 3))
 print(round(r.pvalue, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: '기대 도수는 전체 수 × 기대 비율입니다. 관측 도수와 기대 도수의 합이 같아야 chisquare가 오류 없이 계산합니다.' },
+          e: '기대 도수는 전체 수 × 기대 비율입니다. 관측 도수와 기대 도수의 합이 같아야 chisquare가 오류 없이 계산합니다. 여기서는 300명이라 75명씩이고, p-value 0.329가 0.05보다 커서 비율이 모두 25%라는 귀무가설을 기각하지 못합니다.' },
         { type: 'task', q: '비료(<code>fertilizer</code>: A·B·C)에 따라 수확량(<code>harvest</code>) 평균이 다른지 일원분산분석으로 확인하시오.', files: ['crop.csv'],
           parts: [
             { q: 'F 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['11.326'], tol: 0.001 },
@@ -2137,7 +2137,7 @@ r = stats.f_oneway(*groups)
 print(round(r.statistic, 3))
 print(round(r.pvalue, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: '귀무가설은 "세 비료의 평균 수확량이 모두 같다"입니다. 기각하면 적어도 한 쌍이 다르다는 뜻이고, 어느 쌍인지는 사후검정(투키 HSD 등)으로 봅니다.' },
+          e: '귀무가설은 "세 비료의 평균 수확량이 모두 같다"입니다. 기각하면 적어도 한 쌍이 다르다는 뜻이고, 어느 쌍인지는 사후검정(투키 HSD 등)으로 봅니다. 여기서는 p-value가 0.05보다 작아 기각합니다.' },
         { type: 'task', q: '비료(<code>fertilizer</code>)와 토양(<code>soil</code>)의 상호작용을 포함한 이원분산분석으로 수확량(<code>harvest</code>)을 분석하시오. (statsmodels의 <code>ols</code>와 <code>anova_lm(typ=2)</code>)', files: ['crop.csv'],
           parts: [
             { q: '토양 요인 C(soil)의 F 통계량 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['17.183'], tol: 0.001 },
@@ -2152,7 +2152,7 @@ print(round(t.loc['C(soil)', 'F'], 3))
 p = t.loc['C(fertilizer):C(soil)', 'PR(>F)']
 print(round(p, 3))
 print('기각' if p < 0.05 else '채택')`,
-          e: '상호작용이 유의하지 않으면 "비료의 효과가 토양에 따라 달라지지 않는다"고 봅니다. 결과 표의 행 이름은 식에 쓴 그대로(C(soil), C(fertilizer):C(soil))입니다.' },
+          e: '상호작용이 유의하지 않으면 "비료의 효과가 토양에 따라 달라지지 않는다"고 봅니다. 결과 표의 행 이름은 식에 쓴 그대로(C(soil), C(fertilizer):C(soil))입니다. 여기서는 상호작용의 p-value가 0.944로 0.05보다 커서 귀무가설을 채택합니다.' },
         { type: 'task', q: '아파트 자료에서 변수 사이의 상관을 확인하시오.', files: ['house.csv'],
           parts: [
             { q: 'area와 price의 피어슨 상관계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.928'], tol: 0.001 },
@@ -2164,7 +2164,7 @@ print(round(stats.pearsonr(df['area'], df['price'])[0], 3))
 print(round(stats.spearmanr(df['dist_station'], df['price'])[0], 3))
 p = stats.pearsonr(df['age'], df['price'])[1]
 print('기각' if p < 0.05 else '채택')`,
-          e: '피어슨은 직선 관계, 스피어만은 순위(단조) 관계를 봅니다. 두 함수 모두 (계수, p-value)를 돌려줍니다.' },
+          e: '피어슨은 직선 관계, 스피어만은 순위(단조) 관계를 봅니다. 두 함수 모두 (계수, p-value)를 돌려줍니다. 면적과 가격은 강한 양의 상관이고, 역까지의 거리와 가격은 약한 음의 상관입니다. 나이와 가격의 피어슨 상관계수는 −0.179이고 p-value 0.011이 0.05보다 작아 기각합니다.' },
         { type: 'task', q: '아파트 가격(<code>price</code>)을 <code>area</code>, <code>rooms</code>, <code>age</code>, <code>dist_station</code>으로 설명하는 다중선형회귀(statsmodels <code>ols</code>)를 적합하시오.', files: ['house.csv'],
           parts: [
             { q: 'area의 회귀계수 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['4.512'], tol: 0.001 },
@@ -2177,7 +2177,7 @@ print(round(model.params['area'], 3))
 print(round(model.rsquared, 3))
 pv = model.pvalues.drop('Intercept')
 print(', '.join(pv[pv >= 0.05].index))`,
-          e: 'rooms는 area와 상관이 커서(넓은 집일수록 방이 많음) area가 이미 설명한 몫을 빼면 따로 설명하는 것이 거의 없습니다. 다중공선성의 전형적인 예입니다.' },
+          e: 'rooms는 area와 상관이 커서(넓은 집일수록 방이 많음) area가 이미 설명한 몫을 빼면 따로 설명하는 것이 거의 없습니다. 두 변수의 상관계수는 0.644이고 rooms의 p-value는 0.916입니다. 설명변수끼리 상관이 크면 다중공선성을 의심하지만, 여기서는 VIF가 1.7 정도라 심하지는 않습니다.' },
         { type: 'task', q: '아파트 가격을 설명하는 다중선형회귀 모형(statsmodels <code>ols</code>, <code>price ~ area + rooms + age + dist_station</code>)을 적합해 예측값과 신뢰구간을 구하시오.', files: ['house.csv'],
           parts: [
             { q: 'area 84.5, rooms 3, age 12, dist_station 0.6인 아파트의 예측 가격 (소수 셋째 자리에서 반올림해 둘째 자리까지)', kind: 'num', ans: ['436.18'], tol: 0.01 },
@@ -2203,7 +2203,7 @@ model = logit('admit ~ gre + gpa + rank', data=df).fit(disp=0)
 print(round(model.params['gpa'], 3))
 print(round(np.exp(model.params['gpa']), 3))
 print(round(-2 * model.llf, 2))`,
-          e: '오즈비 = e<sup>계수</sup>입니다. gpa가 1 오르면 합격 오즈가 오즈비만큼 곱해집니다. fit(disp=0)은 반복 계산 메시지를 숨깁니다.' },
+          e: '오즈비 = e<sup>계수</sup>입니다. gpa가 1 오르면 합격 오즈가 오즈비만큼 곱해집니다. fit(disp=0)은 반복 계산 메시지를 숨깁니다. 여기서는 gpa가 1 오르면 오즈가 약 2.48배가 됩니다.' },
         { type: 'task', q: '대학원 지원 자료 300명으로 합격 여부(<code>admit</code>)를 <code>gre</code>, <code>gpa</code>, <code>rank</code>(숫자 그대로)로 설명하는 로지스틱 회귀(statsmodels <code>logit</code>)를 적합하고 결과를 해석하시오.', files: ['admit.csv'],
           parts: [
             { q: 'gre 회귀계수의 p-value (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['0.003'], tol: 0.001 },
@@ -2232,7 +2232,7 @@ print(', '.join(pv[pv >= 0.05].index))
 print(round(-2 * model.llf, 2))
 pred = (model.predict(test) >= 0.5).astype(int)
 print(round((pred == test['admit']).mean(), 2))`,
-          e: '나누는 방법이 문제에 적혀 있으면 무작위로 섞지 말고 그대로 자릅니다. 정확도는 예측과 실제가 같은 비율이라 == 비교의 평균으로 구할 수 있고, 오분류율은 1 − 정확도입니다.' },
+          e: '나누는 방법이 문제에 적혀 있으면 무작위로 섞지 말고 그대로 자릅니다. 정확도는 예측과 실제가 같은 비율이라 == 비교의 평균으로 구할 수 있고, 오분류율은 1 − 정확도입니다. gpa는 p-value가 0.374로 0.05보다 커서 유의하지 않습니다.' },
         { type: 'task', q: '통신사 고객 자료에서 이탈 여부(<code>churn</code>)를 가입 개월 수(<code>tenure</code>), 월 요금(<code>monthly_fee</code>), 상담 횟수(<code>support_calls</code>)로 설명하는 로지스틱 회귀(statsmodels <code>logit</code>)를 적합하시오.', files: ['churn_train.csv'],
           parts: [
             { q: 'support_calls의 오즈비 (소수 넷째 자리에서 반올림해 셋째 자리까지)', kind: 'num', ans: ['1.417'], tol: 0.001 },
@@ -2312,7 +2312,7 @@ r = stats.f_oneway(*groups)
 print(round(r.statistic, 3))
 print(round(r.pvalue, 3))
 print('기각' if r.pvalue < 0.05 else '채택')`,
-          e: '귀무가설은 네 반의 평균이 모두 같다는 것입니다. 기각하면 적어도 한 반의 평균이 다르다는 뜻일 뿐, 어느 반이 다른지는 투키 같은 사후검정으로 확인합니다.' },
+          e: '귀무가설은 네 반의 평균이 모두 같다는 것입니다. 기각하면 적어도 한 반의 평균이 다르다는 뜻일 뿐, 어느 반이 다른지는 투키 같은 사후검정으로 확인합니다. 여기서는 p-value 0.002가 0.05보다 작아 기각합니다.' },
         { type: 'task', q: '비료(<code>fertilizer</code>: A·B·C)에 따른 수확량(<code>harvest</code>) 차이를 투키(Tukey) 사후검정(statsmodels <code>pairwise_tukeyhsd</code>, 유의수준 0.05)으로 확인하시오.', files: ['crop.csv'],
           parts: [
             { q: '평균 차이가 유의한 비료 쌍의 수', kind: 'num', ans: ['2'] },
