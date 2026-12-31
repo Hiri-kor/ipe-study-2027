@@ -68,8 +68,8 @@
     });
     return norm(s);
   }
-  // 용어 뒤에 붙여 쓴 갈래 이름('싱글톤 패턴', 'LAND 공격', '오류 예측 테스트'). 입력에서만 떼어 본다
-  var KIND = /(패턴|pattern|공격|attack|어택|기법|기술|방식|모델|model|테스트|test|프로토콜|protocol|알고리즘|algorithm)$/;
+  // 용어 뒤에 붙여 쓴 갈래 이름('싱글톤 패턴', 'LAND 공격', '오류 예측 테스트'). 입력에서만 떼어 본다. 떼고 남은 말도 fix로 맞춘다('비교 검사 기법')
+  var KIND = /(패턴|pattern|공격|attack|어택|기법|기술|방식|모델|model|테스트|test|프로토콜|protocol|알고리즘|algorithm|원칙|principle|명령어|함수)$/;
   // 책마다 섞어 쓰는 말을 한쪽으로 맞춘다. 정답과 입력에 똑같이 하고, 코드가 있는 문제에는 쓰지 않는다(코드 속 이름이 바뀌므로)
   // 외래어의 흔한 다른 표기(왼쪽 → 오른쪽). 발음만 비슷한 다른 말이나 오타는 넣지 않는다
   var LOAN = {
@@ -119,7 +119,7 @@
     else keys = [function (s) { return fix(termKey(s, false)); }, function (s) { return fix(termKey(s, true)); }];
     var mine = [], right = [];
     keys.forEach(function (k) { mine.push(k(input)); ans.forEach(function (a) { right.push(k(a)); }); });
-    if (keys.length > 1) mine.slice().forEach(function (m) { var c = m.replace(KIND, ''); if (c !== m && c.length >= 2) mine.push(c); });
+    if (keys.length > 1) mine.slice().forEach(function (m) { var c = m.replace(KIND, ''); if (c !== m && c.length >= 2) mine.push(c, fix(c)); });
     if (mine.some(function (m) { return m && right.indexOf(m) >= 0; })) return true;
     var same = isOutput(it) ? plain : basic;
     return ans.some(function (a) { return same(a) === same(input); });   // 기호만 있는 답

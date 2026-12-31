@@ -104,6 +104,9 @@ sh('기초 경로 검사', '기초 경로 테스트', true); sh('다중 조건 �
 sh('스래싱', '스레드', false); sh('메시지 버스', '메시 버스', false); sh('해시', '캐시', false);
 sh('오류 예측', '오류 예측 테스트', true); sh('샌드위치', '샌드위치 방식', true); sh('비바', '비바 모형', true);
 sh('검사점', '테스트점', false); sh('나선형 모형', '폭포수 모델', false); sh('구문 커버리지', '결정 검증 기준', false); sh('나선형 모형', '모델', false);
+// 갈래 이름을 떼고 남은 말도 같은 말로 맞춘다
+sh('비교 검사', '비교 검사 기법', true); sh('비교 검사', '비교 테스트 기법', true); sh('기초 경로 검사', '기초 경로 검사 기법', true); sh('직관성', '직관성 원칙', true); sh('chown', 'chown 명령어', true); sh('fgets', 'fgets 함수', true);
+sh('비교 검사', '경계값 검사 기법', false); sh('직관성', '유효성 원칙', false); sh('직관성', '원칙', false); sh('chown', 'chmod 명령어', false);
 sh({ q: '빈칸을 쓰시오.', code: 'x', ans: ['testing'] }, 'test', false);   // 코드의 이름은 바꿔 보지 않는다
 // 빈칸, 기호만 있는 답
 sh('SET', '', false); sh('SET', '  ', false); sh('SET', null, false); sh('.', ',', false); sh('.', '.', true); sh('σ', 'σ', true); sh('SET', '-', false);
