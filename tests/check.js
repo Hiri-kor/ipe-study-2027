@@ -131,7 +131,13 @@ for (const p of pages) {
       else if (q.checks.filter(c => /^result\.csv/.test(c.t)).length !== 1 || q.checks.filter(c => /^정답 파일과 비교한/.test(c.t)).length !== 1) err('제2유형 체크리스트에 result.csv 형식 항목과 정답 파일과 비교한 점수 항목이 하나씩 있어야 함', qid);
     } else if (q.type === 'essay') {
       st.essay++;
-      if (!q.model || !Array.isArray(q.keys) || !q.keys.length || q.keys.some(k => typeof k !== 'string' || !k.trim())) err('약술형 형식', qid);
+      if (!q.model || !Array.isArray(q.keys) || !q.keys.length || q.keys.some(k => typeof k !== 'string' || k.split('|').some(x => !x.trim()))) err('약술형 형식', qid);
+      else for (const k of q.keys) {
+        // 모범 답안에 없으면 모범 답안을 그대로 써도 빠졌다고 나오고, 문제 글에 있으면 문제를 옮겨 적기만 해도 맞았다고 나온다
+        if (!GRADE.hasKey(k, plain(q.model))) err('약술형 핵심 낱말이 모범 답안에 없음', qid, k);
+        const given = k.split('|').filter(x => GRADE.hasKey(x, plain(q.q)));
+        if (given.length) err('약술형 핵심 낱말이 문제 글에 이미 나옴', qid, given.join(', '));
+      }
     } else if (q.type === 'short') {
       st.short++;
       if (!Array.isArray(q.ans) || !q.ans.length || q.ans.some(a => typeof a !== 'string' || !a.trim())) err('단답 정답 형식', qid);
