@@ -58,7 +58,7 @@ IPE.add({
 <div class="memo"><strong>프레임워크와 언어</strong><b>Spring</b>=Java / <b>Django</b>=Python / <b>Ruby on Rails</b>=Ruby / <b>Laravel</b>=PHP / <b>Node.js(Express)</b>=JavaScript. Spring의 <b>DI</b>는 필요한 객체를 밖에서 넣어 주는 것, <b>AOP</b>는 로깅·보안처럼 여러 곳에 쓰는 기능을 따로 떼어 내는 것입니다.</div>
 `,
       quiz: [
-        { q: '사용자에게 동적 서비스를 제공하기 위해 웹 서버와 DB 서버 사이에서 인터페이스 역할을 하는 서버는?', o: ['웹 서버', 'WAS', '파일 서버', 'DNS 서버'], a: 1, e: "WAS(Tomcat, JEUS 등)는 프로그램을 실행해 DB를 조회하고 동적인 결과를 만듭니다. 웹 서버는 HTML이나 이미지 같은 정적 파일을, 파일 서버는 파일을, DNS 서버는 도메인의 IP 주소를 제공합니다." },
+        { q: '사용자의 요청에 따라 프로그램을 실행하고 DB를 조회해, 그때그때 다른 결과를 만들어 주는 서버는?', o: ['웹 서버', 'WAS', '파일 서버', 'DNS 서버'], a: 1, e: "WAS(Tomcat, JEUS 등)는 프로그램을 실행해 DB를 조회하고 동적인 결과를 만듭니다. 웹 서버는 HTML이나 이미지 같은 정적 파일을, 파일 서버는 파일을, DNS 서버는 도메인의 IP 주소를 제공합니다." },
         { q: '다음 중 웹 서버가 아닌 것은?', o: ['Apache HTTP Server', 'Nginx', 'IIS', 'JEUS'], a: 3, e: 'JEUS는 Java 애플리케이션을 실행하는 WAS입니다. Apache HTTP Server, Nginx, IIS는 HTML·이미지 같은 정적 파일을 내려 주는 웹 서버입니다.' },
         { q: 'Python 기반으로 컴포넌트의 재사용과 플러그인화를 강조해 신속한 개발이 가능하도록 지원하는 프레임워크는?', o: ['Spring', 'Django', 'Codeigniter', 'Node.js'], a: 1, e: 'Python 기반이면 Django입니다. Spring은 Java, Codeigniter는 PHP 프레임워크이고, Node.js는 JavaScript 실행 환경입니다.' },
         { q: '서버 개발 프레임워크에 대한 설명으로 틀린 것은?', o: ['대부분 MVC 패턴을 기반으로 한다.', '서버 프로그램 개발 시 요청·응답 처리를 쉽게 해 준다.', 'Spring은 PHP 기반 프레임워크이다.', 'Node.js는 JavaScript 기반이다.'], a: 2, e: 'Spring은 Java 기반, Codeigniter가 PHP 기반입니다. 나머지 셋은 서버 개발 프레임워크에 대한 바른 설명입니다.' },
@@ -135,7 +135,7 @@ IPE.add({
         { q: "REST API에서 자원을 삭제할 때 사용하는 HTTP 메소드는?", o: ["DELETE", "POST", "PUT", "GET"], a: 0, e: "REST에서는 DELETE로 자원을 삭제합니다. GET은 조회, POST는 생성, PUT은 자원 전체를 수정할 때 쓰며, 일부만 수정할 때는 PATCH를 씁니다." },
         { q: "HTTP 상태 코드 중 요청이 정상적으로 처리되었음을 뜻하는 것은?", o: ["200", "301", "403", "503"], a: 0, e: "200 OK는 요청이 정상적으로 처리되었다는 응답입니다. 2xx는 성공, 3xx는 리다이렉션(301 영구 이동), 4xx는 클라이언트 오류(403 접근 거부, 404 없음), 5xx는 서버 오류(503 서비스 불가)입니다." },
         { q: "HTTP 상태 코드 403의 의미는?", o: ["요청한 자원을 찾을 수 없음", "권한이 없어 접근이 거부됨", "요청 성공", "서버 내부 오류"], a: 1, e: "403 Forbidden: 서버가 요청을 이해했지만 권한이 없어 거부합니다. 자원을 찾을 수 없으면 404, 성공이면 200, 서버 내부 오류이면 500입니다." },
-        { q: "MVC 패턴에서 사용자의 요청을 받아 Model을 호출하고 결과를 View로 넘겨 흐름을 제어하는 구성 요소는?", o: ["Repository", "Controller", "View", "Model"], a: 1, e: "Model은 데이터·로직, View는 화면, Controller는 요청 처리와 흐름 제어. Repository는 데이터를 저장하고 꺼내는 일을 맡는 객체로, MVC의 세 요소에 들지 않습니다." },
+        { q: "MVC 패턴에서 사용자의 요청을 받아 알맞은 업무 처리를 부르고, 그 결과를 어느 화면에 보일지 정하는 구성 요소는?", o: ["Repository", "Controller", "View", "Model"], a: 1, e: "Model은 데이터·로직, View는 화면, Controller는 요청 처리와 흐름 제어를 맡습니다. Controller가 Model을 호출하고 결과를 View로 넘깁니다. Repository는 데이터를 저장하고 꺼내는 일을 맡는 객체로, MVC의 세 요소에 들지 않습니다." },
         { q: "업무 프로그램 구현에서 비즈니스 로직을 처리하며 Controller와 DAO 사이에 위치하는 계층은?", o: ["Service", "View", "DTO", "VO"], a: 0, e: "일반적인 흐름: Controller → Service(업무 로직) → DAO(DB 접근). View는 화면을 보여 주고, DTO와 VO는 계층 사이에서 값을 담아 나르는 객체입니다." },
         { q: "외부 입력값이 파일 경로를 만드는 데 그대로 쓰여, \"../\" 등으로 허가되지 않은 파일에 접근하게 되는 보안 약점은?", o: ["XSS", "경쟁 조건", "CSRF", "경로 조작"], a: 3, e: "경로 조작은 입력값에서 경로 이동 문자를 제거하거나 허용된 경로만 쓰도록 막습니다. 영어로는 Path Traversal이라고 합니다. XSS는 웹 페이지에 스크립트를 넣는 것, CSRF는 사용자가 모르게 요청을 보내게 하는 것, 경쟁 조건은 실행 순서에 따라 결과가 달라지는 것입니다." },
         { q: "값 자체를 표현하며 읽기 전용(불변)으로 쓰이고, 같은 값이면 같은 객체로 보는 객체는?", o: ["VO", "Controller", "DTO", "DAO"], a: 0, e: "VO(Value Object)는 읽기 전용 값 객체, DTO(Data Transfer Object)는 계층 간에 데이터를 전달하는 객체, DAO(Data Access Object)는 DB 접근을 맡는 객체입니다." },

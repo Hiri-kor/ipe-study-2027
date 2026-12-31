@@ -337,7 +337,7 @@ ps.setString(2, pw);
 <p><mark>DoS</mark>(Denial of Service)는 표적이 되는 서버의 자원을 고갈시킬 목적으로 다수의 공격자 또는 시스템에서 대량의 데이터를 한 곳의 서버에 집중적으로 전송해 서버의 정상적인 기능을 방해하는 것입니다.</p>
 <table>
 <tr><th>공격</th><th>설명</th></tr>
-<tr><td><mark>Ping of Death</mark></td><td>Ping 명령을 전송할 때 패킷의 크기를 인터넷 프로토콜 허용 범위(65,536바이트) 이상으로 전송해 공격 대상의 네트워크를 마비</td></tr>
+<tr><td><mark>Ping of Death</mark></td><td>Ping 명령을 전송할 때 패킷의 크기를 인터넷 프로토콜 허용 크기(65,535바이트)보다 크게 전송해 공격 대상의 네트워크를 마비</td></tr>
 <tr><td><mark>SMURFING</mark>(스머핑)</td><td>IP나 ICMP의 특성을 악용해 엄청난 양의 데이터를 한 사이트에 집중적으로 보냄. 출발지 IP를 공격 대상으로 위조해 <b>브로드캐스트 주소</b>로 ICMP Echo 요청 → 응답이 공격 대상에 집중</td></tr>
 <tr><td><mark>SYN Flooding</mark></td><td>TCP의 3-way handshake 과정을 악용. 공격자가 가상의 클라이언트로 위장해 SYN만 대량 전송하고 ACK를 보내지 않아 서버의 대기 큐를 가득 채움</td></tr>
 <tr><td><mark>TearDrop</mark></td><td>데이터 송수신 과정에서 패킷의 크기가 커 여러 개로 분할되어 전송될 때 분할 순서를 알 수 있도록 Fragment Offset 값을 함께 전송하는데, 이 값을 변경시켜 수신 측에서 패킷을 재조립할 때 오류로 인한 과부하 발생</td></tr>

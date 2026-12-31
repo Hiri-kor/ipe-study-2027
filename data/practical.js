@@ -3484,7 +3484,7 @@ R1 ⋈ R2   (자연 조인, 공통 속성 부서)
 <h2>헷갈리는 짝 한 줄 정리</h2>
 <table>
 <tr><th>구분</th><th>이것</th><th>저것</th></tr>
-<tr><td>DoS</td><td>Ping of Death: 허용 크기(65,536바이트)를 넘는 Ping 패킷</td><td>TearDrop: 조각의 Fragment Offset 조작 / LAND: 송신·수신 IP를 같게</td></tr>
+<tr><td>DoS</td><td>Ping of Death: 허용 크기(65,535바이트)를 넘는 Ping 패킷</td><td>TearDrop: 조각의 Fragment Offset 조작 / LAND: 송신·수신 IP를 같게</td></tr>
 <tr><td>속이기</td><td>스미싱: 문자 메시지(SMS) / 스피어 피싱: 특정 대상 메일</td><td>파밍: DNS·hosts 조작으로 바른 주소도 가짜 사이트로</td></tr>
 <tr><td>웹</td><td>XSS: 사용자 브라우저에서 악성 스크립트 실행</td><td>CSRF: 사용자 권한으로 원하지 않은 요청 전송</td></tr>
 <tr><td>침입 후</td><td>루트킷: 흔적을 숨기는 관리자 권한 도구 모음</td><td>봇넷: 좀비 PC들의 네트워크, C&amp;C 서버가 명령</td></tr>
@@ -3557,7 +3557,7 @@ R1 ⋈ R2   (자연 조인, 공통 속성 부서)
         { type: 'short', q: "무선 LAN 보안 방식 WPA가 WEP의 약점을 보완하려고 쓴, 패킷마다 다른 키를 만드는 암호화 프로토콜은? (영문 약어)", ans: ["TKIP", "Temporal Key Integrity Protocol"], e: "WPA는 TKIP로 패킷마다 다른 키를 만듭니다. WEP은 고정된 키를 써서 쉽게 뚫렸고, WPA2는 AES 기반의 CCMP를 써서 더 안전합니다." },
         { type: 'short', q: "공개키 인증서가 폐기되었는지를 인증서마다 실시간으로 확인하는 프로토콜은? (영문 약어)", ans: ["OCSP", "Online Certificate Status Protocol"], e: "하나씩 실시간으로 확인하면 OCSP입니다. CRL은 폐기된 인증서의 목록으로, 목록을 내려받아 그 안에 있는지 찾아보는 방식입니다." },
         { type: 'short', q: "사설 IP 주소와 공인 IP 주소를 서로 변환해, 하나의 공인 주소로 여러 내부 기기가 인터넷을 쓰게 하는 기술은? (영문 약어)", ans: ["NAT", "Network Address Translation"], e: "사설 주소와 공인 주소를 바꾸면 NAT입니다. DHCP는 기기에 IP 주소를 자동으로 나누어 주고, ARP는 IP 주소로 MAC 주소를 알아냅니다." },
-        { type: 'short', q: "ICMP Echo 요청을 보낼 때 패킷 크기를 IP가 허용하는 최대 크기(65,536바이트)보다 크게 만들어 전송해, 공격 대상의 네트워크를 마비시키는 서비스 거부 공격은?", ans: ["Ping of Death", "죽음의 핑", "핑 오브 데스", "PoD"], e: "허용 크기를 넘는 Ping 패킷을 보내면 Ping of Death입니다. 조각난 패킷의 Fragment Offset을 조작하면 TearDrop, 출발지 IP를 공격 대상으로 위조해 브로드캐스트로 ICMP를 보내면 스머핑(Smurfing)입니다." },
+        { type: 'short', q: "ICMP Echo 요청을 보낼 때 패킷 크기를 IP가 허용하는 최대 크기(65,535바이트)보다 크게 만들어 전송해, 공격 대상의 네트워크를 마비시키는 서비스 거부 공격은?", ans: ["Ping of Death", "죽음의 핑", "핑 오브 데스", "PoD"], e: "허용 크기를 넘는 Ping 패킷을 보내면 Ping of Death입니다. 조각난 패킷의 Fragment Offset을 조작하면 TearDrop, 출발지 IP를 공격 대상으로 위조해 브로드캐스트로 ICMP를 보내면 스머핑(Smurfing)입니다." },
         { type: 'short', q: "큰 패킷이 여러 조각으로 나뉘어 전송될 때, 재조립 순서를 알려 주는 Fragment Offset 값을 조작해 수신 측이 패킷을 다시 맞추지 못하고 과부하에 빠지게 하는 공격은?", ans: ["TearDrop", "Teardrop", "티어드롭", "티어 드롭"], e: "조각(Fragment)의 순서 값을 엉망으로 만들어 재조립 오류를 일으키면 TearDrop입니다. 패킷 크기 자체를 키우는 Ping of Death와 구별하세요." },
         { type: 'short', q: "택배 조회를 사칭한 문자 메시지에 링크를 넣어 누르게 한 뒤, 악성 앱 설치나 개인 정보 입력을 유도해 금융 정보를 빼내는 수법은?", ans: ["스미싱", "Smishing"], e: "문자 메시지(SMS)와 피싱(Phishing)을 합친 말이 스미싱입니다. 특정 대상을 골라 메일을 보내면 스피어 피싱, DNS나 hosts 파일을 조작해 가짜 사이트로 보내면 파밍입니다." },
         { type: 'short', q: "사용자가 은행 주소를 정확히 입력했는데도 가짜 사이트로 연결되었다. DNS를 변조하거나 hosts 파일을 조작해 이렇게 유도하는 공격은?", ans: ["파밍", "Pharming"], e: "주소를 바르게 입력해도 가짜 사이트로 가게 만들면 파밍(Pharming)입니다. 피싱은 가짜 메일·링크를 눌러야 속지만, 파밍은 주소를 바꿔치기해 정상 접속도 속입니다." },
