@@ -3866,15 +3866,15 @@ R1 ⋈ R2   (자연 조인, 공통 속성 부서)
 <table>
 <tr><th>유형</th><th>푸는 법</th><th>예</th></tr>
 <tr><td>트리 순회</td><td>전위: 루트 → 왼쪽 → 오른쪽 / 중위: 왼쪽 → 루트 → 오른쪽 / 후위: 왼쪽 → 오른쪽 → 루트</td><td>A(B(D, E), C)이면 전위 A B D E C, 중위 D B E A C, 후위 D E B C A</td></tr>
-<tr><td>후위 표기식</td><td>연산자를 두 피연산자 뒤로 옮김. 계산할 때 숫자는 스택에 넣고, 연산자를 만나면 두 개를 꺼내 계산(먼저 꺼낸 값이 오른쪽)</td><td>A + B * C는 ABC*+, 2 3 4 * +는 14</td></tr>
-<tr><td>버블 정렬</td><td>이웃끼리 비교해 큰 값을 뒤로. 회전마다 맨 뒤가 하나씩 정해짐</td><td>5 3 8 1의 1회전 뒤 3 5 1 8</td></tr>
-<tr><td>선택 정렬</td><td>남은 값 중 가장 작은 값을 앞자리와 바꿈</td><td>5 3 8 1의 1회전 뒤 1 3 8 5</td></tr>
-<tr><td>삽입 정렬</td><td>다음 값을 앞쪽의 정렬된 부분에 끼워 넣음</td><td>5 3 8 1의 1회전 뒤 3 5 8 1</td></tr>
+<tr><td>후위 표기식</td><td>연산자를 두 피연산자 뒤로 옮김. 계산할 때 숫자는 스택에 넣고, 연산자를 만나면 두 개를 꺼내 계산(먼저 꺼낸 값이 오른쪽)</td><td><code>A&nbsp;+&nbsp;B&nbsp;*&nbsp;C</code> → <code>ABC*+</code><br><code>2&nbsp;3&nbsp;4&nbsp;*&nbsp;+</code> = 14</td></tr>
+<tr><td>버블 정렬</td><td>이웃끼리 비교해 큰 값을 뒤로. 회전마다 맨 뒤가 하나씩 정해짐</td><td>1회전: <code>5&nbsp;3&nbsp;8&nbsp;1</code> → <code>3&nbsp;5&nbsp;1&nbsp;8</code></td></tr>
+<tr><td>선택 정렬</td><td>남은 값 중 가장 작은 값을 앞자리와 바꿈</td><td>1회전: <code>5&nbsp;3&nbsp;8&nbsp;1</code> → <code>1&nbsp;3&nbsp;8&nbsp;5</code></td></tr>
+<tr><td>삽입 정렬</td><td>다음 값을 앞쪽의 정렬된 부분에 끼워 넣음</td><td>1회전: <code>5&nbsp;3&nbsp;8&nbsp;1</code> → <code>3&nbsp;5&nbsp;8&nbsp;1</code></td></tr>
 <tr><td>이진 탐색</td><td>중간 위치 = (low + high) / 2의 정수 부분. 작으면 왼쪽, 크면 오른쪽 절반만 남김</td><td>1~100에서 첫 비교는 50</td></tr>
 <tr><td>해시(선형 조사)</td><td>나머지 자리가 차 있으면 다음 칸으로</td><td>크기 5에 10, 20, 15를 넣으면 0, 1, 2번</td></tr>
 <tr><td>개수</td><td>깊이 k 이진 트리의 최대 노드 2<sup>k</sup> − 1, 정점 n개 무방향 그래프의 최대 간선 n(n − 1) / 2</td><td>깊이 4면 15개, 정점 5개면 10개</td></tr>
 </table>
-<div class="trap"><strong>함정</strong>선택 정렬에서 앞자리보다 작은 값을 만날 때마다 바로 바꾸는 방식이면 회전 중간의 모습이 다릅니다(5 3 8 1의 1회전 뒤 1 5 8 3). 문제에 코드나 설명이 있으면 그대로 따라갑니다.</div>
+<div class="trap"><strong>함정</strong>선택 정렬에서 앞자리보다 작은 값을 만날 때마다 바로 바꾸는 방식이면 회전 중간의 모습이 다릅니다(1회전: <code>5&nbsp;3&nbsp;8&nbsp;1</code> → <code>1&nbsp;5&nbsp;8&nbsp;3</code>). 문제에 코드나 설명이 있으면 그대로 따라갑니다.</div>
 
 <h3>운영체제·네트워크의 그 밖의 계산</h3>
 <ul>
