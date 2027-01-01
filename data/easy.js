@@ -1912,6 +1912,9 @@ IPE.easy = {
 <li><code>if (a = b)</code>: 등호가 하나면 비교가 아니라 <b>넣기</b>예요. b가 0이 아니면 참이 돼요</li>
 <li><code>010</code>: 앞에 0이 붙으면 8진수라 10이 아니라 <b>8</b>이에요</li>
 <li><b>unsigned char</b>: 255 다음은 다시 0이 되는 계기판이에요. 250에서 10을 더 가면 4예요</li>
+<li><b>연결 리스트 뒤집기</b>: 앞사람 어깨를 잡고 선 줄에서, 한 명씩 뒤로 돌아 뒷사람의 어깨를 잡게 하는 거예요. 맨 뒷사람이 맨 앞이 돼요</li>
+<li><b>static과 재귀</b>: 모두가 같은 칠판에 적어요. 함수를 또 불러도 칠판은 지워지지 않아요</li>
+<li><b>해시 충돌</b>: 내 자리에 누가 앉아 있으면 바로 옆 빈자리를 찾아 앉아요</li>
 </ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b><code>*p + 1</code>은 값에 1, <code>*(p + 1)</code>은 다음 칸의 값</b>. 줄바꿈과 띄어쓰기도 답이니 출력 모양 그대로 써야 해요.</div>`,
   'p-3-2': R`
@@ -1946,6 +1949,8 @@ IPE.easy = {
 <li><code>o instanceof A</code>는 "진짜로 A의 가족(A이거나 자식)이야?"라고 묻는 거예요</li>
 <li><code>join()</code>은 친구가 일을 끝낼 때까지 기다리는 거예요. 그래서 그 뒤의 출력은 항상 나중에 나와요</li>
 <li><code>'A' + 1</code>은 글자 B가 아니라 숫자 66이에요. B로 보려면 <code>(char)</code>를 붙여요</li>
+<li><b>finally의 return</b>: 마지막에 한 말이 이겨요. finally에서 return하면 앞에서 정한 답이 바뀌어요</li>
+<li><b>잡지 못한 예외</b>: 공을 못 잡으면 뒷사람에게 넘어가요. 넘어가기 전에 finally는 꼭 실행돼요</li>
 </ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b>메소드는 실제 객체 것, 필드는 선언한 타입 것</b>. 생성자는 부모 → 자식. <b>==는 같은 객체인지, equals는 내용이 같은지</b>예요.</div>`,
   'p-3-3': R`
@@ -1984,6 +1989,8 @@ IPE.easy = {
 <li><code>any</code>는 한 명이라도 손들면 참, <code>all</code>은 모두 손들어야 참이에요</li>
 <li><code>sep</code>은 값 사이에, <code>end</code>는 맨 끝에 넣는 글자예요. <code>end=""</code>이면 줄이 안 바뀌어요</li>
 <li><b>except</b>는 위에서부터 보고 처음 맞는 하나만 실행해요. 없는 번호는 IndexError, 없는 키는 KeyError예요</li>
+<li><b>제너레이터</b>는 뽑기 기계예요. 한 번 뽑은 것은 다시 안 나오고, 다 뽑으면 비어 있어요</li>
+<li><code>pop()</code>은 쌓은 접시의 맨 위, <code>pop(0)</code>은 줄의 맨 앞을 꺼내요</li>
 </ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b><code>a[1:4]</code>에 4번은 안 들어가요</b>. <code>b = a</code>는 같은 것을 가리켜요. <code>-7 // 2</code>는 -4. <code>print(a, b)</code>는 사이에 빈칸이 들어가요.</div>`,
   'p-4-1': R`
@@ -2023,6 +2030,7 @@ IPE.easy = {
 <li><code>LIKE '_나'</code>: 두 글자이고 '나'로 끝남</li>
 <li><code>EXISTS</code>: 하나라도 있으면 참 / <code>NOT EXISTS</code>: 하나도 없으면 참</li>
 <li><code>&gt; ALL</code>: 가장 큰 값보다 커야 함 / <code>&gt; ANY</code>: 가장 작은 값보다만 크면 됨</li>
+<li><b>LEFT JOIN의 ON과 WHERE</b>: ON은 짝을 고르는 기준이라 짝이 없어도 남고, WHERE는 다 이은 뒤 쫓아내는 기준이라 짝이 없으면 빠져요</li>
 </ul>
 <h3>권한과 되돌리기</h3>
 <p><code>GRANT</code>는 권한 주기, <code>REVOKE</code>는 빼앗기예요. <code>ROLLBACK TO A</code>는 게임을 A 저장 지점부터 다시 하는 것과 같아서, A 이전에 한 일은 남아요.</p>

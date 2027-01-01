@@ -404,6 +404,9 @@ rs.close(); ps.close(); conn.close();
 <tr><td>calloc·atoi</td><td><code>calloc(n, 크기)</code>는 잡은 메모리를 0으로 채움(<code>malloc</code>은 채우지 않음). <code>atoi("12ab")</code>는 숫자로 읽을 수 있는 데까지만 바꿔 12</td></tr>
 <tr><td>매크로 인자</td><td><code>#define</code>은 글자를 그대로 바꿔 넣으므로 <code>MAX(x++, y)</code>처럼 쓰면 <code>x++</code>가 두 번 실행될 수 있음</td></tr>
 <tr><td>콤마·goto</td><td><code>for (i = 0, j = 9; i &lt; j; i++, j--)</code>는 두 변수를 함께 움직임. <code>goto 이름표;</code>는 이름표가 붙은 줄로 건너뜀</td></tr>
+<tr><td>리스트 뒤집기·이중 포인터</td><td>연결 리스트는 다음 노드를 <code>n</code>에 적어 둔 뒤 <code>h-&gt;next = prev</code>로 방향을 바꾸며 한 칸씩 나아감. 포인터 자체를 바꾸려면 <code>char **a</code>처럼 포인터의 주소를 받아야 함. 매개변수로 받은 <code>p</code>를 <code>p++</code>해도 부른 쪽의 포인터는 그대로</td></tr>
+<tr><td>트리 순회·두 번 부르는 재귀</td><td>출력이 두 재귀 호출의 앞이면 전위, 사이면 중위, 뒤면 후위. <code>f(1)</code>, <code>f(2)</code>처럼 작은 값의 결과부터 적어 두고 이어 붙이면 빠름</td></tr>
+<tr><td>Union-Find·해시 충돌</td><td><code>find(x)</code>는 <code>p[x] == x</code>인 대표가 나올 때까지 따라감. 선형 조사는 <code>k % 크기</code> 자리가 차 있으면 다음 칸으로 가고, 끝에 닿으면 <code>% 크기</code> 때문에 0번으로 돌아옴</td></tr>
 </table>
 [[code]]
 /* 2진수 변환 (자주 나오는 형태) */
@@ -1242,7 +1245,208 @@ again:
     if (i <= 7) goto again;
     printf("%d %d", i, s);
     return 0;
-}`, ans: ["9 16"], e: "goto는 이름표(again:)가 붙은 곳으로 바로 건너뜁니다. i가 1, 3, 5, 7일 때 더해 s는 16이고, i가 9가 되면 조건이 거짓이라 반복이 끝납니다." }
+}`, ans: ["9 16"], e: "goto는 이름표(again:)가 붙은 곳으로 바로 건너뜁니다. i가 1, 3, 5, 7일 때 더해 s는 16이고, i가 9가 되면 조건이 거짓이라 반복이 끝납니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+typedef struct node {
+    int v;
+    struct node *next;
+} Node;
+Node *rev(Node *h) {
+    Node *prev = NULL;
+    while (h) {
+        Node *n = h->next;
+        h->next = prev;
+        prev = h;
+        h = n;
+    }
+    return prev;
+}
+int main() {
+    Node c = {7, NULL}, b = {4, &c}, a = {1, &b};
+    Node *h = rev(&a);
+    h->next->v += 5;
+    for (Node *p = h; p; p = p->next) printf("%d ", p->v);
+    printf("%d", a.next == NULL);
+    return 0;
+}`, ans: ["7 9 1 1"], e: "연결 리스트를 뒤집는 함수입니다. 처음은 1 → 4 → 7이고, 노드마다 next가 앞 노드를 가리키게 바꾸면 7 → 4 → 1이 됩니다. h는 7을 가리키고 h-&gt;next는 4이므로 5를 더해 9가 됩니다. 처음에 맨 앞이던 a는 맨 뒤가 되어 a.next가 NULL이라 마지막에 1(참)이 출력됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+struct node { int v; struct node *left, *right; };
+int leaf = 0;
+void visit(struct node *t) {
+    if (t == NULL) return;
+    visit(t->left);
+    visit(t->right);
+    if (!t->left && !t->right) leaf++;
+    printf("%d ", t->v);
+}
+int main() {
+    struct node a = {1, NULL, NULL}, b = {4, NULL, NULL}, c = {8, NULL, NULL};
+    struct node d = {3, &a, &b};
+    struct node root = {5, &d, &c};
+    visit(&root);
+    printf("%d", leaf);
+    return 0;
+}`, ans: ["1 4 3 8 5 3"], e: "왼쪽 자식 → 오른쪽 자식 → 자신의 순서로 출력하므로 후위 순회입니다. 뿌리 5의 왼쪽 3에서 1, 4, 3이 나오고 오른쪽 8, 마지막에 5가 나옵니다. leaf는 자식이 하나도 없는 노드(1, 4, 8)의 수라 3입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+void f(int n) {
+    if (n <= 0) return;
+    f(n - 2);
+    printf("%d", n);
+    f(n - 1);
+}
+int main() {
+    f(4);
+    return 0;
+}`, ans: ["2141321"], e: "f(n)은 f(n-2) → n 출력 → f(n-1) 순서입니다. f(1)은 1, f(2)는 f(0) → 2 → f(1)이라 21, f(3)은 f(1) → 3 → f(2)라 1321입니다. f(4)는 f(2) → 4 → f(3)이므로 21, 4, 1321을 이어 2141321입니다. 작은 수부터 결과를 적어 두면 호출 트리를 다 그리지 않아도 됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+void swap(char **a, char **b) {
+    char *t = *a;
+    *a = *b;
+    *b = t;
+}
+int main() {
+    char *s[3] = {"DB", "OS", "NET"};
+    swap(&s[0], &s[2]);
+    swap(s, s + 1);
+    printf("%s %s %s %c", s[0], s[1], s[2], **(s + 1));
+    return 0;
+}`, ans: ["OS NET DB N"], e: "문자열 포인터의 주소를 넘겨 배열 안의 포인터를 서로 바꿉니다. 첫 번째 swap으로 NET, OS, DB가 되고, swap(s, s + 1)은 s[0]과 s[1]을 바꿔 OS, NET, DB가 됩니다. **(s + 1)은 s[1]이 가리키는 문자열 NET의 첫 글자 N입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int f(int n) {
+    static int s = 0;
+    if (n > 0) {
+        s += n;
+        f(n - 1);
+    }
+    return s;
+}
+int main() {
+    printf("%d ", f(3));
+    printf("%d", f(2));
+    return 0;
+}`, ans: ["6 9"], e: "s는 static이라 재귀 호출끼리도 같은 변수를 쓰고, 함수가 끝나도 값이 남습니다. f(3)은 3 + 2 + 1을 더해 6을 돌려줍니다. 이어서 부른 f(2)는 0이 아니라 6에서 시작해 2 + 1을 더하므로 9입니다. static이 없었다면 호출마다 s가 새로 생겨 3과 2가 나옵니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[] = {3, 1, 2, 3, 0, 1, 3};
+    int c[4] = {0};
+    for (int i = 0; i < 7; i++) c[a[i]]++;
+    for (int i = 1; i < 4; i++) c[i] += c[i - 1];
+    for (int i = 0; i < 4; i++) printf("%d ", c[i]);
+    printf("%d", c[a[2]] - c[a[2] - 1]);
+    return 0;
+}`, ans: ["1 3 4 7 1"], e: "계수 정렬의 누적 개수를 구하는 코드입니다. 0은 1개, 1은 2개, 2는 1개, 3은 3개이므로 앞에서부터 더하면 1, 3, 4, 7입니다. a[2]는 2라서 c[2] - c[1] = 4 - 3 = 1이고, 이는 값 2의 개수와 같습니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[4][4], k = 1, s = 0;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) {
+            if (i % 2 == 0) a[i][j] = k++;
+            else a[i][3 - j] = k++;
+        }
+    for (int i = 0; i < 4; i++) s += a[i][i];
+    printf("%d %d %d %d", a[1][0], a[2][3], a[3][1], s);
+    return 0;
+}`, ans: ["8 12 15 32"], e: "짝수 행은 왼쪽부터, 홀수 행은 오른쪽부터 채우는 지그재그 배열입니다. 행은 차례로 {1, 2, 3, 4}, {8, 7, 6, 5}, {9, 10, 11, 12}, {16, 15, 14, 13}이 됩니다. a[1][0] = 8, a[2][3] = 12, a[3][1] = 15이고 대각선의 합은 1 + 7 + 11 + 13 = 32입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int p[6];
+int find(int x) { return p[x] == x ? x : find(p[x]); }
+void uni(int a, int b) {
+    a = find(a);
+    b = find(b);
+    if (a < b) p[b] = a;
+    else p[a] = b;
+}
+int main() {
+    int cnt = 0;
+    for (int i = 0; i < 6; i++) p[i] = i;
+    uni(1, 2);
+    uni(4, 5);
+    uni(2, 5);
+    for (int i = 0; i < 6; i++) if (p[i] == i) cnt++;
+    printf("%d %d %d %d", find(5), p[5], find(3), cnt);
+    return 0;
+}`, ans: ["1 4 3 3"], e: "같은 무리를 합치는 Union-Find입니다. uni(1, 2)로 p[2] = 1, uni(4, 5)로 p[5] = 4가 됩니다. uni(2, 5)는 대표인 1과 4를 비교해 p[4] = 1로 바꿉니다. find(5)는 5 → 4 → 1이라 1이지만 p[5]는 4 그대로입니다. 3은 혼자라 find(3) = 3이고, 자기 자신이 대표인 것은 0, 1, 3의 3개입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    char s[] = "aabcccd";
+    int n = 1;
+    for (int i = 0; s[i]; i++) {
+        if (s[i] == s[i + 1]) n++;
+        else {
+            printf("%c%d", s[i], n);
+            n = 1;
+        }
+    }
+    return 0;
+}`, ans: ["a2b1c3d1"], e: "같은 글자가 이어지는 동안 n을 늘리고, 다음 글자와 달라지면 글자와 개수를 출력한 뒤 n을 1로 되돌립니다. aa → a2, b → b1, ccc → c3, d → d1입니다. 마지막 d는 다음 글자가 문자열의 끝을 나타내는 '\\0'이라 다르므로 그때 출력됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+struct P { char n; int s; };
+int main() {
+    struct P a[4] = {{'K', 70}, {'L', 90}, {'M', 80}, {'N', 90}};
+    struct P *r[4], *t;
+    for (int i = 0; i < 4; i++) r[i] = &a[i];
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3 - i; j++)
+            if (r[j]->s < r[j + 1]->s) {
+                t = r[j];
+                r[j] = r[j + 1];
+                r[j + 1] = t;
+            }
+    for (int i = 0; i < 4; i++) printf("%c", r[i]->n);
+    printf(" %c", a[0].n);
+    return 0;
+}`, ans: ["LNMK K"], e: "구조체를 직접 옮기지 않고 구조체를 가리키는 포인터 배열 r만 점수가 높은 순으로 정렬합니다. 90점인 L과 N은 비교가 &lt;라서 서로 바꾸지 않아 원래 순서대로 L, N이고, 그다음 M(80), K(70)입니다. 원본 배열 a는 그대로라 a[0].n은 K입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int h[7], k[] = {10, 24, 5, 12, 31}, col = 0;
+    for (int i = 0; i < 7; i++) h[i] = -1;
+    for (int i = 0; i < 5; i++) {
+        int x = k[i] % 7;
+        while (h[x] != -1) {
+            col++;
+            x = (x + 1) % 7;
+        }
+        h[x] = k[i];
+    }
+    printf("%d %d %d", h[0], h[6], col);
+    return 0;
+}`, ans: ["31 12 6"], e: "자리가 차 있으면 다음 칸으로 가는 선형 조사 해싱입니다. 10은 3번 칸, 24는 3번이 차 4번 칸(충돌 1), 5는 5번 칸, 12는 5번이 차 6번 칸(충돌 1)에 들어갑니다. 31은 3, 4, 5, 6번이 모두 차서 네 번 충돌한 뒤 0번 칸에 들어갑니다. 그래서 h[0] = 31, h[6] = 12, 충돌은 6번입니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int coin[] = {1, 2, 5}, d[7] = {1};
+    for (int i = 0; i < 3; i++)
+        for (int j = coin[i]; j <= 6; j++)
+            d[j] += d[j - coin[i]];
+    printf("%d %d", d[5], d[6]);
+    return 0;
+}`, ans: ["4 5"], e: "1, 2, 5원짜리 동전으로 n원을 만드는 방법의 수를 구하는 동적 계획법입니다. 1원만 쓰면 모두 1가지, 2원까지 쓰면 d[5] = 3, d[6] = 4입니다. 5원을 더하면 d[5] += d[0]이라 4, d[6] += d[1]이라 5가 됩니다." },
+        { type: 'short', q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+void f(int *p) {
+    *p += 1;
+    p++;
+    *p += 10;
+}
+int main() {
+    int a[3] = {1, 2, 3};
+    int *q = a;
+    f(q);
+    f(q + 1);
+    printf("%d %d %d %d", a[0], a[1], a[2], *q);
+    return 0;
+}`, ans: ["2 13 13 2"], e: "매개변수 p는 주소의 복사본이라 함수 안에서 p++를 해도 main의 q는 움직이지 않지만, *p로 바꾼 값은 원본에 남습니다. f(q)는 a[0]에 1, a[1]에 10을 더해 2, 12로 만들고, f(q + 1)은 a[1]에 1, a[2]에 10을 더해 13, 13으로 만듭니다. q는 그대로 a[0]을 가리켜 *q는 2입니다." }
       ] },
     { no: 2, title: 'Java', topics: ['Java 코드 추적 요령', '자주 나오는 패턴'],
       lead: '오버라이딩과 동적 바인딩, 필드 숨김, static, 생성자 순서, 문자열 비교, 정수 나눗셈 같은 함정을 연습합니다.',
@@ -1279,6 +1483,9 @@ again:
 <tr><td>스트림·서식</td><td><code>filter</code>로 거르고 <code>map</code>으로 바꾼 뒤 <code>sum</code>·<code>count</code>로 모음. <code>%05d</code>는 다섯 자리로 맞추고 앞을 0으로 채움</td></tr>
 <tr><td>try-with-resources</td><td><code>try (자원 선언)</code>은 블록을 벗어날 때 자원을 연 순서의 반대로 <code>close()</code>하고, 그다음 catch와 finally를 실행</td></tr>
 <tr><td>char 계산·참조 넘기기</td><td><code>'A' + 1</code>은 정수 66, <code>(char)('A' + 1)</code>은 B. 메소드에 넘긴 <code>StringBuilder</code>는 <code>append</code>하면 원본도 바뀌지만, 매개변수에 새 객체를 대입하는 것은 밖에 영향이 없음</td></tr>
+<tr><td>finally와 return</td><td><code>return x</code>는 돌려줄 값을 정한 뒤 finally를 실행하므로 finally에서 x를 바꿔도 결과는 그대로. finally 안에 <code>return</code>이 있으면 그 값이 앞의 것을 덮어씀. 맞는 catch가 없으면 finally만 실행하고 예외를 부른 쪽으로 넘김</td></tr>
+<tr><td>equals·hashCode</td><td><code>HashSet</code>은 둘 다 다시 정의한 클래스만 내용이 같은 객체를 하나로 봄. 정의하지 않으면 주소로 비교해 모두 담김</td></tr>
+<tr><td>default 메소드 충돌·clone</td><td>두 인터페이스에 같은 default 메소드가 있으면 다시 정의하고 <code>A.super.f()</code>로 골라 부름. 배열의 <code>clone()</code>은 새 배열, <code>b = a</code>는 같은 배열</td></tr>
 </table>
 <div class="trap"><strong>== vs equals, 필드 vs 메소드</strong><code>==</code>는 같은 <b>객체</b>인지, <code>equals</code>는 <b>내용</b>이 같은지 봅니다. 부모 타입 변수에 자식 객체를 넣으면 <b>메소드는 자식 것</b>, <b>필드는 부모 것</b>이 쓰입니다.</div>
 `,
@@ -2121,7 +2328,214 @@ public class Main {
         A o = new B();
         System.out.print(f(o) + " " + f((B) o));
     }
-}`, ans: ["Ab Bb"], e: "오버로딩은 컴파일할 때 변수의 선언 타입으로 고르므로 f(o)는 f(A)입니다. 그 안의 x.name()은 오버라이딩된 메소드라 실제 객체 B의 것이 실행되어 b입니다. (B)로 형 변환하면 f(B)가 선택됩니다." }
+}`, ans: ["Ab Bb"], e: "오버로딩은 컴파일할 때 변수의 선언 타입으로 고르므로 f(o)는 f(A)입니다. 그 안의 x.name()은 오버라이딩된 메소드라 실제 객체 B의 것이 실행되어 b입니다. (B)로 형 변환하면 f(B)가 선택됩니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class A {
+    A() { this("a"); System.out.print("1"); }
+    A(String s) { System.out.print(s); }
+}
+class B extends A {
+    B() { System.out.print("2"); }
+    B(int n) { this(); System.out.print(n); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new B(9);
+    }
+}`, ans: ["a129"], e: "new B(9)는 this()로 B()를 부르고, B()는 첫 줄에 적지 않아도 부모의 A()를 먼저 부릅니다. A()는 this(\"a\")로 A(String)을 불러 a를 출력한 뒤 1을 출력합니다. 돌아와서 B()가 2, B(int)가 9를 출력하므로 a129입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+class Node {
+    int v;
+    Node next;
+    Node(int v, Node next) { this.v = v; this.next = next; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Node h = null;
+        for (int v : new int[]{3, 5, 7, 9}) h = new Node(v, h);
+        h.next = h.next.next;
+        String s = "";
+        for (Node p = h; p != null; p = p.next)
+            s += p.v + (p.next == null ? "" : "-");
+        System.out.print(s);
+    }
+}`, ans: ["9-5-3"], e: "새 노드를 맨 앞에 붙이므로 넣은 순서와 반대로 9 → 7 → 5 → 3이 됩니다. h.next = h.next.next는 9 다음을 5로 이어 7을 빼는 것이라 9, 5, 3이 남습니다. 마지막 노드 뒤에는 -를 붙이지 않습니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static String f(Object o) { return "O"; }
+    static String f(String s) { return "S"; }
+    static String f(int n) { return "I"; }
+    public static void main(String[] args) {
+        Object o = "x";
+        System.out.print(f("x") + f(o) + f('c') + f(3.5) + f(null));
+    }
+}`, ans: ["SOIOS"], e: "오버로딩은 인자의 선언 타입에 가장 가까운 메소드를 고릅니다. \"x\"는 String이라 S, (Object) \"x\"는 선언 타입이 Object라 O입니다. 'c'는 char가 int로 넓어져 I, 3.5는 int로 바꿀 수 없어 Double 객체로 감싸져 O입니다. null은 Object와 String에 모두 맞지만 더 구체적인 String이 골라져 S입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static void b() {
+        try {
+            int z = 0;
+            int x = 5 / z;
+            System.out.print("0");
+        } catch (NullPointerException e) {
+            System.out.print("3");
+        } finally {
+            System.out.print("4");
+        }
+    }
+    static void a() {
+        try {
+            b();
+            System.out.print("1");
+        } finally {
+            System.out.print("2");
+        }
+    }
+    public static void main(String[] args) {
+        try {
+            a();
+            System.out.print("5");
+        } catch (ArithmeticException e) {
+            System.out.print("6");
+        }
+        System.out.print("7");
+    }
+}`, ans: ["4267"], e: "b()에서 0으로 나눠 ArithmeticException이 나지만 catch는 NullPointerException이라 잡지 못합니다. finally의 4를 출력하고 예외가 a()로 넘어갑니다. a()에는 catch가 없어 1을 건너뛰고 finally의 2를 출력한 뒤 main으로 넘깁니다. main이 예외를 잡아 6을 출력하고, 잡은 뒤에는 정상으로 이어져 7을 출력합니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static int f() {
+        int x = 1;
+        try { return x; } finally { x = 5; }
+    }
+    static int g() {
+        try { return 1; } finally { return 2; }
+    }
+    static StringBuilder h() {
+        StringBuilder s = new StringBuilder("a");
+        try { return s; } finally { s.append("b"); }
+    }
+    public static void main(String[] args) {
+        System.out.print(f() + " " + g() + " " + h());
+    }
+}`, ans: ["1 2 ab"], e: "return x는 돌려줄 값 1을 먼저 정해 둔 뒤 finally를 실행하므로 x를 5로 바꿔도 f()는 1입니다. finally 안에 return이 있으면 그 값이 앞의 return을 덮어써 g()는 2입니다. h()는 돌려줄 것이 객체의 주소라, finally에서 같은 객체에 b를 붙이면 결과도 ab로 바뀌어 있습니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+interface A { default int f() { return 1; } }
+interface B { default int f() { return 2; } }
+class C implements A, B {
+    public int f() { return A.super.f() * 10 + B.super.f(); }
+}
+public class Main {
+    public static void main(String[] args) {
+        A a = new C();
+        System.out.print(a.f());
+    }
+}`, ans: ["12"], e: "두 인터페이스에 같은 이름의 default 메소드가 있으면 구현 클래스가 반드시 다시 정의해야 합니다. 이때 A.super.f()처럼 쓰면 원하는 인터페이스의 것을 부를 수 있습니다. 1 × 10 + 2 = 12입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+class P {
+    int x;
+    P(int x) { this.x = x; }
+    public boolean equals(Object o) { return o instanceof P && ((P) o).x == x; }
+    public int hashCode() { return x; }
+}
+class Q {
+    int x;
+    Q(int x) { this.x = x; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Set<Object> s = new HashSet<>();
+        s.add(new P(1));
+        s.add(new P(1));
+        s.add(new Q(1));
+        s.add(new Q(1));
+        System.out.print(s.size() + " " + new P(2).equals(new P(2)) + " " + new Q(2).equals(new Q(2)));
+    }
+}`, ans: ["3 true false"], e: "HashSet은 hashCode()가 같고 equals()도 true이면 같은 것으로 보고 하나만 담습니다. P는 둘 다 다시 정의해 P(1) 두 개가 하나가 되고, Q는 정의하지 않아 주소로 비교하므로 Q(1) 두 개가 모두 담깁니다. 그래서 크기는 3이고, 내용이 같은 P끼리는 true, Q끼리는 false입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static int cnt = 0;
+    static void perm(String p, String r) {
+        if (r.isEmpty()) {
+            cnt++;
+            if (cnt == 4) System.out.print(p + " ");
+            return;
+        }
+        for (int i = 0; i < r.length(); i++)
+            perm(p + r.charAt(i), r.substring(0, i) + r.substring(i + 1));
+    }
+    public static void main(String[] args) {
+        perm("", "ABC");
+        System.out.print(cnt);
+    }
+}`, ans: ["BCA 6"], e: "남은 글자 r에서 하나씩 골라 p에 붙이는 순열입니다. ABC, ACB, BAC, BCA, CAB, CBA 순서로 만들어지고, cnt가 4가 되는 네 번째는 BCA입니다. 서로 다른 세 글자의 순열은 3! = 6개라 마지막 cnt는 6입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[][] g = { {1, 3, 1}, {1, 5, 1}, {4, 2, 1} };
+        int[][] d = new int[3][3];
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++) {
+                if (i == 0 && j == 0) d[i][j] = g[i][j];
+                else if (i == 0) d[i][j] = d[i][j - 1] + g[i][j];
+                else if (j == 0) d[i][j] = d[i - 1][j] + g[i][j];
+                else d[i][j] = Math.min(d[i - 1][j], d[i][j - 1]) + g[i][j];
+            }
+        System.out.print(d[2][2] + " " + d[2][1]);
+    }
+}`, ans: ["7 8"], e: "위나 왼쪽에서 오는 값 가운데 작은 쪽을 더해 가는 최소 경로 합입니다. 첫 행은 1, 4, 5이고, 둘째 행은 2, 7, 6, 셋째 행은 6, 8, 7이 됩니다. d[2][2]는 7(1 → 3 → 1 → 1 → 1), d[2][1]은 min(7, 6) + 2 = 8입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {1, 2, 3};
+        int[] b = a;
+        int[] c = a.clone();
+        b[0] = 9;
+        c[1] = 8;
+        a = new int[]{0};
+        System.out.print(b[0] + " " + c[0] + " " + b[1] + " " + c[1] + " " + a.length);
+    }
+}`, ans: ["9 1 2 8 1"], e: "b = a는 같은 배열을 가리키고, a.clone()은 내용을 복사한 새 배열입니다. b[0] = 9는 처음 배열만, c[1] = 8은 복사본만 바꿉니다. a에 새 배열을 넣어도 b는 처음 배열을 그대로 가리키므로 b는 {9, 2, 3}, c는 {1, 8, 3}이고 a의 길이는 1입니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+abstract class Job {
+    String run() { return pre() + body() + post(); }
+    String pre() { return "("; }
+    abstract String body();
+    String post() { return ")"; }
+}
+class X extends Job {
+    String body() { return "x"; }
+    String post() { return "!" + super.post(); }
+}
+class Y extends X {
+    String pre() { return "[" + super.pre(); }
+    String body() { return super.body() + "y"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Job a = new X(), b = new Y();
+        System.out.print(a.run() + " " + b.run());
+    }
+}`, ans: ["(x!) [(xy!)"], e: "부모의 run()이 순서를 정하고 단계는 자식이 구현하는 템플릿 메소드 구조입니다. X는 pre() = (, body() = x, post() = !)라서 (x!)입니다. Y는 pre()가 [에 부모의 (를 붙여 [(, body()가 x에 y를 붙여 xy이고, post()는 다시 정의하지 않아 X의 !)를 그대로 씁니다." },
+        { type: 'short', q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        String n = "ABC", s = "";
+        int[] r = {5, 3, 1};
+        Queue<Integer> q = new LinkedList<>(Arrays.asList(0, 1, 2));
+        int t = 0;
+        while (!q.isEmpty()) {
+            int i = q.poll();
+            int u = Math.min(2, r[i]);
+            t += u;
+            r[i] -= u;
+            if (r[i] > 0) q.offer(i);
+            else s += "" + n.charAt(i) + t;
+        }
+        System.out.print(s);
+    }
+}`, ans: ["C5B8A9"], e: "시간 할당량이 2인 라운드 로빈을 큐로 흉내 낸 코드입니다. A(5)가 2를 써 시각 2, B(3)가 2를 써 4, C(1)가 1을 써 5에 끝납니다. 다시 A가 7까지, 남은 1을 쓴 B가 8에 끝나고, 마지막으로 A가 9에 끝납니다. 끝난 순서대로 이름과 시각을 이으면 C5B8A9입니다." }
       ] },
     { no: 3, title: 'Python', topics: ['Python 코드 추적 요령', '자주 나오는 패턴'],
       lead: '리스트 참조와 복사, 슬라이싱, 딕셔너리·집합, 컴프리헨션, 클래스를 연습합니다.',
@@ -2159,6 +2573,10 @@ public class Main {
 <tr><td>세고 묶기</td><td><code>d.setdefault(k, [])</code>는 k가 없으면 기본값을 넣고 그 값을 돌려줌. <code>Counter</code>는 개수를 세고 <code>most_common(1)</code>은 가장 많은 것을 돌려줌</td></tr>
 <tr><td>예외의 종류</td><td>없는 번호 IndexError, 없는 키 KeyError, 잘못된 값(<code>int("x")</code>) ValueError, 맞지 않는 형 TypeError. except는 위에서부터 처음 맞는 하나만 실행</td></tr>
 <tr><td>특수 메소드</td><td><code>len(a)</code>는 <code>__len__</code>, <code>a[i]</code>는 <code>__getitem__</code>, <code>a == b</code>는 <code>__eq__</code>, <code>a + b</code>는 <code>__add__</code>를 부름</td></tr>
+<tr><td>내포의 if 자리</td><td><code>[x for x in a if 조건]</code>은 거르기, <code>[x if 조건 else y for x in a]</code>는 모두 남기고 값을 고르기</td></tr>
+<tr><td>제너레이터 식</td><td><code>(x * x for x in a)</code>는 값을 하나씩 만들어 내고, 꺼낸 값은 다시 나오지 않음. 모두 꺼낸 뒤 <code>list(g)</code>는 <code>[]</code></td></tr>
+<tr><td>탐색·메모</td><td><code>pop()</code>은 맨 뒤를 꺼내는 스택이라 깊이 우선, <code>pop(0)</code>은 맨 앞을 꺼내는 큐라 너비 우선 탐색. 기본 인자 <code>memo={}</code>는 한 번만 만들어져 호출끼리 함께 씀</td></tr>
+<tr><td>행렬 돌리기</td><td><code>zip(*m)</code>은 행과 열을 바꾸고, <code>zip(*m[::-1])</code>은 시계 방향으로 90도 돌림</td></tr>
 </table>
 `,
       quiz: [
@@ -2672,7 +3090,105 @@ def depth(a):
     return 1 + max([depth(x) for x in a if isinstance(x, list)], default=0)
 
 v = [1, [2, [3, 4]], [5]]
-print(flat(v), depth(v), len(v))`, ans: ["[1, 2, 3, 4, 5] 3 3"], e: "flat은 원소가 리스트면 자기 자신을 다시 불러 풀어냅니다. depth는 안쪽 리스트의 깊이 중 가장 큰 값에 1을 더하므로 [3, 4]까지 세 겹이라 3입니다. len(v)는 바깥 원소만 세어 3입니다." }
+print(flat(v), depth(v), len(v))`, ans: ["[1, 2, 3, 4, 5] 3 3"], e: "flat은 원소가 리스트면 자기 자신을 다시 불러 풀어냅니다. depth는 안쪽 리스트의 깊이 중 가장 큰 값에 1을 더하므로 [3, 4]까지 세 겹이라 3입니다. len(v)는 바깥 원소만 세어 3입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+class Node:
+    def __init__(self, v, left=None, right=None):
+        self.v = v
+        self.left = left
+        self.right = right
+
+def post(n):
+    return post(n.left) + post(n.right) + [n.v] if n else []
+
+def h(n):
+    return 0 if n is None else 1 + max(h(n.left), h(n.right))
+
+t = Node(1, Node(2, Node(4)), Node(3))
+print(post(t), h(t))`, ans: ["[4, 2, 3, 1] 3"], e: "post는 왼쪽, 오른쪽, 자신의 순서로 이어 붙이는 후위 순회입니다. 뿌리 1의 왼쪽에는 2(그 왼쪽에 4), 오른쪽에는 3이 있어 4, 2, 3, 1입니다. h는 더 깊은 쪽에 1을 더하는 높이라 1 → 2 → 4의 3입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+g = {1: [2, 3], 2: [4], 3: [4, 5], 4: [6], 5: [6], 6: []}
+stack, seen = [1], []
+while stack:
+    x = stack.pop()
+    if x in seen:
+        continue
+    seen.append(x)
+    stack += g[x]
+print(seen)`, ans: ["[1, 3, 5, 6, 4, 2]"], e: "리스트의 pop()은 맨 뒤를 꺼내므로 스택을 쓴 깊이 우선 탐색입니다. 1을 꺼내고 2, 3을 넣으면 나중에 넣은 3이 먼저 나옵니다. 3에서 4, 5를 넣어 5, 5에서 6을 넣어 6이 나오고, 그다음 4, 2 순서입니다. 이미 방문한 6과 4는 continue로 건너뜁니다. pop(0)이었다면 너비 우선 탐색이 됩니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [x if x % 2 else -x for x in range(1, 6)]
+print(a, sum(a))`, ans: ["[1, -2, 3, -4, 5] 3"], e: "for 앞에 쓴 if-else는 걸러 내는 조건이 아니라 값을 고르는 식입니다. 홀수는 그대로, 짝수는 부호를 바꿔 다섯 개가 모두 남고 합은 1 - 2 + 3 - 4 + 5 = 3입니다. 걸러 내려면 if를 for 뒤에 씁니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+s = "2027-01-15"
+y, m, d = map(int, s.split("-"))
+print(y + m + d, f"{m:02d}/{d}", s.replace("-", "")[2:6])`, ans: ["2043 01/15 2701"], e: "map(int, ...)으로 2027, 1, 15를 얻어 합은 2043입니다. 정수 1이 되며 앞의 0이 사라지지만 {m:02d}가 두 자리로 맞춰 01로 만듭니다. -를 지운 20270115에서 [2:6]은 2번부터 5번 글자까지라 2701입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+g = (x * x for x in range(4))
+print(next(g), next(g), sum(g), list(g))`, ans: ["0 1 13 []"], e: "소괄호로 쓴 내포는 값을 하나씩 만들어 내는 제너레이터이고, 꺼낸 값은 다시 나오지 않습니다. next를 두 번 불러 0과 1을 꺼냈으므로 sum(g)는 남은 4 + 9 = 13입니다. 모두 꺼낸 뒤라 list(g)는 빈 리스트입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+m = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+r = [list(x) for x in zip(*m[::-1])]
+print(r[0], r[2][0], sum(r[i][i] for i in range(3)))`, ans: ["[7, 4, 1] 9 15"], e: "행의 순서를 뒤집은 m[::-1]을 zip으로 세로로 묶으면 시계 방향으로 90도 돌아갑니다. r은 [7, 4, 1], [8, 5, 2], [9, 6, 3]이므로 r[2][0]은 9이고, 대각선의 합은 7 + 5 + 3 = 15입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+def f(x):
+    if x < 0:
+        raise ValueError("neg")
+    return 10 / x
+
+out = []
+for v in [5, 0, -1]:
+    try:
+        r = f(v)
+    except ZeroDivisionError:
+        out.append("Z")
+    except ValueError as e:
+        out.append(str(e))
+    else:
+        out.append(r)
+    finally:
+        out.append("|")
+print(out)`, ans: ["[2.0, '|', 'Z', '|', 'neg', '|']"], e: "else는 예외가 없을 때만, finally는 언제나 실행됩니다. 5는 10 / 5 = 2.0(나눗셈 /의 결과는 실수)이 else에서 담깁니다. 0은 ZeroDivisionError라 Z, -1은 직접 일으킨 ValueError의 메시지 neg가 담깁니다. 그때마다 finally가 |를 붙입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+class Team:
+    members = []
+    def add(self, m):
+        self.members.append(m)
+
+a, b = Team(), Team()
+a.add("x")
+b.add("y")
+b.members = ["z"]
+a.add("w")
+print(a.members, b.members, len(Team.members))`, ans: ["['x', 'y', 'w'] ['z'] 3"], e: "members는 클래스 변수라 모든 객체가 같은 리스트를 함께 씁니다. 그래서 a와 b가 append한 x와 y가 한곳에 모입니다. b.members = [\"z\"]는 b에만 새 인스턴스 변수를 만들 뿐 클래스 변수는 그대로입니다. 그 뒤 a가 넣은 w까지 클래스 변수에는 3개가 있습니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+calls = 0
+
+def f(n, memo={}):
+    global calls
+    calls += 1
+    if n < 2:
+        return n
+    if n not in memo:
+        memo[n] = f(n - 1) + f(n - 2)
+    return memo[n]
+
+print(f(6), calls)`, ans: ["8 11"], e: "기본 인자로 준 딕셔너리는 함수를 정의할 때 한 번만 만들어져 호출끼리 함께 쓰므로, 한 번 구한 값을 다시 계산하지 않습니다. f(6)부터 f(0)까지 내려가며 7번, 돌아오면서 f(1), f(2), f(3), f(4)를 한 번씩 더 불러 모두 11번입니다. 값은 피보나치 수 0, 1, 1, 2, 3, 5, 8이라 8입니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+g = {}
+for w in ["tea", "ate", "tan", "nat", "bat"]:
+    k = "".join(sorted(w))
+    g[k] = g.get(k, 0) + 1
+print(g)`, ans: ["{'aet': 2, 'ant': 2, 'abt': 1}"], e: "낱말의 글자를 정렬해 키로 쓰면 글자 구성이 같은 낱말끼리 모입니다. tea와 ate는 aet, tan과 nat은 ant, bat은 abt입니다. 딕셔너리는 키를 처음 넣은 순서대로 출력되고, 문자열 키는 작은따옴표로 표시됩니다." },
+        { type: 'short', q: "다음 Python 코드의 출력 결과는?", code: R`
+n = 20
+s = [True] * (n + 1)
+s[0] = s[1] = False
+for i in range(2, 5):
+    if s[i]:
+        s[i * i::i] = [False] * len(s[i * i::i])
+p = [i for i, v in enumerate(s) if v]
+print(len(p), p[-1], sum(s[:11]))`, ans: ["8 19 4"], e: "에라토스테네스의 체로 20까지의 소수를 찾습니다. 소수 i마다 i의 제곱부터 i 간격으로 False를 넣어 배수를 지웁니다. 남는 소수는 2, 3, 5, 7, 11, 13, 17, 19의 8개이고 마지막은 19입니다. s[:11]은 0부터 10까지이며 True는 1로 더해지므로 2, 3, 5, 7의 4입니다." }
       ] }
   ] },
   // ============================================================ 4. SQL 작성
@@ -2785,6 +3301,9 @@ DELETE FROM 학생 WHERE 점수 IS NULL;
 <tr><td><code>&gt; ALL</code> / <code>&gt; ANY</code></td><td>서브쿼리의 <b>최댓값</b>보다 큼 / <b>최솟값</b>보다 큼</td><td>컴퓨터과 점수(85, 70, 95)에 대해 &gt; ALL → 0명, &gt; ANY → 김가, 이나, 정마</td></tr>
 <tr><td>집계 함수와 NULL</td><td>SUM·AVG·MAX·MIN·COUNT(열)은 NULL을 빼고 계산</td><td>SUM 340, AVG 340 / 4 = 85, COUNT(*) 5, COUNT(점수) 4</td></tr>
 <tr><td><code>CASE WHEN</code></td><td>위에서부터 처음 맞는 조건의 값. 하나도 안 맞으면 ELSE(없으면 NULL)</td><td>CASE WHEN 점수 &gt;= 90 THEN 'A' WHEN 점수 &gt;= 80 THEN 'B' ELSE 'C' END → 최라는 NULL이라 'C'</td></tr>
+<tr><td>LEFT JOIN의 <code>ON</code>과 <code>WHERE</code></td><td>ON의 조건은 짝을 찾을 때만 써서 왼쪽 행이 모두 남고, WHERE의 조건은 이은 뒤에 걸러 짝이 없는 행이 빠짐</td><td>학생 LEFT JOIN 수강에서 과목 = 'DB'를 ON에 쓰면 5행, WHERE에 쓰면 3행</td></tr>
+<tr><td><code>NOT (조건)</code>과 NULL</td><td>UNKNOWN에 NOT을 붙여도 UNKNOWN이라 나오지 않음</td><td>NOT (점수 &gt;= 85) → 박다만(최라는 빠짐)</td></tr>
+<tr><td><code>WITH 이름 AS (…)</code></td><td>한 문장 안에서만 쓰는 임시 결과에 이름을 붙여 테이블처럼 씀</td><td>학번별 학점 합을 T로 만들고 학생과 조인</td></tr>
 </table>
 [[code]]
 -- 수강 기록이 없는 학생 (두 방법 모두 결과는 최라)
@@ -2919,7 +3438,63 @@ ORDER BY 이름;`, ans: ["이나, 정마", "이나 정마"], e: "PARTITION BY �
         { type: 'short', q: "할인율 열에서 % 기호가 들어 있는 값을 찾으려고 한다. %가 와일드카드가 아니라 글자 그대로 쓰이게 하도록 빈칸에 들어갈 말을 쓰시오.<br><code>SELECT * FROM 상품 WHERE 할인율 LIKE '%#%%' ( ① ) '#';</code>", ans: ["ESCAPE"], e: "ESCAPE로 정한 글자(#) 바로 뒤의 %나 _는 와일드카드가 아니라 글자 그대로 비교합니다. 그래서 #%는 % 글자이고, 앞뒤의 %는 여전히 0글자 이상을 뜻합니다." },
         { type: 'short', q: "학생 테이블의 열 이름 \"점수\"를 \"성적\"으로 바꾸는 SQL을 쓰시오.", ans: ["ALTER TABLE 학생 RENAME COLUMN 점수 TO 성적;"], e: "열 이름은 ALTER TABLE 테이블 RENAME COLUMN 옛이름 TO 새이름으로 바꿉니다. 열의 자료형을 바꾸는 것은 MODIFY(Oracle·MySQL) 또는 ALTER COLUMN입니다." },
         { type: 'short', q: "예제 수강 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT ROUND(AVG(학점), 1) FROM 수강;</code>", ans: ["3.7"], e: "학점의 합은 4.0 + 3.5 + 3.0 + 4.5 + 4.5 + 2.5 = 22이고, 6으로 나누면 3.666…입니다. ROUND(값, 1)은 소수 첫째 자리까지 반올림하므로 3.7입니다." },
-        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 점수 NOT IN (SELECT 점수 FROM 학생 WHERE 학과 = '전자');</code>", ans: ["0"], e: "서브쿼리의 결과는 90과 NULL입니다. NOT IN은 목록의 모든 값과 다른지 확인하는데, NULL과의 비교는 참도 거짓도 아닌 UNKNOWN이라 어떤 행도 조건을 만족하지 못해 0입니다. 서브쿼리에 점수 IS NOT NULL을 넣거나 NOT EXISTS를 쓰면 피할 수 있습니다." }
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?<br><code>SELECT COUNT(*) FROM 학생 WHERE 점수 NOT IN (SELECT 점수 FROM 학생 WHERE 학과 = '전자');</code>", ans: ["0"], e: "서브쿼리의 결과는 90과 NULL입니다. NOT IN은 목록의 모든 값과 다른지 확인하는데, NULL과의 비교는 참도 거짓도 아닌 UNKNOWN이라 어떤 행도 조건을 만족하지 못해 0입니다. 서브쿼리에 점수 IS NOT NULL을 넣거나 NOT EXISTS를 쓰면 피할 수 있습니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 \"이름 과목수\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)", code: R`
+WITH T AS (
+    SELECT 학번,
+        COUNT(*) AS 과목수,
+        SUM(학점) AS 합계
+    FROM 수강
+    GROUP BY 학번
+)
+SELECT s.이름, T.과목수
+FROM 학생 s JOIN T ON s.학번 = T.학번
+WHERE T.합계 >= 7
+ORDER BY s.학번;`, ans: ["김가 2, 정마 2"], e: "WITH로 만든 T는 한 문장 안에서만 쓰는 임시 결과입니다. 학번별 학점 합은 1번 7.5, 2번 3.0, 3번 4.5, 5번 7.0이라 7 이상은 1번과 5번이고, 두 학생 모두 두 과목을 들었습니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 \"건물 평균\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)", code: R`
+SELECT d.건물, AVG(c.학점)
+FROM 학과 d
+JOIN 학생 s ON d.학과 = s.학과
+JOIN 수강 c ON s.학번 = c.학번
+GROUP BY d.건물
+ORDER BY AVG(c.학점) DESC;`, ans: ["공학관 3.8, IT관 3", "공학관 3.8, IT관 3.0"], e: "세 테이블을 이은 뒤 건물로 묶습니다. 공학관에는 컴퓨터 학과 학생 1, 3, 5번의 수강 5건(4.0, 3.5, 4.5, 4.5, 2.5)이 모여 19 / 5 = 3.8이고, IT관에는 2번의 3.0 하나뿐입니다. 수강이 없는 최라와 학생이 없는 기계 학과는 내부 조인에서 빠집니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과 값은?", code: R`
+SELECT COUNT(*)
+FROM 학생 s LEFT JOIN 수강 c
+ON s.학번 = c.학번 AND c.과목 = 'DB';`, ans: ["5"], e: "LEFT JOIN의 ON에 쓴 조건은 짝을 찾을 때만 쓰이므로 짝이 없어도 왼쪽 행은 남습니다. DB를 들은 1, 2, 5번은 짝과 함께, 3번과 4번은 오른쪽이 NULL인 채로 남아 5행입니다. 같은 조건을 WHERE에 쓰면 NULL인 행이 걸러져 3행이 됩니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL을 차례로 실행했을 때 마지막 SELECT의 결과 값은?", code: R`
+UPDATE 학생 SET 점수 = 점수 + 5
+WHERE 학번 IN (SELECT 학번 FROM 수강 WHERE 과목 = 'OS');
+SELECT SUM(점수) FROM 학생;`, ans: ["350"], e: "OS를 들은 학생은 1번과 5번이라 두 명의 점수만 5점씩 오릅니다. 처음 합계는 85 + 90 + 70 + 95 = 340(NULL은 빼고 더함)이고, 여기에 10을 더해 350입니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL을 차례로 실행했을 때 마지막 SELECT의 결과를 쓰시오. (여러 행이면 쉼표로 구분)", code: R`
+DELETE FROM 학과
+WHERE NOT EXISTS (SELECT 1 FROM 학생 WHERE 학생.학과 = 학과.학과);
+SELECT 학과 FROM 학과 ORDER BY 학과;`, ans: ["전자, 컴퓨터"], e: "NOT EXISTS는 안쪽 결과가 한 행도 없을 때 참이므로, 소속 학생이 없는 기계 학과만 삭제됩니다. 남은 학과를 오름차순(가나다순)으로 정렬하면 전자, 컴퓨터입니다." },
+        { type: 'short', q: "예제 테이블에서 다음 SQL의 결과를 \"이름 개수\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)", code: R`
+SELECT 이름, (SELECT COUNT(*) FROM 수강 c WHERE c.학번 = s.학번)
+FROM 학생 s
+WHERE 학과 = '전자'
+ORDER BY 학번;`, ans: ["이나 1, 최라 0"], e: "SELECT 절에 쓴 서브쿼리는 바깥 행마다 한 번씩 계산됩니다. 전자 학과의 이나는 DB 한 과목을 들어 1이고, 최라는 수강한 과목이 없지만 COUNT(*)가 0을 돌려주므로 행이 빠지지 않고 0으로 나옵니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 \"이름 차이\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)", code: R`
+SELECT 이름, MAX(점수) OVER (PARTITION BY 학과) - 점수
+FROM 학생
+WHERE 점수 IS NOT NULL
+ORDER BY 학번;`, ans: ["김가 10, 이나 0, 박다 25, 정마 0"], e: "PARTITION BY는 학과별로 나눠 계산하지만 GROUP BY와 달리 행을 합치지 않습니다. 컴퓨터의 최고점은 95라 김가 10, 박다 25, 정마 0이고, 전자의 최고점은 90이라 이나 0입니다. 점수가 NULL인 최라는 WHERE에서 빠집니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과를 \"학과 2학년수 3학년수\" 형식으로 쓰시오. (여러 행이면 쉼표로 구분)", code: R`
+SELECT 학과,
+    SUM(CASE WHEN 학년 = 2 THEN 1 ELSE 0 END),
+    SUM(CASE WHEN 학년 = 3 THEN 1 ELSE 0 END)
+FROM 학생
+GROUP BY 학과
+ORDER BY 학과;`, ans: ["전자 0 1, 컴퓨터 2 1"], e: "CASE로 조건에 맞으면 1, 아니면 0을 더해 학년별 인원을 옆으로 펼친 것입니다. 전자에는 3학년 이나(1학년 최라는 어느 쪽에도 세지 않음), 컴퓨터에는 2학년 김가·정마와 3학년 박다가 있습니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL의 결과 값은?", code: R`
+SELECT COUNT(*) FROM 학생 WHERE NOT (점수 >= 85);`, ans: ["1"], e: "85 미만인 박다만 셉니다. 점수가 NULL인 최라는 점수 &gt;= 85의 결과가 참도 거짓도 아닌 알 수 없음(UNKNOWN)이고, 여기에 NOT을 붙여도 그대로라 WHERE를 통과하지 못합니다. 최라도 세려면 OR 점수 IS NULL을 더해야 합니다." },
+        { type: 'short', q: "예제 학생 테이블에서 다음 SQL이 출력하는 이름을 모두 쓰시오. (학번 순서대로 쉼표로 구분)", code: R`
+SELECT 이름 FROM 학생
+WHERE 점수 > ANY (SELECT 점수 FROM 학생 WHERE 학과 = '컴퓨터')
+ORDER BY 학번;`, ans: ["김가, 이나, 정마"], e: "&gt; ANY는 서브쿼리가 돌려준 값 가운데 하나보다만 크면 참이므로, 가장 작은 값보다 크면 됩니다. 컴퓨터 학과의 점수는 85, 70, 95라 70보다 큰 김가(85), 이나(90), 정마(95)입니다. &gt; ALL이었다면 가장 큰 95보다 커야 해서 아무도 나오지 않습니다." },
+        { type: 'short', q: "학생 테이블에서 이름 열의 자료형을 VARCHAR(30)으로 바꾸려고 한다. 빈칸에 들어갈 말을 쓰시오. (Oracle·MySQL 기준)<br><code>ALTER TABLE 학생 ( ① ) 이름 VARCHAR(30);</code>", ans: ["MODIFY", "MODIFY COLUMN"], e: "이미 있는 열의 자료형이나 길이를 바꿀 때는 MODIFY를 씁니다. SQL Server와 PostgreSQL에서는 ALTER COLUMN을 씁니다. 열을 새로 넣으면 ADD, 없애면 DROP COLUMN, 이름을 바꾸면 RENAME COLUMN입니다." },
+        { type: 'short', q: "hong이 WITH GRANT OPTION으로 받은 권한을 다른 사용자에게도 주었다. hong의 권한을 거두면서 hong이 나누어 준 권한까지 함께 거두도록 빈칸을 채우시오.<br><code>REVOKE SELECT ON 학생 FROM hong ( ① );</code>", ans: ["CASCADE"], e: "REVOKE에 CASCADE를 붙이면 그 사용자가 다른 사용자에게 준 권한까지 연쇄로 거둡니다. RESTRICT를 쓰면 나누어 준 권한이 남아 있을 때 명령이 거부됩니다. 다시 줄 수 있는 권한만 거두려면 REVOKE GRANT OPTION FOR를 씁니다." }
       ] },
     { no: 2, title: '관계대수·정규화 실기형', topics: ['관계대수 기호 쓰기', '정규화 서술', '키와 무결성', '관계대수·정규화 계산'],
       lead: '관계대수 기호, 정규화 단계, 이상 현상을 실기 단답형으로 연습합니다. 조인 결과·후보키·정규형을 직접 구하는 계산 문제도 여기서 풉니다.',
