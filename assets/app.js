@@ -466,7 +466,7 @@
     var act = sidebar.querySelector('a.active');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
   }
-  function updateWrongCount() { $('#wrongCount').textContent = allWrong().length; if (pageMarks) pageMarks(); }
+  function updateWrongCount() { var n = allWrong().length, b = $('#wrongCount'); b.textContent = n; b.className = n ? '' : 'zero'; if (pageMarks) pageMarks(); }
   var pageMarks = null;   // 개념 페이지를 보고 있으면 연습문제의 풀이 상태(배지·개수)를 다시 그리는 함수
 
   // ---------- 문제 렌더링 ----------

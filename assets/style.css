@@ -82,6 +82,7 @@ a { color: var(--blue); }
 .top-links { display: flex; gap: 14px; font-size: 14px; white-space: nowrap; }
 .top-links a { color: var(--ink); text-decoration: none; font-weight: 600; }
 .top-links b { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: var(--on-strong); font-size: 12px; text-align: center; }
+.top-links b.zero { background: var(--line); color: var(--ink); }   /* 오답이 없으면 빨간색으로 알리지 않는다 */
 .menu-btn { display: none; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 4px 10px; }
 .backdrop { position: fixed; inset: 56px 0 0 0; z-index: 25; background: rgba(0,0,0,.35); }
 

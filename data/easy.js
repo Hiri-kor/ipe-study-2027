@@ -1244,6 +1244,13 @@ IPE.easy = {
 <li><code>a++</code>: 먼저 쓰고 나중에 1 더하기 / <code>++a</code>: 먼저 1 더하고 쓰기</li>
 </ul>
 <p><code>A &amp;&amp; B</code>에서 A가 거짓이면 B는 아예 보지 않아요. 어차피 거짓이니까요.</p>
+<h3>코드 읽기</h3>
+<ul>
+<li><code>continue</code>는 이번 판만 쉬기, <code>break</code>는 게임 끝내기</li>
+<li><code>*(p + 2)</code>는 두 집 옆의 값, <code>*p + 2</code>는 지금 집의 값에 2 더하기</li>
+<li><code>range(2, 11, 3)</code>은 2, 5, 8. 끝의 11은 안 들어가요</li>
+<li>Python에서 <code>"10" * 2</code>는 20이 아니라 <b>1010</b>. 글자는 이어 붙여요</li>
+</ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b>스택=LIFO, 큐=FIFO</b>. <code>^</code>는 거듭제곱이 아니라 XOR이에요. 연산 순서는 <b>단산시관비논조대순</b>이에요.</div>`,
   's3-2-2': R`
 <p class="gist">프로그래밍 언어들이 <b>어떤 성격을 가졌는지</b> 비교하는 곳이에요. 크게 "어떻게 할지 말하는 언어"와 "무엇을 원하는지 말하는 언어"가 있어요.</p>
@@ -1276,6 +1283,11 @@ IPE.easy = {
 <li><b>논리형</b>: 규칙을 주면 추리해서 (PROLOG)</li>
 <li><b>마크업·질의</b>: HTML, SQL</li>
 </ul>
+<h3>코드 읽기</h3>
+<ul>
+<li>Java: <b>메소드는 진짜 객체 것</b>, <b>필드는 이름표(선언한 타입) 것</b>, <b>static은 모두가 함께 쓰는 칠판</b></li>
+<li>Python: <code>filter</code>는 체로 거르기, <code>map</code>은 모두 바꾸기, <code>a[-3:]</code>은 뒤에서 세 개</li>
+</ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b>명령형=어떻게(How), 선언형=무엇을(What)</b>. 자식 객체를 만들면 <b>부모 생성자가 먼저</b> 실행돼요.</div>`,
   's3-2-3': R`
 <p class="gist">남이 만들어 둔 <b>공구함(라이브러리)을 꺼내 쓰는 법</b>, 값을 넣고 꺼내는 법, 오류에 대비하는 법을 배워요.</p>
@@ -1304,6 +1316,12 @@ IPE.easy = {
 <p><b>throw</b>는 내가 직접 "문제 있음!" 하고 외치는 것, <b>throws</b>는 "문제가 생기면 나를 부른 쪽이 처리해 주세요"라고 적어 두는 것이에요. C에는 이런 문법이 없어서 돌려받은 값으로 확인해요.</p>
 <h3>함수 프로토타입: 예고편</h3>
 <p>C에서 함수 본문이 뒤에 나오면, 컴파일러에게 "이런 함수가 나올 거야"라고 이름과 재료, 결과의 종류를 미리 알려 줘요.</p>
+<h3>코드 읽기</h3>
+<ul>
+<li><code>substring(3, 7)</code>은 3번부터 <b>7번 앞까지</b>. 번호는 0부터 세요</li>
+<li><code>ceil</code>은 위층으로, <code>floor</code>는 아래층으로, <code>int</code>는 0층 쪽으로 가요. 그래서 -3.9는 -3이에요</li>
+<li><code>%03d</code>는 세 칸을 잡고 빈 앞칸을 0으로 채워요. 7은 007이에요</li>
+</ul>
 <div class="memo"><strong>이것만은 기억하기</strong><b>stdlib.h=변환·메모리·난수, string.h=문자열</b>. <b>throw는 직접 일으키기, throws는 떠넘기기</b>. finally는 언제나 실행돼요.</div>`,
   's3-3-1': R`
 <p class="gist">운영체제는 컴퓨터의 <b>관리소장</b>이에요. 누가 CPU를 먼저 쓸지, 메모리 어디에 앉힐지, 싸움이 나면 어떻게 풀지를 정해 줘요.</p>

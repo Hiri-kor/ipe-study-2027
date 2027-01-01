@@ -469,6 +469,16 @@ IPE.add({
 <p><code>5 &amp; 3</code> = 0101 &amp; 0011 = 0001 = <b>1</b> / <code>5 | 3</code> = 0111 = <b>7</b> / <code>5 ^ 3</code> = 0110 = <b>6</b> / <code>~5</code> = <b>−6</b>(2의 보수) / <code>5 &lt;&lt; 2</code> = <b>20</b> / <code>20 &gt;&gt; 2</code> = <b>5</b></p>
 <h3>단락 평가 (Short-circuit)</h3>
 <p><code>A &amp;&amp; B</code>에서 A가 거짓이면 B를 평가하지 않음 / <code>A || B</code>에서 A가 참이면 B를 평가하지 않음. 오른쪽 식에 증감 연산이 있으면 결과가 달라지니 주의.</p>
+<h3>코드 결과 문제에서 자주 보는 것</h3>
+<table>
+<tr><th>코드</th><th>읽는 방법</th></tr>
+<tr><td>반복문</td><td><code>continue</code>는 이번 회차만 건너뛰고 <code>break</code>는 반복을 끝냄. <code>do-while</code>은 조건이 거짓이어도 한 번은 실행. Python <code>range(2, 11, 3)</code>은 2, 5, 8(끝값 11은 빠짐)</td></tr>
+<tr><td><code>switch</code></td><td><code>break</code>가 없으면 아래 case까지 이어서 실행</td></tr>
+<tr><td>참·거짓(C)</td><td>비교·논리 연산의 결과는 참이면 1, 거짓이면 0. 0이 아닌 값은 모두 참이라 <code>!3</code>은 0</td></tr>
+<tr><td>배열 초기화(C)</td><td><code>int a[2][3] = {{1, 2}, {4}};</code>처럼 일부만 적으면 나머지 칸은 0</td></tr>
+<tr><td>포인터와 덧셈</td><td><code>*(p + 2)</code>는 두 칸 뒤의 값, <code>*p + 2</code>는 지금 값에 2를 더한 것</td></tr>
+<tr><td>문자와 정수</td><td><code>'A' + 2</code>를 <code>%c</code>로 찍으면 C, <code>%d</code>로 찍으면 67. Python의 <code>"10" * 2</code>는 1010</td></tr>
+</table>
 `,
       quiz: [
         { q: '스택에 A, B, C를 순서대로 PUSH한 뒤 POP을 2번 했을 때 출력되는 순서는?', o: ['A, B', 'C, B', 'B, C', 'A, C'], a: 1, e: '스택은 나중에 넣은 것이 먼저 나오는 LIFO 구조이므로 마지막에 넣은 C가 먼저, 다음에 B가 나옵니다. A, B 순서로 나오는 것은 큐(FIFO)입니다.' },
@@ -537,7 +547,146 @@ public class Main {
         { q: "마지막 레벨을 제외한 모든 레벨이 꽉 차 있고, 마지막 레벨은 왼쪽부터 채워진 트리는?", o: ["사향 트리", "신장 트리", "완전 이진 트리", "AVL 트리"], a: 2, e: "완전 이진 트리의 정의이며 힙이 이 모양을 씁니다. 사향 트리는 한쪽으로 치우친 트리, 신장 트리는 그래프의 모든 정점을 사이클 없이 이은 것, AVL 트리는 좌우 높이 차가 1 이하인 이진 탐색 트리입니다." },
         { q: "이진 탐색 트리를 중위 순회(Inorder)했을 때 나오는 값의 순서는?", o: ["오름차순", "내림차순", "입력한 순서", "레벨이 낮은 순서"], a: 0, e: "이진 탐색 트리는 왼쪽 서브트리 값이 루트보다 작고 오른쪽 서브트리 값이 루트보다 큽니다. 중위 순회는 왼쪽, 루트, 오른쪽 순서로 방문하므로 오름차순으로 나옵니다. 내림차순은 오른쪽, 루트, 왼쪽 순서로 방문할 때 나오고, 레벨이 낮은 순서로 방문하는 것은 너비 우선 탐색입니다." },
         { q: "최소 비용 신장 트리를 만들 때, 한 정점에서 시작해 연결된 정점을 하나씩 넓혀 가는 알고리즘은?", o: ["크루스칼(Kruskal)", "다익스트라(Dijkstra)", "플로이드(Floyd)", "프림(Prim)"], a: 3, e: "프림은 한 정점에서 시작해 확장합니다. 크루스칼은 정점과 상관없이 가중치가 작은 간선부터 사이클이 생기지 않게 고릅니다. 다익스트라는 한 정점에서 다른 정점까지, 플로이드는 모든 정점 사이의 최단 경로를 구합니다." },
-        { q: "C언어의 기억 클래스 가운데, 선언한 변수에 주소 연산자(&amp;)를 쓸 수 없는 것은?", o: ["auto", "static", "extern", "register"], a: 3, e: "register는 변수를 메모리 대신 CPU 레지스터에 두어 달라고 요청하는 것이라 주소를 구할 수 없습니다. auto는 함수 안의 보통 지역 변수, static은 프로그램이 끝날 때까지 값을 유지하는 변수, extern은 다른 파일에 있는 전역 변수를 가져다 쓰는 선언입니다." }
+        { q: "C언어의 기억 클래스 가운데, 선언한 변수에 주소 연산자(&amp;)를 쓸 수 없는 것은?", o: ["auto", "static", "extern", "register"], a: 3, e: "register는 변수를 메모리 대신 CPU 레지스터에 두어 달라고 요청하는 것이라 주소를 구할 수 없습니다. auto는 함수 안의 보통 지역 변수, static은 프로그램이 끝날 때까지 값을 유지하는 변수, extern은 다른 파일에 있는 전역 변수를 가져다 쓰는 선언입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 3, b = 4, c = 3;
+    int r1, r2, r3;
+    r1 = b <= 4 || c == 2;
+    r2 = (a > 0) && (b < 5);
+    r3 = !c;
+    printf("%d", r1 + r2 + r3);
+    return 0;
+}`, o: ["0", "1", "2", "3"], a: 2, e: "관계·논리 연산의 결과는 참이면 1, 거짓이면 0입니다. b &lt;= 4가 참이라 r1은 1, a &gt; 0과 b &lt; 5가 모두 참이라 r2도 1입니다. c는 0이 아니므로 참이고 !c는 0이라 합은 2입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int i = 0;
+    while (1) {
+        if (i == 4) break;
+        ++i;
+    }
+    printf("i = %d", i);
+    return 0;
+}`, o: ["i = 0", "i = 3", "i = 4", "i = 5"], a: 2, e: "while (1)은 조건이 항상 참이라 break를 만나야 끝납니다. i는 0부터 1씩 커지다가 4가 되면 ++i를 실행하기 전에 break로 빠져나오므로 4가 출력됩니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a = 5, b = 9;
+    printf("%d", a ^ b | a & b);
+    return 0;
+}`, o: ["1", "12", "13", "14"], a: 2, e: "비트 연산자의 우선순위는 &amp;, ^, | 순서입니다. 5는 0101, 9는 1001이므로 a &amp; b는 0001(1), a ^ b는 1100(12)이고, 둘을 |로 합치면 1101이라 13입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[] = {3, 6, 9, 12};
+    int *p = a;
+    printf("%d ", *(p + 2));
+    printf("%d", *p + 2);
+    return 0;
+}`, o: ["9 5", "9 9", "6 5", "5 9"], a: 0, e: "*(p + 2)는 p에서 두 칸 뒤에 있는 a[2]의 값 9입니다. *p + 2는 *가 +보다 먼저라 a[0]의 값 3에 2를 더한 5입니다. 괄호가 어디에 있는지로 주소를 옮기는지 값을 더하는지가 갈립니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int a[2][3] = {{1, 2}, {4}};
+    printf("%d ", a[0][2]);
+    printf("%d", a[1][0] + a[1][1]);
+    return 0;
+}`, o: ["0 4", "4 4", "0 5", "2 4"], a: 0, e: "배열을 일부만 초기화하면 나머지 칸은 0이 됩니다. 첫 행은 {1, 2, 0}, 둘째 행은 {4, 0, 0}이므로 a[0][2]는 0이고, a[1][0] + a[1][1]은 4 + 0 = 4입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int cnt = 0;
+    for (int i = 1; i <= 4; i++)
+        for (int j = i; j <= 4; j++)
+            cnt++;
+    printf("%d", cnt);
+    return 0;
+}`, o: ["10", "12", "16", "20"], a: 0, e: "안쪽 반복문은 j가 i부터 시작하므로 i가 1일 때 4번, 2일 때 3번, 3일 때 2번, 4일 때 1번 실행됩니다. 모두 더하면 4 + 3 + 2 + 1 = 10입니다. j가 1부터 시작했다면 16번입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int n = 5;
+    do {
+        printf("%d", n);
+        n -= 2;
+    } while (n > 0);
+    return 0;
+}`, o: ["5", "53", "531", "5310"], a: 2, e: "do-while은 본문을 먼저 실행한 뒤 조건을 봅니다. 5를 찍고 3, 3을 찍고 1, 1을 찍고 -1이 되며, -1 &gt; 0이 거짓이라 끝납니다. 줄바꿈이나 공백이 없어 531로 이어집니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    int s = 0;
+    for (int i = 0; i < 4; i++) {
+        switch (i % 3) {
+            case 0: s += 1;
+            case 1: s += 2; break;
+            case 2: s += 4;
+        }
+    }
+    printf("%d", s);
+    return 0;
+}`, o: ["7", "8", "9", "12"], a: 3, e: "case 0에는 break가 없어 case 1까지 이어서 실행되므로 1 + 2 = 3이 더해집니다. i가 0이면 3, 1이면 2, 2면 4, 3이면 3 % 3이 0이라 다시 3이 더해져 모두 12입니다. break가 있다고 보면 8로 잘못 계산합니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int a = 10;
+        a %= 4;
+        a <<= 2;
+        a -= 3;
+        System.out.print(a);
+    }
+}`, o: ["5", "8", "11", "13"], a: 0, e: "복합 대입 연산자를 차례로 계산합니다. 10을 4로 나눈 나머지는 2, 2를 왼쪽으로 두 칸 옮기면 2 × 4 = 8, 여기서 3을 빼면 5입니다. &lt;&lt;는 한 칸마다 2를 곱하는 것과 같습니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int s = 0;
+        for (int i = 1; i <= 10; i++) {
+            if (i % 3 == 0) continue;
+            if (i > 7) break;
+            s += i;
+        }
+        System.out.print(s);
+    }
+}`, o: ["10", "12", "15", "19"], a: 3, e: "continue는 이번 회차만 건너뛰고, break는 반복문을 끝냅니다. 3과 6은 continue로 빠지고 i가 8이 되면 break로 끝나므로 1 + 2 + 4 + 5 + 7 = 19입니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+s = 0
+for i in range(2, 11, 3):
+    s += i
+print(s)`, o: ["10", "13", "15", "26"], a: 2, e: "range(2, 11, 3)은 2부터 3씩 커지며 11은 포함하지 않으므로 2, 5, 8이고 합은 15입니다. 끝값인 11까지 더하면 26이 되어 틀립니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+n = 10
+c = 0
+while n > 1:
+    if n % 2 == 0:
+        n = n // 2
+    else:
+        n = n * 3 + 1
+    c += 1
+print(c)`, o: ["5", "6", "7", "8"], a: 1, e: "짝수면 2로 나누고 홀수면 3을 곱해 1을 더합니다. 10 → 5 → 16 → 8 → 4 → 2 → 1로 여섯 번 바뀐 뒤 n이 1이 되어 반복이 끝납니다. 처음 값 10까지 세면 7로 잘못 셉니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+a = "10"
+b = 20
+print(a * 2, int(a) + b)`, o: ["1010 30", "20 30", "1010 1020", "20 1020"], a: 0, e: "따옴표로 묶은 \"10\"은 문자열이라 * 2는 두 번 이어 붙인 1010입니다. int(a)로 정수로 바꾼 뒤에는 10 + 20 = 30으로 계산됩니다. 문자열과 정수를 그대로 더하면 TypeError가 납니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    char c = 'A';
+    for (int i = 0; i < 3; i++)
+        printf("%c", c + i * 2);
+    return 0;
+}`, o: ["ACE", "ABC", "BDF", "CEG"], a: 0, e: "문자는 코드값인 정수로 계산되므로 'A'에 0, 2, 4를 더하면 A, C, E가 됩니다. %c로 출력해 문자로 보이고, %d로 출력했다면 65, 67, 69입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int f(int n) {
+    if (n <= 1) return 1;
+    return n * f(n - 2);
+}
+int main() {
+    printf("%d", f(7));
+    return 0;
+}`, o: ["28", "105", "210", "5040"], a: 1, e: "자기 자신을 부를 때 n이 2씩 줄어듭니다. f(7) = 7 × f(5) = 7 × 5 × f(3) = 7 × 5 × 3 × f(1)이고 f(1)은 1이라 105입니다. 1씩 줄어드는 팩토리얼로 보면 5040이 됩니다." }
       ] },
     { no: 2, title: '언어특성 활용', topics: ['절차적 프로그래밍 언어', '객체지향 프로그래밍 언어', '스크립트 언어', '선언형 언어'],
       lead: '프로그래밍 패러다임별 특징과 대표 언어, Java 객체지향 문법(클래스, 상속, 오버라이딩, 추상 클래스, 인터페이스)을 정리합니다.',
@@ -678,6 +827,13 @@ print(list(range(1, 10, 3)))      # [1, 4, 7]
 <tr><td>마크업·질의 언어</td><td>문서 구조·데이터 질의를 선언</td><td><b>HTML</b>, <b>XML</b>, <b>SQL</b></td></tr>
 </table>
 <div class="memo"><strong>명령형 vs 선언형</strong>명령형(절차적·객체지향) = 어떻게(How) / 선언형(함수형·논리형·SQL·HTML) = 무엇을(What)</div>
+<h3>코드 결과 문제에서 자주 보는 것</h3>
+<table>
+<tr><th>언어</th><th>읽는 방법</th></tr>
+<tr><td>Java</td><td>재정의한 메소드는 <b>실제 객체</b>의 것, 필드는 변수의 <b>선언 타입</b>의 것. <code>static</code> 변수는 모든 객체가 함께 씀. <code>this(10)</code>은 같은 클래스의 다른 생성자를 부름. <code>String</code>의 메소드는 새 문자열을 돌려줄 뿐 원래 문자열은 그대로</td></tr>
+<tr><td>Python 묶음</td><td><code>a[-3:]</code>은 뒤에서 세 개, <code>a[:2]</code>는 앞에서 두 개. <code>d.get("z", 0)</code>은 키가 없으면 0을 돌려주고 키를 만들지는 않음. 집합은 중복이 없고 <code>&amp;</code> 교집합, <code>|</code> 합집합, <code>-</code> 차집합</td></tr>
+<tr><td>Python 함수</td><td><code>filter</code>는 거르고 <code>map</code>은 바꿈. <code>[x * y for x in a for y in b]</code>는 앞의 for가 바깥 반복. <code>def f(a, b=2)</code>에서 b를 주지 않으면 2</td></tr>
+</table>
 `,
       quiz: [
         { q: '프로그램이 수행해야 할 문제(무엇)를 기술하는 선언형 언어가 아닌 것은?', o: ['LISP', 'PROLOG', 'SQL', 'C'], a: 3, e: 'C는 처리 순서(어떻게)를 하나씩 적는 절차적(명령형) 언어입니다. LISP는 함수형, PROLOG는 논리형, SQL은 질의어로 모두 무엇을 원하는지 기술하는 선언형 언어입니다.' },
@@ -732,7 +888,128 @@ y = A()
 print(A.n, x.n)`, o: ["1 1", "2 1", "2 2", "0 0"], a: 2, e: "n은 모든 객체가 함께 쓰는 클래스 변수입니다. 객체를 두 번 만들어 2가 되고, x에는 따로 n이 없으므로 x.n도 클래스 변수의 값 2입니다." },
         { q: "Java에서 한 클래스 안에 이름은 같고 매개변수의 개수나 타입이 다른 메소드를 여러 개 정의하는 것은?", o: ["오버로딩(Overloading)", "오버라이딩(Overriding)", "캡슐화(Encapsulation)", "직렬화(Serialization)"], a: 0, e: "오버라이딩은 상속받은 메소드를 하위 클래스에서 다시 정의하는 것입니다. 반환형만 다른 것은 오버로딩이 아닙니다. 캡슐화는 데이터와 메소드를 묶는 것, 직렬화는 객체를 저장하거나 보낼 수 있는 바이트열로 바꾸는 것입니다." },
         { q: "소스 코드를 바이트코드로 컴파일한 뒤 가상 머신(JVM)에서 실행해, 운영체제가 달라도 같은 프로그램을 실행할 수 있는 언어는?", o: ["C", "PHP", "어셈블리어", "Java"], a: 3, e: "Java 컴파일러(javac)가 만든 .class 파일을 각 운영체제용 JVM이 실행합니다. C와 어셈블리어는 CPU와 운영체제에 맞는 기계어로 바꿔 실행하고, PHP는 주로 웹 서버에서 실행하는 스크립트 언어입니다." },
-        { q: "C 언어에서 int a와 char c[4]를 멤버로 갖는 공용체(union)의 크기는? (int는 4바이트)", o: ["1바이트", "4바이트", "5바이트", "8바이트"], a: 1, e: "공용체는 모든 멤버가 같은 메모리를 함께 쓰므로 가장 큰 멤버에 크기를 맞춥니다. 두 멤버가 모두 4바이트라 4바이트입니다. 같은 멤버로 구조체를 만들면 각자 자리를 차지해 8바이트가 됩니다." }
+        { q: "C 언어에서 int a와 char c[4]를 멤버로 갖는 공용체(union)의 크기는? (int는 4바이트)", o: ["1바이트", "4바이트", "5바이트", "8바이트"], a: 1, e: "공용체는 모든 멤버가 같은 메모리를 함께 쓰므로 가장 큰 멤버에 크기를 맞춥니다. 두 멤버가 모두 4바이트라 4바이트입니다. 같은 멤버로 구조체를 만들면 각자 자리를 차지해 8바이트가 됩니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+class P {
+    int f(int x) { return x + 3; }
+}
+class C extends P {
+    int f(int x) { return x * 2; }
+}
+public class Main {
+    public static void main(String[] args) {
+        P p = new C();
+        System.out.print(p.f(4));
+    }
+}`, o: ["7", "8", "11", "15"], a: 1, e: "변수의 타입은 P이지만 실제로 만든 객체는 C입니다. 재정의한 메소드는 실제 객체의 것이 실행되므로 4 × 2 = 8입니다. 부모의 메소드가 실행된다고 보면 7이 됩니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+class A {
+    static int s = 0;
+    int n = 0;
+    void inc() { s++; n++; }
+}
+public class Main {
+    public static void main(String[] args) {
+        A a = new A(), b = new A();
+        a.inc();
+        a.inc();
+        b.inc();
+        System.out.print(A.s + " ");
+        System.out.print(a.n + " " + b.n);
+    }
+}`, o: ["3 2 1", "2 2 1", "3 3 3", "1 2 1"], a: 0, e: "static 변수 s는 클래스에 하나뿐이라 모든 객체가 함께 쓰고, n은 객체마다 따로 있습니다. inc()가 모두 세 번 불려 s는 3이고, a의 n은 2, b의 n은 1입니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+class P {
+    String n = "P";
+}
+class C extends P {
+    String n = "C";
+    String get() { return n + super.n; }
+}
+public class Main {
+    public static void main(String[] args) {
+        P p = new C();
+        System.out.print(p.n);
+        System.out.print(((C) p).get());
+    }
+}`, o: ["PCP", "CCP", "PCC", "CPC"], a: 0, e: "필드는 재정의되지 않아 변수의 선언 타입을 따르므로 p.n은 부모의 P입니다. get()은 자식 클래스 안에서 실행되어 n은 자기 필드 C, super.n은 부모 필드 P입니다. 이어 붙이면 PCP입니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+interface S { int a(); }
+class X implements S {
+    public int a() { return 2; }
+}
+class Y implements S {
+    public int a() { return 5; }
+}
+public class Main {
+    public static void main(String[] args) {
+        S[] s = { new X(), new Y(), new X() };
+        int sum = 0;
+        for (S v : s) sum += v.a();
+        System.out.print(sum);
+    }
+}`, o: ["5", "6", "7", "9"], a: 3, e: "인터페이스 타입의 배열에는 그 인터페이스를 구현한 어떤 객체든 담을 수 있고, a()를 부르면 각 객체의 것이 실행됩니다. 2 + 5 + 2 = 9입니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        String a = "ab";
+        a.toUpperCase();
+        a += "c";
+        System.out.print(a + a.length());
+    }
+}`, o: ["abc3", "ABc3", "ABC3", "ab2"], a: 0, e: "String은 바꿀 수 없는 객체라 toUpperCase()는 새 문자열을 돌려줄 뿐이고, 결과를 받지 않았으므로 a는 그대로 ab입니다. a += \"c\"는 이어 붙인 새 문자열을 a에 다시 넣으므로 abc가 되고 길이는 3입니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+class T {
+    int v;
+    T() { this(10); }
+    T(int v) { this.v = v + 1; }
+}
+public class Main {
+    public static void main(String[] args) {
+        int a = new T().v;
+        int b = new T(3).v;
+        System.out.print(a + b);
+    }
+}`, o: ["10", "13", "14", "15"], a: 3, e: "매개변수가 없는 생성자는 this(10)으로 다른 생성자를 불러 v가 11이 됩니다. new T(3)은 v가 4이므로 합은 15입니다. 1을 더하는 것을 빠뜨리면 13, 한 번만 더하면 14가 됩니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+class A:
+    def __init__(self):
+        self.x = 3
+
+class B(A):
+    def __init__(self, y):
+        super().__init__()
+        self.y = y
+    def s(self):
+        return self.x + self.y
+
+b = B(5)
+print(b.x, b.y, b.s())`, o: ["3 5 8", "0 5 5", "5 5 10", "5 3 8"], a: 0, e: "super().__init__()이 부모의 생성자를 실행해 x에 3을 넣고, 이어서 y에 5를 넣습니다. s()는 둘을 더해 8입니다. super().__init__()을 부르지 않았다면 x가 만들어지지 않아 오류가 납니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [10, 20, 30, 40, 50]
+print(a[-3:], a[:2])`, o: ["[30, 40, 50] [10, 20]", "[30, 40, 50] [10, 20, 30]", "[30, 40] [10, 20]", "[50, 40, 30] [10, 20]"], a: 0, e: "a[-3:]은 뒤에서 세 번째부터 끝까지라 [30, 40, 50]이고, a[:2]는 처음부터 2번 앞까지라 [10, 20]입니다. 끝 번호의 원소는 들어가지 않고, 간격을 -1로 주지 않는 한 순서는 뒤집히지 않습니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+d = {"a": 1, "b": 2}
+d["a"] = 5
+d["c"] = d.get("z", 0) + 3
+print(len(d), sum(d.values()))`, o: ["3 10", "4 11", "3 6", "4 10"], a: 0, e: "이미 있는 키 a에 넣으면 값만 5로 바뀌고, get(\"z\", 0)은 키가 없어 0을 돌려줄 뿐 z를 만들지는 않습니다. c는 0 + 3 = 3이므로 키는 a, b, c의 3개, 값의 합은 5 + 2 + 3 = 10입니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+a = {1, 2, 3, 2}
+b = {2, 3, 4}
+print(len(a), a & b, a - b)`, o: ["3 {2, 3} {1}", "4 {2, 3} {1}", "3 {1, 2, 3, 4} {1}", "3 {2, 3} {4}"], a: 0, e: "집합은 중복을 허용하지 않아 a는 {1, 2, 3}이고 크기는 3입니다. &amp;는 양쪽에 모두 있는 교집합 {2, 3}, -는 a에만 있는 차집합 {1}입니다. 모두 합치는 합집합은 |입니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [1, 2, 3, 4]
+b = filter(lambda x: x % 2, a)
+print(list(map(lambda x: x + 3, b)))`, o: ["[4, 6]", "[5, 7]", "[4, 5, 6, 7]", "[1, 3]"], a: 0, e: "filter가 먼저 2로 나눈 나머지가 0이 아닌(참인) 홀수 1과 3만 남기고, map이 그 값에 3을 더해 [4, 6]이 됩니다. filter는 거르고 map은 바꾼다고 구분합니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+a = [1, 2]
+b = [3, 4]
+print([x * y for x in a for y in b])`, o: ["[3, 4, 6, 8]", "[3, 6, 4, 8]", "[3, 8]", "[4, 5, 5, 6]"], a: 0, e: "for가 두 개인 내포는 앞의 for가 바깥 반복입니다. x가 1일 때 y가 3, 4라 3, 4가 나오고, x가 2일 때 6, 8이 나옵니다. 같은 자리끼리만 곱한 [3, 8]은 zip을 썼을 때의 결과입니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+def f(a, b=2):
+    return a * b
+
+print(f(3), f(3, 4), f(b=1, a=5))`, o: ["6 12 5", "6 12 1", "2 12 5", "6 7 5"], a: 0, e: "b를 주지 않은 f(3)은 기본값 2를 써서 3 × 2 = 6, f(3, 4)는 12입니다. f(b=1, a=5)처럼 이름을 붙이면 순서와 상관없이 a가 5, b가 1이 되어 5입니다." }
       ] },
     { no: 3, title: '라이브러리 활용', topics: ['라이브러리', '데이터 입출력', '예외 처리', '프로토타입'],
       lead: '언어별 표준 라이브러리, 입출력 함수, 예외 처리(try-catch-finally), 함수 프로토타입을 정리합니다.',
@@ -861,6 +1138,13 @@ int add(int a, int b) {        /* 함수 정의 */
 <li>참고: <b>JavaScript의 프로토타입</b>은 다른 개념으로, 객체가 다른 객체(프로토타입)로부터 속성과 메소드를 상속받는 메커니즘입니다 (<code>prototype</code> 체인).</li>
 <li>참고: 개발 방법론의 <b>프로토타이핑</b>(견본품 제작)과도 구분하세요.</li>
 </ul>
+<h3>코드 결과 문제에서 자주 보는 것</h3>
+<table>
+<tr><th>언어</th><th>읽는 방법</th></tr>
+<tr><td>C</td><td>문자열은 <code>'\0'</code>에서 끝나 중간에 넣으면 <code>strlen</code>과 <code>%s</code>도 거기까지. <code>%03d</code>는 앞을 0으로 채운 세 자리, <code>%.3f</code>는 소수 셋째 자리까지</td></tr>
+<tr><td>Java</td><td><code>substring(3, 7)</code>은 3번부터 6번 글자까지, <code>indexOf</code>는 0부터 센 위치. <code>list.add(1, 9)</code>는 1번 자리에 끼워 넣고 <code>list.remove(0)</code>은 0번 자리를 지움. 예외가 나면 그 아래는 건너뛰고 catch, finally 순서</td></tr>
+<tr><td>Python</td><td><code>math.ceil(3.2)</code>는 4, <code>math.floor(-3.2)</code>는 -4, <code>int(-3.9)</code>는 -3(0 쪽으로 버림). <code>strip()</code>은 양 끝의 공백만, <code>replace(" ", "")</code>는 모든 공백을 지움</td></tr>
+</table>
 `,
       quiz: [
         { q: 'C 언어에서 문자열을 정수형으로 변환하는 atoi 함수가 정의된 헤더 파일은?', o: ['stdio.h', 'string.h', 'stdlib.h', 'math.h'], a: 2, e: "atoi는 stdlib.h에 있으며 malloc, free, rand도 같은 헤더에 있습니다. stdio.h는 printf 같은 입출력, string.h는 strlen 같은 문자열 처리, math.h는 sqrt 같은 수학 함수를 담고 있습니다." },
@@ -905,7 +1189,119 @@ int main() {
         { q: "Python의 <code>random.randint(1, 6)</code>이 돌려주는 값은?", o: ["1 이상 6 미만의 정수", "0 이상 1 미만의 실수", "1 이상 6 이하의 정수", "1부터 6까지 섞은 리스트"], a: 2, e: "randint는 양 끝 값을 모두 포함합니다. random.random()은 0 이상 1 미만의 실수를 돌려줍니다. 리스트를 섞는 함수는 random.shuffle()입니다." },
         { q: "Java에서 메소드 선언부에 적어, 발생한 예외의 처리를 그 메소드를 호출한 쪽으로 넘기는 키워드는?", o: ["throws", "throw", "catch", "finally"], a: 0, e: "throws는 선언부에 적어 예외 처리를 호출한 쪽에 맡깁니다. throw는 메소드 안에서 예외를 직접 일으키고, catch는 예외를 받아 처리하며, finally는 예외가 나든 안 나든 실행됩니다." },
         { q: "Java의 Checked Exception에 해당하는 것은?", o: ["NullPointerException", "ArithmeticException", "IOException", "ArrayIndexOutOfBoundsException"], a: 2, e: "IOException은 컴파일할 때 처리를 강제하는 Checked 예외입니다. 나머지 셋은 RuntimeException의 하위 클래스인 Unchecked 예외라서 처리하지 않아도 컴파일됩니다." },
-        { q: "C언어에서 isdigit(), toupper() 함수를 쓰려면 포함해야 하는 헤더 파일은?", o: ["string.h", "ctype.h", "stdlib.h", "math.h"], a: 1, e: "문자를 분류하거나 바꾸는 함수는 ctype.h에 있습니다. string.h는 strlen 같은 문자열 함수, stdlib.h는 malloc·atoi·rand, math.h는 sqrt·pow 같은 수학 함수를 담고 있습니다." }
+        { q: "C언어에서 isdigit(), toupper() 함수를 쓰려면 포함해야 하는 헤더 파일은?", o: ["string.h", "ctype.h", "stdlib.h", "math.h"], a: 1, e: "문자를 분류하거나 바꾸는 함수는 ctype.h에 있습니다. string.h는 strlen 같은 문자열 함수, stdlib.h는 malloc·atoi·rand, math.h는 sqrt·pow 같은 수학 함수를 담고 있습니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#include <string.h>
+int main() {
+    char a[10] = "Hello";
+    a[3] = '\0';
+    printf("%s %d", a, (int)strlen(a));
+    return 0;
+}`, o: ["Hel 3", "Hello 5", "Hel 5", "Hel 10"], a: 0, e: "C의 문자열은 '\\0'을 만나면 끝난 것으로 봅니다. a[3]에 '\\0'을 넣으면 %s는 그 앞의 Hel까지만 출력하고 strlen도 3을 돌려줍니다. 배열의 크기 10은 sizeof로 구하는 값입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#include <ctype.h>
+int main() {
+    char s[] = "c98";
+    printf("%c", toupper(s[0]));
+    printf("%d", isdigit(s[1]) != 0);
+    printf("%d", isalpha(s[2]) != 0);
+    return 0;
+}`, o: ["C10", "C11", "c10", "C01"], a: 0, e: "toupper는 소문자를 대문자로 바꿔 C를 돌려줍니다. isdigit는 숫자이면 0이 아닌 값을 돌려주므로 '9'에는 참(1), isalpha는 영문자인지 보므로 '8'에는 거짓(0)입니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+#include <stdlib.h>
+int main() {
+    printf("%d", atoi("15") + abs(-7));
+    return 0;
+}`, o: ["8", "15", "22", "23"], a: 2, e: "atoi는 문자열 \"15\"를 정수 15로 바꾸고, abs는 절댓값을 구해 7을 돌려주므로 합은 22입니다. 절댓값을 구하지 않고 -7을 그대로 더하면 8이 됩니다. 두 함수 모두 stdlib.h에 있습니다." },
+        { q: "다음 C 코드의 출력 결과는?", code: R`
+#include <stdio.h>
+int main() {
+    printf("%03d|%.3f", 7, 2.5);
+    return 0;
+}`, o: ["007|2.500", "7|2.5", "007|2.5", "700|2.500"], a: 0, e: "%03d는 세 자리로 맞추고 빈 앞자리를 0으로 채워 007이 됩니다. %.3f는 소수점 아래를 세 자리까지 출력하므로 2.500입니다. 0은 뒤가 아니라 앞에 채워집니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {1, 2};
+        try {
+            System.out.print(a[1]);
+            System.out.print(a[2]);
+            System.out.print("X");
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.print("E");
+        } finally {
+            System.out.print("F");
+        }
+    }
+}`, o: ["2EF", "2XF", "EF", "2E"], a: 0, e: "a[1]의 2는 이미 출력된 뒤입니다. a[2]는 범위를 벗어나 예외가 나므로 그 아래의 X는 건너뛰고 catch의 E, 이어서 finally의 F가 출력됩니다. finally는 예외를 잡은 뒤에도 실행됩니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    static void f(int n) {
+        if (n > 2)
+            throw new RuntimeException("big");
+        System.out.print("ok");
+    }
+    public static void main(String[] args) {
+        try {
+            f(1);
+            f(5);
+            f(2);
+        } catch (RuntimeException e) {
+            System.out.print(e.getMessage());
+        }
+    }
+}`, o: ["okbig", "okbigok", "bigok", "okokbig"], a: 0, e: "f(1)은 ok를 출력하고, f(5)는 throw로 예외를 던져 바로 catch로 넘어갑니다. getMessage()는 예외를 만들 때 넣은 글 big을 돌려줍니다. 예외가 난 뒤의 f(2)는 실행되지 않습니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        int a = Math.max(3, Math.abs(-9));
+        long b = Math.round(2.5);
+        System.out.print(a + b);
+    }
+}`, o: ["5", "6", "11", "12"], a: 3, e: "Math.abs(-9)는 9이고 3과 비교해 큰 값은 9입니다. Math.round(2.5)는 반올림해 3이므로 합은 12입니다. Python의 round(2.5)는 가까운 짝수인 2가 되는 것과 다릅니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+public class Main {
+    public static void main(String[] args) {
+        String s = "programming";
+        System.out.print(s.substring(3, 7));
+        System.out.print(s.indexOf("g"));
+    }
+}`, o: ["gram3", "gramm3", "ogra2", "gram4"], a: 0, e: "글자 위치는 0부터 셉니다. substring(3, 7)은 3번부터 7번 앞까지라 gram이고, indexOf(\"g\")는 처음 나오는 g의 위치인 3입니다. 끝 번호의 글자까지 넣으면 gramm으로 틀립니다." },
+        { q: "다음 Java 코드의 출력 결과는?", code: R`
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> list = new ArrayList<>();
+        list.add(3);
+        list.add(1);
+        list.add(2);
+        list.add(1, 9);
+        list.remove(0);
+        System.out.print(list);
+    }
+}`, o: ["[9, 1, 2]", "[3, 1, 2]", "[9, 3, 1, 2]", "[3, 9, 1]"], a: 0, e: "add(1, 9)는 1번 자리에 9를 끼워 넣어 [3, 9, 1, 2]가 됩니다. remove(0)은 0번 자리의 3을 지우므로 [9, 1, 2]가 남습니다. 정수를 넣으면 값이 아니라 위치로 지웁니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+try:
+    x = int("a1")
+except ValueError:
+    print("V", end="")
+else:
+    print("L", end="")
+finally:
+    print("F", end="")`, o: ["VF", "VLF", "LF", "V"], a: 0, e: "\"a1\"은 정수로 바꿀 수 없어 ValueError가 나고 V가 출력됩니다. else는 예외가 없을 때만 실행되므로 L은 나오지 않고, finally의 F는 언제나 출력됩니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+import math
+a = math.ceil(3.2)
+b = math.floor(-3.2)
+print(a, b, int(-3.9))`, o: ["4 -4 -3", "4 -3 -3", "3 -4 -4", "4 -4 -4"], a: 0, e: "ceil은 크거나 같은 가장 작은 정수라 3.2는 4, floor는 작거나 같은 가장 큰 정수라 -3.2는 -4입니다. int는 소수점 아래를 버려 0 쪽으로 가므로 -3.9는 -3입니다." },
+        { q: "다음 Python 코드의 출력 결과는?", code: R`
+s = " a,b , c"
+a = len(s.split(","))
+b = s.strip()[0]
+print(a, b, s.replace(" ", ""))`, o: ["3 a a,b,c", "2 a a,b,c", "3 a a b c", "4 a abc"], a: 0, e: "쉼표가 두 개라 split(\",\")은 세 조각으로 나눕니다. strip()은 양 끝의 공백만 없애 첫 글자가 a가 되고, replace(\" \", \"\")는 가운데 공백까지 모두 지워 a,b,c가 됩니다." }
       ] }
   ] }
   ]
