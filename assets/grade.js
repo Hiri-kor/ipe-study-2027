@@ -139,8 +139,14 @@
 
   // ---------- 숫자 보기 순서 ----------
   // 숫자 보기는 섞지 않고 값이 작은 것부터 보여 준다. 숫자 보기가 아니면 null, 단위가 서로 다르면 적은 순서 그대로
+  // '모두 고른 것은?'의 보기(ㄱ, ㄴ)도 섞지 않고 글자 수가 적은 것부터, 같으면 가나다순으로 보여 준다
   var OPT = /^\s*(-?\d[\d,.]*)\s*([%a-zA-Z가-힣]{0,3})\s*$/;
+  var PICKS = /^\s*[ㄱ-ㅎ](\s*,\s*[ㄱ-ㅎ])*\s*$/;
   function order(o) {
+    if (o.every(function (t) { return PICKS.test(String(t)); })) {
+      var ks = o.map(function (t) { return String(t).replace(/[\s,]/g, ''); });
+      return o.map(function (_, i) { return i; }).sort(function (a, b) { return ks[a].length - ks[b].length || (ks[a] < ks[b] ? -1 : ks[a] > ks[b] ? 1 : a - b); });
+    }
     var ms = o.map(function (t) { return OPT.exec(String(t).replace(/<[^>]+>/g, '')); });
     if (!ms.every(Boolean)) return null;
     var idx = o.map(function (_, i) { return i; });

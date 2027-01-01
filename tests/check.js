@@ -148,6 +148,8 @@ for (const p of pages) {
       st.mc++;
       if (!Array.isArray(q.o) || q.o.length < 2 || q.o.length > 5) err('보기 수', qid, q.o && q.o.length);
       else if (new Set(q.o).size !== q.o.length) err('보기 중복', qid);
+      // 모두 고르는 문제: 설명은 ul.sts에 ㄱ·ㄴ·ㄷ·ㄹ로 적고 보기는 그 글자만. 보기 순서가 바뀌지 않아도 해설은 글자가 아닌 내용으로 쓴다
+      if (/모두 고른 것은/.test(q.q) !== /^[ㄱ-ㅎ]/.test(q.o[0]) || /모두 고른 것은/.test(q.q) && (!/<ul class="sts"><li>ㄱ\. .*<li>ㄴ\. .*<li>ㄷ\. .*<li>ㄹ\. /.test(q.q) || !q.o.every(o => /^[ㄱ-ㄹ](, [ㄱ-ㄹ])*$/.test(o)))) err('모두 고르는 문제의 형식', qid, q.o);
       // 보기는 화면에서 섞이므로(숫자 보기만 그대로) 해설에서 "2번은…"처럼 번호로 가리키면 엉뚱한 보기가 된다
       if (/[①-⑤]|(?<![\d.])[1-5](\s*[·~,]\s*[1-5])*번(은|과|이|도|만| 보기| 설명)/.test(q.e || '')) err('해설이 보기를 번호로 가리킴(내용으로 쓰기)', qid, q.e);
       if (!Number.isInteger(q.a) || q.a < 0 || !q.o || q.a >= q.o.length) err('정답 번호', qid, q.a);
@@ -165,12 +167,12 @@ for (const p of pages) {
     }
   });
 }
-// 숫자 보기는 섞지 않고 크기순으로 보여 준다(IPEGrade.order). 정답이 가운데 번호에 몰리면 몰라도 고를 수 있으므로 고르게 둔다
-{
+// 숫자 보기와 ㄱ·ㄴ 보기는 섞지 않고 차례대로 보여 준다(IPEGrade.order). 정답이 한 번호에 몰리면 몰라도 고를 수 있으므로 저마다 고르게 둔다
+for (const picks of [false, true]) {
   const at = [0, 0, 0, 0];
-  for (const p of pages) for (const q of p.sub.quiz || []) if (Array.isArray(q.o) && q.o.length === 4) { const od = GRADE.order(q.o); if (od) at[od.indexOf(q.a)]++; }
+  for (const p of pages) for (const q of p.sub.quiz || []) if (Array.isArray(q.o) && q.o.length === 4 && /^[ㄱ-ㅎ]/.test(q.o[0]) === picks) { const od = GRADE.order(q.o); if (od) at[od.indexOf(q.a)]++; }
   const all = at.reduce((x, y) => x + y, 0);
-  if (all >= 20 && (Math.max(...at) > all * 0.32 || Math.min(...at) < all * 0.18)) err('숫자 보기의 정답 위치가 고르지 않음(①②③④)', at.join('·'));
+  if (all >= 20 && (Math.max(...at) > all * 0.32 || Math.min(...at) < all * 0.18)) err((picks ? 'ㄱ·ㄴ' : '숫자') + ' 보기의 정답 위치가 고르지 않음(①②③④)', at.join('·'));
 }
 for (const s of IPE.subjects) if (s.kind === 'written' && stats[s.id].mc < EXAM.minMc) err(`모의고사용 객관식이 ${EXAM.minMc}개 미만`, s.id, stats[s.id].mc);
 
