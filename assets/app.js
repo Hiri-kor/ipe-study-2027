@@ -186,6 +186,7 @@
     var b = root.querySelector('.colab');
     if (b) b.onclick = function () { copyText(colabCode(it.files), '복사했습니다. Colab의 코드 칸에 붙여 넣고 실행하세요.'); };
   }
+  function partHint(p, it) { return p.kind === 'num' ? '숫자로 입력' : IPEGrade.bank(it) ? '기호나 이름으로 입력' : '답을 입력하세요'; }   // 여러 칸 문제(task)의 답칸
   function shortHint(it) { return IPEGrade.isOutput(it) ? '출력된 그대로, 대소문자·띄어쓰기까지 입력' : '답을 입력하세요'; }
   // 코드 출력을 대소문자만 다르게 써서 틀렸을 때의 안내
   function caseNote(it, input) { return IPEGrade.caseOnly(it, input) ? '<div class="note">대소문자가 다릅니다. 출력 결과는 대소문자까지 같아야 정답입니다.</div>' : ''; }
@@ -491,9 +492,9 @@
         body = '<form class="essay"><textarea rows="4" aria-label="답안 입력" placeholder="2~3문장으로 핵심 키워드를 넣어 써 보세요"></textarea>' +
           '<div><button class="btn primary" type="submit">모범 답안과 비교</button></div></form>';
       } else if (it.type === 'task') {
-        // 제1·3유형: 코드를 실행해 얻은 값을 소문항마다 적는다(assets/grade.js로 채점)
+        // 빅분기 제1·3유형(코드를 실행해 얻은 값)과 정처기 실기의 여러 칸 문제: 소문항마다 답을 적는다(assets/grade.js로 채점)
         body = filesHTML(it) + '<form class="task">' + it.parts.map(function (p, j) {
-          return '<label class="part"><span class="part-q"><b>(' + (j + 1) + ')</b> ' + p.q + '</span><input type="text" data-j="' + j + '" aria-label="(' + (j + 1) + ') 답" placeholder="' + (p.kind === 'num' ? '숫자로 입력' : '답을 입력하세요') + '" autocomplete="off" autocapitalize="off" spellcheck="false"></label>';
+          return '<label class="part"><span class="part-q"><b>(' + (j + 1) + ')</b> ' + p.q + '</span><input type="text" data-j="' + j + '" aria-label="(' + (j + 1) + ') 답" placeholder="' + partHint(p, it) + '" autocomplete="off" autocapitalize="off" spellcheck="false"></label>';
         }).join('') + '<div class="task-btns"><button class="btn primary" type="submit">채점</button><button class="btn reveal" type="button">정답 보기</button></div></form>';
       } else if (it.type === 'project') {
         // 제2유형: 모형을 만들어 예측 파일을 내는 문제. 모범 코드와 체크리스트로 직접 채점한다
@@ -631,7 +632,7 @@
           ex.innerHTML = (verdict === null ? '' : '<span class="verdict ' + (verdict ? 'ok">정답' : 'bad">오답') + '</span>') +
             '<ul class="part-ans">' + it.parts.map(function (p, j) {
               var r = results ? results[j] : null, mine = ins[j].value.trim();
-              return '<li class="' + (r === true ? 'hit' : r === false ? 'miss' : '') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(p.ans[0]) +
+              return '<li class="' + (r === true ? 'hit' : r === false ? 'miss' : '') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(IPEGrade.answer(p, it)) +
                 (p.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(p.ans.slice(1).join(', ')) + ')</span>' : '') +
                 (p.tol ? ' <span class="muted">(±' + p.tol + '까지 인정)</span>' : '') +
                 (r === true ? ' · 맞음' : r === false ? ' · 내 답 ' + (mine ? esc(mine) : '(빈칸)') : '') + '</li>';
@@ -647,7 +648,7 @@
           e.preventDefault();
           var filled = Array.prototype.filter.call(ins, function (inp) { return inp.value.trim(); });
           if (!filled.length) { ins[0].focus(); return; }
-          var results = it.parts.map(function (p, j) { return IPEGrade.part(p, ins[j].value); });
+          var results = it.parts.map(function (p, j) { return IPEGrade.part(p, ins[j].value, it); });
           var ok = results.every(Boolean);
           if (written() === tgraded) { if (!ex.querySelector('.verdict')) { tshow(results, ok); selfButtons(); } return; }
           tgraded = written();
@@ -713,16 +714,17 @@
   // 연습문제 안내: 페이지에 있는 문제 유형에 맞는 채점 방법만 적는다(실기 페이지에 "선택하면 채점"이 나오지 않게)
   function howTo(entries) {
     var t = {};
-    entries.forEach(function (e) { t[e.item.type || 'mc'] = 1; });
+    entries.forEach(function (e) { t[e.item.type === 'task' && !e.item.files ? 'multi' : e.item.type || 'mc'] = 1; });
     if (Object.keys(t).length === 1 && t.mc) return '선택하면 바로 채점되고 틀린 문제는 오답노트에 모입니다. ' + KBD_HINT;
     var how = [];
     if (t.mc) how.push('객관식은 보기를 고르면');
     if (t.short) how.push('단답은 답을 쓰고 채점을 누르면');
+    if (t.multi) how.push('칸이 여럿인 문제는 칸마다 답을 쓰고 채점을 누르면');
     if (t.task) how.push('작업형은 소문항 답을 쓰고 채점을 누르면');
     var tail = how.length ? how.join(', ') + ' 바로 채점됩니다. ' : '';
     if (t.essay) tail += '약술형은 모범 답안·핵심 키워드와 비교해 스스로 채점합니다. ';
     if (t.project) tail += '제2유형은 내 예측 파일과 체크리스트로 채점합니다. ';
-    return tail + '틀린 문제는 오답노트에 모입니다.' + (t.mc ? ' ' + KBD_HINT : '') + (t.short || t.task ? ' ' + ENTER_HINT : '');
+    return tail + '틀린 문제는 오답노트에 모입니다.' + (t.mc ? ' ' + KBD_HINT : '') + (t.short || t.task || t.multi ? ' ' + ENTER_HINT : '');
   }
   function entriesOf(page) { return (page.sub.quiz || []).map(function (item, i) { return { qid: page.id + '#' + i, item: item, page: page }; }); }
 
@@ -1240,7 +1242,7 @@
     var ansOf = function (it) {
       if (it.type === 'short') return esc(it.ans[0]) + (it.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(it.ans.slice(1).join(', ')) + ')</span>' : '');
       if (it.type === 'essay') return '<span class="muted">모범 답안</span> ' + prep(it.model);
-      if (it.type === 'task') return it.parts.map(function (p, j) { return '(' + (j + 1) + ') ' + esc(p.ans[0]) + (p.tol ? ' <span class="muted">(±' + p.tol + ')</span>' : ''); }).join(' · ');
+      if (it.type === 'task') return it.parts.map(function (p, j) { return '(' + (j + 1) + ') ' + esc(IPEGrade.answer(p, it)) + (p.tol ? ' <span class="muted">(±' + p.tol + ')</span>' : ''); }).join(' · ');
       if (it.type === 'project') return '<span class="muted">체크리스트</span> ' + projTotal(it) + '점 중 ' + projPass(it) + '점 이상';
       return printOrder(it).map(function (i, pos) { return isRight(it, i) ? '①②③④⑤'[pos] + ' ' + it.o[i] : ''; }).filter(Boolean).join(' / ');
     };
@@ -1311,7 +1313,7 @@
     shuffle: shuffle, writtenSubjects: writtenSubjects, subjectPages: subjectPages, entriesOf: entriesOf, optionOrder: optionOrder, draftOk: draftOk,
     qById: qById, hourText: hourText, KBD_HINT: KBD_HINT, ENTER_HINT: ENTER_HINT, esc: esc, quizHTML: quizHTML, main: main, mockFilter: mockFilter, bindQuiz: bindQuiz,
     scrollToQ: scrollToQ, record: record, reveal: reveal, guessHTML: guessHTML, conceptHTML: conceptHTML, updateWrongCount: updateWrongCount, renderSidebar: renderSidebar,
-    weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
+    weakWritten: weakWritten, subjectName: subjectName, PRACTICE_N: PRACTICE_N, shortHint: shortHint, partHint: partHint, caseNote: caseNote, codeBlock: codeBlock, filesHTML: filesHTML,
     pmockAnswered: pmockAnswered, bindColab: bindColab, prep: prep, restore: restore, filled: filled, modelHTML: modelHTML,
     checksHTML: checksHTML, bindChecks: bindChecks, projPass: projPass, projTotal: projTotal, snapshot: snapshot, rebuildMine: rebuildMine, pages: pages,
     pageOf: pageOf, newSet: newSet, addToSet: addToSet, setOpts: setOpts, savedSet: savedSet, keepSet: keepSet, savedDone: savedDone, keepDone: keepDone, STREAK_OUT: STREAK_OUT, toast: toast, copyText: copyText

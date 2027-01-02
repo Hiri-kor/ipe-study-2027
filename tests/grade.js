@@ -183,6 +183,17 @@ sf({ metric: 'rmse', max: 0.1 }, 'id,v\na,3\nb,5\n', 'pred\n3.5\n5\n', { format:
   k('삽입 이상|삽입', '삽입·삭제·갱신 이상이 생긴다', true); k('원자성|Atomicity', 'atomicity: 모두 수행', true); k('로킹 단위', '락킹 단위가 크면', true);
   k('조건 검사', '조건 검사를 한다', true); k('독립성', '', false); k('독립성', '일관성', false);
 }
+// 보기에서 골라 쓰는 여러 칸 문제(정처기 실기): 기호와 이름을 모두 받고, 둘을 함께 쓰면 서로 맞아야 한다
+{
+  const it = { type: 'task', q: '고르시오.<ul class="bank"><li>ㄱ. Hub &amp; Spoke</li><li>ㄴ. 회귀 테스트</li><li>ㄷ. 스모크 테스트</li></ul>', parts: [{ q: '고친 뒤', kind: 'term', ans: ['회귀 테스트', 'Regression Test'] }, { q: '허브', kind: 'term', ans: ['Hub & Spoke'] }] };
+  const b = (j, input, want) => { n++; const got = G.part(it.parts[j], input, it); if (got !== want) { fail++; console.log('FAIL 보기', j, input, '기대', want, '결과', got); } };
+  ['ㄴ', ' ㄴ. ', '(ㄴ)', 'ㄴ)', 'ㄴ. 회귀 테스트', 'ㄴ 회귀테스트', '회귀테스트', 'regression test', '회귀 검사', '회귀 테스트(Regression Test)'].forEach(x => b(0, x, true));
+  ['', 'ㄷ', 'ㄹ', 'ㄷ. 회귀 테스트', 'ㄴ. 스모크 테스트', 'ㄴㄷ', 'ㄴ, ㄷ', '스모크 테스트'].forEach(x => b(0, x, false));
+  b(1, 'ㄱ', true); b(1, 'hub & spoke', true); b(1, 'ㄴ', false);
+  const free = { type: 'task', q: '쓰시오', parts: [{ q: '네트워크 주소', kind: 'term', ans: ['192.168.1.128'] }] };
+  n++; if (!G.part(free.parts[0], '192.168.1.128', free) || G.part(free.parts[0], '192.168.11.28', free) || G.part(free.parts[0], 'ㄱ', free)) { fail++; console.log('FAIL 보기 없는 여러 칸'); }
+  n++; if (G.answer(it.parts[0], it) !== 'ㄴ. 회귀 테스트' || G.answer(free.parts[0], free) !== '192.168.1.128') { fail++; console.log('FAIL 정답 표시', G.answer(it.parts[0], it)); }
+}
 // 사이트 문제의 허용 답안: SQL의 동등한 표기, 가설검정 결론
 {
   const L = require('./lib'), ipe = {}, big = L.allQuestions(L.loadIPE(path.join(L.ROOT, 'bigdata')));

@@ -259,10 +259,25 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
 
   // ---- 실기 모의고사: 영역 비율, 저장·이어 풀기, 자동 채점·직접 채점, 점수 고치기, 기록
   const QBY = Object.fromEntries(QS.map(q => [q.id, q]));
+  // 여러 칸 문제(실기): 보기에서 기호나 이름으로 쓰고, 모두 맞아야 맞힌 문제로 기록
+  {
+    const mq = QS.find(q => q.type === 'task' && /class="bank"/.test(q.q)), at = '.q[data-qid="' + mq.id + '"] ';
+    const keep = JSON.stringify(await store());
+    await go('#/p/' + mq.id.split('#')[0]); await sleep(200);
+    const names = await page.$$eval(at + '.bank li', e => e.map(x => x.textContent)), want = mq.parts.map(p => names.find(x => x.slice(3) === p.ans[0]));
+    ok(want.every(Boolean) && (await page.$$(at + '.task input')).length === mq.parts.length && !(await page.$(at + '.files')), '여러 칸 문제: 보기와 답칸, 데이터 파일 없음');
+    const fill = v => page.evaluate((s, v) => document.querySelectorAll(s).forEach((x, j) => { x.value = v[j]; x.dispatchEvent(new Event('input', { bubbles: true })); }), at + '.task input', v);
+    await fill(want.map((x, j) => j ? x[0] : '')); await page.click(at + 'button[type=submit]'); await sleep(80);
+    ok((await page.$$(at + '.part-ans .miss')).length === 1 && (await page.$eval(at + '.part-ans .miss', e => e.textContent)).includes('정답 ' + want[0]) && (await store()).wrong[mq.id], '한 칸이라도 비면 오답, 정답은 기호와 이름으로 표시');
+    await fill(want.map((x, j) => j ? x.slice(3) : x[0])); await page.click(at + 'button[type=submit]'); await sleep(80);
+    ok(await page.$eval(at + '.verdict', e => e.textContent) === '정답' && (await store()).stats[mq.id].c === 1, '기호와 이름을 섞어 써도 정답');
+    // 뒤의 확인(오답 수, 문제 뽑기)에 섞이지 않게 기록을 되돌린다
+    await page.evaluate(k => { const o = JSON.parse(k); IPEStore.replace(o, o.owner); }, keep); await sleep(80);
+  }
   await go('#/pmock'); await sleep(300);
   const pq = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));
   const areaCount = re => pq.filter(x => re.test(x)).length;
-  ok(pq.length === 20 && new Set(pq).size === 20 && pq.every(x => x.startsWith('p-') && QBY[x].type), '실기 모의고사 20문제(단답·약술형만, 중복 없음)');
+  ok(pq.length === 20 && new Set(pq).size === 20 && pq.every(x => x.startsWith('p-') && QBY[x].type), '실기 모의고사 20문제(객관식 없음, 중복 없음)');
   ok(areaCount(/^p-3-1#/) === 3 && areaCount(/^p-3-2#/) === 3 && areaCount(/^p-3-3#/) === 2 && areaCount(/^p-4-/) === 3 && areaCount(/^p-5-3#/) === 2, '영역 비율: C 3 · Java 3 · Python 2 · SQL 3 · 약술형 2');
   await sleep(1100);
   ok(/^149:5\d$/.test(await page.$eval('#timer', e => e.textContent)), '실기 타이머 2시간 30분(진행 중)');
@@ -276,16 +291,21 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   await go('#/'); await go('#/pmock'); await sleep(200);
   ok(!!(await page.$('#restartMock')) && await page.$eval(`.q[data-qid="${firstShort}"] input`, e => e.value) === 'abc' && (await page.$$eval('.q', qs => qs.map(q => q.dataset.qid))).join() === pq.join(), '다시 들어오면 같은 문제·쓴 답으로 이어 풀기');
   ok(await page.$eval('#answered', e => e.textContent) === '1 / 20 답함', '실기 답한 수');
-  // 단답 18문제 중 14개 정답, 4개 오답, 약술형 2개는 직접 채점 대기 → 70점
+  // 단답·여러 칸 18문제 중 14개 정답, 4개 오답, 약술형 2개는 직접 채점 대기 → 70점
+  // 여러 칸 문제는 보기가 있으면 기호로, 없으면 값으로 모두 맞게 쓴다
+  const multis = pq.filter(x => QBY[x].type === 'task');
+  const letter = (q, p) => { const li = (q.q.match(/<li>[^<]*/g) || []).map(x => x.slice(4).replace(/&amp;/g, '&')).find(x => x.slice(3) === p.ans[0]); return li ? li[0] : p.ans[0]; };
+  ok(multis.length >= 2, '여러 칸 문제가 두 개 이상 ' + multis.length);
   const shorts = pq.filter(x => QBY[x].type === 'short'), essays = pq.filter(x => QBY[x].type === 'essay');
   const wrongOnes = shorts.slice(0, 4);
   await page.evaluate((QA, wrongOnes) => {
     document.querySelectorAll('.q').forEach(q => {
       const f = q.querySelector('input, textarea'), a = QA[q.dataset.qid];
+      if (Array.isArray(a)) { q.querySelectorAll('.pm-field input').forEach((x, j) => { x.value = a[j]; x.dispatchEvent(new Event('input', { bubbles: true })); }); return; }
       f.value = a === null ? '결합도는 낮추고 응집도는 높인다' : wrongOnes.includes(q.dataset.qid) ? 'zzz' : a;
       f.dispatchEvent(new Event('input', { bubbles: true }));
     });
-  }, Object.fromEntries(pq.map(x => [x, QBY[x].type === 'essay' ? null : QBY[x].ans[0]])), wrongOnes);
+  }, Object.fromEntries(pq.map(x => [x, QBY[x].type === 'essay' ? null : QBY[x].type === 'task' ? QBY[x].parts.map(p => letter(QBY[x], p)) : QBY[x].ans[0]])), wrongOnes);
   const b0p = await badge();
   dialogs.length = 0;
   await page.click('#submitMock'); await sleep(400);
@@ -304,6 +324,16 @@ const ansOf = Object.fromEntries(QS.map(q => [q.id, q.a]));
   ok(!ps.wrong[wrongOnes[0]] && ps.wrong[essays[1]] && ps.stats[wrongOnes[0]].w === 0, '정정한 문제는 오답노트에서 빠지고 틀렸음 고른 약술형은 들어감');
   ok(await page.$eval(`.q[data-qid="${wrongOnes[0]}"] [data-self="1"]`, b => b.getAttribute('aria-pressed')) === 'true', '고른 채점 버튼 표시(aria-pressed)');
   await shot('11-pmock-result');
+  // 여러 칸 문제: 한 칸을 틀림으로 고치면 그 칸만큼 점수가 빠지고(소수 첫째 자리까지 표시), 총점은 버림한다. 되돌리면 그대로
+  {
+    const m = multis[0], n = QBY[m].parts.length, at = '.q[data-qid="' + m + '"] ', got = Math.round(5 * (n - 1) / n * 10) / 10;
+    await page.click(at + '[data-fix="0"]'); await sleep(80);
+    let now = await store();
+    ok(await page.$eval(at + '.verdict', e => e.textContent) === '부분 점수 · ' + got + '점' && now.pmocks[0].score === Math.floor(75 + 5 * (n - 1) / n) && now.wrong[m], '여러 칸 문제의 부분 점수 ' + got);
+    await page.click(at + '[data-fix="0"]'); await sleep(80);
+    now = await store();
+    ok(now.pmocks[0].score === 80 && !now.wrong[m], '고친 칸을 되돌리면 점수와 기록도 그대로');
+  }
   // 전에 풀어 본 문제의 직접 채점을 여러 번 바꿔도 횟수가 쌓이지 않음 + 약술형을 채점하지 않고 떠날 때 확인
   await page.click('#newMock'); await sleep(200);
   const pq2 = await page.$$eval('.q', qs => qs.map(q => q.dataset.qid));

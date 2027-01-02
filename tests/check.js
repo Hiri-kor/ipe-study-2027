@@ -107,7 +107,23 @@ for (const p of pages) {
     if (!q.q) err('문제 글 없음', qid);
     const qkey = String(q.q + '\n' + (q.code || '')).replace(/<[^>]+>/g, '').replace(/\s+/g, '');
     if (seenQ.has(qkey)) err('같은 문제 글이 이미 있음(묻는 말을 바꾸기)', qid, seenQ.get(qkey)); else seenQ.set(qkey, qid);
-    if (q.type === 'task') {
+    if (q.type === 'task' && !q.files) {
+      // 정처기 실기의 여러 칸 문제: 소문항(kind 'term')마다 용어나 값을 쓴다. 보기(ul.bank)가 있으면 기호로도 답할 수 있다
+      st.task++;
+      const names = GRADE.bank(q), ks = names && Object.keys(names);
+      if (!Array.isArray(q.parts) || q.parts.length < 2) return err('여러 칸 문제의 소문항이 2개보다 적음', qid);
+      if (/보기에서/.test(q.q) !== !!names) err('여러 칸 문제의 보기(ul.bank)와 묻는 말이 다름', qid);
+      if (names && (ks.join('') !== 'ㄱㄴㄷㄹㅁㅂㅅㅇ'.slice(0, ks.length) || ks.length <= q.parts.length || ks.length !== (q.q.match(/<li>/g) || []).length)) err('여러 칸 문제의 보기 형식(ㄱ부터 차례로, 소문항보다 많게)', qid, ks.join(''));
+      // 보기를 가나다순으로 두면 자리만 보고 답을 짐작할 수 없다
+      if (names && ks.some((k, i) => i && names[ks[i - 1]] >= names[k])) err('여러 칸 문제의 보기가 가나다순이 아님(겹친 것도 확인)', qid, Object.values(names).join(', '));
+      q.parts.forEach((pt, j) => {
+        if (!str(pt.q) || pt.kind !== 'term' || !Array.isArray(pt.ans) || !pt.ans.length || !pt.ans.every(str)) return err('여러 칸 문제의 소문항 형식', qid, j);
+        if (!pt.ans.every(a => GRADE.part(pt, a, q))) err('여러 칸 문제의 정답이 자기 채점을 통과하지 못함', qid, j, pt.ans);
+        if (pt.ans.some(a => /[가-힣A-Za-z]{2}/.test(a) && plain(q.q.replace(/<ul class="bank">[\s\S]*<\/ul>/, '') + ' ' + q.parts.map(x => x.q).join(' ')).replace(/\s/g, '').includes(a.replace(/\s/g, '')))) err('여러 칸 문제의 글에 정답이 나옴', qid, j, pt.ans);
+        if (names && ks.filter(k => GRADE.part(pt, k, q)).map(k => names[k]).join() !== pt.ans[0]) err('여러 칸 문제의 정답이 보기 하나와 맞지 않음', qid, j, pt.ans);
+      });
+      if (names && new Set(q.parts.map(pt => pt.ans[0])).size !== q.parts.length) err('여러 칸 문제에서 같은 보기가 두 번 정답임', qid);
+    } else if (q.type === 'task') {
       st.task++;
       filesOk(q, qid);
       if (!Array.isArray(q.parts) || !q.parts.length) err('작업형 소문항 없음', qid);
@@ -240,13 +256,14 @@ if (!EXAM.schedules || !EXAM.schedules.length) err('시험 회차(schedules)가 
 if (EXAM.pmock) {
   const plan = EXAM.pmock.plan;
   if (plan.reduce((n, x) => n + x[1] * x[2], 0) !== 100) err('실기 모의고사 총점이 100점이 아님');
-  for (const [aid, n, pts] of plan) {
+  for (const [aid, n, pts, multi] of plan) {
     const area = EXAM.drillAreas.find(a => a.id === aid);
     if (!area) { err('실기 모의고사 영역이 drillAreas에 없음', aid); continue; }
     const pool = pages.filter(p => area.pre.some(x => x.endsWith('-') ? p.id.startsWith(x) : p.id === x)).flatMap(p => (p.sub.quiz || []).map((q, i) => ({ qid: p.id + '#' + i, q }))).filter(x => x.q.type);
     if (pool.length < n) err('실기 모의고사 영역의 문제가 모자람', aid, pool.length, n);
+    if (multi && pool.filter(x => x.q.type === 'task').length < multi) err('실기 모의고사 영역의 여러 칸 문제가 모자람', aid, multi);
     for (const { qid, q } of pool) {
-      if (q.type === 'task' && pts % q.parts.length) err('배점이 소문항 수로 나누어떨어지지 않음', qid, pts, q.parts.length);
+      if (q.type === 'task' && q.files && pts % q.parts.length) err('배점이 소문항 수로 나누어떨어지지 않음', qid, pts, q.parts.length);
       if (q.type === 'project' && q.checks.reduce((k, c) => k + c.pts, 0) !== pts) err('제2유형 배점과 체크리스트 합이 다름', qid);
     }
   }

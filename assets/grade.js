@@ -1,6 +1,7 @@
 // 답 채점과 숫자 보기 순서. 화면과 상관없는 계산만 둔다. 테스트: tests/grade.js
 // part(): 실기 작업형(빅분기 제1·3유형)의 소문항
 //   숫자(kind: 'num')는 부호와 크기까지 비교하고 표기 차이(쉼표·공백·앞뒤의 0)만 허용한다. tol이 있으면 그 오차까지 맞음.
+//   용어(kind: 'term', 정처기 실기의 여러 칸 문제)는 단답(short)과 같게 비교하고, 문제에 보기(ul.bank)가 있으면 기호('ㄱ')로 써도 된다.
 //   글자(kind: 'text')는 norm()으로 비교한다(대소문자·띄어쓰기·일부 기호 무시). 가설검정 결론은 문장으로 써도 된다('기각한다', '기각할 수 없다').
 // short(): 단답(정처기 필기·실기, 내가 올린 단답). 아래 설명 참고
 (function (root) {
@@ -12,8 +13,10 @@
     var t = String(s == null ? '' : s).replace(/[\s,]/g, '');
     return NUM.test(t) ? Number(t) : NaN;
   }
-  function part(p, input) {
+  // it: 소문항이 들어 있는 문제. kind가 'term'일 때 보기를 읽는 데 쓴다
+  function part(p, input, it) {
     var ans = p.ans || [];
+    if (p.kind === 'term') return term({ q: '', ans: ans }, bank(it), input);
     if (p.kind === 'num') {
       // Colab에 찍힌 그대로 옮긴 값('np.float64(0.85)')과 전각 숫자도 읽는다
       var x = num(plain(input).replace(/^(?:np|numpy)\.(?:float|int)\d*\(([^()]+)\)$/, '$1')), tol = Math.abs(+p.tol || 0);
@@ -22,6 +25,23 @@
     }
     var m = norm(input), v = ans.length && verdict(ans[0]);
     return !!m && (ans.some(function (a) { return norm(a) === m; }) || (!!v && verdict(input) === v));
+  }
+  // 문제 글의 보기(<ul class="bank"><li>ㄱ. 이름</li>…) → { 'ㄱ': '이름' }. 없으면 null
+  function bank(it) {
+    var m = /<ul class="bank">([\s\S]*?)<\/ul>/.exec((it && it.q) || ''), out = {};
+    if (!m) return null;
+    m[1].replace(/<li>([ㄱ-ㅎ])\. ([\s\S]*?)<\/li>/g, function (_, k, v) { out[k] = v.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); });
+    return out;
+  }
+  // 'ㄱ', '(ㄱ)', 'ㄱ. 이름', '이름'. 기호와 이름을 함께 썼으면 둘 다 맞아야 한다
+  function term(q, names, input) {
+    var m = names && /^[(\[]?\s*([ㄱ-ㅎ])\s*[)\]]?\s*[.:]?\s*([\s\S]*)$/.exec(String(input == null ? '' : input).trim());
+    return m ? !!names[m[1]] && short(q, names[m[1]]) && (!m[2] || short(q, m[2])) : short(q, input);
+  }
+  // 화면에 보여 줄 소문항의 정답: 보기가 있으면 기호를 붙인다('ㄴ. 회귀 테스트')
+  function answer(p, it) {
+    var names = p.kind === 'term' && bank(it), k = names && Object.keys(names).filter(function (x) { return names[x] === p.ans[0]; })[0];
+    return (k ? k + '. ' : '') + p.ans[0];
   }
   // 가설검정의 결론: 'r' 귀무가설 기각, 'a' 채택(기각하지 않음), 결론으로 읽을 수 없으면 ''
   var DO = '((하|되)였다|(했|됐|하였|되었)(다|습니다|음)|한다|합니다|함|된다|됩니다|됨|임|이다|입니다|할수있(다|습니다|음))?$', REJECT = new RegExp('^(기각|reject)' + DO), ACCEPT = new RegExp('^(채택|accept)' + DO),
@@ -238,5 +258,5 @@
     out.pass = !isNaN(out.score) && (goal.min == null || out.score >= goal.min) && (goal.max == null || out.score <= goal.max);
     return out;
   }
-  root.IPEGrade = { part: part, num: num, norm: norm, short: short, caseOnly: caseOnly, hasKey: hasKey, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
+  root.IPEGrade = { part: part, bank: bank, answer: answer, num: num, norm: norm, short: short, caseOnly: caseOnly, hasKey: hasKey, isOutput: isOutput, order: order, csv: csv, metric: metric, scoreFile: scoreFile };
 })(typeof window !== 'undefined' ? window : this);

@@ -8,7 +8,7 @@ window.IPEParts.mock = function (A) {
     optionOrder = A.optionOrder, draftOk = A.draftOk, qById = A.qById, hourText = A.hourText, KBD_HINT = A.KBD_HINT, ENTER_HINT = A.ENTER_HINT, esc = A.esc, quizHTML = A.quizHTML,
     main = A.main, mockFilter = A.mockFilter, bindQuiz = A.bindQuiz, scrollToQ = A.scrollToQ, record = A.record, reveal = A.reveal,
     guessHTML = A.guessHTML, conceptHTML = A.conceptHTML, updateWrongCount = A.updateWrongCount, renderSidebar = A.renderSidebar, weakWritten = A.weakWritten,
-    subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, caseNote = A.caseNote, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
+    subjectName = A.subjectName, PRACTICE_N = A.PRACTICE_N, shortHint = A.shortHint, partHint = A.partHint, caseNote = A.caseNote, codeBlock = A.codeBlock, filesHTML = A.filesHTML,
     pmockAnswered = A.pmockAnswered, bindColab = A.bindColab, prep = A.prep, restore = A.restore, filled = A.filled,
     modelHTML = A.modelHTML, checksHTML = A.checksHTML, bindChecks = A.bindChecks, projPass = A.projPass, projTotal = A.projTotal, snapshot = A.snapshot;
 
@@ -311,8 +311,10 @@ window.IPEParts.mock = function (A) {
   // ---------- 실기 모의고사 ----------
   // 문제 수·점수·시간은 EXAM.pmock에서 정하고, 100점 만점에 60점 이상이면 합격이다.
   // 제출하면 단답·코드는 자동 채점(직접 고칠 수 있음), 약술형은 모범 답안과 비교해 직접 채점한다. 고치면 점수와 기록도 바뀐다.
-  // 빅분기: 작업형(task)은 소문항마다 채점해 부분 점수를 주고(고치기도 소문항마다), 제2유형(project)은 체크리스트 점수를 직접 매긴다.
+  // 작업형(빅분기)과 여러 칸 문제(정처기, 둘 다 task)는 소문항마다 채점해 부분 점수를 주고(고치기도 소문항마다), 제2유형(project)은 체크리스트 점수를 직접 매긴다.
+  // 배점이 칸 수로 나누어떨어지지 않으면(5점에 3칸) 소수 첫째 자리까지 보이고(shown1), 총점은 버림한다(59.7점은 합격이 아님)
   // 쓴 답 draft.ans[qid]: 단답·약술형은 글, task는 소문항 답의 배열, project는 예측 파일을 만들었으면 '1'
+  function shown1(p) { return Math.round(p * 10) / 10; }
   var PMOCK_PLAN = EXAM.pmock ? EXAM.pmock.plan : [];
   var PMOCK_N = PMOCK_PLAN.reduce(function (n, pl) { return n + pl[1]; }, 0);
   // 문제의 배점: 그 문제가 속한 영역의 점수
@@ -326,7 +328,11 @@ window.IPEParts.mock = function (A) {
   function newPDraft() {
     var used = {}, qids = [];
     var take = function (en) { if (qids.length < PMOCK_N && !used[en.qid]) { used[en.qid] = 1; qids.push(en.qid); return true; } return false; };
-    PMOCK_PLAN.forEach(function (pl) { var n = 0; freshFirst(pmPool(areaById(pl[0]))).forEach(function (en) { if (n < pl[1] && take(en)) n++; }); });
+    PMOCK_PLAN.forEach(function (pl) {
+      var pool = freshFirst(pmPool(areaById(pl[0])));
+      var multi = pl[3] ? pool.filter(function (en) { return en.item.type === 'task'; }).slice(0, pl[3]) : [];   // 칸이 여럿인 문제를 적어도 이만큼
+      shuffle(multi.concat(pool.filter(function (en) { return multi.indexOf(en) < 0; }).slice(0, pl[1] - multi.length))).forEach(take);
+    });
     freshFirst(pmPool(DRILL_AREAS[0])).forEach(take);   // 어느 영역 문제가 모자라면 나머지 실기 문제로 채운다
     return { qids: qids, ans: {}, flags: {}, left: PMOCK_MS, started: Date.now() };
   }
@@ -352,7 +358,7 @@ window.IPEParts.mock = function (A) {
       '<section class="quiz" style="margin-top:28px">' + list.map(function (en, k) {
         var it = en.item, val = draft.ans[en.qid] || '', a = areaOf(en.qid);
         var field = it.type === 'task' ? it.parts.map(function (p, j) {
-            return '<label class="part"><span class="part-q"><b>(' + (j + 1) + ')</b> ' + p.q + '</span><input type="text" aria-label="' + (k + 1) + '번 (' + (j + 1) + ') 답" placeholder="' + (p.kind === 'num' ? '숫자로 입력' : '답을 입력하세요') + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((val && val[j]) || '') + '"></label>';
+            return '<label class="part"><span class="part-q"><b>(' + (j + 1) + ')</b> ' + p.q + '</span><input type="text" aria-label="' + (k + 1) + '번 (' + (j + 1) + ') 답" placeholder="' + partHint(p, it) + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((val && val[j]) || '') + '"></label>';
           }).join('')
           : it.type === 'project' ? '<label class="pm-done"><input type="checkbox"' + (val ? ' checked' : '') + '> <span>예측 파일을 만들어 저장했습니다(제출한 뒤 정답 파일·체크리스트로 채점)</span></label>'
           : it.type === 'essay'
@@ -466,9 +472,9 @@ window.IPEParts.mock = function (A) {
       var it = en.item, ps = parts[en.qid], v = draft.ans[en.qid] || [], p = pts[en.qid];
       el.querySelectorAll('.pm-field input').forEach(function (x, j) { x.className = ps[j] ? 'correct' : 'wrong'; });
       ex.hidden = false;
-      ex.innerHTML = '<span class="verdict ' + (res[en.qid] ? 'ok">정답' : 'bad">' + (p ? '부분 점수' : v.some(filled) ? '오답' : '미응답')) + ' · ' + p + '점</span>' +
+      ex.innerHTML = '<span class="verdict ' + (res[en.qid] ? 'ok">정답' : 'bad">' + (p ? '부분 점수' : v.some(filled) ? '오답' : '미응답')) + ' · ' + shown1(p) + '점</span>' +
         '<ul class="part-ans">' + it.parts.map(function (q, j) {
-          return '<li class="' + (ps[j] ? 'hit' : 'miss') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(q.ans[0]) + (q.tol ? ' <span class="muted">(±' + q.tol + '까지 인정)</span>' : '') +
+          return '<li class="' + (ps[j] ? 'hit' : 'miss') + '"><b>(' + (j + 1) + ')</b> 정답 ' + esc(IPEGrade.answer(q, it)) + (q.kind === 'term' && q.ans.length > 1 ? ' <span class="muted">(인정: ' + esc(q.ans.slice(1).join(', ')) + ')</span>' : '') + (q.tol ? ' <span class="muted">(±' + q.tol + '까지 인정)</span>' : '') +
             ' · ' + (ps[j] ? '맞음' : '틀림') + ' · 내 답 ' + (filled(v[j]) ? esc(v[j].trim()) : '(빈칸)') +
             ' <button type="button" class="btn fix" data-fix="' + j + '" aria-label="(' + (j + 1) + ') ' + (ps[j] ? '틀림' : '맞음') + '으로 고치기">' + (ps[j] ? '틀림' : '맞음') + '으로 고치기</button></li>';
         }).join('') + '</ul>' + modelHTML(it) + (it.e ? '<div class="ex-body">' + prep(it.e) + '</div>' : '') + guess(en) + conceptHTML(en.qid);
@@ -505,7 +511,7 @@ window.IPEParts.mock = function (A) {
         g.n++; g.total += full; total += full; g.got += pts[en.qid]; got += pts[en.qid];
         if (res[en.qid] === true) { right++; g.r++; } else if (res[en.qid] === null) { pend++; if (en.item.type === 'project') pmPendName = '제2유형'; }
       });
-      var sc = Math.round(got / total * 100), pass = sc >= 60;
+      var sc = Math.floor(got / total * 100 + 1e-6), pass = sc >= 60;
       pmPend = pend;
       filter.count();
       if (!(first && old)) {   // 결과로 돌아와 다시 그리기만 할 때는 기록하지 않는다
@@ -526,7 +532,7 @@ window.IPEParts.mock = function (A) {
         (prev ? ' · 지난번 ' + prev.score + '점 (' + (sc - prev.score >= 0 ? '+' : '') + (sc - prev.score) + ')' : '') + '</p>' +
         (pend ? '<p class="note">' + pmPendName + ' ' + pend + '문제를 아직 채점하지 않았습니다. 문제 아래에서 직접 채점하면 점수에 들어갑니다(채점 전에는 0점).</p>' : '') +
         '<table><thead><tr><th>영역</th><th>맞힌 수</th><th>점수</th></tr></thead><tbody>' + byArea.map(function (g) {
-          return '<tr><td>' + esc(g.name) + '</td><td>' + g.r + ' / ' + g.n + '</td><td>' + Math.round(g.got / total * 100) + ' / ' + Math.round(g.total / total * 100) + '점</td></tr>';
+          return '<tr><td>' + esc(g.name) + '</td><td>' + g.r + ' / ' + g.n + '</td><td>' + shown1(g.got / total * 100) + ' / ' + Math.round(g.total / total * 100) + '점</td></tr>';
         }).join('') + '</tbody></table>' +
         '<p style="margin:10px 0 0" class="muted">틀린 문제는 오답노트에 넣었습니다. 자동 채점이 실제와 다르면 문제 아래에서 고칠 수 있고, 점수와 기록도 함께 바뀝니다. 지난 기록은 처음 화면의 학습 통계에 있습니다.</p>' +
         '<p style="margin-top:10px"><button class="btn" type="button" id="newMock">새 실기 모의고사 보기</button></p></div>';
@@ -546,7 +552,7 @@ window.IPEParts.mock = function (A) {
         if (old) return;
         if (it.type === 'task') {
           var v = draft.ans[en.qid] || [];
-          parts[en.qid] = it.parts.map(function (p, j) { return IPEGrade.part(p, v[j]); });
+          parts[en.qid] = it.parts.map(function (p, j) { return IPEGrade.part(p, v[j], it); });
           setParts(en);
         } else if (self && answered(en.qid)) { res[en.qid] = null; pts[en.qid] = 0; }   // 직접 채점 대기
         else { var ok = !self && answered(en.qid) && IPEGrade.short(it, draft.ans[en.qid]); setRes(en, ok, ok ? pmPts(en.qid) : 0); }
