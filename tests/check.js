@@ -166,6 +166,15 @@ for (const p of pages) {
       else if (new Set(q.o).size !== q.o.length) err('보기 중복', qid);
       // 모두 고르는 문제: 설명은 ul.sts에 ㄱ·ㄴ·ㄷ·ㄹ로 적고 보기는 그 글자만. 보기 순서가 바뀌지 않아도 해설은 글자가 아닌 내용으로 쓴다
       if (/모두 고른 것은/.test(q.q) !== /^[ㄱ-ㅎ]/.test(q.o[0]) || /모두 고른 것은/.test(q.q) && (!/<ul class="sts"><li>ㄱ\. .*<li>ㄴ\. .*<li>ㄷ\. .*<li>ㄹ\. /.test(q.q) || !q.o.every(o => /^[ㄱ-ㄹ](, [ㄱ-ㄹ])*$/.test(o)))) err('모두 고르는 문제의 형식', qid, q.o);
+      // ㉠·㉡ 빈칸 문제: 설명은 p.fill에 적고 보기는 '㉠ …, ㉡ …'. 한 칸만 알아서는 답이 정해지지 않게 정답의 두 말을 저마다 다른 보기에도 쓰고, 정답을 설명에 적지 않는다
+      if (/㉠/.test(q.q)) {
+        const fill = (/<p class="fill">(.*?)<\/p>/.exec(q.q) || [])[1] || '', os = q.o.map(o => /^㉠ (.+), ㉡ (.+)$/.exec(o)), ok = os[q.a];
+        if (!/㉠.*㉡/.test(fill) || !os.every(Boolean)) err('㉠·㉡ 빈칸 문제의 형식', qid, q.o);
+        else for (const k of [1, 2]) {
+          if (os.filter(m => m[k] === ok[k]).length < 2) err('㉠·㉡ 빈칸 문제: 한 칸만 알아도 답이 정해짐', qid, ok[k]);
+          if (!/^[\d.]+$/.test(ok[k]) && plain(fill).replace(/\s/g, '').includes(plain(ok[k]).replace(/\s/g, ''))) err('㉠·㉡ 빈칸 문제의 정답이 설명에 나옴', qid, ok[k]);
+        }
+      }
       // 보기는 화면에서 섞이므로(숫자 보기만 그대로) 해설에서 "2번은…"처럼 번호로 가리키면 엉뚱한 보기가 된다
       if (/[①-⑤]|(?<![\d.])[1-5](\s*[·~,]\s*[1-5])*번(은|과|이|도|만| 보기| 설명)/.test(q.e || '')) err('해설이 보기를 번호로 가리킴(내용으로 쓰기)', qid, q.e);
       if (!Number.isInteger(q.a) || q.a < 0 || !q.o || q.a >= q.o.length) err('정답 번호', qid, q.a);
